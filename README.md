@@ -17,7 +17,7 @@
 Refugium: epoch-based deep cold storage wallet sets, and the `mr1` backup card
 that lets one set of SeedHammer plates back up every wallet in a set.
 
-Status: pre-release 0.1.0-alpha.3; not v0.1.0. The design is
+Status: pre-release 0.1.0-alpha.4; not v0.1.0. The design is
 `design/SPEC_refugium_mr1.md`; `design/IDEA_refugium.md` is the
 original idea (F-682, copied from mnemonic-engrave). Plans, follow-ups and
 review reports that comments name are not published.
@@ -131,7 +131,7 @@ yourself, for example `sudo install -D -m 0644 -t
 them, practice warns and lets you cut no steel plate.
 
 `mr --version` names the commit it was built from, for example
-`mr 0.1.0-alpha.3 (ee692025)`: compare it with master's head to see whether the
+`mr 0.1.0-alpha.4 (ee692025)`: compare it with master's head to see whether the
 installed copy is current. `-dirty` after the hash means a tracked file
 differed from that commit (for `mr`, as of the last change to the workspace
 manifest, `Cargo.lock` or the three crates' sources or manifests; a `cargo

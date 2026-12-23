@@ -1,7 +1,45 @@
 # Changelog
 
-## Unreleased
+## mr [0.1.0-alpha.4] — 2026-12-23
 
+Pre-release; not v0.1.0. This is unfinished alpha software and not for use: never give it a real seed phrase, private
+key or passphrase, and never keep bitcoin with what it makes. It has not been audited and it has known, unfixed
+defects (see the caution in the README).
+
+- **`mr1` and `md1` cards made by earlier releases are not read any more.** One version rule: both formats are now
+  version 1, and a card of any other version, older or newer, is refused with its version named ("mr1 version 0 is not
+  one this release reads (it reads 1)"). Cards are not converted. A file that holds such a card is affected with it.
+  `mk1` and `ms1` strings of earlier releases have not changed and are still read; they too are refused, by name, when
+  their version is one this release does not read. `mr repair` still corrects damaged characters in a card of a version
+  it does not read: it prints the corrected string, says that it does not read it, and exits 22. `mr1` cards are a few
+  characters longer, and their digests and set ids differ from those of earlier releases. md-codec, mk-codec 0.7.0 and
+  ms-codec 0.11.0 are pinned at the revisions that carry the rule.
+- `mr-sitting` runs a sitting only from an approval made by Refugium Wallet; it no longer runs one from a text plan.
+  The approval is number 3 (`refugium-offline-sitting-3`) and any other number is refused, so use a Refugium Wallet and
+  an `mr-sitting` from the same time.
+- `mr-sitting`, new commands: `restore-sheet` checks a creator's or a holder's recovery sheet from a photo or from
+  scanned QR codes, and can write the public kit for the desktop wallet; `kit-view` shows the QR codes and decoded
+  cards of a public kit or a kit payload plan; `kit-seed` is described below.
+- `mr-sitting` sittings: seed backups can be shown as QR codes as well as words, and printed and written backups can be
+  checked by reading them back, by scanner, by hand or with a camera or photo. A photo or a printout of a backup page is
+  itself a copy of the seed. `kit-write` refuses a plan that holds a card this release does not read.
+- Building `mr-sitting` now needs a C compiler and the Linux V4L2 headers (for the camera).
+- `mr-sitting` locks its memory in RAM before it reads a secret. Off the mr-sitting-stick, when it cannot: with input
+  that is not a terminal it stops; on a terminal it asks before it goes on. `--best-effort-memory` goes on without the
+  lock. A stop signal wipes and ends the run.
+- `mr create` and `mr upgrade` warn when every path of the card's first slot waits for a date two years or more ahead:
+  nobody can move those coins until then.
+- `mr child` and `mr-sitting child`: typed or scanned at a terminal, the root prompt ends by itself once the root is
+  complete (no empty line needed).
+- `mr verify --against` names the xpubs it could not check instead of ending in a bare "verify: passed"; `--seat-check`
+  is refused beside `--seat-lines` and `--hot-record`, where it was silently dropped.
+- `mr export --heir-file` replaces an existing file through a new one, so a failed write leaves the old file whole.
+  `export` and the heir file now say to search on past an empty index window and to stop after two empty windows in a
+  row.
+- `mr create` and `mr upgrade` with `--first-hot-child` refuse when a given card names a child that the given seed does
+  not derive; `--accept-disproved-card <set-id>` lifts the refusal. It was only a warning.
+- Refusals and usage errors no longer repeat a typed name, a pasted placeholder or a rejected argument value, which
+  could be a secret.
 - `mr member --for-spend`, mainnet only (E115): under step (3) the recipe now says which addresses to use for DESTINATION (one that
   starts with bc1q, bc1p, 1 or 3) and that anyone who mines a block can take coins sent to a kind of address, such as bc1z, whose
   Bitcoin upgrade is not active yet. Nothing is refused, and the other networks print what they did.
