@@ -6,20 +6,30 @@ Pre-release; not v0.1.0. This is unfinished alpha software and not for use: neve
 key or passphrase, and never keep bitcoin with what it makes. It has not been audited and it has known, unfixed
 defects (see the caution in the README).
 
-- **`mr1` and `md1` cards made by earlier releases are not read any more.** One version rule: both formats are now
-  version 1, and a card of any other version, older or newer, is refused with its version named ("mr1 version 0 is not
-  one this release reads (it reads 1)"). Cards are not converted. A file that holds such a card is affected with it.
-  `mk1` and `ms1` strings of earlier releases have not changed and are still read; they too are refused, by name, when
+- **`mr1` and `md1` cards made by earlier releases are not read any more. Do not throw any of them away.** One version
+  rule: both formats are now version 1, and a card of any other version, older or newer, is refused with its version
+  named ("mr1 version 0 is not one this release reads (it reads 1)"). The number named for an old card is read from its
+  first characters and is not a release number: a one-string `mr1` of an earlier release shows version 0, one of several
+  strings shows version 31, and an old `md1` shows another number, such as 17 or 20. A number above 1 on such a card does
+  not mean that the card is damaged or that a newer release reads it. Cards are not converted, and a `--card` or
+  `--sibling` value that holds an old card is refused. The program that made a card still reads it
+  (`mr` 0.1.0-alpha.3 reads its own `mr1` and `md1` cards), so keep that program: this repository does not hold alpha.3,
+  and `cargo install --force` replaces an installed copy. Earlier releases do not read the new cards either, and may call
+  one malformed instead of naming a version it cannot read.
+- A card for this release is made anew from the full wallet: `mr create`, or `mr upgrade` from an `md1` card of version
+  1, with every seat's key and its origin (mk1 plates or `[fingerprint/path]xpub` records) and the other choices the kit
+  notes list. The bare template is not enough. The new card has another set id and card digest: record them, check the
+  card with `mr verify`, and only then put the old card aside. `mr1` cards are slightly longer than before.
+- `mk1` and `ms1` strings of earlier releases have not changed and are still read; they too are refused, by name, when
   their version is one this release does not read. `mr repair` still corrects damaged characters in a card of a version
-  it does not read: it prints the corrected string, says that it does not read it, and exits 22. `mr1` cards are a few
-  characters longer, and their digests and set ids differ from those of earlier releases. md-codec, mk-codec 0.7.0 and
-  ms-codec 0.11.0 are pinned at the revisions that carry the rule.
+  it does not read: it prints the corrected string, says that it does not read it, and exits 22. md-codec, mk-codec 0.7.0
+  and ms-codec 0.11.0 are pinned at the revisions that carry the rule.
 - `mr-sitting` runs a sitting only from an approval made by Refugium Wallet; it no longer runs one from a text plan.
   The approval is number 3 (`refugium-offline-sitting-3`) and any other number is refused, so use a Refugium Wallet and
   an `mr-sitting` from the same time.
 - `mr-sitting`, new commands: `restore-sheet` checks a creator's or a holder's recovery sheet from a photo or from
   scanned QR codes, and can write the public kit for the desktop wallet; `kit-view` shows the QR codes and decoded
-  cards of a public kit or a kit payload plan; `kit-seed` is described below.
+  `mr1` and `mk1` cards of a public kit or a kit payload plan; `kit-seed` is described below.
 - `mr-sitting` sittings: seed backups can be shown as QR codes as well as words, and printed and written backups can be
   checked by reading them back, by scanner, by hand or with a camera or photo. A photo or a printout of a backup page is
   itself a copy of the seed. `kit-write` refuses a plan that holds a card this release does not read.
@@ -43,18 +53,18 @@ defects (see the caution in the README).
 - `mr member --for-spend`, mainnet only (E115): under step (3) the recipe now says which addresses to use for DESTINATION (one that
   starts with bc1q, bc1p, 1 or 3) and that anyone who mines a block can take coins sent to a kind of address, such as bc1z, whose
   Bitcoin upgrade is not active yet. Nothing is refused, and the other networks print what they did.
-- `mr-sitting`, approval `-2` route, public cards on steel: each payload's plates are read back before the next payload is
+- `mr-sitting`, approval route, public cards on steel: each payload's plates are read back before the next payload is
   written and before the SeedHammer is cleared. A plate that reads wrong can be cut again, its payload can be written to the
   SeedHammer again (type `write`), or the item can be made on paper (`f`); before, `f` was not offered and the card could be
   gone from the SeedHammer. After a cut again every part of that card is read back. Each steel read-back
   prompt names the kit. `kit-wipe` says that it does not touch the sealed payload region and names `erase-sealed`.
-- `mr-codec`: `sitting::kit_files` reads and writes the kit request (`refugium-kit-request 1`) and the check file (`refugium-kit-check 1`) of a kit sitting, and works out the check code. No command uses it yet.
+- `mr-codec`: `sitting::kit_files` reads and writes the kit request (`refugium-kit-request 1`) and the check file (`refugium-kit-check 1`) of a kit sitting, and works out the check code. `mr-sitting kit-seed` uses them.
 - `mr-sitting kit-seed --request <FILE> --check <NEW_FILE>`: a kit sitting. It makes a second seed plate of one person's
   seed (cut by the SeedHammer, written on paper, or a copy already held), checks it against the request's public keys and
   writes the check file that Refugium Wallet reads. It draws no seed and makes no wallet. The text `mr-sitting` prints
   when it wipes a plates file left by an unfinished session now also names this way on.
 - `mr-sitting --sitting-format` prints `refugium-offline-sitting-3`, the newest approval format it reads, and exits 0; with any other argument it is a usage error (exit 64), unless a `-h` or `--help` comes before it, or a `-V` or `--version` right after `mr-sitting`, which print that text, exit 0. `--help` does not list it. Refugium Wallet's launcher asks it before it starts a sitting.
-- `mr-sitting`, approval `-2` route (E-SIT-74): the wallet check (SI-6) now fails, with "The finalized wallet card does not match the card supplied for its check.", when the finalized result's card is not, string for string and in order, the cards the check ran on. The two stage-B stops that printed the fixed SI-STOP-B text (the SI-6 failure, an unreadable kit inventory) now print the stage-B stop text, which says when the sitting ended before it could wipe the seeds in its memory.
+- `mr-sitting`, approval route (E-SIT-74): the wallet check (SI-6) now fails, with "The finalized wallet card does not match the card supplied for its check.", when the finalized result's card is not, string for string and in order, the cards the check ran on. The two stage-B stops that printed the fixed SI-STOP-B text (the SI-6 failure, an unreadable kit inventory) now print the stage-B stop text, which says when the sitting ended before it could wipe the seeds in its memory.
 - `mr-sitting` (E-SIT-75): on the mr-sitting-stick (`/etc/mr-sitting/strict-memory` present) mr-sitting now locks its whole memory before any secret and never unlocks it; a lock that fails stops the run (ST-HARD-08, exit 32), `--best-effort-memory` is ignored with ST-HARD-10, and a run that outgrows the limit stops with "Report this: the mr-sitting-stick's limit is too small for this plan." (or "run."). Other computers are unchanged.
 - `mr`, `mr-sitting` (§6j script contract): a question's text (the seeds prompt, a root's lines, a passphrase,
   `create`'s questions, ST-R-01) prints only when stdin is a terminal (J12). `mr-sitting`'s stdout write failure
@@ -69,7 +79,7 @@ defects (see the caution in the README).
   `--passphrase-file <n>=-` reads one line from stdin, as `--passphrase-stdin <n>` does. An empty `--slots` (a file,
   or stdin) is now refused (exit 2) instead of minting a card of slot 0 alone; `--shapes` no longer quotes a word that
   is no block key (it could be a pasted secret).
-- `mr-sitting`, mainnet only (Brian 2026-12-03, E-SIT-63): when a startup memory protection fails (core dumps, dumpable, or the
+- `mr-sitting`, mainnet only (E-SIT-63): when a startup memory protection fails (core dumps, dumpable, or the
   RAM lock), or the allocator valve later unlocks memory mid-sitting, the holder must type `ACCEPT MEMORY RISK` before the
   next secret is read; anything else stops (exit 130, ST-HARD-14, or ST-HARD-13 mid-sitting). Test networks warn and go on as
   before. ST-HARD-01 now ends "For real funds, use the mr-sitting-stick on an offline computer." (it no longer says
