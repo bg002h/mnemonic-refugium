@@ -1,0 +1,18 @@
+{
+  "card": "mr1pq2zpq8k0vcspqsgqpsgwzyxvjrwsr3rn89ss",
+  "decode": {
+    "main": {
+      "ok": false,
+      "refusal": "the header's purpose number varint is not minimal; a card a pre-release build minted at the provisional purpose number 499' reads this way, so this card is one of those, or is damaged: re-mint it with this release: `mr create` mints a new wallet on this release's paths, so move any funds with the old build first; `mr upgrade` of its (0, 0) md1 keeps that one wallet's own paths and keys, so coins at its (0, 0) addresses stay; move any coins at the card's other members with the old build first"
+    },
+    "signet": {
+      "ok": false,
+      "refusal": "the header's purpose number varint is not minimal; a card a pre-release build minted at the provisional purpose number 499' reads this way, so this card is one of those, or is damaged: re-mint it with this release: `mr create` mints a new wallet on this release's paths, so move any funds with the old build first; `mr upgrade` of its (0, 0) md1 keeps that one wallet's own paths and keys, so coins at its (0, 0) addresses stay; move any coins at the card's other members with the old build first"
+    }
+  },
+  "name": "m6_pay_vec_purpose_non_minimal_refused",
+  "note": "the same content with 270028 written as a non-minimal varint (extension form, L_high 6): refused",
+  "trace_rows": [
+    "pr35_vec_purpose_number_refused"
+  ]
+}

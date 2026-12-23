@@ -1,0 +1,57 @@
+{
+  "chunk_headers": [
+    {
+      "chunk_set_id": "0aaaa",
+      "content_bytes": 42,
+      "count": 4,
+      "index": 0,
+      "ok": true,
+      "version": 1
+    },
+    {
+      "chunk_set_id": "0aaaa",
+      "content_bytes": 42,
+      "count": 4,
+      "index": 1,
+      "ok": true,
+      "version": 1
+    },
+    {
+      "chunk_set_id": "0aaaa",
+      "content_bytes": 42,
+      "count": 4,
+      "index": 2,
+      "ok": true,
+      "version": 1
+    },
+    {
+      "chunk_set_id": "0aaaa",
+      "content_bytes": 42,
+      "count": 4,
+      "index": 3,
+      "ok": true,
+      "version": 1
+    }
+  ],
+  "chunks": [
+    "mr1ps424qcqypvter2sc5ratmxgqyppqqxpxpgnxjakqqn88sqhs396gdsrcmlymxs2uzf9guswqpj5cqhx5edx9xzw",
+    "mr1ps424qcxee2gq06nwep3s8tpk0tl2fxy6nz56stc9hqx5n0wjkqq5s9u93v9fg9jn6pw7vjcm9vcy5hh3v09c0td",
+    "mr1ps424qcf3hqzqcn7hpj4kuh0gyegac5wxz6z0l0syph3pk6v3p4yhmv4vk0u9hfkxjsnkw6k7x57dnj40sy4fx7y",
+    "mr1ps424qcd8u95674pvrptyp32qlmm365heu9tpx8pnpdluwa44t5hgxcr0uqdvl4w4h4tgcc6lsqjuc4qqthqr4tl"
+  ],
+  "decode": {
+    "testnet": {
+      "ok": false,
+      "refusal": "the chunks carry chunk set id 0aaaa, but the card they reassemble to has 2ab3a: these chunks are not one card"
+    }
+  },
+  "name": "m8_chunk_vec_set_id_content_refused",
+  "note": "every chunk carries the chunk-set id 0x0aaaa, which is not the content's (md-codec's T2g, the derived id): refused",
+  "repair": {
+    "exit": 2,
+    "refusal": "the chunks carry chunk set id 0aaaa, but the card they reassemble to has 2ab3a: these chunks are not one card"
+  },
+  "trace_rows": [
+    "m8_chunk_repair_set_id_mismatch"
+  ]
+}

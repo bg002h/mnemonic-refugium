@@ -1,0 +1,1 @@
+warning: consent bit set on row 1, which this release finds never open: harmless, but no release of this version writes it when it agrees; check this is the card you engraved

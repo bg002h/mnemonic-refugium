@@ -1,0 +1,14 @@
+{
+  "decode": {
+    "ok": false,
+    "refusal": "the height delta is zero: an epoch axis needs a positive delta"
+  },
+  "header_bits": "000010000000011000100000000010000000",
+  "lh": 36,
+  "name": "m4_hdr_vec_delta_zero_refused",
+  "note": "delta_blocks = 0",
+  "symbols": "pqrzqzqq",
+  "trace_rows": [
+    "m4_hdr_delta_zero_refused"
+  ]
+}

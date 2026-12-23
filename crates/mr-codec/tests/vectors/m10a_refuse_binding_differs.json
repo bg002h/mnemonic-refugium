@@ -1,0 +1,56 @@
+{
+  "case": {
+    "bindings": [
+      {
+        "key": 0,
+        "seat": 0
+      },
+      {
+        "key": 2,
+        "seat": 1
+      },
+      {
+        "key": 1,
+        "seat": 2
+      }
+    ],
+    "keys": [
+      {
+        "fingerprint": false,
+        "owner": "A/a",
+        "path": "m/48'/1'/0'/2'"
+      },
+      {
+        "fingerprint": false,
+        "owner": "B/b",
+        "path": "m/48'/1'/1'/2'"
+      },
+      {
+        "fingerprint": false,
+        "owner": "C/c",
+        "path": "m/48'/1'/1'/2'"
+      }
+    ],
+    "slots": [
+      {
+        "fingerprint_of": null,
+        "path": "m/48'/1'/0'/2'"
+      },
+      {
+        "fingerprint_of": null,
+        "path": "m/48'/1'/1'/2'"
+      },
+      {
+        "fingerprint_of": null,
+        "path": "m/48'/1'/1'/2'"
+      }
+    ],
+    "verb": "member"
+  },
+  "kind": "rule",
+  "name": "m10a_refuse_binding_differs",
+  "refusal": "`@1=plate 3` differs from the seating rule, which seats plate 2 there: every address handed out must be one the heir's default scan derives",
+  "trace_rows": [
+    "m10a_seat_binding_differs_refused"
+  ]
+}

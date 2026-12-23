@@ -1,0 +1,183 @@
+{
+  "kind": "history",
+  "name": "m10b_floor_vec_r30m2_cheap_only",
+  "parent_tag": "A13",
+  "steps": [
+    {
+      "inputs": {
+        "cold_letters": [
+          "B",
+          "C"
+        ],
+        "device": "phone P",
+        "first_hot_child": "A",
+        "hot_child": "A:24",
+        "hot_seat": true
+      },
+      "label": "S: --first-hot-child A, on phone P",
+      "outcome": {
+        "child": "A/24/0",
+        "child_letter": "K",
+        "creator_notes": [
+          "device phone P: child 24/0 of seed A; sets S",
+          "seed A's first hot child, 24/0, went to set S: from now on give set S, or your newest card with a child of seed A, to every `create` with `--hot-child A`; never pass `--first-hot-child A` again, except to re-mint set S from its re-mint note",
+          "newest hot child of seed A known to this create: 24/0, set S: give set S to every later `create` with `--hot-child A`, or, if that card is lost, `--retire-child A/24/0`; seed A's newest hot child is the one with the highest index among these lines, not the line written last"
+        ],
+        "floor": null,
+        "from_search": true,
+        "guard": [],
+        "history_floor": null,
+        "prints": [],
+        "screen": [
+          "device phone P: if an earlier line names this device, copy its children and sets into this one"
+        ]
+      },
+      "set": "S"
+    },
+    {
+      "inputs": {
+        "cold_letters": [
+          "B",
+          "C"
+        ],
+        "device": "tablet Q",
+        "given": [
+          "S"
+        ],
+        "hot_child": "A:24",
+        "hot_seat": false
+      },
+      "label": "U: a cheap-wallet-only card, --sibling S, for tablet Q",
+      "outcome": {
+        "child": "A/24/1",
+        "child_letter": "D",
+        "creator_notes": [
+          "device tablet Q: child 24/1 of seed A; sets U",
+          "newest hot child of seed A known to this create: 24/1, set U: give set U to every later `create` with `--hot-child A`, or, if that card is lost, `--retire-child A/24/1`; seed A's newest hot child is the one with the highest index among these lines, not the line written last"
+        ],
+        "floor": 0,
+        "from_search": true,
+        "guard": [],
+        "history_floor": 0,
+        "prints": [
+          "indexes ≤ 0 of seed A's children, both lengths, skipped: at or below set S's hot child 24/0",
+          "to name set S's cheap hot wallet on this card in place of a new child, pass `--hot-on S` (the sharing form)"
+        ],
+        "screen": [
+          "device tablet Q: if an earlier line names this device, copy its children and sets into this one"
+        ]
+      },
+      "set": "U"
+    },
+    {
+      "inputs": {
+        "cold_letters": [
+          "B",
+          "C"
+        ],
+        "device": "phone P",
+        "given": [
+          "S"
+        ],
+        "hot_child": "A:24",
+        "hot_on": [
+          "S"
+        ],
+        "hot_seat": true
+      },
+      "label": "V (stale): --hot-on S --sibling S",
+      "outcome": {
+        "child": "A/24/0",
+        "child_letter": "K",
+        "creator_notes": [
+          "child 24/0 of seed A is already on a device: load nothing; add set V to each device line in your kit notes that lists child 24/0 of seed A",
+          "set V shares child 24/0 with set S; it is not a history record: for later creates keep using the card, or the `--retire-child`, of the highest-index 'newest hot child' line in your kit notes"
+        ],
+        "floor": 0,
+        "from_search": false,
+        "guard": [],
+        "history_floor": 0,
+        "prints": [],
+        "screen": [
+          "set V shares child 24/0 with set S; it is not a history record: for later creates keep using the card, or the `--retire-child`, of the highest-index 'newest hot child' line in your kit notes"
+        ]
+      },
+      "set": "V"
+    },
+    {
+      "inputs": {
+        "cold_letters": [
+          "B",
+          "C"
+        ],
+        "device": "phone X",
+        "given": [
+          "V"
+        ],
+        "hot_child": "A:24",
+        "hot_seat": true,
+        "retire_child": [
+          "A/24/1"
+        ]
+      },
+      "label": "tablet Q stolen: --retire-child A/24/1 (device Q's line) beside V",
+      "outcome": {
+        "child": "A/24/2",
+        "child_letter": "E",
+        "creator_notes": [
+          "device phone X: child 24/2 of seed A; sets new",
+          "newest hot child of seed A known to this create: 24/2, set new: give set new to every later `create` with `--hot-child A`, or, if that card is lost, `--retire-child A/24/2`; seed A's newest hot child is the one with the highest index among these lines, not the line written last"
+        ],
+        "floor": 1,
+        "from_search": true,
+        "guard": [],
+        "history_floor": 1,
+        "prints": [
+          "indexes ≤ 1 of seed A's children, both lengths, skipped: at or below child 24/1 named by `--retire-child`"
+        ],
+        "screen": [
+          "device phone X: if an earlier line names this device, copy its children and sets into this one"
+        ]
+      },
+      "set": null
+    },
+    {
+      "inputs": {
+        "cold_letters": [
+          "B",
+          "C"
+        ],
+        "device": "phone X",
+        "given": [
+          "V"
+        ],
+        "hot_child": "A:24",
+        "hot_seat": true
+      },
+      "label": "given V alone",
+      "outcome": {
+        "child": "A/24/1",
+        "child_letter": "D",
+        "creator_notes": [
+          "device phone X: child 24/1 of seed A; sets new",
+          "newest hot child of seed A known to this create: 24/1, set new: give set new to every later `create` with `--hot-child A`, or, if that card is lost, `--retire-child A/24/1`; seed A's newest hot child is the one with the highest index among these lines, not the line written last"
+        ],
+        "floor": 0,
+        "from_search": true,
+        "guard": [],
+        "history_floor": 0,
+        "prints": [
+          "indexes ≤ 0 of seed A's children, both lengths, skipped: at or below set V's hot child 24/0",
+          "to keep set V's live hot device on this set, pass `--hot-on V`"
+        ],
+        "screen": [
+          "device phone X: if an earlier line names this device, copy its children and sets into this one"
+        ]
+      },
+      "set": null
+    }
+  ],
+  "trace_rows": [
+    "m10b_floor_vec_r30m2_cheap_only"
+  ]
+}

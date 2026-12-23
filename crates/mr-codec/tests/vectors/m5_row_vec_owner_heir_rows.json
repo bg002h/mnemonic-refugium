@@ -1,0 +1,61 @@
+{
+  "decode": {
+    "header": {
+      "anchor_height": null,
+      "anchor_time": null,
+      "bundle": null,
+      "delta_blocks": 52560,
+      "delta_seconds": null,
+      "horizon": null,
+      "own_wallet": null,
+      "path_convention": false,
+      "purpose_number": null,
+      "rounds": null,
+      "seat_map": "identity",
+      "slots": 3,
+      "table": {
+        "rows": [
+          "keep shift:+1",
+          "off keep"
+        ]
+      },
+      "units": 2
+    },
+    "ok": true,
+    "symbols_used": 15
+  },
+  "header_bits": "000010000000011000001111001000110101010000110001000010010100001010100000",
+  "lh": 72,
+  "name": "m5_row_vec_owner_heir_rows",
+  "note": "owner-heir in rows form, S = 3: slot 0 is not written; each row is a 2-bit mask then the changed units' opcodes and arguments",
+  "row_bits": [
+    {
+      "bits": "010100001010",
+      "len": 12,
+      "row": "keep shift:+1"
+    },
+    {
+      "bits": "100000",
+      "len": 6,
+      "row": "off keep"
+    }
+  ],
+  "symbols": "pqrq7g65xyy59gq",
+  "table": {
+    "ok": true,
+    "rows": [
+      "keep shift:+1",
+      "off keep"
+    ],
+    "slots": 3
+  },
+  "template": "wsh(or_d(pk(@0),and_v(v:pkh(@1),after(1260000))))",
+  "trace_rows": [
+    "m5_row_mask_encoding",
+    "m5_row_slot0_implicit"
+  ],
+  "units": [
+    "pk(@0)",
+    "and_v(v:pkh(@1),after(1260000))"
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "card": "mr1pqgzzqqcsy06hkvspqsgqpsgwzyxzth5u9tczsl86",
+  "decode": {
+    "main": {
+      "ok": false,
+      "refusal": "the seat map has 4 seats, but the payload has 3 keys"
+    },
+    "signet": {
+      "ok": false,
+      "refusal": "the seat map has 4 seats, but the payload has 3 keys"
+    }
+  },
+  "name": "m6_pay_vec_refusal_order_seats",
+  "note": "m = 4 against n = 3 (step 3) and U = 2 on a one-unit template (step 4): the seats' refusal",
+  "trace_rows": [
+    "m6_pay_vec_refusal_order"
+  ]
+}

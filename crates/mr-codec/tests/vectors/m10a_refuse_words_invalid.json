@@ -1,0 +1,18 @@
+{
+  "case": {
+    "accept_12_word": [],
+    "accept_seed_language": [],
+    "inputs": [
+      "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon"
+    ],
+    "mode": "recovery",
+    "passphrases": [],
+    "seed_language": []
+  },
+  "kind": "seeds",
+  "name": "m10a_refuse_words_invalid",
+  "refusal": "seed 1: these words are not a valid BIP-39 phrase in any wordlist: every word is in the English list, but the checksum fails: a word is wrong (another list word) or two words are swapped",
+  "trace_rows": [
+    "m10a_words_invalid_refused"
+  ]
+}

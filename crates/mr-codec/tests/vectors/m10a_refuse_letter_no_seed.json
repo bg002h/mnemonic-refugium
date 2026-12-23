@@ -1,0 +1,25 @@
+{
+  "case": {
+    "accept_typed": [],
+    "fingerprints": true,
+    "key_fingerprints": true,
+    "owners": [
+      "A/a",
+      "B/b",
+      "C/c"
+    ],
+    "seat_map": null,
+    "seeds": [
+      "A/a",
+      "B/b"
+    ],
+    "upgrade": false,
+    "word1": []
+  },
+  "kind": "letters",
+  "name": "m10a_refuse_letter_no_seed",
+  "refusal": "seat @2 has no letter: give its seed in `--seeds`, or `--seat-map`, or `--word1 @2=WORD`",
+  "trace_rows": [
+    "m10a_letter_from_seeds_at_path"
+  ]
+}

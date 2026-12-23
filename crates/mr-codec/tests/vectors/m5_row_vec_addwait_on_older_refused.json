@@ -1,0 +1,52 @@
+{
+  "decode": {
+    "header": {
+      "anchor_height": null,
+      "anchor_time": null,
+      "bundle": null,
+      "delta_blocks": null,
+      "delta_seconds": null,
+      "horizon": null,
+      "own_wallet": null,
+      "path_convention": false,
+      "purpose_number": null,
+      "rounds": null,
+      "seat_map": "identity",
+      "slots": 2,
+      "table": {
+        "rows": [
+          "keep add-wait:5 keep keep"
+        ]
+      },
+      "units": 4
+    },
+    "ok": true,
+    "symbols_used": 9
+  },
+  "header_bits": "000010000000010000000010000001010000110011101",
+  "lh": 45,
+  "name": "m5_row_vec_addwait_on_older_refused",
+  "note": "add-wait on a unit that has an older()",
+  "row_bits": [
+    {
+      "bits": "010000110011101",
+      "len": 15,
+      "row": "keep add-wait:5 keep keep"
+    }
+  ],
+  "symbols": "pqzqypgva",
+  "table": {
+    "ok": false,
+    "refusal": "slot 1, unit 1: add-wait:5: add-wait on a unit that has an older()"
+  },
+  "template": "wsh(and_v(v:andor(pk(@0),older(5),and_v(v:pk(@1),older(10))),andor(pk(@2),older(50),and_v(v:pk(@3),older(90)))))",
+  "trace_rows": [
+    "m5_row_missing_target_refused"
+  ],
+  "units": [
+    "pk(@0),older(5)",
+    "and_v(v:pk(@1),older(10))",
+    "pk(@2),older(50)",
+    "and_v(v:pk(@3),older(90))"
+  ]
+}

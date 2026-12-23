@@ -1,0 +1,29 @@
+{
+  "case": {
+    "bundle": [],
+    "card_fingerprints": true,
+    "digest": "9c41aa00bb11cc22",
+    "fingerprints": [],
+    "hot": null,
+    "keyed": [],
+    "letters": [
+      "A",
+      "B",
+      "H"
+    ],
+    "roles": [
+      "alice=creator:A,B,H,D"
+    ],
+    "rows": [],
+    "set_id": "5e7a1d0c0ffee000",
+    "template": "wsh(multi(2,@0,@1,@2))",
+    "tip_height": 900000,
+    "verb": "create"
+  },
+  "kind": "kits",
+  "name": "m10a_refuse_listed_letter_unused",
+  "refusal": "role alice lists seed D, which no seat of this card uses and no bundle entry names; the seats of this card use letters A, B, H: a seed's letter is the block its word 1 falls in (`letter X: word 1 …`)",
+  "trace_rows": [
+    "m10a_kit_listed_letter_unused_refused"
+  ]
+}

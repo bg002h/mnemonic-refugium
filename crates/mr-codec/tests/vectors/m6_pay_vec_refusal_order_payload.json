@@ -1,0 +1,18 @@
+{
+  "card": "mr1pq2zzq840veqpqsgqpsgwzyx9960tmkvt2602fjr",
+  "decode": {
+    "main": {
+      "ok": false,
+      "refusal": "md1 field 0x05 is not one this release reads"
+    },
+    "signet": {
+      "ok": false,
+      "refusal": "md1 field 0x05 is not one this release reads"
+    }
+  },
+  "name": "m6_pay_vec_refusal_order_payload",
+  "note": "an unknown TLV (step 2) and a wrong U (step 4): the payload's refusal",
+  "trace_rows": [
+    "m6_pay_vec_refusal_order"
+  ]
+}

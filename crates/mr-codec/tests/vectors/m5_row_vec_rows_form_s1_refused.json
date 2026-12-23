@@ -1,0 +1,19 @@
+{
+  "decode": {
+    "ok": false,
+    "refusal": "a slot table in rows form with S = 1 is preset none written out; the preset form is canonical, so no release writes it"
+  },
+  "header_bits": "000010000000010000000001000000",
+  "lh": 30,
+  "name": "m5_row_vec_rows_form_s1_refused",
+  "note": "rows form with S = 1 is none written out",
+  "symbols": "pqzqzq",
+  "template": "wsh(or_d(pk(@0),and_v(v:pkh(@1),after(1260000))))",
+  "trace_rows": [
+    "m5_row_rows_form_s1_refused"
+  ],
+  "units": [
+    "pk(@0)",
+    "and_v(v:pkh(@1),after(1260000))"
+  ]
+}

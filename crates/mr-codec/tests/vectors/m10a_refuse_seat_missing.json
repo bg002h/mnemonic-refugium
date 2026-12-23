@@ -1,0 +1,27 @@
+{
+  "case": {
+    "child": null,
+    "fingerprints": true,
+    "hot": null,
+    "keyed": [],
+    "keys": [],
+    "letters": null,
+    "owners": [
+      "A/a",
+      "B/b",
+      "C/c"
+    ],
+    "seeds": [
+      "A/a",
+      "B/b"
+    ],
+    "template": "wsh(multi(2,@0,@1,@2))",
+    "verb": "verify"
+  },
+  "kind": "seating",
+  "name": "m10a_refuse_seat_missing",
+  "refusal": "seat @2, letter C: no seed and no plate given: give seat @2's seed with `--seeds` or its mk1 plate with `--keys`; kits that do not hold seat @2's seed hold its mk1 plate; a set made without kits has an extra mk1 plate for seat @2, stored with another seed's ms1 plate (§1a): ask for a copy (an executor-mode heir's kit holds none: its executor's kit does)",
+  "trace_rows": [
+    "m10a_seat_on_card_as_written"
+  ]
+}

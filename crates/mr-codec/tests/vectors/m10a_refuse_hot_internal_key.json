@@ -1,0 +1,17 @@
+{
+  "case": {
+    "hot_seat": 0,
+    "letters": [
+      0,
+      1,
+      2
+    ],
+    "template": "tr(@0,{pk(@1),pk(@2)})"
+  },
+  "kind": "hot_cold",
+  "name": "m10a_refuse_hot_internal_key",
+  "refusal": "seat @0 is the `tr()` internal key: a hot key there is a key path no row can constrain",
+  "trace_rows": [
+    "m10a_hotcold_hot_internal_key_refused"
+  ]
+}

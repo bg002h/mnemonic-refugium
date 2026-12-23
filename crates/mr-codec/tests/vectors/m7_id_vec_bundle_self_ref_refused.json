@@ -1,0 +1,18 @@
+{
+  "card": "mr1pq6zpqq3mkfrnjr6ashz4atmxgqpqsgqpsgwzyxzrnh09hw0heu7",
+  "decode": {
+    "main": {
+      "ok": false,
+      "refusal": "bundle entry 1 names this card's own set id (prefix 7aec2e2a): a card cannot list itself"
+    },
+    "signet": {
+      "ok": false,
+      "refusal": "bundle entry 1 names this card's own set id (prefix 7aec2e2a): a card cannot list itself"
+    }
+  },
+  "name": "m7_id_vec_bundle_self_ref_refused",
+  "note": "the round-0 three-seat card whose bundle list's second kind-0 entry is its own set-id prefix: refused",
+  "trace_rows": [
+    "m7_id_bundle_self_ref_refused"
+  ]
+}

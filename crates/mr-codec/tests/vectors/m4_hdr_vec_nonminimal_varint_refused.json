@@ -1,0 +1,14 @@
+{
+  "decode": {
+    "ok": false,
+    "refusal": "the header's delta_blocks varint is not minimal; no release writes it"
+  },
+  "header_bits": "00001000000001100010001001000010000000",
+  "lh": 38,
+  "name": "m4_hdr_vec_nonminimal_varint_refused",
+  "note": "delta_blocks = 1 as a 2-bit short-form varint",
+  "symbols": "pqrzyssq",
+  "trace_rows": [
+    "m4_hdr_nonminimal_varint_refused"
+  ]
+}

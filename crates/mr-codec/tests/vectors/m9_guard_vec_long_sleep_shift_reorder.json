@@ -1,0 +1,122 @@
+{
+  "cases": [
+    {
+      "axis": {
+        "anchor_height": null,
+        "anchor_time": null,
+        "delta_height": 52560,
+        "delta_time": null
+      },
+      "check_all_epochs": false,
+      "create_verdict": {
+        "flag": "--reorder-slot",
+        "lines": [
+          "slot 1: the order of paths changes",
+          "the @1 path opens before the @2 path, which opens first at slot 0: epochs 0-16, deposit-to-deadline gaps 4,320 to 10,000 blocks (checked to epoch 16)"
+        ],
+        "on_override": [],
+        "outcome": "refuse"
+      },
+      "create_verdict_marked": {
+        "flag": "--reorder-slot",
+        "lines": [
+          "slot 1: the order of paths changes",
+          "slot 1 is its own wallet: the mark consents to the new order, so this only warns",
+          "the @1 path opens before the @2 path, which opens first at slot 0: epochs 0-16, deposit-to-deadline gaps 4,320 to 10,000 blocks (checked to epoch 16)"
+        ],
+        "on_override": [],
+        "outcome": "warn"
+      },
+      "epochs": [
+        {
+          "epoch": 0,
+          "inversions": [
+            {
+              "at_tip": false,
+              "axis": "height",
+              "deposits": [
+                1250000,
+                1255680
+              ],
+              "first": [
+                2
+              ],
+              "gaps": [
+                4320,
+                10000
+              ],
+              "removal": false,
+              "second": [
+                1
+              ]
+            }
+          ]
+        },
+        {
+          "epoch": 1,
+          "inversions": [
+            {
+              "at_tip": false,
+              "axis": "height",
+              "deposits": [
+                1302560,
+                1308240
+              ],
+              "first": [
+                2
+              ],
+              "gaps": [
+                4320,
+                10000
+              ],
+              "removal": false,
+              "second": [
+                1
+              ]
+            }
+          ]
+        },
+        {
+          "epoch": 9487,
+          "inversions": [
+            {
+              "at_tip": false,
+              "axis": "height",
+              "deposits": [
+                499886720,
+                499892400
+              ],
+              "first": [
+                2
+              ],
+              "gaps": [
+                4320,
+                10000
+              ],
+              "removal": false,
+              "second": [
+                1
+              ]
+            }
+          ]
+        }
+      ],
+      "horizon_years": 10,
+      "lead": {
+        "blocks": 4320,
+        "seconds": 2592000
+      },
+      "row": "keep keep shift:+1",
+      "slot": 1,
+      "template": "wsh(or_d(pk(@0),or_i(and_v(v:pkh(@1),older(10000)),and_v(v:pkh(@2),after(1260000)))))",
+      "tip": {
+        "height": 900000,
+        "time": 1700000000
+      }
+    }
+  ],
+  "name": "m9_guard_vec_long_sleep_shift_reorder",
+  "trace_rows": [
+    "m9_guard_vec_long_sleep_shift_reorder"
+  ]
+}

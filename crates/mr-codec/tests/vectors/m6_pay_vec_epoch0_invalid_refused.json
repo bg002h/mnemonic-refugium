@@ -1,0 +1,18 @@
+{
+  "card": "mr1pqtq7ufq85yz59027ejqpqggqpsfs2ye5hd3m03zcq79wd7d0uygdrh",
+  "decode": {
+    "main": {
+      "ok": false,
+      "refusal": "slot 1 has no valid epoch: its member at epoch 0 is invalid: its `after(501,000,000)` is a height of 500,000,000 or above, which would read as a time; the largest `after()` height is 499,999,999 (spec §5)"
+    },
+    "signet": {
+      "ok": false,
+      "refusal": "slot 1 has no valid epoch: its member at epoch 0 is invalid: its `after(501,000,000)` is a height of 500,000,000 or above, which would read as a time; the largest `after()` height is 499,999,999 (spec §5)"
+    }
+  },
+  "name": "m6_pay_vec_epoch0_invalid_refused",
+  "note": "slot 1 shifts after(499000000) by Δ = 2,000,000 to a height of 501,000,000 at epoch 0: refused",
+  "trace_rows": [
+    "m6_pay_epoch0_invalid_refused"
+  ]
+}

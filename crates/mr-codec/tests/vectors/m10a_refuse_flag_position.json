@@ -1,0 +1,23 @@
+{
+  "case": {
+    "accept_12_word": [],
+    "accept_seed_language": [],
+    "inputs": [
+      "void come effort suffer camp survey warrior heavy shoot primary clutch crush open amazing screen patrol group space point ten exist slush involve unfold"
+    ],
+    "mode": "recovery",
+    "passphrases": [
+      [
+        "2",
+        "x"
+      ]
+    ],
+    "seed_language": []
+  },
+  "kind": "seeds",
+  "name": "m10a_refuse_flag_position",
+  "refusal": "`--passphrase 2`: there is no seed 2 (1 given)",
+  "trace_rows": [
+    "m10a_seat_passphrase_by_position"
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "card": "mr1pq2zpq840veqpqsgqpsgwzyxrdx2tvyw0egy7e06jstypp6w",
+  "decode": {
+    "main": {
+      "ok": false,
+      "refusal": "the OriginPathOverrides TLV (0x03) is refused on a card with the path convention: the convention decides every path"
+    },
+    "signet": {
+      "ok": false,
+      "refusal": "the OriginPathOverrides TLV (0x03) is refused on a card with the path convention: the convention decides every path"
+    }
+  },
+  "name": "m6_pay_vec_tlv_0x03_convention_refused",
+  "note": "an OriginPathOverrides TLV on a convention card: refused",
+  "trace_rows": [
+    "m6_pay_tlv_0x03_convention_refused"
+  ]
+}

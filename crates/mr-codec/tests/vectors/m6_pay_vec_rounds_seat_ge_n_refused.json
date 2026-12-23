@@ -1,0 +1,18 @@
+{
+  "card": "mr1pqwzpq840veqq2xpqsgqpsgwzyxkwqqxpn7c88ek",
+  "decode": {
+    "main": {
+      "ok": false,
+      "refusal": "the rounds field lists seat 5, but the payload has 3 keys (seats 0 to n - 1)"
+    },
+    "signet": {
+      "ok": false,
+      "refusal": "the rounds field lists seat 5, but the payload has 3 keys (seats 0 to n - 1)"
+    }
+  },
+  "name": "m6_pay_vec_rounds_seat_ge_n_refused",
+  "note": "a rounds entry for seat 5 on a 3-key card: refused",
+  "trace_rows": [
+    "m6_pay_rounds_seat_ge_n_refused"
+  ]
+}

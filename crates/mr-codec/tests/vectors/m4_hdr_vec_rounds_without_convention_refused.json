@@ -1,0 +1,14 @@
+{
+  "decode": {
+    "ok": false,
+    "refusal": "the rounds field is refused on a card without the path convention"
+  },
+  "header_bits": "00001000000011000010000010000000000000000100011",
+  "lh": 47,
+  "name": "m4_hdr_vec_rounds_without_convention_refused",
+  "note": "the rounds flag without the path-convention flag",
+  "symbols": "pqxzpqqqgc",
+  "trace_rows": [
+    "m4_hdr_rounds_without_convention_refused"
+  ]
+}

@@ -1,0 +1,95 @@
+{
+  "examples": {
+    "dog": "E",
+    "hello": "G",
+    "moon": "I",
+    "puppy": "K",
+    "satoshi": "L"
+  },
+  "name": "m10a_letter_vec_block_table",
+  "table": [
+    {
+      "first": "abandon",
+      "last": "avocado",
+      "letter": "A"
+    },
+    {
+      "first": "avoid",
+      "last": "cable",
+      "letter": "B"
+    },
+    {
+      "first": "cactus",
+      "last": "copper",
+      "letter": "C"
+    },
+    {
+      "first": "copy",
+      "last": "divide",
+      "letter": "D"
+    },
+    {
+      "first": "divorce",
+      "last": "exit",
+      "letter": "E"
+    },
+    {
+      "first": "exotic",
+      "last": "garment",
+      "letter": "F"
+    },
+    {
+      "first": "gas",
+      "last": "husband",
+      "letter": "G"
+    },
+    {
+      "first": "hybrid",
+      "last": "lend",
+      "letter": "H"
+    },
+    {
+      "first": "length",
+      "last": "morning",
+      "letter": "I"
+    },
+    {
+      "first": "mosquito",
+      "last": "paper",
+      "letter": "J"
+    },
+    {
+      "first": "parade",
+      "last": "quiz",
+      "letter": "K"
+    },
+    {
+      "first": "quote",
+      "last": "say",
+      "letter": "L"
+    },
+    {
+      "first": "scale",
+      "last": "soup",
+      "letter": "M"
+    },
+    {
+      "first": "source",
+      "last": "that",
+      "letter": "N"
+    },
+    {
+      "first": "theme",
+      "last": "useful",
+      "letter": "O"
+    },
+    {
+      "first": "useless",
+      "last": "zoo",
+      "letter": "P"
+    }
+  ],
+  "trace_rows": [
+    "m10a_letter_vec_block_table"
+  ]
+}

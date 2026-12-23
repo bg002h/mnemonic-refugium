@@ -1,0 +1,18 @@
+{
+  "case": {
+    "accept_12_word": [],
+    "accept_seed_language": [],
+    "inputs": [
+      "ms10leetsllhdmn9m42vcsamx24zrxgs3qrl7ahwvhw4fnzrhve25gvezzyqqtum9pgv99ycma"
+    ],
+    "mode": "recovery",
+    "passphrases": [],
+    "seed_language": []
+  },
+  "kind": "seeds",
+  "name": "m10a_refuse_ms1_master_seed",
+  "refusal": "seed 1: this is a BIP 93 master seed, not a Refugium ms1 BIP-39 entropy plate",
+  "trace_rows": [
+    "m10a_seeds_ms1_bip93_refused"
+  ]
+}

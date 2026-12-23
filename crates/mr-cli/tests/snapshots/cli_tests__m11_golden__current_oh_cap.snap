@@ -1,0 +1,13 @@
+---
+source: crates/mr-cli/tests/m11_golden.rs
+expression: "run_text(&with_tip(\"current\", &oh, TIP, &[\"--lead\", \"12y\"]))"
+---
+exit: 0
+--- stdout
+tip = 1,000,000, ≈ 2030-03-17; this must be the current tip
+shape 0 (id 8e5baf68)
+slot 0: epoch 7
+slot 0 at epoch 7: deadline height 1,627,920 (estimated between 2041-07-20 and 2042-09-29); lead achieved 3,924 days
+lead 10.7 years: the most the heir's default scan covers
+funds at slot 0 migrate to slot 0 of epoch 7; every row keeps its slot, and only an open row's funds go to slot 0 (§7a)
+--- stderr

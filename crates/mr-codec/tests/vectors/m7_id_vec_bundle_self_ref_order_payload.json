@@ -1,0 +1,18 @@
+{
+  "card": "mr1pq6zpqqpj2x0mz74anyqpqsgqpsgwzyx996a64wvktjutema",
+  "decode": {
+    "main": {
+      "ok": false,
+      "refusal": "md1 field 0x05 is not one this release reads"
+    },
+    "signet": {
+      "ok": false,
+      "refusal": "md1 field 0x05 is not one this release reads"
+    }
+  },
+  "name": "m7_id_vec_bundle_self_ref_order_payload",
+  "note": "a self-reference (step 3) and an unknown TLV (step 2): the payload's refusal",
+  "trace_rows": [
+    "m7_id_bundle_self_ref_refused"
+  ]
+}

@@ -1,0 +1,10 @@
+---
+source: crates/mr-cli/tests/m11_golden.rs
+expression: "run_text(&with_tip(\"current\", &time, TIP, &[\"--lead\", \"10y\"]))"
+---
+exit: 8
+--- stdout
+tip = 1,000,000, ≈ 2030-03-17; this must be the current tip
+shape 0 (id 022c406f)
+--- stderr
+mr: no epoch of slot 0 meets lead 10y; a lead of at most 2,770 days still reaches epoch 12

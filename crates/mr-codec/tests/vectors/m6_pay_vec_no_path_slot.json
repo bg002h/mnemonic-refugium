@@ -1,0 +1,132 @@
+{
+  "card": "mr1pq2qrzuqqgft6hkvspqsgqpsfs2r9xd99cqqqqzgye548qqqqqjqhxusrx20scj52",
+  "decode": {
+    "main": {
+      "header": {
+        "anchor_height": null,
+        "anchor_time": null,
+        "bundle": null,
+        "delta_blocks": null,
+        "delta_seconds": null,
+        "horizon": null,
+        "own_wallet": null,
+        "path_convention": true,
+        "purpose_number": 270028,
+        "rounds": null,
+        "seat_map": "identity",
+        "slots": 3,
+        "table": {
+          "rows": [
+            "off off off",
+            "keep scale:+1 keep"
+          ]
+        },
+        "units": 3
+      },
+      "lh": 85,
+      "md1_00": {
+        "strings": [
+          "md1pg3l40veppq0atmxgggel40vepp9gqpsfs2r9xd99cqqqqzgye548qqqqqjqg4g3z99lu4wvq"
+        ],
+        "warning": null
+      },
+      "n": 3,
+      "ok": true,
+      "p_bits": "000010000010000010000000000001100000100110000010100001100101001100110100101001011100000000000000000000000000100100000100110011010010101001110000000000000000000000000100100000",
+      "p_plus_bits": "00001010001000111111101010111101100110010000100001000000111111101010111101100110010000100001000110011111110101011110110011001000010000100101010000000000001100000100110000010100001100101001100110100101001011100000000000000000000000000100100000100110011010010101001110000000000000000000000000100100000",
+      "p_plus_total_bits": 299,
+      "p_total_bits": 174,
+      "pad_bits": 1,
+      "paths": [
+        "m/270028'/0'/0'",
+        "m/270028'/0'/1'",
+        "m/270028'/0'/2'"
+      ],
+      "policy_id_00": "7c15cc58f38576f36d2f28d8b63d7493",
+      "seat_letters": [
+        "A",
+        "B",
+        "C"
+      ],
+      "slot_refusals": [
+        {
+          "refusal": "slot 1: the row leaves no spending path",
+          "slot": 1
+        }
+      ],
+      "slots": 3,
+      "units": [
+        "pk(@0)",
+        "and_v(v:pk(@1),older(144))",
+        "and_v(v:pk(@2),older(288))"
+      ],
+      "warnings": []
+    },
+    "signet": {
+      "header": {
+        "anchor_height": null,
+        "anchor_time": null,
+        "bundle": null,
+        "delta_blocks": null,
+        "delta_seconds": null,
+        "horizon": null,
+        "own_wallet": null,
+        "path_convention": true,
+        "purpose_number": 270028,
+        "rounds": null,
+        "seat_map": "identity",
+        "slots": 3,
+        "table": {
+          "rows": [
+            "off off off",
+            "keep scale:+1 keep"
+          ]
+        },
+        "units": 3
+      },
+      "lh": 85,
+      "md1_00": {
+        "strings": [
+          "md1pg3l40veprs874anyywx0atmxggu4qqxpxpgv5e55hqqqqqfqnxj5uqqqqzgqh4862n7yjv9pe"
+        ],
+        "warning": null
+      },
+      "n": 3,
+      "ok": true,
+      "p_bits": "000010000010000010000000000001100000100110000010100001100101001100110100101001011100000000000000000000000000100100000100110011010010101001110000000000000000000000000100100000",
+      "p_plus_bits": "00001010001000111111101010111101100110010000100011100000011111110101011110110011001000010001110001100111111101010111101100110010000100011100101010000000000001100000100110000010100001100101001100110100101001011100000000000000000000000000100100000100110011010010101001110000000000000000000000000100100000",
+      "p_plus_total_bits": 302,
+      "p_total_bits": 174,
+      "pad_bits": 1,
+      "paths": [
+        "m/270028'/1'/0'",
+        "m/270028'/1'/1'",
+        "m/270028'/1'/2'"
+      ],
+      "policy_id_00": "69ee0a734f351697656e2aafb83fd5b2",
+      "seat_letters": [
+        "A",
+        "B",
+        "C"
+      ],
+      "slot_refusals": [
+        {
+          "refusal": "slot 1: the row leaves no spending path",
+          "slot": 1
+        }
+      ],
+      "slots": 3,
+      "units": [
+        "pk(@0)",
+        "and_v(v:pk(@1),older(144))",
+        "and_v(v:pk(@2),older(288))"
+      ],
+      "warnings": []
+    }
+  },
+  "name": "m6_pay_vec_no_path_slot",
+  "note": "slot 1's row leaves no spending path: the card decodes, slot 1 alone is refused, slot 2 derives",
+  "trace_rows": [
+    "m6_pay_no_path_slot_card_decodes"
+  ]
+}

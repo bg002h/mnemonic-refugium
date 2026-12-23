@@ -1,0 +1,33 @@
+{
+  "case": {
+    "bundle": [],
+    "card_fingerprints": true,
+    "digest": "9c41aa00bb11cc22",
+    "fingerprints": [
+      "aa000001",
+      "cc000001",
+      "cc000002"
+    ],
+    "hot": null,
+    "keyed": [],
+    "letters": [
+      "A",
+      "C",
+      "C"
+    ],
+    "roles": [
+      "alice=creator:A,C#cc000001"
+    ],
+    "rows": [],
+    "set_id": "5e7a1d0c0ffee000",
+    "template": "wsh(multi(2,@0,@1,@2))",
+    "tip_height": 900000,
+    "verb": "upgrade"
+  },
+  "kind": "kits",
+  "name": "m10a_refuse_seat_unlisted_shared",
+  "refusal": "no kit holds seed C#cc000002: add it to the role that keeps it, as `--role NAME=heir:C#cc000002` for an heir's seed, `--role NAME=cosigner:C#cc000002` for a co-signer's, or `creator:C#cc000002` for the creator's kit",
+  "trace_rows": [
+    "m10a_kit_seat_unlisted_refused"
+  ]
+}

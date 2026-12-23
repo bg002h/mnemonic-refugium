@@ -1,0 +1,14 @@
+#!/bin/sh
+# Stands in for `mr-sitting kit-write --kit FILE` and `mr-sitting kit-wipe` in the sitting's unit
+# rows. Each written plan is added to kit-writes.txt beside the RAM folder; write N fails when a
+# file fail-N is there. No device and no picotool.
+case "$1" in
+kit-write)
+    d=$(dirname "$(dirname "$3")")
+    cat "$3" >>"$d/kit-writes.txt" || exit 3
+    n=$(grep -c '^end$' "$d/kit-writes.txt")
+    [ ! -e "$d/fail-$n" ]
+    ;;
+kit-wipe) exit 0 ;;
+*) exit 64 ;;
+esac

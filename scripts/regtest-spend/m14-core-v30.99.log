@@ -1,0 +1,299 @@
+== Bitcoin Core daemon version v30.99.0-64a7c7cbb975 bitcoind (/scratch/code/bitcoin/build/bin)
+────────────
+ Nextest run ID 8f666832-67f7-4115-be46-358187a7cdb1 with nextest profile: default
+    Starting 29 tests across 1 binary
+        PASS [   0.086s] ( 1/29) mr-cli::m14_regtest m14_decode_seat_fingerprints
+        PASS [   3.162s] ( 2/29) mr-cli::m14_regtest m14_regtest_i1_no_open_slot_destination
+        PASS [   3.537s] ( 3/29) mr-cli::m14_regtest m14_regtest_i1_open_row_kept_off_slot0
+        PASS [   3.565s] ( 4/29) mr-cli::m14_regtest m14_regtest_i1_step1_current_slot_s
+        PASS [   3.610s] ( 5/29) mr-cli::m14_regtest m14_regtest_i1_hot_off_row_same_slot
+        PASS [   3.827s] ( 6/29) mr-cli::m14_regtest m14_regtest_compromised_no_migration
+        PASS [   4.109s] ( 7/29) mr-cli::m14_regtest m14_regtest_migrate_step3_source
+        PASS [   4.156s] ( 8/29) mr-cli::m14_regtest m14_regtest_i1_ended_row_new_set
+        PASS [   4.360s] ( 9/29) mr-cli::m14_regtest m14_core_liana_deriveaddresses
+        PASS [   4.503s] (10/29) mr-cli::m14_regtest m14_regtest_migration_per_member
+        PASS [   5.071s] (11/29) mr-cli::m14_regtest m14_regtest_i1_step2_open_row_slot0
+        PASS [   5.301s] (12/29) mr-cli::m14_regtest m14_regtest_hot_lost_step2_cheap
+        PASS [   5.333s] (13/29) mr-cli::m14_regtest m14_regtest_hot_lost_step4
+        PASS [   5.379s] (14/29) mr-cli::m14_regtest m14_regtest_i1_travel_row_to_slot0
+        PASS [   5.805s] (15/29) mr-cli::m14_regtest m14_regtest_owner_heir_hot0_race
+        PASS [   6.077s] (16/29) mr-cli::m14_regtest m14_regtest_hot_lost_step3_new_set
+        PASS [   6.529s] (17/29) mr-cli::m14_regtest m14_regtest_hot_device_lost
+        PASS [   7.125s] (18/29) mr-cli::m14_regtest m14_regtest_hot_lost_step1_race
+        PASS [   7.160s] (19/29) mr-cli::m14_regtest m14_regtest_hot_lost_multi_set
+        PASS [   7.358s] (20/29) mr-cli::m14_regtest m14_regtest_move_new_set
+        PASS [   7.604s] (21/29) mr-cli::m14_regtest m14_regtest_epochless_restart
+        PASS [   4.228s] (22/29) mr-cli::m14_regtest m14_regtest_sweep_stock_core
+        PASS [   8.358s] (23/29) mr-cli::m14_regtest m14_regtest_migrate_step5_archive
+        PASS [   9.197s] (24/29) mr-cli::m14_regtest m14_regtest_i1_lockup_window_longest_lead
+        PASS [   5.702s] (25/29) mr-cli::m14_regtest m14_regtest_sweep_older_sequence
+        PASS [   8.295s] (26/29) mr-cli::m14_regtest m14_regtest_sweep_sendall
+        PASS [   9.144s] (27/29) mr-cli::m14_regtest m14_regtest_sweep_after_locktime
+        PASS [  16.203s] (28/29) mr-cli::m14_regtest m14_regtest_core_split_chain
+        PASS [  48.587s] (29/29) mr-cli::m14_regtest m14_regtest_i1_destination_repeats_consents
+────────────
+     Summary [  48.587s] 29 tests run: 29 passed, 0 skipped
+        PASS [   0.086s] ( 1/29) mr-cli::m14_regtest m14_decode_seat_fingerprints
+  stdout ───
+
+    running 1 test
+    test m14_decode_seat_fingerprints ... ok
+
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 28 filtered out; finished in 0.08s
+
+
+        PASS [   3.162s] ( 2/29) mr-cli::m14_regtest m14_regtest_i1_no_open_slot_destination
+  stdout ───
+
+    running 1 test
+    test m14_regtest_i1_no_open_slot_destination ... ok
+
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 28 filtered out; finished in 3.16s
+
+
+        PASS [   3.537s] ( 3/29) mr-cli::m14_regtest m14_regtest_i1_open_row_kept_off_slot0
+  stdout ───
+
+    running 1 test
+    test m14_regtest_i1_open_row_kept_off_slot0 ... ok
+
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 28 filtered out; finished in 3.53s
+
+
+        PASS [   3.565s] ( 4/29) mr-cli::m14_regtest m14_regtest_i1_step1_current_slot_s
+  stdout ───
+
+    running 1 test
+    test m14_regtest_i1_step1_current_slot_s ... ok
+
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 28 filtered out; finished in 3.56s
+
+
+        PASS [   3.610s] ( 5/29) mr-cli::m14_regtest m14_regtest_i1_hot_off_row_same_slot
+  stdout ───
+
+    running 1 test
+    test m14_regtest_i1_hot_off_row_same_slot ... ok
+
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 28 filtered out; finished in 3.61s
+
+
+        PASS [   3.827s] ( 6/29) mr-cli::m14_regtest m14_regtest_compromised_no_migration
+  stdout ───
+
+    running 1 test
+    test m14_regtest_compromised_no_migration ... ok
+
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 28 filtered out; finished in 3.82s
+
+
+        PASS [   4.109s] ( 7/29) mr-cli::m14_regtest m14_regtest_migrate_step3_source
+  stdout ───
+
+    running 1 test
+    test m14_regtest_migrate_step3_source ... ok
+
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 28 filtered out; finished in 4.10s
+
+
+        PASS [   4.156s] ( 8/29) mr-cli::m14_regtest m14_regtest_i1_ended_row_new_set
+  stdout ───
+
+    running 1 test
+    test m14_regtest_i1_ended_row_new_set ... ok
+
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 28 filtered out; finished in 4.15s
+
+
+        PASS [   4.360s] ( 9/29) mr-cli::m14_regtest m14_core_liana_deriveaddresses
+  stdout ───
+
+    running 1 test
+    test m14_core_liana_deriveaddresses ... ok
+
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 28 filtered out; finished in 4.36s
+
+
+        PASS [   4.503s] (10/29) mr-cli::m14_regtest m14_regtest_migration_per_member
+  stdout ───
+
+    running 1 test
+    test m14_regtest_migration_per_member ... ok
+
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 28 filtered out; finished in 4.50s
+
+
+        PASS [   5.071s] (11/29) mr-cli::m14_regtest m14_regtest_i1_step2_open_row_slot0
+  stdout ───
+
+    running 1 test
+    test m14_regtest_i1_step2_open_row_slot0 ... ok
+
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 28 filtered out; finished in 5.07s
+
+
+        PASS [   5.301s] (12/29) mr-cli::m14_regtest m14_regtest_hot_lost_step2_cheap
+  stdout ───
+
+    running 1 test
+    test m14_regtest_hot_lost_step2_cheap ... ok
+
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 28 filtered out; finished in 5.30s
+
+
+        PASS [   5.333s] (13/29) mr-cli::m14_regtest m14_regtest_hot_lost_step4
+  stdout ───
+
+    running 1 test
+    test m14_regtest_hot_lost_step4 ... ok
+
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 28 filtered out; finished in 5.33s
+
+
+        PASS [   5.379s] (14/29) mr-cli::m14_regtest m14_regtest_i1_travel_row_to_slot0
+  stdout ───
+
+    running 1 test
+    test m14_regtest_i1_travel_row_to_slot0 ... ok
+
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 28 filtered out; finished in 5.37s
+
+
+        PASS [   5.805s] (15/29) mr-cli::m14_regtest m14_regtest_owner_heir_hot0_race
+  stdout ───
+
+    running 1 test
+    test m14_regtest_owner_heir_hot0_race ... ok
+
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 28 filtered out; finished in 5.80s
+
+
+        PASS [   6.077s] (16/29) mr-cli::m14_regtest m14_regtest_hot_lost_step3_new_set
+  stdout ───
+
+    running 1 test
+    test m14_regtest_hot_lost_step3_new_set ... ok
+
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 28 filtered out; finished in 6.07s
+
+
+        PASS [   6.529s] (17/29) mr-cli::m14_regtest m14_regtest_hot_device_lost
+  stdout ───
+
+    running 1 test
+    test m14_regtest_hot_device_lost ... ok
+
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 28 filtered out; finished in 6.52s
+
+
+        PASS [   7.125s] (18/29) mr-cli::m14_regtest m14_regtest_hot_lost_step1_race
+  stdout ───
+
+    running 1 test
+    test m14_regtest_hot_lost_step1_race ... ok
+
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 28 filtered out; finished in 7.12s
+
+
+        PASS [   7.160s] (19/29) mr-cli::m14_regtest m14_regtest_hot_lost_multi_set
+  stdout ───
+
+    running 1 test
+    test m14_regtest_hot_lost_multi_set ... ok
+
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 28 filtered out; finished in 7.16s
+
+
+        PASS [   7.358s] (20/29) mr-cli::m14_regtest m14_regtest_move_new_set
+  stdout ───
+
+    running 1 test
+    test m14_regtest_move_new_set ... ok
+
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 28 filtered out; finished in 7.35s
+
+
+        PASS [   7.604s] (21/29) mr-cli::m14_regtest m14_regtest_epochless_restart
+  stdout ───
+
+    running 1 test
+    test m14_regtest_epochless_restart ... ok
+
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 28 filtered out; finished in 7.60s
+
+
+        PASS [   4.228s] (22/29) mr-cli::m14_regtest m14_regtest_sweep_stock_core
+  stdout ───
+
+    running 1 test
+    test m14_regtest_sweep_stock_core ... ok
+
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 28 filtered out; finished in 4.22s
+
+
+        PASS [   8.358s] (23/29) mr-cli::m14_regtest m14_regtest_migrate_step5_archive
+  stdout ───
+
+    running 1 test
+    test m14_regtest_migrate_step5_archive ... ok
+
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 28 filtered out; finished in 8.35s
+
+
+        PASS [   9.197s] (24/29) mr-cli::m14_regtest m14_regtest_i1_lockup_window_longest_lead
+  stdout ───
+
+    running 1 test
+    test m14_regtest_i1_lockup_window_longest_lead ... ok
+
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 28 filtered out; finished in 9.19s
+
+
+        PASS [   5.702s] (25/29) mr-cli::m14_regtest m14_regtest_sweep_older_sequence
+  stdout ───
+
+    running 1 test
+    test m14_regtest_sweep_older_sequence ... ok
+
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 28 filtered out; finished in 5.70s
+
+
+        PASS [   8.295s] (26/29) mr-cli::m14_regtest m14_regtest_sweep_sendall
+  stdout ───
+
+    running 1 test
+    test m14_regtest_sweep_sendall ... ok
+
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 28 filtered out; finished in 8.29s
+
+
+        PASS [   9.144s] (27/29) mr-cli::m14_regtest m14_regtest_sweep_after_locktime
+  stdout ───
+
+    running 1 test
+    test m14_regtest_sweep_after_locktime ... ok
+
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 28 filtered out; finished in 9.14s
+
+
+        PASS [  16.203s] (28/29) mr-cli::m14_regtest m14_regtest_core_split_chain
+  stdout ───
+
+    running 1 test
+    test m14_regtest_core_split_chain ... ok
+
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 28 filtered out; finished in 16.20s
+
+  stderr ───
+    Core 309900: getdescriptorinfo of <64;65>: Ok(Object {"checksum": String("4hzfxdhp"), "descriptor": String("wsh(or_d(pk([5bd0c5f2/499h/1h/0h]tpubDC2Q4xK4XH72JGTNMKC7jsMViMty1SjiQtwEF8ksnfgv1adRi4WwdFzBxfzWKg8bVsfRMBbcRWbFdBCuyfBMwcNzHoxM6KeSY4yQrGRuhrx/64/*),and_v(v:pkh([59ead534/499h/1h/1h]tpubDC2Q4xK4XH72M1XvqJFAtWF9fuZ4vWKSo1iitqQEWMd7PFeJ2yjLDWEHXbBGKTj7mHFTkKo97Gde3PzpqWf7wQUhMeDJoHVRPwLKFj3V6qr/64/*),after(9000))))#w3cadk7p"), "hasprivatekeys": Bool(false), "isrange": Bool(true), "issolvable": Bool(true), "multipath_expansion": Array [String("wsh(or_d(pk([5bd0c5f2/499h/1h/0h]tpubDC2Q4xK4XH72JGTNMKC7jsMViMty1SjiQtwEF8ksnfgv1adRi4WwdFzBxfzWKg8bVsfRMBbcRWbFdBCuyfBMwcNzHoxM6KeSY4yQrGRuhrx/64/*),and_v(v:pkh([59ead534/499h/1h/1h]tpubDC2Q4xK4XH72M1XvqJFAtWF9fuZ4vWKSo1iitqQEWMd7PFeJ2yjLDWEHXbBGKTj7mHFTkKo97Gde3PzpqWf7wQUhMeDJoHVRPwLKFj3V6qr/64/*),after(9000))))#w3cadk7p"), String("wsh(or_d(pk([5bd0c5f2/499h/1h/0h]tpubDC2Q4xK4XH72JGTNMKC7jsMViMty1SjiQtwEF8ksnfgv1adRi4WwdFzBxfzWKg8bVsfRMBbcRWbFdBCuyfBMwcNzHoxM6KeSY4yQrGRuhrx/65/*),and_v(v:pkh([59ead534/499h/1h/1h]tpubDC2Q4xK4XH72M1XvqJFAtWF9fuZ4vWKSo1iitqQEWMd7PFeJ2yjLDWEHXbBGKTj7mHFTkKo97Gde3PzpqWf7wQUhMeDJoHVRPwLKFj3V6qr/65/*),after(9000))))#glh8ymr9")]})
+    Core 309900: importdescriptors of <64;65> derives the split-chain addresses
+
+        PASS [  48.587s] (29/29) mr-cli::m14_regtest m14_regtest_i1_destination_repeats_consents
+  stdout ───
+
+    running 1 test
+    test m14_regtest_i1_destination_repeats_consents ... ok
+
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 28 filtered out; finished in 48.58s
+
+

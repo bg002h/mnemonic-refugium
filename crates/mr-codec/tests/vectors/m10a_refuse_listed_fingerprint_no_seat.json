@@ -1,0 +1,31 @@
+{
+  "case": {
+    "bundle": [
+      "D:84:0"
+    ],
+    "card_fingerprints": true,
+    "digest": "9c41aa00bb11cc22",
+    "fingerprints": [],
+    "hot": null,
+    "keyed": [],
+    "letters": [
+      "A",
+      "B",
+      "H"
+    ],
+    "roles": [
+      "alice=creator:A,B,H,D#deadbeef"
+    ],
+    "rows": [],
+    "set_id": "5e7a1d0c0ffee000",
+    "template": "wsh(multi(2,@0,@1,@2))",
+    "tip_height": 900000,
+    "verb": "create"
+  },
+  "kind": "kits",
+  "name": "m10a_refuse_listed_fingerprint_no_seat",
+  "refusal": "role alice lists seed D#deadbeef, but seed D fills no seat of this card, so no seat's fingerprint can confirm it: write `D`, the letter alone",
+  "trace_rows": [
+    "fj1_kits_fp_spelling_bundle_letter_fp_refused"
+  ]
+}

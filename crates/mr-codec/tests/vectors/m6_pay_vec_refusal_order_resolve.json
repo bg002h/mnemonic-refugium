@@ -1,0 +1,18 @@
+{
+  "card": "mr1pq2qzpgjh40veqpqggqpsfs2ye5hdsqyeeuq4v7jzdx6r3ct8",
+  "decode": {
+    "main": {
+      "ok": false,
+      "refusal": "slot 1, unit 1: scale:+1: scale on a unit with no older()"
+    },
+    "signet": {
+      "ok": false,
+      "refusal": "slot 1, unit 1: scale:+1: scale on a unit with no older()"
+    }
+  },
+  "name": "m6_pay_vec_refusal_order_resolve",
+  "note": "scale on a unit with no older() (step 5), no delta for the after() (step 6): resolve's refusal",
+  "trace_rows": [
+    "m6_pay_vec_refusal_order"
+  ]
+}

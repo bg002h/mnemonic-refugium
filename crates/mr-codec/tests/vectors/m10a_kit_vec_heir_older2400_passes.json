@@ -1,0 +1,172 @@
+{
+  "cases": [
+    {
+      "case": {
+        "bundle": [],
+        "card_fingerprints": true,
+        "delta_time": 87000000,
+        "digest": "9c41aa00bb11cc22",
+        "fingerprints": [],
+        "hot": null,
+        "keyed": [],
+        "lead_seconds": 0,
+        "letters": [
+          "A",
+          "H"
+        ],
+        "roles": [
+          "alice=creator:A,H",
+          "bob=heir:H"
+        ],
+        "rows": [],
+        "set_id": "5e7a1d0c0ffee000",
+        "template": "wsh(or_d(pk(@0),and_v(v:pk(@1),and_v(v:after(1700000000),older(2400)))))",
+        "tip_height": 900000,
+        "tip_time": 1787000000,
+        "verb": "create"
+      },
+      "label": "older(2400) at tip time 1787000000",
+      "outcome": {
+        "extras": [
+          {
+            "place": "H",
+            "seat": 0,
+            "seed": "A"
+          },
+          {
+            "place": "A",
+            "seat": 1,
+            "seed": "H"
+          }
+        ],
+        "kits": [
+          {
+            "mk1": [],
+            "ms1": [
+              "seed A",
+              "seed H"
+            ],
+            "name": "alice",
+            "notes": [
+              "set id 5e7a1d0c0ffee000",
+              "card digest 9c41aa00bb11cc22: this kit must hold the engraving with this digest",
+              "this kit's card lets a thief of this kit test passphrase guesses offline: use a strong passphrase, never store it with the kit, or keep this kit's card apart from its ms1 plates",
+              "if an ms1 plate is lost, give the extra plate of every seat its seed fills to `--keys`",
+              "seed A: @0's with H",
+              "seed H: @1's with A",
+              "slot 0: a hand-out needs no consent",
+              "whoever holds this kit can see every address and balance of this set, now and in future, as with the heir file",
+              "seat @0 (letter A): origin path m/270028'/1'/0'",
+              "seat @1 (letter H): origin path m/270028'/1'/1'",
+              "this card is read by `mr`; its format is the `mr1` specification: keep a copy of both with the kits",
+              "A: abandon … avocado",
+              "B: avoid … cable",
+              "C: cactus … copper",
+              "D: copy … divide",
+              "E: divorce … exit",
+              "F: exotic … garment",
+              "G: gas … husband",
+              "H: hybrid … lend",
+              "I: length … morning",
+              "J: mosquito … paper",
+              "K: parade … quiz",
+              "L: quote … say",
+              "M: scale … soup",
+              "N: source … that",
+              "O: theme … useful",
+              "P: useless … zoo",
+              "this card holds 1 refuge: each refuge is a separate wallet with its own addresses; the spending paths listed under a refuge are alternatives inside that one wallet",
+              "refuge 0 (shape 0): 2 spending paths",
+              "  spending path 1: @0 (alice) alone, any time",
+              "  spending path 2: @1 (alice and bob) alone, from 2026-08-17 (time lock), and 2,400 blocks (15 to 19 days) after each deposit",
+              "  who holds each key of refuge 0:",
+              "    person | role | seed | @i | spending paths it signs",
+              "    alice | creator | A (own) | @0 | 1",
+              "    alice | creator | H (own) | @1 | 2",
+              "    bob | heir | H (own) | @1 | 2",
+              "  who can spend refuge 0 alone, counting every seed a person holds or can regrow from a plate they hold (epoch 1):",
+              "    person | spending path 1 | spending path 2",
+              "    alice | alone, any time | alone, from 2026-08-17 (time lock), and 2,400 blocks (15 to 19 days) after each deposit",
+              "    bob | never | alone, from 2026-08-17 (time lock), and 2,400 blocks (15 to 19 days) after each deposit",
+              "alice's journal is kept with alice's kit notes and a card copy. If something is lost or stolen, read its first page"
+            ],
+            "role": "creator"
+          },
+          {
+            "mk1": [
+              0
+            ],
+            "ms1": [
+              "seed H"
+            ],
+            "name": "bob",
+            "notes": [
+              "set id 5e7a1d0c0ffee000",
+              "card digest 9c41aa00bb11cc22: this kit must hold the engraving with this digest",
+              "this kit's card lets a thief of this kit test passphrase guesses offline: use a strong passphrase, never store it with the kit, or keep this kit's card apart from its ms1 plates",
+              "whoever holds this kit can see every address and balance of this set, now and in future, as with the heir file",
+              "seat @0 (letter A): origin path m/270028'/1'/0'",
+              "seat @1 (letter H): origin path m/270028'/1'/1'",
+              "this card is read by `mr`; its format is the `mr1` specification: keep a copy of both with the kits",
+              "A: abandon … avocado",
+              "B: avoid … cable",
+              "C: cactus … copper",
+              "D: copy … divide",
+              "E: divorce … exit",
+              "F: exotic … garment",
+              "G: gas … husband",
+              "H: hybrid … lend",
+              "I: length … morning",
+              "J: mosquito … paper",
+              "K: parade … quiz",
+              "L: quote … say",
+              "M: scale … soup",
+              "N: source … that",
+              "O: theme … useful",
+              "P: useless … zoo",
+              "this card holds 1 refuge: each refuge is a separate wallet with its own addresses; the spending paths listed under a refuge are alternatives inside that one wallet",
+              "refuge 0 (shape 0): 2 spending paths",
+              "  spending path 1: @0 (alice) alone, any time",
+              "  spending path 2: @1 (alice and bob) alone, from 2026-08-17 (time lock), and 2,400 blocks (15 to 19 days) after each deposit",
+              "  who holds each key of refuge 0:",
+              "    person | role | seed | @i | spending paths it signs",
+              "    alice | creator | A (own) | @0 | 1",
+              "    alice | creator | H (own) | @1 | 2",
+              "    bob | heir | H (own) | @1 | 2",
+              "  who can spend refuge 0 alone, counting every seed a person holds or can regrow from a plate they hold (epoch 1):",
+              "    person | spending path 1 | spending path 2",
+              "    alice | alone, any time | alone, from 2026-08-17 (time lock), and 2,400 blocks (15 to 19 days) after each deposit",
+              "    bob | never | alone, from 2026-08-17 (time lock), and 2,400 blocks (15 to 19 days) after each deposit",
+              "alice's journal is kept with alice's kit notes and a card copy. If something is lost or stolen, read its first page"
+            ],
+            "role": "heir"
+          }
+        ],
+        "prints": [
+          "kit alice, ms1 plate of seed A: engrave letter A as a plain label next to this ms1 plate",
+          "kit alice, ms1 plate of seed A: to mint it, run `ms encode --phrase -`, type seed A's words on its standard input and end with Ctrl-D on a line of its own (end of input, not an empty line; they are not printed here)",
+          "kit alice, ms1 plate of seed H: engrave letter H as a plain label next to this ms1 plate",
+          "kit alice, ms1 plate of seed H: to mint it, run `ms encode --phrase -`, type seed H's words on its standard input and end with Ctrl-D on a line of its own (end of input, not an empty line; they are not printed here)",
+          "kit bob, ms1 plate of seed H: engrave letter H as a plain label next to this ms1 plate",
+          "kit bob, ms1 plate of seed H: to mint it, run `ms encode --phrase -`, type seed H's words on its standard input and end with Ctrl-D on a line of its own (end of input, not an empty line; they are not printed here)",
+          "seed H is in two kits: each copy is a theft target",
+          "extra plate, set 5e7a1d0c0ffee000, seat @0, seed A: keep away from seed A",
+          "extra mk1 plate for seat @0 (seed A): store it with the creator's copy of seed H's ms1 plate, never with seed A's; if seed A's ms1 plate or its passphrase is lost, the other seeds find every address only with this plate; this plate's seat check, with seed H, tests seed H's passphrase offline: use a strong passphrase",
+          "extra plate, set 5e7a1d0c0ffee000, seat @1, seed H: keep away from seed H",
+          "extra mk1 plate for seat @1 (seed H): store it with the creator's copy of seed A's ms1 plate, never with seed H's; if seed H's ms1 plate or its passphrase is lost, the other seeds find every address only with this plate; this plate's seat check, with seed A, tests seed A's passphrase offline: use a strong passphrase",
+          "1 kit mk1 plate + 2 extra plates",
+          "never store an mk1 plate with its own seed's ms1 plate: they burn together, and together they give an offline test of that seed's passphrase",
+          "for seed A: run `mr verify MR1_CARD --network testnet --seeds - --keys \"EXTRA_PLATE_1\" \"EXTRA_PLATE_2\"` (at its seeds prompt, SEED_H) before storing them (EXTRA_PLATE_1, EXTRA_PLATE_2 and so on: one quoted value for each extra plate), and check each seat it prints against the plate's label",
+          "for seed H: run `mr verify MR1_CARD --network testnet --seeds - --keys \"EXTRA_PLATE_1\" \"EXTRA_PLATE_2\"` (at its seeds prompt, SEED_A) before storing them (EXTRA_PLATE_1, EXTRA_PLATE_2 and so on: one quoted value for each extra plate), and check each seat it prints against the plate's label"
+        ],
+        "total": "1 kit mk1 plate + 2 extra plates",
+        "warnings": []
+      }
+    }
+  ],
+  "kind": "kits",
+  "name": "m10a_kit_vec_heir_older2400_passes",
+  "trace_rows": [
+    "m10a_kit_vec_heir_older2400_passes"
+  ]
+}

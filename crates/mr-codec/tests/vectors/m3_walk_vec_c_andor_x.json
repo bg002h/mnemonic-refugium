@@ -1,0 +1,17 @@
+{
+  "axis": {
+    "anchor_height": null,
+    "anchor_time": null,
+    "delta_blocks": null,
+    "delta_seconds": null
+  },
+  "lexer": {
+    "refusal": "md1 cannot carry this template: md1 cannot carry a bare pk_k/pk_h/raw_pkh fragment"
+  },
+  "name": "m3_walk_vec_c_andor_x",
+  "network": "testnet",
+  "template": "wsh(or_d(c:andor(pk(@0),pk_k(@1),pk_k(@2)),and_v(v:pk(@3),older(144))))",
+  "trace_rows": [
+    "m3_walk_vec_corpus"
+  ]
+}

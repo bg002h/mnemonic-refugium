@@ -1,0 +1,93 @@
+[workspace]
+resolver = "3"
+members = ["crates/mr-codec", "crates/mr-cli", "crates/mr-sitting"]
+# scripts/factcheck is a throwaway crate with its own [workspace].
+exclude = ["scripts"]
+
+[workspace.package]
+version = "0.1.0-alpha.3"
+edition = "2024"
+rust-version = "1.85"
+license = "MIT OR Unlicense"
+repository = "https://github.com/bg002h/mnemonic-refugium"
+
+[workspace.lints.rust]
+missing_docs = "warn"
+
+[workspace.lints.clippy]
+all = "warn"
+
+[workspace.dependencies]
+# md-codec from git (plan D2): md-codec >= 0.48 patches miniscript to a git rev,
+# so it cannot be published to crates.io. The rev is descriptor-mnemonic
+# e78bfdb (main, with the one version rule: md1 version 1; `authoring` and
+# `chunk::split_unadmitted` as before).
+# It is pinned in full and checked by the `m1_scaffold_md_codec_pin` test and
+# by ci/repro/vendor-freshness.sh.
+md-codec = { git = "https://github.com/bg002h/descriptor-mnemonic", rev = "e78bfdbb50288506172292af3376ddee7e6c244b" }
+bitcoin = "0.32"
+# Pinned exactly (plan §1): the facts the word matcher relies on were checked on
+# 2.2.2; `all-languages` carries the ten BIP-39 wordlists (plan D8). M10a:
+# `zeroize` scrubs a `Mnemonic`'s word indices on drop (zeroize is already in
+# the lock and vendored).
+bip39 = { version = "=2.2.2", features = ["all-languages", "zeroize"] }
+# mk-codec from git: a4e2821 (main, with the one version rule for mk1), not yet
+# released. Pinned in full; checked by ci/repro/vendor-freshness.sh.
+mk-codec = { git = "https://github.com/bg002h/mnemonic-key", rev = "a4e28217c30c43dc0c2f51e91256820b138732d6" }
+# ms-codec 0.11.x is not on crates.io (newest there is 0.9.0): a git dep at a rev,
+# never a `tag =` (a tag source breaks the offline musl build).
+ms-codec = { git = "https://github.com/bg002h/mnemonic-secret", rev = "42befa0450d11c8885800bad27a9d3eb545a12b5" }
+thiserror = "2.0"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+clap = { version = "4.5", features = ["derive"] }
+miniscript = "13.0"
+# Dev-only: the M3 property tests (plan M3). Default features off, `std` only,
+# to keep the vendored tree small.
+proptest = { version = "1", default-features = false, features = ["std"] }
+# Dev-only: the M7 tests' independent SHA-256 (the crate hashes through
+# `bitcoin::hashes`). Already in the lock and vendored (via md-codec), so
+# no new crate enters the tree.
+sha2 = "0.10"
+# M10a: secret buffers (entropy, passphrases, BIP-39 seeds) are scrubbed on
+# drop; NFKD and combining-mark stripping for the word matcher (spec §5c
+# "Which language typed words are in"). Both already in the lock and vendored
+# (via ms-codec and bip39); these two add no crate (the ms-codec 0.10.3 rev adds ripemd).
+zeroize = "1.8"
+unicode-normalization = "0.1.22"
+# Dev-only: the M10a tests' independent BIP-39 seed oracle (PBKDF2-HMAC-SHA512
+# without the bip39 crate) and BIP-85 HMAC. Already in the lock and vendored
+# (via ms-codec).
+pbkdf2 = { version = "0.12", default-features = false, features = ["hmac"] }
+hmac = "0.12"
+# W1T S10: the sealed plates file (AES-256-GCM; mnemonic-engrave's container, §T19.6).
+aes-gcm = { version = "0.10.3", default-features = false, features = ["aes", "alloc", "zeroize"] }
+# Secret defect w1t-s1: aes-gcm's own `zeroize` feature does not reach the
+# round keys (aes 0.8 keeps them only under its own `zeroize` feature, and for
+# AES-256 the first two round keys are the plates key) or the GHASH/POLYVAL
+# state, so the three crates are named here with the feature on. All three are
+# already in the lock and vendored; these three add no crate.
+aes = { version = "0.8", default-features = false, features = ["zeroize"] }
+ghash = { version = "0.5", default-features = false, features = ["zeroize"] }
+polyval = { version = "0.6", default-features = false, features = ["zeroize"] }
+# Dev-only: M11's golden output texts (mr-cli). Default features off to keep
+# the vendored tree small.
+insta = { version = "1", default-features = false }
+
+# The same rust-miniscript rev as descriptor-mnemonic's workspace (md-codec's own
+# `[patch]` does not apply to a dependent workspace, so it is repeated here).
+# Kept by decision 2026-11-03 (architect miniscript-13-2): no 13.x port; drop
+# when one release carries #910, #915, #911 and #929; the tripwire watches for
+# it. See descriptor-mnemonic's Cargo.toml for the full rationale.
+[patch.crates-io]
+miniscript = { git = "https://github.com/rust-bitcoin/rust-miniscript", rev = "ff4732e5f75aa555682343cb180fa72ee3e8e9d5" }
+
+# Keep debug assertions and overflow checks; raise the optimisation level
+# instead of reaching for --release (CLAUDE.md).
+[profile.test]
+opt-level = 2
+debug = "line-tables-only"
+
+[profile.dev]
+opt-level = 2
+debug = "line-tables-only"

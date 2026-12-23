@@ -1,0 +1,972 @@
+//! Rows of spec section 18 (unit pp-mr-read-verbs): the read verbs take a
+//! passphrase and `export` refuses an unchecked seed.
+//!
+//! The gated rows run the built `mr` as the spec gate
+//! (`scripts/spec-gate-mr-read-verbs.sh`) does: each row's arguments, stdin and
+//! Expected checks are read from the `<!-- gate:red -->` table of the spec
+//! itself (`gated`), so a row's test cannot drift from the spec's cell. The four
+//! fixture cards (and the three of the later rows) are made with `create` from
+//! the spec's arguments; nothing reaches a node, a cookie or the network.
+#![allow(dead_code)]
+
+use std::io::Write;
+use std::path::PathBuf;
+use std::process::{Command, Stdio};
+
+const SPEC: &str = include_str!("../../../design/SPEC_refugium_mr1.md");
+
+pub const SEED_A: &str = "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon art";
+pub const SEED_Z: &str = "zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo vote";
+const SEED_L: &str = "legal winner thank year wave sausage worth useful legal winner thank yellow";
+const SEED_AB: &str =
+    "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about";
+const PLATE_K0: &str = "mk1qpvlprpqqsqs464za2yte2ftlcpue0vssqygrqyqsqygpqyqsqyqgdv8e7plwsak59tq4kasmsq3cvfsvv972e3ynydysth38vyfpwahmtmg mk1qpvlprppp59ddq4y3hqzq42v0kqwyqczp69skq6k9jcrs6p803mdwnulgexwqxl7nsk5sczjmks4adt22z4k0s3n4ycral9qc5q4tts5v";
+const SC_MIX0: &str = "230f94a666363f1d:@0=sc:f92b-5d51-1aba-6ec9-3769-882d-2eab-c68c";
+const K0: &str = "[88bca92b/270028'/1'/0']tpubDCzf4LxDMRUmHV8m4wMcpQH5mTK2qR6RabQgAY3GG58FGq71xSHSZYGdkQSt8W2qPSL9mP8vNFy5qU46yn4Pk85SyQ4xrvxykjXyaKt93uA";
+const K1: &str = "[244c267a/270028'/1'/1']tpubDDo2Qo3oiq4c4o55wJyvQVSRf6gbKVwQbF36z1YzaahCkAi1hdamcThM9fRKAs6J2cz9fvfEgjpNBh6f6HwEQHSgV3wNaTrca4DHFCbS4ZL";
+const KZX0: &str = "[d7bd39df/270028'/1'/0']tpubDDeLih4sJ1bU9837vCjdnF97wDc2tDNeYnthnRWkPQRvP5LPWyx1hXGumbsSn9C6Z6mXyu3YGyFNuzj54Q2rzDj2X3DE9hfRDnwDq6KcN2i";
+const KA1: &str = "[88bca92b/270028'/1'/1']tpubDCzf4LxDMRUmK8vtgAaYyHTJwsrrsRxaPiS89YacyktH4Rj2cA3dvxPAKNSMjndRRxaQtQtgKWbmfff7ETBC4KscTVhjApck9ezkrfFHchM";
+
+/// Seat @0's seat-key line of CARD_FP (spec section 18, the gate fixtures).
+fn sl_a() -> String {
+    let (origin, xpub) = K0.split_once(']').expect("K0");
+    let path = origin.split_once('/').expect("path").1;
+    format!("seat key: seat @0 (letter A): origin path m/{path}, xpub {xpub}, fingerprint 88bca92b")
+}
+
+struct Out {
+    rc: i32,
+    out: String,
+    err: String,
+}
+
+fn run_mr(args: &[String], stdin: &[u8]) -> Out {
+    let mut child = Command::new(env!("CARGO_BIN_EXE_mr"))
+        .arg("--network")
+        .arg("signet")
+        .args(args)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("run mr");
+    {
+        let mut i = child.stdin.take().expect("stdin");
+        // `mr` may exit before reading everything.
+        let _ = i.write_all(stdin);
+    }
+    let o = child.wait_with_output().expect("wait for mr");
+    Out {
+        rc: o.status.code().unwrap_or(-1),
+        out: String::from_utf8_lossy(&o.stdout).into_owned(),
+        err: String::from_utf8_lossy(&o.stderr).into_owned(),
+    }
+}
+
+fn card_from(out: &str) -> String {
+    let lines: Vec<&str> = out.split('\n').collect();
+    let i = lines
+        .iter()
+        .position(|l| l.starts_with("card:"))
+        .unwrap_or_else(|| panic!("no card in:\n{out}"));
+    lines[i + 1].replace(' ', "").trim().to_owned()
+}
+
+fn s(v: &[&str]) -> Vec<String> {
+    v.iter().map(|x| (*x).to_owned()).collect()
+}
+
+#[allow(clippy::needless_late_init)] // each arm sets `stdin` after its own pushes
+fn make_card(name: &str) -> String {
+    let pre = [
+        "create",
+        "--template-preset",
+        "owner-heir",
+        "--height",
+        "300000",
+        "--time",
+        "1700000000",
+        "--accept-tip",
+        "--no-other-cards-on-these-paths",
+        "--preset",
+        "none",
+    ];
+    let seeds_in = format!("{SEED_A}\n{SEED_Z}\n\nTREZOR\nTREZOR\n");
+    let typed = ["--accept-typed-letter", "@0", "--accept-typed-letter", "@1"];
+    let z0 = format!("[00000000/{}", K0.split_once('/').expect("K0").1);
+    let z1 = format!("[00000000/{}", K1.split_once('/').expect("K1").1);
+    let mut a = s(&pre);
+    let stdin;
+    match name {
+        "CARD_FP" | "CARD_NOFP" => {
+            a.extend(s(&[
+                "--seat-map",
+                "A,P",
+                "--role",
+                "alice=creator:A,P",
+                "--keys",
+            ]));
+            a.push(format!("@0={K0}"));
+            a.push(format!("@1={K1}"));
+            a.extend(s(&["--seeds", "-", "--passphrase", "1=-"]));
+            if name == "CARD_NOFP" {
+                a.push("--no-fingerprints".into());
+            }
+            stdin = seeds_in;
+        }
+        "CARD_ZERO" | "CARD_MIX" => {
+            a.extend(s(&[
+                "--seat-map",
+                "A,P",
+                "--role",
+                "alice=creator:A,P",
+                "--keys",
+            ]));
+            if name == "CARD_ZERO" {
+                a.push(format!("@0={z0}"));
+                a.push(format!("@1={K1}"));
+            } else {
+                a.push(format!("@0={K0}"));
+                a.push(format!("@1={z1}"));
+            }
+            a.extend(s(&typed));
+            stdin = String::new();
+        }
+        "CARD_PA" => {
+            a.extend(s(&[
+                "--seat-map",
+                "P,A",
+                "--role",
+                "alice=creator:A,P",
+                "--keys",
+            ]));
+            a.push(format!("@0={KZX0}"));
+            a.push(format!("@1={KA1}"));
+            a.extend(s(&typed));
+            stdin = String::new();
+        }
+        "CARD_AZ" => {
+            a.extend(s(&[
+                "--seat-map",
+                "A,A",
+                "--role",
+                "alice=creator:A#00000000,A#88bca92b",
+                "--keys",
+            ]));
+            a.push(format!("@0={z0}"));
+            a.push(format!("@1={KA1}"));
+            a.extend(s(&typed));
+            stdin = String::new();
+        }
+        "CARD_AA" => {
+            a.extend(s(&[
+                "--seat-map",
+                "A,A",
+                "--role",
+                "alice=creator:A",
+                "--keys",
+            ]));
+            a.push(format!("@0={K0}"));
+            a.push(format!("@1={KA1}"));
+            a.push("--no-fingerprints".into());
+            a.extend(s(&typed));
+            stdin = String::new();
+        }
+        other => panic!("no fixture card {other}"),
+    }
+    let o = run_mr(&a, stdin.as_bytes());
+    assert_eq!(o.rc, 0, "create {name}: {}", o.err);
+    card_from(&o.out)
+}
+
+/// A fixture card, made once per `mr` binary and kept in a file (the card
+/// is that program's answer to the spec's fixed arguments; see
+/// `bin_cache`).
+pub fn card(name: &str) -> String {
+    crate::bin_cache::kept(
+        "pp_rv_cards",
+        &format!("{name}.txt"),
+        |c| c.starts_with("mr1"),
+        || make_card(name),
+    )
+}
+
+fn unescape(t: &str) -> Vec<u8> {
+    let mut out = Vec::new();
+    let b = t.as_bytes();
+    let mut i = 0;
+    while i < b.len() {
+        if b[i] == b'\\' && i + 1 < b.len() {
+            match b[i + 1] {
+                b'n' => out.push(b'\n'),
+                b'r' => out.push(b'\r'),
+                b't' => out.push(b'\t'),
+                b'\\' => out.push(b'\\'),
+                c => {
+                    out.push(b'\\');
+                    out.push(c);
+                }
+            }
+            i += 2;
+        } else {
+            out.push(b[i]);
+            i += 1;
+        }
+    }
+    out
+}
+
+fn files(dir: &std::path::Path) -> Vec<(&'static str, PathBuf)> {
+    let long_na = format!("É{}", "x".repeat(100));
+    let table: Vec<(&'static str, Vec<u8>)> = vec![
+        ("F_TREZOR_NL", b"TREZOR\n".to_vec()),
+        ("F_TREZOR", b"TREZOR".to_vec()),
+        ("F_TREZOR_CRLF", b"TREZOR\r\n".to_vec()),
+        ("F_TREZOR_2NL", b"TREZOR\n\n".to_vec()),
+        ("F_EMPTY", Vec::new()),
+        ("F_NL", b"\n".to_vec()),
+        ("F_BOM", b"\xef\xbb\xbfTREZOR".to_vec()),
+        ("F_NOTUTF8", b"\xff".to_vec()),
+        ("F_X", b"x".to_vec()),
+        ("F_LONG", vec![b'x'; 101]),
+        ("F_100", vec![b'x'; 100]),
+        ("F_NONASCII", "TRÉZOR".as_bytes().to_vec()),
+        ("F_LONG_NONASCII", long_na.into_bytes()),
+        ("F_SP_TREZOR", b" TREZOR\n".to_vec()),
+    ];
+    let mut v = Vec::new();
+    for (k, c) in table {
+        let p = dir.join(k);
+        std::fs::write(&p, c).expect("write fixture file");
+        v.push((k, p));
+    }
+    v.push(("F_MISSING", dir.join("no-such-file")));
+    v
+}
+
+/// The checks of a cell: `rc=N`, `err~`, `err!~`, `err1~` (exactly once),
+/// `out~`, `out!~`, `outw~`, `outw!~` (stdout with every run of white space
+/// made one space). Returns the checks that fail.
+fn failing(cell: &str, o: &Out) -> Vec<String> {
+    let mut fails = Vec::new();
+    for c in cell.split(";;").map(str::trim) {
+        let ok = if let Some(n) = c.strip_prefix("rc=") {
+            o.rc == n.parse::<i32>().expect("rc")
+        } else if let Some(t) = c.strip_prefix("err1~") {
+            o.err.matches(t).count() == 1
+        } else if let Some(t) = c.strip_prefix("err!~") {
+            !o.err.contains(t)
+        } else if let Some(t) = c.strip_prefix("out!~") {
+            !o.out.contains(t)
+        } else if let Some(t) = c.strip_prefix("outw!~") {
+            !o.out
+                .split_whitespace()
+                .collect::<Vec<_>>()
+                .join(" ")
+                .contains(t)
+        } else if let Some(t) = c.strip_prefix("outw~") {
+            o.out
+                .split_whitespace()
+                .collect::<Vec<_>>()
+                .join(" ")
+                .contains(t)
+        } else if let Some(t) = c.strip_prefix("err~") {
+            o.err.contains(t)
+        } else if let Some(t) = c.strip_prefix("out~") {
+            o.out.contains(t)
+        } else {
+            false
+        };
+        if !ok {
+            fails.push(c.to_owned());
+        }
+    }
+    fails
+}
+
+/// Errata E105 moved these rows' exit codes (and one help line's); the
+/// spec's table is frozen at the pre-E105 numbers, so each row's Expected cell
+/// takes the replacement below before it is checked.
+const E105_EXPECTED: &[(&str, &str, &str)] = &[
+    ("pp_rv_export_nofp_refused", "rc=1", "rc=8"),
+    ("pp_rv_export_zero_refused", "rc=1", "rc=8"),
+    ("pp_rv_file_bom_refused", "rc=1", "rc=2"),
+    ("pp_rv_file_empty_refused", "rc=1", "rc=2"),
+    ("pp_rv_file_newline_only_refused", "rc=1", "rc=2"),
+    ("pp_rv_file_not_utf8_refused", "rc=1", "rc=2"),
+    ("pp_rv_file_two_newlines_refused", "rc=1", "rc=2"),
+    ("pp_rv_file_unreadable", "rc=1", "rc=32"),
+    (
+        "pp_rv_help_verify_passphrase_line",
+        "Refused (exit 2): give a seed's passphrase with",
+        "Refused (exit 8): give a seed's passphrase with",
+    ),
+    ("pp_rv_key_mixed_flags_names_refused_entry", "rc=1", "rc=2"),
+    ("pp_rv_key_letter_none", "rc=1", "rc=2"),
+    ("pp_rv_key_no_seed", "rc=1", "rc=2"),
+    ("pp_rv_no_seeds", "rc=1", "rc=64"),
+    ("pp_rv_order_file_read_before_byte_rule", "rc=1", "rc=32"),
+    ("pp_rv_one_seed_two_passphrases", "rc=1", "rc=2"),
+    ("pp_rv_order_stdin_values_checked_first", "rc=1", "rc=2"),
+    ("pp_rv_passphrase_note_new_flags", "rc=2", "rc=64"),
+    ("pp_rv_stdin_eof_refused", "rc=1", "rc=2"),
+    ("pp_rv_stdin_tab_refused", "rc=1", "rc=2"),
+    ("pp_rv_verify_hot_record_flag_taken", "rc=1", "rc=2"),
+    ("pp_rv_verify_card_form_note", "rc=2", "rc=64"),
+    ("pp_rv_verify_hot_record_passphrase_text", "rc=2", "rc=8"),
+];
+
+/// Runs the row `name` of the spec's `<!-- gate:red -->` table on the built
+/// `mr` and requires its Expected cell to hold.
+fn gated(name: &str) {
+    gated_run(name);
+}
+
+/// [`gated`], returning the row's arguments, its stdin and its run, for a
+/// row that then runs a command the run printed (run what you print).
+fn gated_run(name: &str) -> (Vec<String>, Vec<u8>, Out) {
+    let a = SPEC.find("<!-- gate:red -->").expect("gate:red");
+    let b = SPEC.find("<!-- /gate:red -->").expect("/gate:red");
+    let line = SPEC[a..b]
+        .lines()
+        .find(|l| l.starts_with(&format!("| {name} |")))
+        .unwrap_or_else(|| panic!("no row {name} in the spec's table"));
+    let cells: Vec<&str> = line
+        .trim()
+        .trim_matches('|')
+        .split(" | ")
+        .map(str::trim)
+        .collect();
+    assert_eq!(cells.len(), 5, "{name}: {} cells", cells.len());
+    let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR"))
+        .join(format!("pp_rv_{name}_{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).expect("mkdir");
+    let fs = files(&dir);
+    let mut args: Vec<String> = Vec::new();
+    for t in cells[1].split_whitespace() {
+        if t.starts_with("CARD_") {
+            args.push(card(t));
+        } else if t == "TIP" {
+            args.extend(s(&["--height", "300000", "--time", "1700000000"]));
+        } else if t == "TIPA" {
+            args.extend(s(&[
+                "--height",
+                "300000",
+                "--time",
+                "1700000000",
+                "--accept-tip",
+            ]));
+        } else if t == "SL_A" {
+            args.push(sl_a());
+        } else if t == "K0" {
+            args.push(K0.to_owned());
+        } else if t == "PLATE_K0" {
+            args.push(PLATE_K0.to_owned());
+        } else if t == "SC_MIX0" {
+            args.push(SC_MIX0.to_owned());
+        } else if let Some((k, f)) = t.split_once("=F_") {
+            let f = format!("F_{f}");
+            let p = &fs
+                .iter()
+                .find(|(n, _)| *n == f)
+                .unwrap_or_else(|| panic!("no file {f}"))
+                .1;
+            args.push(format!("{k}={}", p.display()));
+        } else {
+            args.push(t.to_owned());
+        }
+    }
+    let stdin = unescape(
+        &cells[2]
+            .replace("{AB}", SEED_AB)
+            .replace("{A}", SEED_A)
+            .replace("{Z}", SEED_Z)
+            .replace("{L}", SEED_L),
+    );
+    let o = run_mr(&args, &stdin);
+    let _ = std::fs::remove_dir_all(&dir);
+    let mut expected = cells[4].to_owned();
+    for (row, old, new) in E105_EXPECTED {
+        if *row == name {
+            assert!(expected.contains(old), "{name}: no `{old}` in its Expected");
+            expected = expected.replace(old, new);
+        }
+    }
+    // The spec's text is the Linux OS message; take the running OS's own text
+    // for a missing file (a real failed open), so only that phrase varies.
+    let linux_nf = "No such file or directory (os error 2)";
+    if expected.contains(linux_nf) {
+        let nf = std::fs::File::open(
+            PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("no-such-file-for-os-text"),
+        )
+        .expect_err("the probe path is missing")
+        .to_string();
+        expected = expected.replace(linux_nf, &nf);
+    }
+    let f = failing(&expected, &o);
+    assert!(
+        f.is_empty(),
+        "{name}: Expected checks failed: {f:?}\nrc={}\nstdout:\n{}\nstderr:\n{}",
+        o.rc,
+        o.out,
+        o.err
+    );
+    (args, stdin, o)
+}
+
+// ---- P1: the flags, the reading, the refusals ----
+
+#[test]
+fn pp_rv_address_passphrase_file_crlf() {
+    gated("pp_rv_address_passphrase_file_crlf");
+}
+
+#[test]
+fn pp_rv_export_passphrase_stdin() {
+    gated("pp_rv_export_passphrase_stdin");
+}
+
+#[test]
+fn pp_rv_export_passphrase_stdin_crlf() {
+    gated("pp_rv_export_passphrase_stdin_crlf");
+}
+
+#[test]
+fn pp_rv_extra_seed_letter_valid() {
+    gated("pp_rv_extra_seed_letter_valid");
+}
+
+#[test]
+fn pp_rv_file_bom_refused() {
+    gated("pp_rv_file_bom_refused");
+}
+
+#[test]
+fn pp_rv_file_empty_refused() {
+    gated("pp_rv_file_empty_refused");
+}
+
+#[test]
+fn pp_rv_file_newline_only_refused() {
+    gated("pp_rv_file_newline_only_refused");
+}
+
+#[test]
+fn pp_rv_file_not_utf8_refused() {
+    gated("pp_rv_file_not_utf8_refused");
+}
+
+#[test]
+fn pp_rv_file_two_newlines_refused() {
+    gated("pp_rv_file_two_newlines_refused");
+}
+
+#[test]
+fn pp_rv_file_unreadable() {
+    gated("pp_rv_file_unreadable");
+}
+
+#[test]
+fn pp_rv_file_value_not_echoed() {
+    gated("pp_rv_file_value_not_echoed");
+}
+
+#[test]
+fn pp_rv_help_address_flags() {
+    gated("pp_rv_help_address_flags");
+}
+
+#[test]
+fn pp_rv_help_export_flags() {
+    gated("pp_rv_help_export_flags");
+}
+
+#[test]
+fn pp_rv_help_member_flags() {
+    gated("pp_rv_help_member_flags");
+}
+
+#[test]
+fn pp_rv_help_verify_flags() {
+    gated("pp_rv_help_verify_flags");
+}
+
+#[test]
+fn pp_rv_key_letter_none() {
+    gated("pp_rv_key_letter_none");
+}
+
+#[test]
+fn pp_rv_key_mixed_flags_names_refused_entry() {
+    gated("pp_rv_key_mixed_flags_names_refused_entry");
+}
+
+#[test]
+fn pp_rv_key_no_seed() {
+    gated("pp_rv_key_no_seed");
+}
+
+#[test]
+fn pp_rv_member_passphrase_file() {
+    gated("pp_rv_member_passphrase_file");
+}
+
+#[test]
+fn pp_rv_member_passphrase_file_no_newline() {
+    gated("pp_rv_member_passphrase_file_no_newline");
+}
+
+#[test]
+fn pp_rv_no_seeds() {
+    gated("pp_rv_no_seeds");
+}
+
+#[test]
+fn pp_rv_one_seed_two_passphrases() {
+    gated("pp_rv_one_seed_two_passphrases");
+}
+
+#[test]
+fn pp_rv_order_file_read_before_byte_rule() {
+    gated("pp_rv_order_file_read_before_byte_rule");
+}
+
+#[test]
+fn pp_rv_order_key_before_no_seeds() {
+    gated("pp_rv_order_key_before_no_seeds");
+}
+
+#[test]
+fn pp_rv_order_stdin_values_checked_first() {
+    gated("pp_rv_order_stdin_values_checked_first");
+}
+
+#[test]
+fn pp_rv_stdin_eof_refused() {
+    gated("pp_rv_stdin_eof_refused");
+}
+
+#[test]
+fn pp_rv_stdin_key_not_echoed() {
+    gated("pp_rv_stdin_key_not_echoed");
+}
+
+#[test]
+fn pp_rv_stdin_tab_refused() {
+    gated("pp_rv_stdin_tab_refused");
+}
+
+#[test]
+fn pp_rv_verify_hot_record_flag_taken() {
+    gated("pp_rv_verify_hot_record_flag_taken");
+}
+
+#[test]
+fn pp_rv_verify_passphrase_stdin() {
+    gated("pp_rv_verify_passphrase_stdin");
+}
+
+#[test]
+fn pp_rv_verify_seat_lines_passphrase_stdin() {
+    gated("pp_rv_verify_seat_lines_passphrase_stdin");
+}
+
+// ---- P2: the fingerprint template ----
+
+#[test]
+fn pp_rv_address_fp_template() {
+    gated("pp_rv_address_fp_template");
+}
+
+#[test]
+fn pp_rv_file_leading_space_kept() {
+    gated("pp_rv_file_leading_space_kept");
+}
+
+#[test]
+fn pp_rv_member_fp_template() {
+    gated("pp_rv_member_fp_template");
+}
+
+#[test]
+fn pp_rv_member_wrong_passphrase_given() {
+    gated("pp_rv_member_wrong_passphrase_given");
+}
+
+#[test]
+fn pp_rv_two_seeds_stdin_and_file() {
+    gated("pp_rv_two_seeds_stdin_and_file");
+}
+
+#[test]
+fn pp_rv_verify_fp_template() {
+    gated("pp_rv_verify_fp_template");
+}
+
+// ---- P3: export refuses a fingerprint mismatch and an unconfirmed seed ----
+
+#[test]
+fn pp_rv_export_accept_nothing_unconfirmed() {
+    gated("pp_rv_export_accept_nothing_unconfirmed");
+}
+
+#[test]
+fn pp_rv_export_cards_first_refuses() {
+    gated("pp_rv_export_cards_first_refuses");
+}
+
+#[test]
+fn pp_rv_export_fp_before_zero_same_letter() {
+    gated("pp_rv_export_fp_before_zero_same_letter");
+}
+
+#[test]
+fn pp_rv_export_fp_letter_order() {
+    gated("pp_rv_export_fp_letter_order");
+}
+
+#[test]
+fn pp_rv_export_fp_refused() {
+    gated("pp_rv_export_fp_refused");
+}
+
+#[test]
+fn pp_rv_export_fp_refused_flag_no_lift() {
+    gated("pp_rv_export_fp_refused_flag_no_lift");
+}
+
+#[test]
+fn pp_rv_export_mixed_fp_first() {
+    gated("pp_rv_export_mixed_fp_first");
+}
+
+#[test]
+fn pp_rv_export_next_same_arguments() {
+    let (args, stdin, o) = gated_run("pp_rv_export_next_same_arguments");
+    // Run what you print (architect P3b Q2): the first `--next` command the
+    // run prints, SAME_ARGUMENTS filled with the run's own arguments (its
+    // card, seeds, tip and `--accept-unconfirmed-seeds`), as a holder fills
+    // it: exit 0 and, the seats being unconfirmed, item 6's warning once.
+    let cmd = o
+        .out
+        .lines()
+        .find_map(|l| {
+            l.find("mr export SAME_ARGUMENTS ")
+                .map(|i| l[i..].to_owned())
+        })
+        .expect("a `--next` command");
+    let mut a: Vec<String> = Vec::new();
+    for w in cmd.split_whitespace().skip(1) {
+        if w == "SAME_ARGUMENTS" {
+            a.extend(args.iter().skip(1).cloned());
+        } else {
+            a.push(w.to_owned());
+        }
+    }
+    let v = run_mr(&a, &stdin);
+    assert_eq!(v.rc, 0, "{cmd}\nstdout:\n{}\nstderr:\n{}", v.out, v.err);
+    assert_eq!(
+        v.err
+            .matches("warning: nothing on this card checks these seeds: ")
+            .count(),
+        1,
+        "{}",
+        v.err
+    );
+    // The flag is what lets it run: without it, item 6's refusal.
+    let bare: Vec<String> = a
+        .iter()
+        .filter(|w| *w != "--accept-unconfirmed-seeds")
+        .cloned()
+        .collect();
+    let b = run_mr(&bare, &stdin);
+    assert_eq!(b.rc, 8, "stdout:\n{}\nstderr:\n{}", b.out, b.err);
+    assert!(
+        b.err.contains(
+            "mr: seats @0, @1 are unconfirmed: nothing on this card checks their seeds; "
+        ),
+        "{}",
+        b.err
+    );
+}
+
+#[test]
+fn pp_rv_export_nofp_accept_warns() {
+    let (args, stdin, o) = gated_run("pp_rv_export_nofp_accept_warns");
+    // Run what you print (architect P3b Q2): the warning's `mr verify`
+    // command as printed, MR1_CARD the card, KEY_1 and KEY_2 the records
+    // the card was made from (seats @0 and @1), the run's seeds at its seeds
+    // prompt. Seed 1 was typed without its passphrase, so the check the
+    // warning names finds it: exit 1, seat 0's seed and record disagree.
+    let cmd = o
+        .err
+        .split('`')
+        .find(|t| t.starts_with("mr verify MR1_CARD "))
+        .expect("the warning's command")
+        .to_owned();
+    let mut a: Vec<String> = Vec::new();
+    for w in cmd.split_whitespace().skip(1) {
+        match w {
+            "MR1_CARD" => a.push(args[1].clone()),
+            "\"KEY_1\"" => a.push(K0.to_owned()),
+            "\"KEY_2\"" => a.push(K1.to_owned()),
+            _ => a.push(w.to_owned()),
+        }
+    }
+    let v = run_mr(&a, &stdin);
+    assert_eq!(v.rc, 1, "{cmd}\nstdout:\n{}\nstderr:\n{}", v.out, v.err);
+    assert!(
+        v.err
+            .contains("mr: seat 0: seed 1 and record 1 give different keys: a wrong record, a wrong seed or a wrong passphrase"),
+        "{}",
+        v.err
+    );
+}
+
+#[test]
+fn pp_rv_export_nofp_refused() {
+    gated("pp_rv_export_nofp_refused");
+}
+
+#[test]
+fn pp_rv_export_zero_accept_candidate() {
+    gated("pp_rv_export_zero_accept_candidate");
+}
+
+#[test]
+fn pp_rv_export_zero_refused() {
+    gated("pp_rv_export_zero_refused");
+}
+
+#[test]
+fn pp_rv_export_zero_value_confirms_candidate() {
+    gated("pp_rv_export_zero_value_confirms_candidate");
+}
+
+#[test]
+fn pp_rv_help_export_accept() {
+    gated("pp_rv_help_export_accept");
+}
+
+/// A printed command's words with its placeholders filled as a holder would
+/// (run what you print, R8): MR1_CARD the run's card (`args[1]`), EPOCH and
+/// SLOT 0, HEIGHT and TIME the tip the rows use, KEY_1 and KEY_2 the records
+/// of seats @0 and @1.
+fn fill_printed(cmd: &str, args: &[String]) -> Vec<String> {
+    cmd.split_whitespace()
+        .skip(1)
+        .map(|w| match w {
+            "MR1_CARD" => args[1].clone(),
+            "EPOCH" | "SLOT" => "0".to_owned(),
+            "HEIGHT" => "300000".to_owned(),
+            "TIME" => "1700000000".to_owned(),
+            "\"KEY_1\"" => K0.to_owned(),
+            "\"KEY_2\"" => K1.to_owned(),
+            w => w.to_owned(),
+        })
+        .collect()
+}
+
+/// The first spend line `o` prints (the line that holds `mr member `),
+/// filled and run with the run's own stdin; it must exit 0 and never call a
+/// seat unconfirmed (its flag and `--seat-check` value, if any, carry the
+/// check).
+fn run_spend_line(args: &[String], stdin: &[u8], o: &Out) -> Out {
+    let cmd = o
+        .out
+        .lines()
+        .find_map(|l| {
+            l.find("mr member ")
+                .filter(|_| l.contains("--for-spend --epoch EPOCH --slot SLOT --height HEIGHT"))
+                .map(|i| l[i..].to_owned())
+        })
+        .expect("a spend line");
+    let v = run_mr(&fill_printed(&cmd, args), stdin);
+    assert_eq!(v.rc, 0, "{cmd}\nstdout:\n{}\nstderr:\n{}", v.out, v.err);
+    assert!(!v.err.contains("is unconfirmed"), "{}", v.err);
+    v
+}
+
+// ---- P4: the other printed texts ----
+
+#[test]
+fn pp_rv_export_spend_line_carries_passphrase_flag() {
+    let (args, stdin, o) = gated_run("pp_rv_export_spend_line_carries_passphrase_flag");
+    // Run what you print: the spend line, seed A's passphrase typed after the
+    // empty line that ends the seeds, as its header says.
+    run_spend_line(&args, &stdin, &o);
+}
+
+#[test]
+fn pp_rv_export_spend_line_carries_seed_seat_value() {
+    let (args, stdin, o) = gated_run("pp_rv_export_spend_line_carries_seed_seat_value");
+    run_spend_line(&args, &stdin, &o);
+}
+
+#[test]
+fn pp_rv_export_spend_line_flag_renumbered() {
+    let (args, stdin, o) = gated_run("pp_rv_export_spend_line_flag_renumbered");
+    // The line types seeds A and Z (not L): its stdin is theirs, seed A's
+    // passphrase after the empty line.
+    let line_stdin = format!("{SEED_A}\n{SEED_Z}\n\nTREZOR\n");
+    let _ = stdin;
+    run_spend_line(&args, line_stdin.as_bytes(), &o);
+}
+
+#[test]
+fn pp_rv_export_stem_carries_passphrase_flag() {
+    let (args, stdin, o) = gated_run("pp_rv_export_stem_carries_passphrase_flag");
+    // Run what you print: the stem, completed as a holder does (the card,
+    // EPOCH, SLOT, and the tip the stem leaves to its holder), seed A (the
+    // seed it types) and its passphrase at the prompts.
+    let cmd = o
+        .out
+        .lines()
+        .find_map(|l| l.find("mr member ").map(|i| l[i..].to_owned()))
+        .expect("a stem");
+    let mut a = fill_printed(&cmd, &args);
+    a.extend(s(&["--height", "300000", "--time", "1700000000"]));
+    let _ = stdin;
+    let v = run_mr(&a, format!("{SEED_A}\n\nTREZOR\n").as_bytes());
+    assert_eq!(v.rc, 0, "{cmd}\nstdout:\n{}\nstderr:\n{}", v.out, v.err);
+}
+
+#[test]
+fn pp_rv_help_verify_passphrase_line() {
+    gated("pp_rv_help_verify_passphrase_line");
+}
+
+#[test]
+fn pp_rv_member_recipe_carries_passphrase_flag() {
+    let (args, stdin, o) = gated_run("pp_rv_member_recipe_carries_passphrase_flag");
+    // Run what you print: the recipe's `mr member` command (its redirection
+    // to import.json left to the shell), the run's seeds and then seed A's
+    // passphrase at the prompts, as its gloss says.
+    let cmd = o
+        .err
+        .split('`')
+        .find(|t| t.starts_with("mr member ") && t.contains("--passphrase-stdin 1"))
+        .expect("the recipe's command")
+        .trim_end_matches(" > import.json")
+        .to_owned();
+    let v = run_mr(&fill_printed(&cmd, &args), &stdin);
+    assert_eq!(v.rc, 0, "{cmd}\nstdout:\n{}\nstderr:\n{}", v.out, v.err);
+}
+
+#[test]
+fn pp_rv_passphrase_note_new_flags() {
+    gated("pp_rv_passphrase_note_new_flags");
+}
+
+#[test]
+fn pp_rv_verify_card_form_note() {
+    gated("pp_rv_verify_card_form_note");
+}
+
+#[test]
+fn pp_rv_verify_hot_record_passphrase_text() {
+    gated("pp_rv_verify_hot_record_passphrase_text");
+}
+
+#[test]
+fn pp_rv_verify_seat_lines_text() {
+    gated("pp_rv_verify_seat_lines_text");
+}
+
+#[test]
+fn pp_rv_warn_unconfirmed_verify_carries_flag() {
+    let (args, stdin, o) = gated_run("pp_rv_warn_unconfirmed_verify_carries_flag");
+    // Run what you print: the warning's `mr verify` command, KEY_1 and KEY_2
+    // the card's records, the run's seeds and seed A's passphrase at the
+    // prompts: the check passes (exit 0).
+    let cmd = o
+        .err
+        .split('`')
+        .find(|t| t.starts_with("mr verify MR1_CARD "))
+        .expect("the warning's command")
+        .to_owned();
+    let v = run_mr(&fill_printed(&cmd, &args), &stdin);
+    assert_eq!(v.rc, 0, "{cmd}\nstdout:\n{}\nstderr:\n{}", v.out, v.err);
+}
+
+#[test]
+fn pp_rv_spend_line_value_refuses_mistyped_passphrase() {
+    let (args, _stdin, o) = gated_run("pp_rv_export_spend_line_carries_seed_seat_value");
+    // Run what you print (R8; review r3 I-1): the spend line the row prints,
+    // placeholders filled as a holder would (EPOCH 0, SLOT 0, HEIGHT 300000,
+    // TIME 1700000000, MR1_CARD the card), seeds A and Z at the prompt, then
+    // the passphrase after the empty line. A mistyped passphrase is refused by
+    // the `--seat-check` value the line carries; the right one runs.
+    let cmd = o
+        .out
+        .lines()
+        .find_map(|l| {
+            l.find("mr member ")
+                .filter(|_| {
+                    l.contains("--height HEIGHT --time TIME --seeds - --passphrase-stdin 1")
+                })
+                .map(|i| l[i..].to_owned())
+        })
+        .expect("the spend line");
+    let mut a: Vec<String> = Vec::new();
+    for w in cmd.split_whitespace().skip(1) {
+        a.push(
+            match w {
+                "MR1_CARD" => args[1].as_str(),
+                "EPOCH" | "SLOT" => "0",
+                "HEIGHT" => "300000",
+                "TIME" => "1700000000",
+                w => w,
+            }
+            .to_owned(),
+        );
+    }
+    let bad = run_mr(&a, format!("{SEED_A}\n{SEED_Z}\n\nTREZOX\n").as_bytes());
+    assert_eq!(
+        bad.rc, 1,
+        "{cmd}\nstdout:\n{}\nstderr:\n{}",
+        bad.out, bad.err
+    );
+    assert!(bad.err.contains("not `--seat-check` value"), "{}", bad.err);
+    let good = run_mr(&a, format!("{SEED_A}\n{SEED_Z}\n\nTREZOR\n").as_bytes());
+    assert_eq!(
+        good.rc, 0,
+        "{cmd}\nstdout:\n{}\nstderr:\n{}",
+        good.out, good.err
+    );
+}
+
+// ---- P5: the passphrase warning ----
+
+#[test]
+fn pp_rv_warn_long_passphrase() {
+    gated("pp_rv_warn_long_passphrase");
+}
+
+#[test]
+fn pp_rv_warn_non_ascii() {
+    gated("pp_rv_warn_non_ascii");
+}
+
+#[test]
+fn pp_rv_warn_none_at_100() {
+    gated("pp_rv_warn_none_at_100");
+}
+
+#[test]
+fn pp_rv_warn_seat_lines() {
+    gated("pp_rv_warn_seat_lines");
+}
+
+#[test]
+fn pp_rv_warn_two_seeds_once_each() {
+    gated("pp_rv_warn_two_seeds_once_each");
+}
+
+// ---- P7
+
+#[test]
+fn pp_rv_root_procedure_words() {
+    gated("pp_rv_root_procedure_words");
+}

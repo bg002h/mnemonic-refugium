@@ -1,0 +1,57 @@
+{
+  "chunk_headers": [
+    {
+      "chunk_set_id": "2ab3a",
+      "content_bytes": 42,
+      "count": 4,
+      "index": 0,
+      "ok": true,
+      "version": 1
+    },
+    {
+      "chunk_set_id": "2ab3b",
+      "content_bytes": 42,
+      "count": 4,
+      "index": 1,
+      "ok": true,
+      "version": 1
+    },
+    {
+      "chunk_set_id": "2ab3a",
+      "content_bytes": 42,
+      "count": 4,
+      "index": 2,
+      "ok": true,
+      "version": 1
+    },
+    {
+      "chunk_set_id": "2ab3a",
+      "content_bytes": 42,
+      "count": 4,
+      "index": 3,
+      "ok": true,
+      "version": 1
+    }
+  ],
+  "chunks": [
+    "mr1pj4vaqcqypvter2sc5ratmxgqyppqqxpxpgnxjakqqn88sqhs396gdsrcmlymxs2uzf9guswqpjf7ndwa70tqupl",
+    "mr1pj4vascxee2gq06nwep3s8tpk0tl2fxy6nz56stc9hqx5n0wjkqq5s9u93v9fg9jn6pw7vjcm9v93klrl5nneqan",
+    "mr1pj4vaqcf3hqzqcn7hpj4kuh0gyegac5wxz6z0l0syph3pk6v3p4yhmv4vk0u9hfkxjsnkw6k7x5rtqgaxhxcvua4",
+    "mr1pj4vaqcd8u95674pvrptyp32qlmm365heu9tpx8pnpdluwa44t5hgxcr0uqdvl4w4h4tgcc6lsq06t0gfv4dx0gw"
+  ],
+  "decode": {
+    "testnet": {
+      "ok": false,
+      "refusal": "string 1 (strings count from 0, as in `mr repair`) is of the chunk set that begins `mr1pj4vas`, but string 0 of the set that begins `mr1pj4vaq`: these strings are not one card"
+    }
+  },
+  "name": "m8_chunk_vec_set_id_mismatch_refused",
+  "note": "chunk 1 carries another chunk-set id (md-codec's T2g, the fields disagree): refused",
+  "repair": {
+    "exit": 2,
+    "refusal": "string 1 (strings count from 0, as in `mr repair`) is of the chunk set that begins `mr1pj4vas`, but string 0 of the set that begins `mr1pj4vaq`: these strings are not one card"
+  },
+  "trace_rows": [
+    "m8_chunk_repair_set_id_mismatch"
+  ]
+}

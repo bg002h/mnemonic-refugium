@@ -1,0 +1,14 @@
+{
+  "case": {
+    "j": 1,
+    "seat_map": 9,
+    "seed": null,
+    "word": "moon"
+  },
+  "kind": "word1",
+  "name": "m10a_refuse_word1_vs_seat_map",
+  "refusal": "seat 1: `--word1 @1` gives letter I, but `--seat-map` gives letter J; see \"If a seat's key is in doubt\" in `mr --help`",
+  "trace_rows": [
+    "m10a_word1_vs_seatmap_refused"
+  ]
+}

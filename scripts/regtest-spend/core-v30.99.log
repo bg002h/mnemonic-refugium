@@ -1,0 +1,34 @@
+== import pW chain <0;1> after(300): [true,true]
+== import pW chain <64;65> after(400): [true,true]
+== import pW chain <160;161> after(1): [true,true]
+== import pA chain <0;1> after(300): [true,true]
+== import pA chain <64;65> after(400): [true,true]
+== import pA chain <160;161> after(1): [true,true]
+== import pB chain <0;1> after(300): [true,true]
+== import pB chain <64;65> after(400): [true,true]
+== import pB chain <160;161> after(1): [true,true]
+== import pH chain <0;1> after(300): [true,true]
+== import pH chain <64;65> after(400): [true,true]
+== import pH chain <160;161> after(1): [true,true]
+== addresses (0,0)=bcrt1qdur79xy822zkhp5xngqezvqc9zjqa0z0aem0jms0n7qvp3jx7e0s8r6ugx (1,0)=bcrt1q4zszt7kncla3yeae4am6euhlf9uxrta2vd3ptxc3rk3a30trereqqqs3xa (2,16)=bcrt1qz3k652gayrzy7wydce0ugplgdlsueypylzhwma20zsyze940uhuqx3x9ya
+== watch-only W balances: {"mine":{"trusted":4.00000000,"untrusted_pending":0E-8,"immature":0E-8},"lastprocessedblock":{"hash":"407d0974f9793c90fe854093f5e05e7a018eca988c98d2e6eb07542600d40ffd","height":111}}
+[{"address":"bcrt1q6qea7t532aqmz9gn2v3446jfv453f068p92y0qepggsav65gxa7seun768","amount":1.00000000,"desc":"wsh(or_d(multi"},{"address":"bcrt1qz3k652gayrzy7wydce0ugplgdlsueypylzhwma20zsyze940uhuqx3x9ya","amount":1.00000000,"desc":"wsh(or_d(multi"},{"address":"bcrt1q4zszt7kncla3yeae4am6euhlf9uxrta2vd3ptxc3rk3a30trereqqqs3xa","amount":1.00000000,"desc":"wsh(or_d(multi"},{"address":"bcrt1qdur79xy822zkhp5xngqezvqc9zjqa0z0aem0jms0n7qvp3jx7e0s8r6ugx","amount":1.00000000,"desc":"wsh(or_d(multi"}]
+== 1) owners 2-of-2 spend from (1,0) <64;65> to miner, change to (1,0) chain 65
+final: 0200000000010142...
+broadcast 866421c28bd327aa80b1cffd78f03d25070f9945921dc6e09c8a255f926ecf9f
+== 2) migration: sendall every UTXO of epoch 0 (0,0) to epoch 1 (1,0), no change
+broadcast 2653a4d2a66b0cb5565c97ddcc547127965d34f1fe0ce1d1f2bf55fd5e8a5246
+{"confirmations":1,"vin":1,"vout":[{"value":0.99998400,"address":"bcrt1qumqneheejvf965yfz2drp6dsce7yp9ap3q996aq9ddtskxxgc87sjnsxly"}]}
+dest was bcrt1qumqneheejvf965yfz2drp6dsce7yp9ap3q996aq9ddtskxxgc87sjnsxly
+== 3) heir alone on (2,16), branch opened to after(1): spend now at height 112
+final: 0200000000010140
+e8efb2caa3878dffd8e185a3f3f716b75f7e6a439e3a5dac4b0d1c013036d5c8
+heir spend of opened slot accepted
+== 4) heir alone on (1,0) after(400) before height 400 (expect failure), then after
+error code: -26
+height now 400
+eea63a60b6f453aac838a927b7ace4bf56dfb139f6dbc8115a5bf2531d4b7fff
+heir spend after deadline accepted
+== 5) multipath spelling <64;65> accepted by this Core?
+{"isrange":true,"checksum":"w03xp3eg"}
+[true]

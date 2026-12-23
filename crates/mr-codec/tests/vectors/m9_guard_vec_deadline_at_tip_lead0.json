@@ -1,0 +1,70 @@
+{
+  "cases": [
+    {
+      "axis": {
+        "anchor_height": null,
+        "anchor_time": null,
+        "delta_height": 52560,
+        "delta_time": null
+      },
+      "axis_compared": "height",
+      "lead": {
+        "blocks": 0,
+        "seconds": 0
+      },
+      "member": [
+        0,
+        0
+      ],
+      "row": "keep shift:+1",
+      "template": "wsh(or_d(pk(@0),and_v(v:pkh(@1),after(1260000))))",
+      "tip": {
+        "height": 1260000,
+        "time": 1700000000
+      },
+      "verdict": {
+        "flag": "--accept-deadline",
+        "lines": [
+          "deadline: height 1,260,000 (reached): already past"
+        ],
+        "on_override": [],
+        "outcome": "refuse"
+      }
+    },
+    {
+      "axis": {
+        "anchor_height": null,
+        "anchor_time": null,
+        "delta_height": null,
+        "delta_time": 31536000
+      },
+      "axis_compared": "time",
+      "lead": {
+        "blocks": 0,
+        "seconds": 0
+      },
+      "member": [
+        0,
+        0
+      ],
+      "row": "keep shift:+1",
+      "template": "wsh(or_d(pk(@0),and_v(v:pkh(@1),after(1800000000))))",
+      "tip": {
+        "height": 1000000,
+        "time": 1800000000
+      },
+      "verdict": {
+        "flag": "--accept-deadline",
+        "lines": [
+          "deadline: time 1,800,000,000 (≈ 2027-01-15)"
+        ],
+        "on_override": [],
+        "outcome": "pass"
+      }
+    }
+  ],
+  "name": "m9_guard_vec_deadline_at_tip_lead0",
+  "trace_rows": [
+    "m9_guard_deadline_lock_at_tip"
+  ]
+}

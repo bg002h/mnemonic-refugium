@@ -1,0 +1,18 @@
+{
+  "card": "mr1pq6zzqqqftmxrm74anyqpqsgqpsgwzyxk6qq3upjc9jwl",
+  "decode": {
+    "main": {
+      "ok": false,
+      "refusal": "bundle entry 0 names this card's own set id (prefix 12bd987b): a card cannot list itself"
+    },
+    "signet": {
+      "ok": false,
+      "refusal": "bundle entry 0 names this card's own set id (prefix 12bd987b): a card cannot list itself"
+    }
+  },
+  "name": "m7_id_vec_bundle_self_ref_order_u",
+  "note": "a self-reference (step 3) and U = 2 on a one-unit template (step 4): the self-reference's refusal",
+  "trace_rows": [
+    "m7_id_bundle_self_ref_refused"
+  ]
+}

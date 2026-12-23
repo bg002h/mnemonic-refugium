@@ -1,0 +1,99 @@
+{
+  "axis": {
+    "anchor_height": 100000,
+    "anchor_time": null,
+    "delta_blocks": 52560,
+    "delta_seconds": null
+  },
+  "deadline_height_e0": 100000,
+  "deadline_time_e0": null,
+  "last_existing_epoch": 9511,
+  "last_valid_epoch": [
+    9511,
+    9511
+  ],
+  "lexer": {
+    "stored": "wsh(or_i(pk(@0/<0;1>/*),pk(@1/<0;1>/*)))",
+    "typed_to_stored": [
+      "@0->@0",
+      "@1->@1"
+    ]
+  },
+  "members": [
+    {
+      "chain": 6,
+      "checked_script": "wsh(or_i(pk(@0),and_n(pk(@1),tv:after(1))))",
+      "epoch": 1,
+      "locks": [
+        {
+          "clamped": true,
+          "in_range": true,
+          "kind": "height",
+          "unclamped": -110240,
+          "value": 1
+        }
+      ],
+      "locks_in_range": true,
+      "removed_units": [],
+      "row": "keep add-deadline-height:-5",
+      "row_check": "deferred-M9",
+      "sanity_error": null,
+      "script": "wsh(or_i(pk(@0),and_v(v:pk(@1),after(1))))",
+      "slot": 1,
+      "type_error": null
+    },
+    {
+      "chain": 26,
+      "checked_script": "wsh(or_i(pk(@0),and_n(pk(@1),tv:after(152560))))",
+      "epoch": 6,
+      "locks": [
+        {
+          "clamped": false,
+          "in_range": true,
+          "kind": "height",
+          "unclamped": 152560,
+          "value": 152560
+        }
+      ],
+      "locks_in_range": true,
+      "removed_units": [],
+      "row": "keep add-deadline-height:-5",
+      "row_check": "deferred-M9",
+      "sanity_error": null,
+      "script": "wsh(or_i(pk(@0),and_v(v:pk(@1),after(152560))))",
+      "slot": 1,
+      "type_error": null
+    }
+  ],
+  "name": "m3_eval_vec_add_deadline_neg_j",
+  "network": "testnet",
+  "slots": 2,
+  "template": "wsh(or_i(pk(@0),pk(@1)))",
+  "template_analysis": {
+    "sanity_error": null,
+    "type_error": null
+  },
+  "trace_rows": [
+    "m3_eval_vec_eval_family"
+  ],
+  "units": [
+    {
+      "afters": [],
+      "constant": false,
+      "index": 0,
+      "kind": "branch",
+      "olders": 0,
+      "sorted": false,
+      "text": "pk(@0)"
+    },
+    {
+      "afters": [],
+      "constant": false,
+      "index": 1,
+      "kind": "branch",
+      "olders": 0,
+      "sorted": false,
+      "text": "pk(@1)"
+    }
+  ]
+}

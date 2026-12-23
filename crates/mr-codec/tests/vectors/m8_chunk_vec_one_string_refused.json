@@ -1,0 +1,30 @@
+{
+  "chunk_headers": [
+    {
+      "chunk_set_id": "2ab3a",
+      "content_bytes": 42,
+      "count": 4,
+      "index": 0,
+      "ok": true,
+      "version": 1
+    }
+  ],
+  "chunks": [
+    "mr1pj4vaqcqypvter2sc5ratmxgqyppqqxpxpgnxjakqqn88sqhs396gdsrcmlymxs2uzf9guswqpjf7ndwa70tqupl"
+  ],
+  "decode": {
+    "testnet": {
+      "ok": false,
+      "refusal": "a chunked card is a set of at least 2 chunks, but one string was given; read one string as a single-string card"
+    }
+  },
+  "name": "m8_chunk_vec_one_string_refused",
+  "note": "one chunk given alone as a chunked card: refused (one string is a single-string card)",
+  "repair": {
+    "exit": 2,
+    "refusal": "a chunked card is a set of at least 2 chunks, but one string was given; read one string as a single-string card"
+  },
+  "trace_rows": [
+    "m8_chunk_split_reassemble"
+  ]
+}

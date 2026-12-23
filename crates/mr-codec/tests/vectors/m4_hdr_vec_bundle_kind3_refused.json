@@ -1,0 +1,14 @@
+{
+  "decode": {
+    "ok": false,
+    "refusal": "bundle entry kind 3 is refused: it is reserved for a later version"
+  },
+  "header_bits": "0000100000100100001000001000000000001100000000000000000000000000000000",
+  "lh": 70,
+  "name": "m4_hdr_vec_bundle_kind3_refused",
+  "note": "a bundle entry of kind 3",
+  "symbols": "pqjzpqqvqqqqqq",
+  "trace_rows": [
+    "m4_hdr_bundle_kind3_refused"
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "case": {
+    "accept_12_word": [],
+    "accept_seed_language": [],
+    "inputs": [
+      "void come effort suffer camp survey warrior heavy shoot primary clutch crush open amazing screen patrol group space point ten exist slush involve unfold",
+      "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about"
+    ],
+    "mode": "writer",
+    "passphrases": [],
+    "seed_language": []
+  },
+  "kind": "seeds",
+  "name": "m10a_refuse_12_word",
+  "refusal": "seed 2 has 12 words: a chosen word 1 leaves 117 random bits: make a 24-word seed instead, or pass `--accept-12-word 2` only if its word 1 came at random",
+  "trace_rows": [
+    "m10a_seeds_12word_refused"
+  ]
+}

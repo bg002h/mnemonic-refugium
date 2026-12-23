@@ -1,0 +1,21 @@
+{
+  "case": {
+    "accept_12_word": [],
+    "accept_seed_language": [
+      2
+    ],
+    "inputs": [
+      "ms10entrsqgq285dtfatuh2ndjzz888ejdlvxg6a64qz3z0zup2",
+      "ms10entrsqgrt3yum3r3v6rnm226whvr5t0a7uh50cr7qxu2gle"
+    ],
+    "mode": "recovery",
+    "passphrases": [],
+    "seed_language": []
+  },
+  "kind": "seeds",
+  "name": "m10a_refuse_seeds_merge_letters",
+  "refusal": "seeds 1 and 2 are one seed read in two lists, with letters K and L: give only one of them, or read the typed words in the other input's list with `--seed-language N=LANGUAGE` (a 0x02 plate's list is fixed)",
+  "trace_rows": [
+    "m10a_seeds_merge_letters_differ_refused"
+  ]
+}

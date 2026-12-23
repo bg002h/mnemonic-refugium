@@ -1,0 +1,15 @@
+refugium-plan 1
+network signet
+plan-id 0000001b
+
+key B
+person alice
+role creator
+make draws
+seat @0 m/270028h/1h/0h
+
+key ?
+person dave
+role heir
+make existing
+seat @4 m/270028h/1h/4h

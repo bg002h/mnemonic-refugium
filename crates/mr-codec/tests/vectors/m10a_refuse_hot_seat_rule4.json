@@ -1,0 +1,12 @@
+{
+  "case": {
+    "seat": 1,
+    "template": "wsh(and_v(v:pk(@0),or_d(pk(@1),and_v(v:pkh(@2),after(1260000)))))"
+  },
+  "kind": "hot_seat_test",
+  "name": "m10a_refuse_hot_seat_rule4",
+  "refusal": "seat @1 fails the hot-seat test (rule 4): a conjunction that encloses its branch needs another key",
+  "trace_rows": [
+    "m10a_hot_test_rules"
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "case": {
+    "accept_12_word": [],
+    "accept_seed_language": [],
+    "inputs": [
+      "aim orchard design point actual ginger scrap margin display mind cargo bamboo point erupt valve crack gold leave retreat unusual monitor evil gather cover",
+      "affair oppose receive raven foam great call ostrich summer electric help ignore sentence there spawn emerge police axis insane wreck slab dawn rapid magic"
+    ],
+    "mode": "recovery",
+    "passphrases": [
+      [
+        "A",
+        "x"
+      ]
+    ],
+    "seed_language": []
+  },
+  "kind": "seeds",
+  "name": "m10a_refuse_passphrase_letter",
+  "refusal": "`--passphrase A=`: 2 given seeds have letter A; give it by position, `--passphrase N=`",
+  "trace_rows": [
+    "m10a_seat_passphrase_by_position"
+  ]
+}

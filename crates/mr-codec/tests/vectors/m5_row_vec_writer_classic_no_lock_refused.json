@@ -1,0 +1,38 @@
+{
+  "axis": {
+    "anchor_height": null,
+    "anchor_time": null,
+    "delta_blocks": null,
+    "delta_seconds": null
+  },
+  "name": "m5_row_vec_writer_classic_no_lock_refused",
+  "note": "classic on a lockless template (L = 0) is refused",
+  "rows_given": [
+    "keep",
+    "keep",
+    "keep",
+    "keep",
+    "keep",
+    "keep",
+    "keep",
+    "keep",
+    "keep",
+    "keep",
+    "keep",
+    "keep",
+    "keep",
+    "keep",
+    "keep"
+  ],
+  "template": "wpkh(@0)",
+  "trace_rows": [
+    "m5_row_scriptless_s1_only"
+  ],
+  "units": [
+    "wpkh(@0)"
+  ],
+  "writer": {
+    "ok": false,
+    "refusal": "preset classic needs a lock: this template has none, so its 15 rows would all be slot 0 again; use preset none, or add-wait or add-deadline rows to give it locks"
+  }
+}

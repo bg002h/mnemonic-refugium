@@ -1,0 +1,158 @@
+{
+  "cases": [
+    {
+      "case": {
+        "child": null,
+        "fingerprints": true,
+        "hot": null,
+        "keyed": [
+          0
+        ],
+        "keys": [
+          {
+            "fingerprint": true,
+            "owner": null,
+            "record": false,
+            "seat": 0,
+            "stub": null
+          },
+          {
+            "fingerprint": true,
+            "owner": null,
+            "record": false,
+            "seat": 1,
+            "stub": null
+          },
+          {
+            "fingerprint": true,
+            "owner": null,
+            "record": false,
+            "seat": 2,
+            "stub": null
+          }
+        ],
+        "letters": null,
+        "owners": [
+          "A/a",
+          "B/b",
+          "C/c"
+        ],
+        "seeds": [],
+        "shared_path": true,
+        "template": "wsh(multi(2,@0,@1,@2))",
+        "verb": "verify"
+      },
+      "count": "1",
+      "fillers": [
+        "the card's xpub",
+        "key 2",
+        "key 3"
+      ],
+      "set_aside": []
+    },
+    {
+      "case": {
+        "child": null,
+        "fingerprints": true,
+        "hot": null,
+        "keyed": [
+          0
+        ],
+        "keys": [
+          {
+            "fingerprint": true,
+            "owner": null,
+            "record": false,
+            "seat": 0,
+            "stub": null
+          },
+          {
+            "fingerprint": true,
+            "owner": null,
+            "record": false,
+            "seat": 1,
+            "stub": null
+          },
+          {
+            "fingerprint": true,
+            "owner": null,
+            "record": false,
+            "seat": 2,
+            "stub": null
+          }
+        ],
+        "letters": null,
+        "owners": [
+          "A/a",
+          "B/b",
+          "C/c"
+        ],
+        "seeds": [],
+        "shared_path": true,
+        "template": "wsh(multi(2,@0,@1,@2))",
+        "verb": "member"
+      },
+      "count": "1",
+      "fillers": [
+        "the card's xpub",
+        "key 2",
+        "key 3"
+      ],
+      "set_aside": []
+    },
+    {
+      "case": {
+        "child": null,
+        "fingerprints": true,
+        "hot": null,
+        "keyed": [
+          0
+        ],
+        "keys": [
+          {
+            "fingerprint": true,
+            "owner": null,
+            "record": false,
+            "seat": 0,
+            "stub": null
+          },
+          {
+            "fingerprint": true,
+            "owner": null,
+            "record": false,
+            "seat": 1,
+            "stub": null
+          },
+          {
+            "fingerprint": true,
+            "owner": null,
+            "record": false,
+            "seat": 2,
+            "stub": null
+          }
+        ],
+        "letters": null,
+        "owners": [
+          "A/a",
+          "B/b",
+          "C/c"
+        ],
+        "seeds": [],
+        "shared_path": true,
+        "template": "wsh(multi(2,@0,@1,@2))",
+        "verb": "export"
+      },
+      "count": "1",
+      "fillers": [
+        "the card's xpub",
+        "key 2",
+        "key 3"
+      ],
+      "set_aside": []
+    }
+  ],
+  "name": "m10a_seat_vec_a0_shared_path",
+  "trace_rows": [
+    "m10a_seat_a0_shared_path_plates"
+  ]
+}

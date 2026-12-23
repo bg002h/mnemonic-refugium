@@ -1,0 +1,478 @@
+{
+  "note": "Written by scripts/fold-j1-identity.py (stdlib Python, from the spec's text); checked by the codec row fj1_hdr_identity_matches_independent_script. Not written by `mr vectors`.",
+  "cards": [
+    {
+      "name": "N",
+      "trace": "fixture N (first card, K = 2, room 16)",
+      "network": "testnet",
+      "header": {
+        "horizon": null,
+        "link": null,
+        "s_total": 18,
+        "seat_map": [
+          1,
+          2,
+          5
+        ],
+        "convention": true,
+        "rounds": null,
+        "shapes": [
+          {
+            "units": 1,
+            "slots": 1,
+            "preset": 0
+          },
+          {
+            "units": 2,
+            "slots": 1,
+            "preset": 0,
+            "n": 2,
+            "mapping": [
+              0,
+              1
+            ]
+          }
+        ]
+      },
+      "shapes": [
+        {
+          "p_bits": 178,
+          "p_hex": "0820800608608860be6236335629b5120337b008ae52c0"
+        },
+        {
+          "p_bits": 190,
+          "p_hex": "081080060982899a55c0000cd500bc246c66ac56d4480cdc"
+        }
+      ],
+      "out": {
+        "header_bits": "000010000101000010001000100001000001000000010001011001000001000010000000000001000000000100010000100100101111101010111101100110010000",
+        "set_id": "aebe6356db547347",
+        "digest": "137658e230acb187",
+        "display_ids": [
+          "e57ec4f8",
+          "ebef426b"
+        ],
+        "chains": [
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            1,
+            0,
+            36
+          ],
+          [
+            1,
+            0,
+            0,
+            2
+          ],
+          [
+            1,
+            1,
+            0,
+            38
+          ]
+        ]
+      }
+    },
+    {
+      "name": "A",
+      "trace": "fixture A (addendum of N: sigma_base 2, n_new 1, m 4)",
+      "network": "testnet",
+      "header": {
+        "horizon": null,
+        "link": {
+          "addendum": "N",
+          "sigma_base": 2,
+          "n_new": 1
+        },
+        "s_total": 18,
+        "seat_map": [
+          1,
+          2,
+          5,
+          6
+        ],
+        "convention": true,
+        "rounds": null,
+        "shapes": [
+          {
+            "units": 1,
+            "slots": 1,
+            "preset": 0,
+            "n": 2,
+            "mapping": [
+              0,
+              3
+            ]
+          }
+        ]
+      },
+      "shapes": [
+        {
+          "p_bits": 138,
+          "p_hex": "081080060860850bc246c66ac54a8fb43240"
+        }
+      ],
+      "out": {
+        "header_bits": "000010001101001010111010111110011000110101011011011011010101000111001101000111000000100000100000010001000010000010000000000010000000011000110001001001010110111101010111101100110010000",
+        "set_id": "40ca06694f00706b",
+        "digest": "5d45d1560819f5ad",
+        "display_ids": [
+          "93133d09"
+        ],
+        "chains": [
+          [
+            0,
+            0,
+            0,
+            4
+          ],
+          [
+            0,
+            1,
+            0,
+            40
+          ]
+        ]
+      }
+    },
+    {
+      "name": "A2",
+      "trace": "fixture A2 (addendum of N given A: sigma_base 3, n_new 0)",
+      "network": "testnet",
+      "header": {
+        "horizon": null,
+        "link": {
+          "addendum": "N",
+          "sigma_base": 3,
+          "n_new": 0
+        },
+        "s_total": 18,
+        "seat_map": [
+          1,
+          2,
+          5,
+          6
+        ],
+        "convention": true,
+        "rounds": null,
+        "shapes": [
+          {
+            "units": 1,
+            "slots": 1,
+            "preset": 0,
+            "n": 2,
+            "mapping": [
+              1,
+              3
+            ]
+          }
+        ]
+      },
+      "shapes": [
+        {
+          "p_bits": 138,
+          "p_hex": "081080060860850bc25a89019bca8fb43240"
+        }
+      ],
+      "out": {
+        "header_bits": "000010001101001010111010111110011000110101011011011011010101000111001101000111000000110000000000010001000010000010000000000010000100011000110001001001010110111101010111101100110010000",
+        "set_id": "407ace9186da8089",
+        "digest": "cc1d963d633950c1",
+        "display_ids": [
+          "ead5bd3b"
+        ],
+        "chains": [
+          [
+            0,
+            0,
+            0,
+            6
+          ],
+          [
+            0,
+            1,
+            0,
+            42
+          ]
+        ]
+      }
+    },
+    {
+      "name": "S",
+      "trace": "fixture S (carry-over successor of N: seat @2 letter H, round 1)",
+      "network": "testnet",
+      "header": {
+        "horizon": null,
+        "link": {
+          "successor": "N"
+        },
+        "s_total": 18,
+        "seat_map": [
+          1,
+          2,
+          7
+        ],
+        "convention": true,
+        "rounds": [
+          [
+            2,
+            1
+          ]
+        ],
+        "shapes": [
+          {
+            "units": 1,
+            "slots": 1,
+            "preset": 0
+          },
+          {
+            "units": 2,
+            "slots": 1,
+            "preset": 0,
+            "n": 2,
+            "mapping": [
+              0,
+              1
+            ]
+          }
+        ]
+      },
+      "shapes": [
+        {
+          "p_bits": 178,
+          "p_hex": "0820800608608860be6236335629b5120337b41d252f00"
+        },
+        {
+          "p_bits": 190,
+          "p_hex": "081080060982899a55c0000cd500bc246c66ac56d4480cdc"
+        }
+      ],
+      "out": {
+        "header_bits": "00001001010110000100110111011001011000111000100011000010101100101100011000011110101110101111100110001101010110110110110101010001110011010001110010001000100001000001000000010001011001000001000010000000000001000000000100010000100100111111101010111101100110010000000000001000011",
+        "set_id": "40d43f4290b4615a",
+        "digest": "26ad3b5d30da5640",
+        "display_ids": [
+          "bfae4198",
+          "ebef426b"
+        ],
+        "chains": [
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            1,
+            0,
+            36
+          ],
+          [
+            1,
+            0,
+            0,
+            2
+          ],
+          [
+            1,
+            1,
+            0,
+            38
+          ]
+        ]
+      }
+    },
+    {
+      "name": "SA",
+      "trace": "fixture SA (S given A: three shapes, A's at sigma 2)",
+      "network": "testnet",
+      "header": {
+        "horizon": null,
+        "link": {
+          "successor": "N"
+        },
+        "s_total": 18,
+        "seat_map": [
+          1,
+          2,
+          7,
+          6
+        ],
+        "convention": true,
+        "rounds": [
+          [
+            2,
+            1
+          ]
+        ],
+        "shapes": [
+          {
+            "units": 1,
+            "slots": 1,
+            "preset": 0
+          },
+          {
+            "units": 2,
+            "slots": 1,
+            "preset": 0,
+            "n": 2,
+            "mapping": [
+              0,
+              1
+            ]
+          },
+          {
+            "units": 1,
+            "slots": 1,
+            "preset": 0,
+            "n": 2,
+            "mapping": [
+              0,
+              3
+            ]
+          }
+        ]
+      },
+      "shapes": [
+        {
+          "p_bits": 178,
+          "p_hex": "0820800608608860be6236335629b5120337b41d252f00"
+        },
+        {
+          "p_bits": 190,
+          "p_hex": "081080060982899a55c0000cd500bc246c66ac56d4480cdc"
+        },
+        {
+          "p_bits": 138,
+          "p_hex": "081080060860850bc246c66ac54a8fb43240"
+        }
+      ],
+      "out": {
+        "header_bits": "000010010101100001001101110110010110001110001000110000101011001011000110000111101011101011111001100011010101101101101101010100011100110100011101000010001000010000010000000100010110010000010000100000000000010000000001100010111110000010000010000000000010000000011000110001001001110110111101010111101100110010000000000001000011",
+        "set_id": "0e3aae8cb4f10510",
+        "digest": "f12efc2986f7b8d2",
+        "display_ids": [
+          "bfae4198",
+          "ebef426b",
+          "93133d09"
+        ],
+        "chains": [
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            1,
+            0,
+            0,
+            2
+          ],
+          [
+            2,
+            0,
+            0,
+            4
+          ],
+          [
+            2,
+            1,
+            0,
+            40
+          ]
+        ]
+      }
+    },
+    {
+      "name": "R",
+      "trace": "fixture R (room successor of N: every seat round 1, room 16)",
+      "network": "testnet",
+      "header": {
+        "horizon": null,
+        "link": {
+          "successor": "N"
+        },
+        "s_total": 18,
+        "seat_map": [
+          1,
+          2,
+          5
+        ],
+        "convention": true,
+        "rounds": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            2,
+            1
+          ]
+        ],
+        "shapes": [
+          {
+            "units": 1,
+            "slots": 1,
+            "preset": 0
+          },
+          {
+            "units": 2,
+            "slots": 1,
+            "preset": 0,
+            "n": 2,
+            "mapping": [
+              0,
+              1
+            ]
+          }
+        ]
+      },
+      "shapes": [
+        {
+          "p_bits": 178,
+          "p_hex": "0820800608608860be6236335629b5120337b008ae52c0"
+        },
+        {
+          "p_bits": 190,
+          "p_hex": "081080060982899a55c0000cd500bc246c66ac56d4480cdc"
+        }
+      ],
+      "out": {
+        "header_bits": "0000100101011000010011011101100101100011100010001100001010110010110001100001111010111010111110011000110101011011011011010101000111001101000111001000100010000100000100000001000101100100000100001000000000000100000000010001000010010010111110101011110110011001000000010000000001100001000110001000011",
+        "set_id": "6bd80376724ae506",
+        "digest": "5c31d5c3c0d5ac9e",
+        "display_ids": [
+          "e57ec4f8",
+          "ebef426b"
+        ],
+        "chains": [
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            1,
+            0,
+            0,
+            2
+          ]
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "case": {
+    "accept_12_word": [],
+    "accept_seed_language": [],
+    "inputs": [
+      "aim orchard design point actual ginger scrap margin display mind cargo bamboo point erupt valve crack gold leave retreat unusual monitor evil gather cover",
+      "bottom inflict want finish magic rate mimic sound toilet shop daughter banner universe exact broccoli thunder result circle alien cannon immense amazing divert weather"
+    ],
+    "mode": "recovery",
+    "passphrases": [
+      [
+        "2",
+        "y"
+      ],
+      [
+        "B",
+        "z"
+      ]
+    ],
+    "seed_language": []
+  },
+  "kind": "seeds",
+  "name": "m10a_refuse_passphrase_twice",
+  "refusal": "seed 2 is given two passphrases",
+  "trace_rows": [
+    "m10a_seat_passphrase_by_position"
+  ]
+}

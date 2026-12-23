@@ -1,0 +1,60 @@
+# One TRACE row per line (spec 13.3): a row of crates/mr-cli/tests/fi3_root_child.rs or w14s3_cli.rs whose test runs
+# `mr root` or `mr child` and asserts a non-zero exit code. The comment line above a row gives its refused command and exit code.
+# The runs themselves are in fixtures/parity_refused.txt.
+# Normalised for `mr-sitting` (parity.rs `as_sitting`): `--network main` where a run has none; both binaries get the same arguments.
+# mr child --check (exit 2)
+fi_mr_child_check_prints_no_words_and_needs_a_card
+# mr child --letters B,C <card>; mr child --letters B,P <card>; mr child --letters B,A (exit 1, 2)
+fi_mr_child_letter_outside_mask_usage
+# mr child <card>; mr child --check <card> (exit 1)
+fi_mr_child_no_seat_matched_exit_1_t23
+# mr child <card> (exit 1)
+fi_mr_child_nothing_to_check_without_fingerprints
+# mr child <card> (exit 1)
+fi_mr_child_per_seat_lines
+# mr child (exit 1)
+fi_mr_child_prompts_on_stderr_after_root_checks
+# mr child --network main; mr child --network signet (exit 1)
+fi_mr_child_published_tail_refused_mainnet_signet
+# mr child (exit 1)
+fi_mr_child_refused_root_asks_no_passphrase
+# mr child (exit 1)
+fi_mr_child_root_form_words_and_ms1_accepted
+# mr child anxiety ability own sphere oyster original advance lottery borrow vehicle wrong damage above vault spread sphere defense adult ge ...
+fi_mr_child_root_or_passphrase_as_argument_refused
+# mr child --letters B,C <card> (exit 1)
+fi_mr_child_t17_letter_on_no_seat
+# mr child (exit 1)
+fi_mr_child_t22_root_form
+# mr root --letters B,D --from coins; mr root --letters B,D --from dice; mr root --letters B,D --from pills (exit 1)
+fi_mr_root_all_equal_inputs_refused
+# mr root --letters B,D --from coins (exit 2)
+fi_mr_root_coins_236_237_238
+# mr root --letters B,D --from dice (exit 1)
+fi_mr_root_dice_91_92
+# mr root --letters B,D --from coins; mr root --letters B,D --from dice; mr root --letters B,D --from pills (exit 1, 2)
+fi_mr_root_empty_stdin_refused
+# mr root --letters B,D --from coins; mr root --letters A,B --from dice; mr root --letters B ... (exit 1, 2)
+fi_mr_root_exit_codes
+# mr root --letters B,D --from pills (exit 1)
+fi_mr_root_pills_21_22_23
+# mr root --letters B,D --from pills (exit 1)
+fi_mr_root_pills_non_list_word_by_position_not_echoed
+# mr root --network main --letters B,D --from dice; mr root --network main --letters B,C --from dice; mr root --network signet --letters B,D ...
+fi_mr_root_published_input_refused_mainnet_signet
+# mr root --letters B,D --from dice; mr root --letters B,D --from coins (exit 1, 2)
+fi_mr_root_refused_count_asks_no_passphrase
+# mr root --letters B,D --from dice (exit 1)
+fi_mr_root_t22_root_form_after_nonempty_passphrase_only
+# mr child --network testnet --letters E <card> (exit 1)
+w14s3_child_at27_later_card
+# mr child --network signet --letters B,C <card>; mr child --network signet --letters D <card>; mr child --network signet --letters B,D <car ...
+w14s3_child_exit_rule
+# mr child --check --network signet --letters B,D,E <card> (exit 1)
+w14s3_child_letter_outside_plate_with_card
+# mr child --network signet --letters A (exit 2)
+w14s3_child_letters_domain
+# mr root --network signet --from coins --letters none,B; mr root --network signet --from coins --letters B,none (exit 2)
+w14s3_root_none_with_letter_usage
+# mr child --network signet (exit 2)
+w14s3_child_no_card_usage

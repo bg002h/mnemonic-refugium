@@ -1,0 +1,84 @@
+#!/bin/sh
+# The fake picotool of spec S3 K12a (design/SPEC_sitting_kit_day.md): a POSIX sh
+# stand-in for the five argvs of K5.2. It touches only files in $FAKE_PICOTOOL_DIR
+# and the file argument of the call; nothing reaches a board.
+#   FAKE_PICOTOOL_DIR      folder holding `log` (one line per call: its argv joined by
+#                          one space) and the regions 10E00000.bin and 10D00000.bin,
+#                          65,536 bytes each, made all 0xFF when absent
+#   FAKE_PICOTOOL_FAIL     `<call>:<code>,...`: that call prints "No accessible
+#                          RP-series devices in BOOTSEL mode were found." and exits <code>
+#   FAKE_PICOTOOL_VERSION  the `version` line
+#   FAKE_PICOTOOL_DIRTY    `<call>:<offset>`: that `erase` leaves the byte at <offset> 0x00
+#   FAKE_PICOTOOL_SHORT    `<call>:<n>`: that `save` call writes only the first <n> bytes of the
+#                          region to its file (a short read-back)
+#   FAKE_PICOTOOL_SIGNAL   `<call>:<SIG>`: that call first sends SIG (e.g. TERM) to its parent,
+#                          mr-sitting, then goes on as usual
+#   FAKE_PICOTOOL_SLEEP    `<call>:<secs>`: that call sleeps <secs> seconds (after
+#                          FAKE_PICOTOOL_SIGNAL's signal, if any) before it goes on (a hung board)
+# Every `load` call also keeps a copy of its file argument as load-<call>.bin, a failed
+# call too, before FAKE_PICOTOOL_FAIL is applied (plan "Test seams").
+d=${FAKE_PICOTOOL_DIR:?FAKE_PICOTOOL_DIR is not set}
+mkdir -p "$d" || exit 255
+blank() { head -c 65536 /dev/zero | tr '\000' '\377'; }
+for r in 10E00000 10D00000; do
+  [ -f "$d/$r.bin" ] || blank > "$d/$r.bin"
+done
+echo "$*" >> "$d/log"
+call=$(wc -l < "$d/log" | tr -d ' ')
+if [ "$1" = load ] && [ -n "$3" ]; then
+  cp "$3" "$d/load-$call.bin" 2>/dev/null
+fi
+case ${FAKE_PICOTOOL_SIGNAL:-} in
+  "$call":*) kill -s "${FAKE_PICOTOOL_SIGNAL#*:}" "$PPID"; sleep 0.2 ;;
+esac
+case ${FAKE_PICOTOOL_SLEEP:-} in
+  "$call":*) sleep "${FAKE_PICOTOOL_SLEEP#*:}" ;;
+esac
+fails=${FAKE_PICOTOOL_FAIL:-}
+old=$IFS
+IFS=,
+for e in $fails; do
+  case $e in
+    "$call":*)
+      IFS=$old
+      echo "No accessible RP-series devices in BOOTSEL mode were found."
+      exit "${e#*:}"
+      ;;
+  esac
+done
+IFS=$old
+reg() { a=${1#0x}; printf '%s/%s.bin' "$d" "$(printf '%s' "$a" | tr a-f A-F)"; }
+case "$1" in
+  version)
+    echo "${FAKE_PICOTOOL_VERSION:-picotool v2.2.0-a4 (Linux, GNU-15.2.0, Release)}"
+    exit 0
+    ;;
+  load)
+    if [ "$#" -eq 7 ] && [ "$2" = --verify ] && [ "$4" = -t ] && [ "$5" = bin ] && [ "$6" = -o ]; then
+      dd if="$3" of="$(reg "$7")" conv=notrunc 2>/dev/null || exit 1
+      exit 0
+    fi
+    ;;
+  erase)
+    if [ "$#" -eq 4 ] && [ "$2" = -r ]; then
+      blank > "$(reg "$3")"
+      case ${FAKE_PICOTOOL_DIRTY:-} in
+        "$call":*)
+          printf '\000' | dd of="$(reg "$3")" bs=1 seek="${FAKE_PICOTOOL_DIRTY#*:}" conv=notrunc 2>/dev/null
+          ;;
+      esac
+      exit 0
+    fi
+    ;;
+  save)
+    if [ "$#" -eq 7 ] && [ "$2" = -r ] && [ "$6" = -t ] && [ "$7" = bin ]; then
+      cp "$(reg "$3")" "$5" || exit 1
+      case ${FAKE_PICOTOOL_SHORT:-} in
+        "$call":*) head -c "${FAKE_PICOTOOL_SHORT#*:}" "$(reg "$3")" > "$5" ;;
+      esac
+      exit 0
+    fi
+    ;;
+esac
+echo "ERROR: unexpected option"
+exit 255

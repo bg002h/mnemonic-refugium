@@ -1,0 +1,19 @@
+{
+  "card": "mr1pq2zpq840veqpyqgqpsgwrqqzyxg2vwsj5kc6ulqxysujvq33y4hm",
+  "decode": {
+    "main": {
+      "ok": false,
+      "refusal": "the seat-letter flag is refused on a card with 17 keys: no letter exists for seat 16 or above (spec §3)"
+    },
+    "signet": {
+      "ok": false,
+      "refusal": "the seat-letter flag is refused on a card with 17 keys: no letter exists for seat 16 or above (spec §3)"
+    }
+  },
+  "name": "m6_pay_vec_identity_map_n17_refused",
+  "note": "the seat-letter flag on a 17-key card: refused",
+  "trace_rows": [
+    "m6_pay_vec_identity_map_family",
+    "m6_pay_seatflag_n_gt16_refused"
+  ]
+}

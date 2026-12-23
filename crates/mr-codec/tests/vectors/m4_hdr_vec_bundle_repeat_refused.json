@@ -1,0 +1,14 @@
+{
+  "decode": {
+    "ok": false,
+    "refusal": "bundle entry 1 repeats an earlier entry"
+  },
+  "header_bits": "00001000001001000010000010000000000100001111110010101010011100010000010000111111001010101001110001000001",
+  "lh": 104,
+  "name": "m4_hdr_vec_bundle_repeat_refused",
+  "note": "the same kind-0 entry twice",
+  "symbols": "pqjzpqqslj48zppl92wyz",
+  "trace_rows": [
+    "m4_hdr_bundle_repeat_refused"
+  ]
+}

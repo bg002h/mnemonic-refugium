@@ -1,0 +1,180 @@
+{
+  "axis": {
+    "anchor_height": 900000,
+    "anchor_time": null,
+    "delta_blocks": 52560,
+    "delta_seconds": null
+  },
+  "deadline_height_e0": 1260000,
+  "deadline_time_e0": null,
+  "last_existing_epoch": 9488,
+  "last_valid_epoch": [
+    9488,
+    9487,
+    9488
+  ],
+  "lexer": {
+    "stored": "tr(UNSPENDABLE(liana),{pk(@0/<0;1>/*),and_v(v:pk(@1/<0;1>/*),after(1260000))})",
+    "typed_to_stored": [
+      "@0->@0",
+      "@1->@1"
+    ]
+  },
+  "liana_xpub": "tpubD6NzVbkrYhZ4WkotQsGSzJb83cTwYDxkj7C6Vra8kbdMjyVuXMpgmxRDuzfuQZN2MtDZfxi3msupmiA8KnXPVcNT3UpgtG53NftV5UwWRuv",
+  "members": [
+    {
+      "chain": 2,
+      "epoch": 0,
+      "locks": [
+        {
+          "clamped": false,
+          "in_range": true,
+          "kind": "height",
+          "unclamped": 1312560,
+          "value": 1312560
+        }
+      ],
+      "locks_in_range": true,
+      "md1": {
+        "refusal": "md1 carries the UNSPENDABLE(liana) internal key only at <0;1>: only member (0, 0) of this set has an md1 card; use --as descriptor or --as policy"
+      },
+      "policy": {
+        "keys": [
+          "tpubD6NzVbkrYhZ4WkotQsGSzJb83cTwYDxkj7C6Vra8kbdMjyVuXMpgmxRDuzfuQZN2MtDZfxi3msupmiA8KnXPVcNT3UpgtG53NftV5UwWRuv",
+          "[4ba43603/270028'/1'/0']tpubDCX5QMn8JjFNS2h1ehxpmvSv6L5whNNKxjNcborF5SqNfmppa8rF6RWta2v5woWw4EC45pHV6Ak6WMGpSvY2L62UdVwFiQyi18MQYAjt3o4",
+          "[8dfc9b34/270028'/1'/1']tpubDDkrVKw3EAxVEBesNLF1rFqCrWoi2zosYJ1ahiTSRrwPKCVCACnDrohNBZmoZ5xH8xuJt6kANdeucez8LQVURKxufrJhPUzoJeEyxTjVTX5"
+        ],
+        "map": "member @0 = UNSPENDABLE(liana)\nmember @1 = card @0\nmember @2 = card @1",
+        "registrable": true,
+        "template": "tr(@0/<2;3>/*,{pk(@1/<2;3>/*),and_v(v:pk(@2/<2;3>/*),after(1312560))})"
+      },
+      "removed_units": [],
+      "render": {
+        "address_change_0": "tb1p2sypgc9l69qcf5tmv9kzedpfylsm0hawj67wws2l05ulamtye4usqrxfa6",
+        "address_receive_0": "tb1p5j8s0rntqswnwwuzt4q0fkmu2ltmllqv3lv0pk3ldzzrkuney2ssnxs0kp",
+        "change": "tr(tpubD6NzVbkrYhZ4WkotQsGSzJb83cTwYDxkj7C6Vra8kbdMjyVuXMpgmxRDuzfuQZN2MtDZfxi3msupmiA8KnXPVcNT3UpgtG53NftV5UwWRuv/3/*,{pk([4ba43603/270028'/1'/0']tpubDC2Q4xK4XH72HQuDPPcb8a2U6t9h9po3xCk4w2ibSHuy6NCwViq9Yueprq8cjwK8rxNtu62NF3iHXxbDdpRSKFxStLNDxhU3hduNvfkaTXs/3/*),and_v(v:pk([8dfc9b34/270028'/1'/1']tpubDC2Q4xK4XH72M1rahHWPTL2bj4TrgacY1M3PboLi39w8hkSjLUJhF5VR5janyPAQdqrPeojYGjE8SZGuiBiG1Lzg7DQmDPwJLMARNGEoptN/3/*),after(1312560))})#zust9qja",
+        "receive": "tr(tpubD6NzVbkrYhZ4WkotQsGSzJb83cTwYDxkj7C6Vra8kbdMjyVuXMpgmxRDuzfuQZN2MtDZfxi3msupmiA8KnXPVcNT3UpgtG53NftV5UwWRuv/2/*,{pk([4ba43603/270028'/1'/0']tpubDC2Q4xK4XH72HQuDPPcb8a2U6t9h9po3xCk4w2ibSHuy6NCwViq9Yueprq8cjwK8rxNtu62NF3iHXxbDdpRSKFxStLNDxhU3hduNvfkaTXs/2/*),and_v(v:pk([8dfc9b34/270028'/1'/1']tpubDC2Q4xK4XH72M1rahHWPTL2bj4TrgacY1M3PboLi39w8hkSjLUJhF5VR5janyPAQdqrPeojYGjE8SZGuiBiG1Lzg7DQmDPwJLMARNGEoptN/2/*),after(1312560))})#7cnxugpg"
+      },
+      "row": "keep shift:+1",
+      "row_check": "deferred-M9",
+      "sanity_error": null,
+      "script": "tr(UNSPENDABLE(liana),{pk(@0),and_v(v:pk(@1),after(1312560))})",
+      "slot": 1,
+      "type_error": null
+    },
+    {
+      "chain": 14,
+      "epoch": 2,
+      "locks": [
+        {
+          "clamped": false,
+          "in_range": true,
+          "kind": "height",
+          "unclamped": 1417680,
+          "value": 1417680
+        }
+      ],
+      "locks_in_range": true,
+      "md1": {
+        "refusal": "md1 carries the UNSPENDABLE(liana) internal key only at <0;1>: only member (0, 0) of this set has an md1 card; use --as descriptor or --as policy"
+      },
+      "policy": {
+        "keys": [
+          "tpubD6NzVbkrYhZ4WkotQsGSzJb83cTwYDxkj7C6Vra8kbdMjyVuXMpgmxRDuzfuQZN2MtDZfxi3msupmiA8KnXPVcNT3UpgtG53NftV5UwWRuv",
+          "[4ba43603/270028'/1'/0']tpubDCX5QMn8JjFNS2h1ehxpmvSv6L5whNNKxjNcborF5SqNfmppa8rF6RWta2v5woWw4EC45pHV6Ak6WMGpSvY2L62UdVwFiQyi18MQYAjt3o4",
+          "[8dfc9b34/270028'/1'/1']tpubDDkrVKw3EAxVEBesNLF1rFqCrWoi2zosYJ1ahiTSRrwPKCVCACnDrohNBZmoZ5xH8xuJt6kANdeucez8LQVURKxufrJhPUzoJeEyxTjVTX5"
+        ],
+        "map": "member @0 = UNSPENDABLE(liana)\nmember @1 = card @0\nmember @2 = card @1",
+        "registrable": true,
+        "template": "tr(@0/<14;15>/*,{pk(@1/<14;15>/*),and_v(v:pk(@2/<14;15>/*),after(1417680))})"
+      },
+      "removed_units": [],
+      "render": {
+        "address_change_0": "tb1p0ynqlu5qj8gkle5jgl7azmfrxre7y7pgyzhha2qktvrlng4zeh5qmx7e6z",
+        "address_receive_0": "tb1pv7jrejtcncxd38nnzaty77cjpsujclvs2j5j009azdsaud5feefq8h3vr6",
+        "change": "tr(tpubD6NzVbkrYhZ4WkotQsGSzJb83cTwYDxkj7C6Vra8kbdMjyVuXMpgmxRDuzfuQZN2MtDZfxi3msupmiA8KnXPVcNT3UpgtG53NftV5UwWRuv/15/*,{pk([4ba43603/270028'/1'/0']tpubDC2Q4xK4XH72HQuDPPcb8a2U6t9h9po3xCk4w2ibSHuy6NCwViq9Yueprq8cjwK8rxNtu62NF3iHXxbDdpRSKFxStLNDxhU3hduNvfkaTXs/15/*),and_v(v:pk([8dfc9b34/270028'/1'/1']tpubDC2Q4xK4XH72M1rahHWPTL2bj4TrgacY1M3PboLi39w8hkSjLUJhF5VR5janyPAQdqrPeojYGjE8SZGuiBiG1Lzg7DQmDPwJLMARNGEoptN/15/*),after(1417680))})#4sctgkpq",
+        "receive": "tr(tpubD6NzVbkrYhZ4WkotQsGSzJb83cTwYDxkj7C6Vra8kbdMjyVuXMpgmxRDuzfuQZN2MtDZfxi3msupmiA8KnXPVcNT3UpgtG53NftV5UwWRuv/14/*,{pk([4ba43603/270028'/1'/0']tpubDC2Q4xK4XH72HQuDPPcb8a2U6t9h9po3xCk4w2ibSHuy6NCwViq9Yueprq8cjwK8rxNtu62NF3iHXxbDdpRSKFxStLNDxhU3hduNvfkaTXs/14/*),and_v(v:pk([8dfc9b34/270028'/1'/1']tpubDC2Q4xK4XH72M1rahHWPTL2bj4TrgacY1M3PboLi39w8hkSjLUJhF5VR5janyPAQdqrPeojYGjE8SZGuiBiG1Lzg7DQmDPwJLMARNGEoptN/14/*),after(1417680))})#d530keqq"
+      },
+      "row": "keep shift:+1",
+      "row_check": "deferred-M9",
+      "sanity_error": null,
+      "script": "tr(UNSPENDABLE(liana),{pk(@0),and_v(v:pk(@1),after(1417680))})",
+      "slot": 1,
+      "type_error": null
+    },
+    {
+      "chain": 16,
+      "epoch": 2,
+      "locks": [
+        {
+          "clamped": false,
+          "in_range": true,
+          "kind": "height",
+          "unclamped": 1365120,
+          "value": 1365120
+        }
+      ],
+      "locks_in_range": true,
+      "md1": {
+        "refusal": "md1 carries the UNSPENDABLE(liana) internal key only at <0;1>: only member (0, 0) of this set has an md1 card; use --as descriptor or --as policy"
+      },
+      "policy": {
+        "keys": [
+          "tpubD6NzVbkrYhZ4WkotQsGSzJb83cTwYDxkj7C6Vra8kbdMjyVuXMpgmxRDuzfuQZN2MtDZfxi3msupmiA8KnXPVcNT3UpgtG53NftV5UwWRuv",
+          "[8dfc9b34/270028'/1'/1']tpubDDkrVKw3EAxVEBesNLF1rFqCrWoi2zosYJ1ahiTSRrwPKCVCACnDrohNBZmoZ5xH8xuJt6kANdeucez8LQVURKxufrJhPUzoJeEyxTjVTX5"
+        ],
+        "map": "member @0 = UNSPENDABLE(liana)\nmember @1 = card @1\ncard @0 is dropped by this row",
+        "registrable": true,
+        "template": "tr(@0/<16;17>/*,and_v(v:pk(@1/<16;17>/*),after(1365120)))"
+      },
+      "removed_units": [
+        0
+      ],
+      "render": {
+        "address_change_0": "tb1pgdrvl80ff3k5fpyl0e5p2wczyasmpy2mylnzusuvvctg65l5j3ys4e2slq",
+        "address_receive_0": "tb1puarezku2y4xhp6j43vfavv9we2p76n56jqga4hklhcje8se99scshxr776",
+        "change": "tr(tpubD6NzVbkrYhZ4WkotQsGSzJb83cTwYDxkj7C6Vra8kbdMjyVuXMpgmxRDuzfuQZN2MtDZfxi3msupmiA8KnXPVcNT3UpgtG53NftV5UwWRuv/17/*,and_v(v:pk([8dfc9b34/270028'/1'/1']tpubDC2Q4xK4XH72M1rahHWPTL2bj4TrgacY1M3PboLi39w8hkSjLUJhF5VR5janyPAQdqrPeojYGjE8SZGuiBiG1Lzg7DQmDPwJLMARNGEoptN/17/*),after(1365120)))#s5mz27td",
+        "receive": "tr(tpubD6NzVbkrYhZ4WkotQsGSzJb83cTwYDxkj7C6Vra8kbdMjyVuXMpgmxRDuzfuQZN2MtDZfxi3msupmiA8KnXPVcNT3UpgtG53NftV5UwWRuv/16/*,and_v(v:pk([8dfc9b34/270028'/1'/1']tpubDC2Q4xK4XH72M1rahHWPTL2bj4TrgacY1M3PboLi39w8hkSjLUJhF5VR5janyPAQdqrPeojYGjE8SZGuiBiG1Lzg7DQmDPwJLMARNGEoptN/16/*),after(1365120)))#lhvw3544"
+      },
+      "row": "off keep",
+      "row_check": "deferred-M9",
+      "sanity_error": null,
+      "script": "tr(UNSPENDABLE(liana),and_v(v:pk(@1),after(1365120)))",
+      "slot": 2,
+      "type_error": null
+    }
+  ],
+  "name": "m3_render_vec_liana_c_ge2",
+  "network": "testnet",
+  "slots": 3,
+  "template": "tr(UNSPENDABLE(liana),{pk(@0),and_v(v:pk(@1),after(1260000))})",
+  "template_analysis": {
+    "sanity_error": null,
+    "type_error": null
+  },
+  "trace_rows": [
+    "m3_render_liana_c_ge2"
+  ],
+  "units": [
+    {
+      "afters": [],
+      "constant": false,
+      "index": 0,
+      "kind": "branch",
+      "olders": 0,
+      "sorted": false,
+      "text": "pk(@0)"
+    },
+    {
+      "afters": [
+        "height"
+      ],
+      "constant": false,
+      "index": 1,
+      "kind": "branch",
+      "olders": 0,
+      "sorted": false,
+      "text": "and_v(v:pk(@1),after(1260000))"
+    }
+  ]
+}

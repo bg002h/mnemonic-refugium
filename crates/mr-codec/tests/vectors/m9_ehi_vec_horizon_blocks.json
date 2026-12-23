@@ -1,0 +1,25 @@
+{
+  "horizons": [
+    {
+      "blocks": 584400,
+      "seconds": 315576000,
+      "years": 10
+    },
+    {
+      "blocks": 1461000,
+      "seconds": 788940000,
+      "years": 25
+    },
+    {
+      "blocks": 1811640,
+      "seconds": 978285600,
+      "years": 31
+    }
+  ],
+  "margin_blocks": 28800,
+  "margin_seconds": 15552000,
+  "name": "m9_ehi_vec_horizon_blocks",
+  "trace_rows": [
+    "m9_ehi_vec_horizon_blocks"
+  ]
+}

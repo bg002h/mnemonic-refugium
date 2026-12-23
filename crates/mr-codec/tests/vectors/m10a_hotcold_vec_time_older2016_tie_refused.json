@@ -1,0 +1,72 @@
+{
+  "cases": [
+    {
+      "case": {
+        "delta_height": 52560,
+        "delta_time": 87000000,
+        "hot_seat": null,
+        "lead_blocks": 4320,
+        "lead_seconds": 0,
+        "letters": [
+          0,
+          0,
+          1
+        ],
+        "template": "wsh(or_i(and_v(v:pk(@0),and_v(v:after(1700000000),older(2016))),and_v(v:multi(2,@1,@2),after(1260000))))",
+        "tip_height": 900000,
+        "tip_time": 1787000000
+      },
+      "label": "time-axis older(2016): the tie, under (closed)",
+      "outcome": {
+        "refusal": "seat @0's seed alone spends after 2,016 blocks (12 to 16 days), and the same seed sits in a multi-key quorum at seat @1: whoever holds its device holds that quorum key too; pass `--hot-cold-seed` to accept"
+      }
+    },
+    {
+      "case": {
+        "delta_height": 52560,
+        "delta_time": 87000000,
+        "hot_seat": null,
+        "lead_blocks": 4320,
+        "lead_seconds": 0,
+        "letters": [
+          0,
+          0,
+          1
+        ],
+        "template": "wsh(or_i(and_v(v:pk(@0),and_v(v:after(1700000000),older(2017))),and_v(v:multi(2,@1,@2),after(1260000))))",
+        "tip_height": 900000,
+        "tip_time": 1787000000
+      },
+      "label": "time-axis older(2017)",
+      "outcome": {
+        "pass": []
+      }
+    },
+    {
+      "case": {
+        "delta_height": 52560,
+        "delta_time": null,
+        "hot_seat": null,
+        "lead_blocks": 4320,
+        "lead_seconds": 0,
+        "letters": [
+          0,
+          0,
+          1
+        ],
+        "template": "wsh(or_i(and_v(v:pk(@0),older(2016)),and_v(v:multi(2,@1,@2),after(1260000))))",
+        "tip_height": 900000,
+        "tip_time": 1787000000
+      },
+      "label": "height-axis older(2016)",
+      "outcome": {
+        "refusal": "seat @0's seed alone spends after 2,016 blocks (12 to 16 days), and the same seed sits in a multi-key quorum at seat @1: whoever holds its device holds that quorum key too; pass `--hot-cold-seed` to accept"
+      }
+    }
+  ],
+  "kind": "hot_cold_decision",
+  "name": "m10a_hotcold_vec_time_older2016_tie_refused",
+  "trace_rows": [
+    "m10a_hotcold_vec_time_older2016_tie_refused"
+  ]
+}

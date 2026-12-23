@@ -1,0 +1,19 @@
+{
+  "card": "mr1pq2zpq840veqvqsgqpsgwzyx4c26dpa7czpy6",
+  "decode": {
+    "main": {
+      "ok": false,
+      "refusal": "md1 version 12 is not one this release reads (it reads 1)"
+    },
+    "signet": {
+      "ok": false,
+      "refusal": "md1 version 12 is not one this release reads (it reads 1)"
+    }
+  },
+  "name": "m6_pay_vec_md1_version12_refused",
+  "note": "a convention card whose carried md1 header has version 12: refused by mr's own check before md-codec",
+  "trace_rows": [
+    "m6_pay_vec_md1_version12_refused",
+    "m6_pay_unknown_md1_version_refused"
+  ]
+}

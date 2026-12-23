@@ -1,0 +1,133 @@
+{
+  "case": {
+    "bundle": [],
+    "card_fingerprints": true,
+    "digest": "9c41aa00bb11cc22",
+    "fingerprints": [],
+    "hot": null,
+    "keyed": [],
+    "letters": [
+      "A",
+      "A",
+      "B"
+    ],
+    "roles": [
+      "alice=creator:A,B"
+    ],
+    "rows": [],
+    "set_id": "5e7a1d0c0ffee000",
+    "template": "wsh(multi(2,@0,@1,@2))",
+    "tip_height": 900000,
+    "verb": "create"
+  },
+  "kind": "c1_survivable",
+  "label": "--same-seed, alice=creator:A,B",
+  "losses": [
+    {
+      "kit": "alice",
+      "seed": "A",
+      "survivable": false
+    },
+    {
+      "kit": "alice",
+      "seed": "B",
+      "survivable": true
+    }
+  ],
+  "name": "m10a_c1_vec_same_seed_multi2_not_survivable",
+  "outcome": {
+    "extras": [
+      {
+        "place": "B",
+        "seat": 0,
+        "seed": "A"
+      },
+      {
+        "place": "B",
+        "seat": 1,
+        "seed": "A"
+      },
+      {
+        "place": "A",
+        "seat": 2,
+        "seed": "B"
+      }
+    ],
+    "kits": [
+      {
+        "mk1": [],
+        "ms1": [
+          "seed A",
+          "seed B"
+        ],
+        "name": "alice",
+        "notes": [
+          "set id 5e7a1d0c0ffee000",
+          "card digest 9c41aa00bb11cc22: this kit must hold the engraving with this digest",
+          "this kit's card lets a thief of this kit test passphrase guesses offline: use a strong passphrase, never store it with the kit, or keep this kit's card apart from its ms1 plates",
+          "if an ms1 plate is lost, give the extra plate of every seat its seed fills to `--keys`",
+          "seed A: @0's with B, @1's with B",
+          "seed B: @2's with A",
+          "slot 0: a hand-out needs no consent",
+          "whoever holds this kit can see every address and balance of this set, now and in future, as with the heir file",
+          "seat @0 (letter A): origin path m/270028'/1'/0'",
+          "seat @1 (letter A): origin path m/270028'/1'/1'",
+          "seat @2 (letter B): origin path m/270028'/1'/2'",
+          "this card is read by `mr`; its format is the `mr1` specification: keep a copy of both with the kits",
+          "A: abandon … avocado",
+          "B: avoid … cable",
+          "C: cactus … copper",
+          "D: copy … divide",
+          "E: divorce … exit",
+          "F: exotic … garment",
+          "G: gas … husband",
+          "H: hybrid … lend",
+          "I: length … morning",
+          "J: mosquito … paper",
+          "K: parade … quiz",
+          "L: quote … say",
+          "M: scale … soup",
+          "N: source … that",
+          "O: theme … useful",
+          "P: useless … zoo",
+          "this card holds 1 refuge: each refuge is a separate wallet with its own addresses; the spending paths listed under a refuge are alternatives inside that one wallet",
+          "refuge 0 (shape 0): 1 spending path",
+          "  spending path 1: 2 of @0 (alice), @1 (alice) and @2 (alice), any time",
+          "  who holds each key of refuge 0:",
+          "    person | role | seed | @i | spending paths it signs",
+          "    alice | creator | A (own) | @0 | 1",
+          "    alice | creator | A (own) | @1 | 1",
+          "    alice | creator | B (own) | @2 | 1",
+          "  who can spend refuge 0 alone, counting every seed a person holds or can regrow from a plate they hold (epoch 0):",
+          "    person | spending path 1",
+          "    alice | alone, any time",
+          "  spending path 1 of refuge 0 needs 2 keys, yet alice alone can spend it: alice holds seeds A and B",
+          "alice's journal is kept with alice's kit notes and a card copy. If something is lost or stolen, read its first page"
+        ],
+        "role": "creator"
+      }
+    ],
+    "prints": [
+      "kit alice, ms1 plate of seed A: engrave letter A as a plain label next to this ms1 plate",
+      "kit alice, ms1 plate of seed A: to mint it, run `ms encode --phrase -`, type seed A's words on its standard input and end with Ctrl-D on a line of its own (end of input, not an empty line; they are not printed here)",
+      "kit alice, ms1 plate of seed B: engrave letter B as a plain label next to this ms1 plate",
+      "kit alice, ms1 plate of seed B: to mint it, run `ms encode --phrase -`, type seed B's words on its standard input and end with Ctrl-D on a line of its own (end of input, not an empty line; they are not printed here)",
+      "extra plate, set 5e7a1d0c0ffee000, seat @0, seed A: keep away from seed A",
+      "extra mk1 plate for seat @0 (seed A): store it with the creator's copy of seed B's ms1 plate, never with seed A's; if seed A's ms1 plate or its passphrase is lost, the other seeds find every address only with this plate; this plate's seat check, with seed B, tests seed B's passphrase offline: use a strong passphrase",
+      "extra plate, set 5e7a1d0c0ffee000, seat @1, seed A: keep away from seed A",
+      "extra mk1 plate for seat @1 (seed A): store it with the creator's copy of seed B's ms1 plate, never with seed A's; if seed A's ms1 plate or its passphrase is lost, the other seeds find every address only with this plate; this plate's seat check, with seed B, tests seed B's passphrase offline: use a strong passphrase",
+      "extra plate, set 5e7a1d0c0ffee000, seat @2, seed B: keep away from seed B",
+      "extra mk1 plate for seat @2 (seed B): store it with the creator's copy of seed A's ms1 plate, never with seed B's; if seed B's ms1 plate or its passphrase is lost, the other seeds find every address only with this plate; this plate's seat check, with seed A, tests seed A's passphrase offline: use a strong passphrase",
+      "0 kit mk1 plates + 3 extra plates",
+      "never store an mk1 plate with its own seed's ms1 plate: they burn together, and together they give an offline test of that seed's passphrase",
+      "your kit gains no mk1 plate: engrave this card and put it in every kit before the first deposit",
+      "for seed A: run `mr verify MR1_CARD --network testnet --seeds - --keys \"EXTRA_PLATE_1\" \"EXTRA_PLATE_2\"` (at its seeds prompt, SEED_B) before storing them (EXTRA_PLATE_1, EXTRA_PLATE_2 and so on: one quoted value for each extra plate), and check each seat it prints against the plate's label",
+      "for seed B: run `mr verify MR1_CARD --network testnet --seeds - --keys \"EXTRA_PLATE_1\" \"EXTRA_PLATE_2\"` (at its seeds prompt, SEED_A) before storing them (EXTRA_PLATE_1, EXTRA_PLATE_2 and so on: one quoted value for each extra plate), and check each seat it prints against the plate's label"
+    ],
+    "total": "0 kit mk1 plates + 3 extra plates",
+    "warnings": []
+  },
+  "trace_rows": [
+    "m10a_c1_vec_same_seed_multi2_not_survivable"
+  ]
+}

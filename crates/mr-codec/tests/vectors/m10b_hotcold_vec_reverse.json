@@ -1,0 +1,58 @@
+{
+  "kind": "history",
+  "name": "m10b_hotcold_vec_reverse",
+  "parent_tag": "A13",
+  "steps": [
+    {
+      "inputs": {
+        "cold_letters": [
+          "B",
+          "C"
+        ],
+        "device": "phone P",
+        "first_hot_child": "A",
+        "hot_child": "A:24",
+        "hot_seat": true
+      },
+      "label": "S",
+      "outcome": {
+        "child": "A/24/0",
+        "child_letter": "K",
+        "creator_notes": [
+          "device phone P: child 24/0 of seed A; sets S",
+          "seed A's first hot child, 24/0, went to set S: from now on give set S, or your newest card with a child of seed A, to every `create` with `--hot-child A`; never pass `--first-hot-child A` again, except to re-mint set S from its re-mint note",
+          "newest hot child of seed A known to this create: 24/0, set S: give set S to every later `create` with `--hot-child A`, or, if that card is lost, `--retire-child A/24/0`; seed A's newest hot child is the one with the highest index among these lines, not the line written last"
+        ],
+        "floor": null,
+        "from_search": true,
+        "guard": [],
+        "history_floor": null,
+        "prints": [],
+        "screen": [
+          "device phone P: if an earlier line names this device, copy its children and sets into this one"
+        ]
+      },
+      "set": "S"
+    }
+  ],
+  "trace_rows": [
+    "m10b_hotcold_vec_reverse"
+  ],
+  "vault_c": {
+    "seats": [
+      "K (the words of child A/24/0)",
+      "B"
+    ],
+    "with_s_no_fingerprint": {
+      "lines": [
+        "seed K has the letter of set S's hot child 24/0: if these are that child's words, stop, since device phone P's loss would compromise this set"
+      ]
+    },
+    "with_seed_a_no_sibling": {
+      "refusal": "seat @0 is child 24/0 of seed A: a BIP-85 child may fill only the hot seat"
+    },
+    "with_sibling_s": {
+      "refusal": "seed K is set S's hot child 24/0: a BIP-85 child may fill only the hot seat"
+    }
+  }
+}

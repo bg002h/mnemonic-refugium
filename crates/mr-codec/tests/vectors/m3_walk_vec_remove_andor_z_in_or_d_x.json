@@ -1,0 +1,73 @@
+{
+  "axis": {
+    "anchor_height": null,
+    "anchor_time": null,
+    "delta_blocks": null,
+    "delta_seconds": null
+  },
+  "lexer": {
+    "stored": "wsh(or_d(andor(pk(@0/<0;1>/*),pk(@1/<0;1>/*),pk(@2/<0;1>/*)),pk(@3/<0;1>/*)))",
+    "typed_to_stored": [
+      "@0->@0",
+      "@1->@1",
+      "@2->@2",
+      "@3->@3"
+    ]
+  },
+  "name": "m3_walk_vec_remove_andor_z_in_or_d_x",
+  "network": "testnet",
+  "rows": [
+    {
+      "chain": 2,
+      "epoch": 0,
+      "locks": [],
+      "locks_in_range": true,
+      "removed_units": [
+        1
+      ],
+      "row": "keep off keep",
+      "row_check": "deferred-M9",
+      "sanity_error": null,
+      "script": "wsh(or_d(and_n(pk(@0),pk(@1)),pk(@3)))",
+      "slot": 1,
+      "type_error": null
+    }
+  ],
+  "template": "wsh(or_d(andor(pk(@0),pk(@1),pk(@2)),pk(@3)))",
+  "template_analysis": {
+    "sanity_error": null,
+    "type_error": null
+  },
+  "trace_rows": [
+    "m3_walk_vec_remove_andor_z_in_or_d_x"
+  ],
+  "units": [
+    {
+      "afters": [],
+      "constant": false,
+      "index": 0,
+      "kind": "branch",
+      "olders": 0,
+      "sorted": false,
+      "text": "pk(@0),pk(@1)"
+    },
+    {
+      "afters": [],
+      "constant": false,
+      "index": 1,
+      "kind": "branch",
+      "olders": 0,
+      "sorted": false,
+      "text": "pk(@2)"
+    },
+    {
+      "afters": [],
+      "constant": false,
+      "index": 2,
+      "kind": "branch",
+      "olders": 0,
+      "sorted": false,
+      "text": "pk(@3)"
+    }
+  ]
+}

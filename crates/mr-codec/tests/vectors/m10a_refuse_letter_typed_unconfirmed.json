@@ -1,0 +1,24 @@
+{
+  "case": {
+    "accept_typed": [],
+    "fingerprints": false,
+    "key_fingerprints": false,
+    "owners": [
+      "A/a",
+      "B/b"
+    ],
+    "seat_map": [
+      "A",
+      "B"
+    ],
+    "seeds": [],
+    "upgrade": false,
+    "word1": []
+  },
+  "kind": "letters",
+  "name": "m10a_refuse_letter_typed_unconfirmed",
+  "refusal": "seats @0 (letter A) and @1 (letter B): letters typed, not checked against a seed: on this card a wrong letter cannot be corrected at recovery; give their seeds or `--word1`, or pass `--accept-typed-letter @0 --accept-typed-letter @1`",
+  "trace_rows": [
+    "m10a_letter_typed_nofp_refused"
+  ]
+}

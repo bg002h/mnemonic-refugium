@@ -1,0 +1,59 @@
+{
+  "card": "mr1pqzzpqqpgztvywz2sqrqjv62w3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zygtzzv534xwa5pu",
+  "decode": {
+    "testnet": {
+      "header": {
+        "anchor_height": null,
+        "anchor_time": null,
+        "bundle": null,
+        "delta_blocks": null,
+        "delta_seconds": null,
+        "horizon": null,
+        "own_wallet": null,
+        "path_convention": false,
+        "purpose_number": null,
+        "rounds": null,
+        "seat_map": "identity",
+        "slots": 1,
+        "table": {
+          "preset": 0
+        },
+        "units": 1
+      },
+      "lh": 32,
+      "md1_00": {
+        "strings": [
+          "md1pgztvywz2sqrqjv62w3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zygteyy2fcgdfqty"
+        ],
+        "warning": null
+      },
+      "n": 1,
+      "ok": true,
+      "p_bits": "00001010000001001011011000010001110000100101010000000000001100000100100110011010010100111010001000100010001000100010001000100010001000100010001000100010001000100010001000100010001000100010001000100010001000100010001000100010001000100010001000100010001000100010001000100010001000100010001000100010001000100010001000100010001000100010001000100010001",
+      "p_plus_bits": null,
+      "p_plus_total_bits": null,
+      "p_total_bits": 347,
+      "pad_bits": 3,
+      "paths": [
+        "m/48'/1'/0'/2'"
+      ],
+      "policy_id_00": "af0822dba612a52df27b34c1b3e5b85d",
+      "seat_letters": [
+        "A"
+      ],
+      "slot_refusals": [],
+      "slots": 1,
+      "units": [
+        "and_v(v:pk(@0),sha256(1111111111111111111111111111111111111111111111111111111111111111))"
+      ],
+      "warnings": [
+        "this card's template has a hash fragment: a path through it needs a preimage no kit holds, and mr's tests count it as never spendable"
+      ]
+    }
+  },
+  "name": "m6_pay_vec_hash_fragment_warn",
+  "note": "wsh(and_v(v:pk(@0),sha256(11…11))) flag clear, written by a raw payload writer past mr's lexer: decodes, with the hash-fragment warning the recovery verbs print",
+  "trace_rows": [
+    "m6_pay_hash_fragment_warn"
+  ]
+}

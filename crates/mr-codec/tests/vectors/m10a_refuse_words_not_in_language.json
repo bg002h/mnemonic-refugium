@@ -1,0 +1,23 @@
+{
+  "case": {
+    "accept_12_word": [],
+    "accept_seed_language": [],
+    "inputs": [
+      "void come effort suffer camp survey warrior heavy shoot primary clutch crush open amazing screen patrol group space point ten exist slush involve unfold"
+    ],
+    "mode": "recovery",
+    "passphrases": [],
+    "seed_language": [
+      [
+        1,
+        "french"
+      ]
+    ]
+  },
+  "kind": "seeds",
+  "name": "m10a_refuse_words_not_in_language",
+  "refusal": "seed 1: these words are not a valid French BIP-39 phrase (`--seed-language 1=french`)",
+  "trace_rows": [
+    "m10a_words_language_match"
+  ]
+}

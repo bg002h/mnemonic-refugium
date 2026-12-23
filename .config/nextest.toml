@@ -1,0 +1,6 @@
+# nextest configuration (kit-day FOLLOWUPS fix, mr225-s2-m1): the practice emulator rows talk
+# to a server over TCP; a row that hangs is ended instead of blocking the run. The slowest
+# (ms_kit_practice_emulator_head_limits) runs about 5-9 s.
+[[profile.default.overrides]]
+filter = 'test(/ms_kit_practice_/)'
+slow-timeout = { period = "30s", terminate-after = 2 }

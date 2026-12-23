@@ -1,0 +1,12 @@
+# ci/docs-only-paths.txt -- which paths count as documentation for
+# ci/run-decision.sh: a docs-only push to a pull request whose previous head
+# passed CI skips the build and test jobs. Rules are POSIX EREs on the
+# repo-relative path: `+ ` marks a path as docs, `- ` keeps a path out even
+# when a `+` rule matches it. ci/code-docs-check.sh fails when code names a
+# docs file, and ci/run-decision-test.sh fails when ci.yml's paths-ignore
+# ignores a path these rules do not call docs.
+#
+# Keep this set no wider than ci.yml's paths-ignore needs: reports and the
+# FOLLOWUPS file, which only comments name (PR #105).
++ ^design/agent-reports/
++ ^design/FOLLOWUPS\.md$

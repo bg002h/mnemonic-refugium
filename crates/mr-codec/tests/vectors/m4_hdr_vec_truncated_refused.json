@@ -1,0 +1,14 @@
+{
+  "decode": {
+    "ok": false,
+    "refusal": "the card header ends inside its flags field"
+  },
+  "header_bits": "0000100000",
+  "lh": 10,
+  "name": "m4_hdr_vec_truncated_refused",
+  "note": "a card that ends inside the card flags",
+  "symbols": "pq",
+  "trace_rows": [
+    "m4_hdr_field_order"
+  ]
+}

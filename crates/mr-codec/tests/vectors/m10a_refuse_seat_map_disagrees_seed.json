@@ -1,0 +1,27 @@
+{
+  "case": {
+    "accept_typed": [],
+    "fingerprints": true,
+    "key_fingerprints": true,
+    "owners": [
+      "A/a",
+      "B/b"
+    ],
+    "seat_map": [
+      "A",
+      "C"
+    ],
+    "seeds": [
+      "A/a",
+      "B/b"
+    ],
+    "upgrade": false,
+    "word1": []
+  },
+  "kind": "letters",
+  "name": "m10a_refuse_seat_map_disagrees_seed",
+  "refusal": "seat 1: `--seat-map` says letter C, but seed 2, which derives its key, has letter B; see \"If a seat's key is in doubt\" in `mr --help`",
+  "trace_rows": [
+    "m10a_letter_from_seeds_at_path"
+  ]
+}

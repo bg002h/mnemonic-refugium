@@ -1,0 +1,21 @@
+{
+  "case": {
+    "accept_12_word": [],
+    "accept_seed_language": [
+      1
+    ],
+    "inputs": [
+      "vampiro célula dos simio bono sondeo vencer haz remar papel castor codo nivel alarma rapaz ofensa gripe sagaz otro tabaco esfuerzo rojizo jinete traje",
+      "ms10entrsqr6ctsg6a3fqmdta6dfud925kgdgnvs0kpjsjeh6p2wk7a8anzwc7zuh3sg399dyca"
+    ],
+    "mode": "writer",
+    "passphrases": [],
+    "seed_language": []
+  },
+  "kind": "seeds",
+  "name": "m10a_refuse_plate_not_english",
+  "refusal": "seed 2: re-back up seed 2 as a `0x02` plate with ms-cli from ms-codec 0.3.0 on, so the plate names its language; or keep this plate with `--seed-language 2=spanish`",
+  "trace_rows": [
+    "m10a_seeds_0x00_seed_language"
+  ]
+}

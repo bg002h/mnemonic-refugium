@@ -1,0 +1,19 @@
+{
+  "canonical": "vampiro célula dos simio bono sondeo vencer haz remar papel castor codo nivel alarma rapaz ofensa gripe sagaz otro tabaco esfuerzo rojizo jinete traje",
+  "name": "m10a_words_vec_spanish_accentless_prefix",
+  "passphrase": "TREZOR",
+  "plate": "ms10entrsqgpltpwprtk9yrd40hf483542jep4zdjp7cx2ztxlg9f6mm5lkvfmrc0vynwpe894u64",
+  "positions": [
+    1,
+    2
+  ],
+  "prints": [
+    "seed 1 read as Spanish: vampiro célula dos simio bono sondeo vencer haz remar papel castor codo nivel alarma rapaz ofensa gripe sagaz otro tabaco esfuerzo rojizo jinete traje",
+    "seed 1 is a Spanish BIP-39 phrase: some signers take English words only (Trezor, Jade and SeedSigner, and the Sparrow wallet), so check that the signer for its seat takes Spanish words before relying on it; Electrum imports a BIP-39 phrase in any language (it shows 'Unknown BIP39 wordlist' and derives the seed correctly), so it can load this seed on an offline machine and give its account key to a signer that takes one, or to Bitcoin Core for §7a's sweep; Electrum does not sign a miniscript policy; never type the English words of the same entropy: they are another seed, with other keys"
+  ],
+  "seed": "c87970357a0faf4ebf604d9c486726e1af8d2874d40f3ba30e5774d615c6eb7ecc6cc04d85d6be4e3e36cf4771f8e15350152351f918bf4a555a33d57f90d61c",
+  "trace_rows": [
+    "m10a_words_vec_spanish_accentless_prefix"
+  ],
+  "typed": "vamp celu dos simi bono sond venc haz rema pape cast codo nive alar rapa ofen grip saga otro taba esfu roji jine traj"
+}

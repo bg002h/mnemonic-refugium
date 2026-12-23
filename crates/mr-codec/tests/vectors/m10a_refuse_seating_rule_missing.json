@@ -1,0 +1,29 @@
+{
+  "case": {
+    "bindings": [],
+    "keys": [
+      {
+        "fingerprint": false,
+        "owner": "A/a",
+        "path": "m/48'/1'/0'/2'"
+      }
+    ],
+    "slots": [
+      {
+        "fingerprint_of": null,
+        "path": "m/48'/1'/0'/2'"
+      },
+      {
+        "fingerprint_of": null,
+        "path": "m/48'/1'/1'/2'"
+      }
+    ],
+    "verb": "verify"
+  },
+  "kind": "rule",
+  "name": "m10a_refuse_seating_rule_missing",
+  "refusal": "the seating rule fails: seat @1 (m/48'/1'/1'/2'): missing plate; `mr export --try-seatings` tries every seating",
+  "trace_rows": [
+    "m10a_seat_rule_failure_named"
+  ]
+}

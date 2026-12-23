@@ -1,0 +1,18 @@
+{
+  "card": "mr1pqzzpqqpg3l40veprs874anyyw6z0atmxggu4qqxppcgscgxpf5p6j0fghp",
+  "decode": {
+    "main": {
+      "ok": false,
+      "refusal": "the card's origin paths are the Refugium path convention written out: such a card sets the path-convention flag and carries no path (spec §3)"
+    },
+    "testnet": {
+      "ok": false,
+      "refusal": "the card's origin paths are the Refugium path convention written out: such a card sets the path-convention flag and carries no path (spec §3)"
+    }
+  },
+  "name": "m6_pay_vec_convention_written_out_refused",
+  "note": "a flag-clear card at m/Pr'/1'/0', m/Pr'/1'/33', m/Pr'/1'/2' (seat 1 at round 1): refused on every network",
+  "trace_rows": [
+    "m6_pay_convention_written_out_refused"
+  ]
+}

@@ -1,0 +1,73 @@
+{
+  "axis": {
+    "anchor_height": null,
+    "anchor_time": null,
+    "delta_blocks": null,
+    "delta_seconds": null
+  },
+  "lexer": {
+    "stored": "wsh(or_d(or_i(pk(@0/<0;1>/*),and_v(v:pk(@1/<0;1>/*),pk(@2/<0;1>/*))),pk(@3/<0;1>/*)))",
+    "typed_to_stored": [
+      "@0->@0",
+      "@1->@1",
+      "@2->@2",
+      "@3->@3"
+    ]
+  },
+  "name": "m3_walk_vec_remove_or_i_in_or_d_x_refused",
+  "network": "testnet",
+  "rows": [
+    {
+      "chain": 2,
+      "epoch": 0,
+      "locks": [],
+      "locks_in_range": true,
+      "removed_units": [
+        0
+      ],
+      "row": "off keep keep",
+      "row_check": "deferred-M9",
+      "sanity_error": null,
+      "script": "wsh(or_d(and_v(v:pk(@1),pk(@2)),pk(@3)))",
+      "slot": 1,
+      "type_error": "typecheck: fragment «or_d(and_v(v:pk(K1),pk(K2)),pk(K3))» requires its left child be dissatisfiable"
+    }
+  ],
+  "template": "wsh(or_d(or_i(pk(@0),and_v(v:pk(@1),pk(@2))),pk(@3)))",
+  "template_analysis": {
+    "sanity_error": null,
+    "type_error": null
+  },
+  "trace_rows": [
+    "m3_walk_vec_remove_or_i_in_or_d_x_refused"
+  ],
+  "units": [
+    {
+      "afters": [],
+      "constant": false,
+      "index": 0,
+      "kind": "branch",
+      "olders": 0,
+      "sorted": false,
+      "text": "pk(@0)"
+    },
+    {
+      "afters": [],
+      "constant": false,
+      "index": 1,
+      "kind": "branch",
+      "olders": 0,
+      "sorted": false,
+      "text": "and_v(v:pk(@1),pk(@2))"
+    },
+    {
+      "afters": [],
+      "constant": false,
+      "index": 2,
+      "kind": "branch",
+      "olders": 0,
+      "sorted": false,
+      "text": "pk(@3)"
+    }
+  ]
+}

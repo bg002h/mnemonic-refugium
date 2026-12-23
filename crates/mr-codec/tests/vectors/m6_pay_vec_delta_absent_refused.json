@@ -1,0 +1,19 @@
+{
+  "card": "mr1pq2zzq840veqpqggqpsfs2ye5hdsqyeeuqdzjjjzl94qw4w",
+  "decode": {
+    "main": {
+      "ok": false,
+      "refusal": "a height after() needs its delta, and the header carries none"
+    },
+    "signet": {
+      "ok": false,
+      "refusal": "a height after() needs its delta, and the header carries none"
+    }
+  },
+  "name": "m6_pay_vec_delta_absent_refused",
+  "note": "a template height after() with no delta_blocks: refused",
+  "trace_rows": [
+    "m6_pay_delta_absent_needed_refused",
+    "m6_hdr_delta_blocks_presence"
+  ]
+}

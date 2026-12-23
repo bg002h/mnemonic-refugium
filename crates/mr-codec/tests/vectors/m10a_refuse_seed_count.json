@@ -1,0 +1,34 @@
+{
+  "case": {
+    "accept_12_word": [],
+    "accept_seed_language": [],
+    "inputs": [
+      "already reunion time audit hour napkin bulb genre swear moon oak beef path prevent fish hold rug recall interest collect shallow snap pill spoil",
+      "barrel bind current divorce slush beauty raise novel come portion shop blue chunk welcome rent gorilla world virtual case water already champion echo hammer",
+      "choice clay fancy until kidney race media vacuum business maple wild bitter pact warfare keen input scare gloom diamond palace recycle boost tattoo pull",
+      "cruise convince foil load library hat pepper chest bunker job scare blossom silk rebuild friend strategy promote cigar easily immune holiday before edge stone",
+      "exit volcano stand safe crash solar pepper senior steel stumble lecture cabbage forum decorate dash diagram brush fan panel menu pizza pass cradle wreck",
+      "extra float cruel gather caution during fold behave swift service wise actress theory heavy hat pet cabbage spray deny soul true begin city mean",
+      "hint math wrist parade custom fortune earn royal true hungry into glue benefit rice warm echo puppy shallow network nose basket stuff token slab",
+      "impact ticket vapor goat game marriage range cycle virus ocean quality opinion scout life orchard exotic fix valley oyster middle ghost loud toilet bachelor",
+      "maximum wreck lens act dune round problem seed inspire degree stand menu rack arena exercise extend gather shock couple swap husband nation episode resemble",
+      "next guess east special improve govern alien actor scrub fox atom action asthma obey vote drink burden lonely switch spray artwork myth sword shove",
+      "potato ancient speed track finger fox waste decline junk obtain method rough first sport harbor path critic scare bleak immune item flush fame approve",
+      "record apple kitten among immune spoil over cave check shell tag effort birth honey danger super behind lyrics motion symptom anchor lab glue shove",
+      "shift grow happy fresh zone decrease enter erosion strategy drop silly chimney people sponsor cake never enrich arrive rack cable pattern lab anchor weapon",
+      "spice slot prosper foot false main weird embrace eyebrow cup during body city ethics fragile month speed note agree venture pig congress budget slender",
+      "trick exhaust online gate orchard gorilla motor power anger suspect dish security put minor lawsuit aerobic category rhythm make vehicle then such vanish oak",
+      "wage chunk frozen dad cotton spray wait hazard hope frequent bright undo use such siege alcohol route carry there tumble neither search absent potato",
+      "assume inject vintage scout end segment recycle galaxy find save slice cluster arrest churn solve tuna phone bullet kitchen chimney slush aerobic tide genius"
+    ],
+    "mode": "recovery",
+    "passphrases": [],
+    "seed_language": []
+  },
+  "kind": "seeds",
+  "name": "m10a_refuse_seed_count",
+  "refusal": "17 seeds after merging: a run takes at most 16 seeds (spec §5c)",
+  "trace_rows": [
+    "m10a_seat_gt16_seeds_refused"
+  ]
+}

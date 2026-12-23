@@ -1,0 +1,26 @@
+{
+  "input": "mr1pqpqqqqqqqqqqqqqkp84zc4lkrsth",
+  "name": "m2_repair_vec_pos2",
+  "repair": {
+    "corrections": [
+      {
+        "now": "q",
+        "position": 2,
+        "string_index": 0,
+        "was": "p"
+      }
+    ],
+    "exit": 22,
+    "report": "# Repair report\n#   mr1 string 0: 1 correction at position 2: 'p' -> 'q'\nmr1pqqqqqqqqqqqqqqqkp84zc4lkrsth\n",
+    "strings": [
+      "mr1pqqqqqqqqqqqqqqqkp84zc4lkrsth"
+    ]
+  },
+  "trace_rows": [
+    "m2_repair_vec_pos2"
+  ],
+  "verify": {
+    "ok": false,
+    "refusal": "the mr1 checksum does not verify (mr repair corrects up to 4 substituted characters)"
+  }
+}

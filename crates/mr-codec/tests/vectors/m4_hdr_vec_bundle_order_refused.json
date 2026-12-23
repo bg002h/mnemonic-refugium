@@ -1,0 +1,14 @@
+{
+  "decode": {
+    "ok": false,
+    "refusal": "bundle entry 1 is not above the entry before it: entries are written in strictly ascending order of their encoded bits"
+  },
+  "header_bits": "00001000001001000010000010000000000100001111110010101010011100010000010000000001001000110100010101100111",
+  "lh": 104,
+  "name": "m4_hdr_vec_bundle_order_refused",
+  "note": "the kind-0 entries 3f2a9c41 then 01234567, not in ascending order of their bits",
+  "symbols": "pqjzpqqslj48zpqpydzkw",
+  "trace_rows": [
+    "m4_hdr_bundle_entries_ascending_refused"
+  ]
+}

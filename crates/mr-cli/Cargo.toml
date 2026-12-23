@@ -1,0 +1,67 @@
+[package]
+name = "mr-cli"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "The `mr` tool for Refugium mr1 cards"
+publish = false
+# One test binary per crate (tests/all.rs) instead of one per file.
+autotests = false
+
+[lints]
+workspace = true
+
+[lib]
+name = "mr_cli"
+path = "src/lib.rs"
+
+[[bin]]
+name = "mr"
+path = "src/main.rs"
+
+[dependencies]
+mr-codec = { path = "../mr-codec" }
+clap = { workspace = true }
+serde_json = { workspace = true }
+md-codec = { workspace = true }
+mk-codec = { workspace = true }
+bitcoin = { workspace = true }
+zeroize = { workspace = true }
+# NFKD for the secret scrub's word matching (review M13a r3 r3-i-1): a
+# phrase typed in NFC (a keyboard's form) is matched as the lists' NFKD.
+# Already in the lock and vendored (via mr-codec), so no new crate enters
+# the tree.
+unicode-normalization = { workspace = true }
+
+# The passphrase prompt reads with the terminal's echo off (review M13a I-4):
+# termios on unix, the console mode on Windows. Both are already in the lock.
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security", "Win32_Security_Authorization", "Win32_Storage_FileSystem", "Win32_System_Console"] }
+
+[dev-dependencies]
+insta = { workspace = true }
+miniscript = { workspace = true }
+ms-codec = { workspace = true }
+
+# tests/all.rs lists every integration test file (see its header).
+[[test]]
+name = "cli_tests"
+path = "tests/all.rs"
+
+[[test]]
+name = "m14_regtest"
+path = "tests/m14_regtest.rs"
+
+[[test]]
+name = "triage_cli_4"
+path = "tests/triage_cli_4.rs"
+
+# Its own binary: the pre-read hook is process-wide.
+[[test]]
+name = "pre_secret_read"
+path = "tests/pre_secret_read.rs"

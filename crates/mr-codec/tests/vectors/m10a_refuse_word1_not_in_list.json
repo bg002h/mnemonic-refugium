@@ -1,0 +1,14 @@
+{
+  "case": {
+    "j": 2,
+    "seat_map": null,
+    "seed": null,
+    "word": "mooon"
+  },
+  "kind": "word1",
+  "name": "m10a_refuse_word1_not_in_list",
+  "refusal": "`--word1 @2`: the word is not in the BIP-39 English list; nearest: moon",
+  "trace_rows": [
+    "m10a_word1_not_in_list_refused"
+  ]
+}

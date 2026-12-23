@@ -1,0 +1,18 @@
+{
+  "card": "mr1pq227mhgxcyq74anyqpqsgqpsgvzyxg3fa76pe5yf6d",
+  "decode": {
+    "main": {
+      "ok": false,
+      "refusal": "anchor_height is present without its delta"
+    },
+    "signet": {
+      "ok": false,
+      "refusal": "anchor_height is present without its delta"
+    }
+  },
+  "name": "m6_pay_vec_anchor_without_delta_refused",
+  "note": "anchor_height with no delta_blocks: refused",
+  "trace_rows": [
+    "m6_pay_anchor_misplaced_refused"
+  ]
+}

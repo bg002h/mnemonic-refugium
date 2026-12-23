@@ -1,0 +1,14 @@
+{
+  "decode": {
+    "ok": false,
+    "refusal": "preset id 3 names no preset"
+  },
+  "header_bits": "00001000000001000010000010000011",
+  "lh": 32,
+  "name": "m4_hdr_vec_unknown_preset_refused",
+  "note": "preset id 3, which names no preset",
+  "symbols": "pqzzpqc",
+  "trace_rows": [
+    "m4_hdr_field_order"
+  ]
+}

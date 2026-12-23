@@ -1,0 +1,47 @@
+---
+source: crates/mr-cli/tests/m11_golden.rs
+expression: s
+---
+SLOT0_WHOLE_TEMPLATE:
+slot 0 is the whole template: every path of every wallet on this card
+
+COMPROMISED_MEMBER:
+this card is compromised: its members are sources to sweep, never wallets to register or fund; §7a: to sweep one, rerun with `--for-spend`
+
+NOT_FOR_RECEIVING:
+not for receiving: this member is printed to spend from; Core imports it inactive, but other coordinators hand out its addresses, so never derive a destination from it (§7a)
+
+MIGRATE_ON_SPEND:
+migrate on spend: when you spend from an older epoch anyway, send the change and this member's other UTXOs to the current epoch at the same slot (slot 0 when `mr address` refuses that slot as open, §7a) in the same transaction; migrate in a low-fee period after the new epoch opens, not at the deadline; a consolidating sweep links this member's UTXOs on chain and, in `wsh`, reveals the heir key and deadline
+
+CHECK_ON_SIGNER:
+before the first deposit to this shape, check this address on a signer's screen
+
+COMPROMISED_ADDRESS:
+this card is compromised: no address of it is a deposit or sweep destination, since its hot key is the thief's at every epoch and row that keeps the hot path: where that path is unlocked (slot 0 and every row that keeps it so) it spends at once, and where a row locks it, it spends when the lock elapses; this card is never migrated; take the destination from a new set or another card (§7a)
+
+RETIRED_ADDRESS:
+this card is retired: its xpubs are the thief's, and §7a's recipe moves every fund off it; take the destination from a new set or another card (§7a)
+
+TIME_MEMBERS_ENDED:
+every time lock of this set is before the tip; the set's time members ended 2038-01-19, §5; move the funds to a new set on new origin paths
+
+EPOCHLESS:
+one epoch (no delta): every slot is at epoch 0
+
+ENDS_WITHIN_SCAN:
+within the heir's scan this slot gives no lead of `--min-lead` 
+
+BEYOND_HORIZON:
+an heir's default scan will not find this; tell them to use `--horizon` or `--exhaustive`
+
+destination_rule:
+destination (§7a): never a member of a compromised card; always a place where a path of your own cold keys is open from the moment the funds arrive and no key of the lost device or of a compromised seed can spend, in this order:
+  (a) a member of another card already in every kit on which no compromised seed (a stolen one, or a child that was ever on the lost device, or on any device or cloud backup synced with it) fills any seat, and such a path is open (take it with `mr address` on that card, every receive guardrail on)
+  (b) a member of this card's successor (`mr lost-or-stolen`, given every item that is lost or stolen, prints its command), once it is in every kit, in a shape that replaces a swept one or a shape it carries over, where such a path is open (take it with `mr address` on the successor)
+  (c) when neither is ready before the thief can act, a plain cold single-sig wallet of yours outside every card, on a fresh seed made from nothing you hold, as a waypoint: move it into (b) as soon as (b) is in every kit
+in a race (a UTXO whose hot path is open now) only (a) or (c) is ready in time: prepare (c)'s address before anything else
+never a member whose remaining paths are only an heir's or a co-signer quorum you cannot assemble now: funds sent there are never yours again
+
+index_warning(1000):
+the heir's quick scan reaches index 1000 only while an unspent output sits in the top 100 of every window of 1000 before it, and `--history` only while no window of 20 before it is unused, or, on a Core rescan, while no 1000 indexes before it are unused and the rescan is repeated until the ranges stop growing (one pass finds it only when some index within 1000 below it confirmed earlier): hand out indexes in order and expect payments in order

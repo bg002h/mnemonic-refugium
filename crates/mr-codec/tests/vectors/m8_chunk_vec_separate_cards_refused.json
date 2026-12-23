@@ -1,0 +1,27 @@
+{
+  "chunk_headers": [
+    {
+      "ok": false,
+      "refusal": "the chunk header's chunked flag is clear"
+    },
+    {
+      "ok": false,
+      "refusal": "the chunk header's chunked flag is clear"
+    }
+  ],
+  "decode_strings": {
+    "testnet": {
+      "ok": false,
+      "refusal": "these 2 strings are 2 separate single-string cards, not one chunk set: give one card per run (`export` takes the others with `--card`)"
+    }
+  },
+  "name": "m8_chunk_vec_separate_cards_refused",
+  "note": "two single-string cards given together: not one chunk set, and named as two separate cards",
+  "strings": [
+    "mr1pqtzhlqzs040veqpqggqpsfs2ye5hdsqyeeuqppaa77vcd2v9u",
+    "mr1pq2zpq840veqpqsgqpsgwzyxltq40gw5l5hn8"
+  ],
+  "trace_rows": [
+    "m8_chunk_split_reassemble"
+  ]
+}

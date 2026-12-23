@@ -1,0 +1,14 @@
+{
+  "decode": {
+    "ok": false,
+    "refusal": "a bundle child entry has child letter A, its parent's own letter"
+  },
+  "header_bits": "00001000001001000010000010000000000010000001100010000110000",
+  "lh": 59,
+  "name": "m4_hdr_vec_bundle_child_eq_parent_refused",
+  "note": "A/24/1:86:0 with child letter A, its parent's",
+  "symbols": "pqjzpqqgrzrq",
+  "trace_rows": [
+    "m4_hdr_bundle_child_eq_parent_refused"
+  ]
+}

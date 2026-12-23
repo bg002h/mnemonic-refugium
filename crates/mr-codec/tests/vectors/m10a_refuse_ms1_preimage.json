@@ -1,0 +1,19 @@
+{
+  "case": {
+    "accept_12_word": [],
+    "accept_seed_language": [],
+    "inputs": [
+      "void come effort suffer camp survey warrior heavy shoot primary clutch crush open amazing screen patrol group space point ten exist slush involve unfold",
+      "ms10hashsqvrswpc8qurswpc8qurswpc8qurswpc8qurswpc8qurswpc8qursw8nnw3r3lmp74v"
+    ],
+    "mode": "recovery",
+    "passphrases": [],
+    "seed_language": []
+  },
+  "kind": "seeds",
+  "name": "m10a_refuse_ms1_preimage",
+  "refusal": "seed 2: this ms1 plate holds a hashlock preimage, not a seed",
+  "trace_rows": [
+    "m10a_seeds_ms1_preimage_refused"
+  ]
+}

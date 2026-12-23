@@ -1,0 +1,20 @@
+refugium-plan 1
+network signet
+plan-id 0000002a
+
+root 1
+letters B,D
+person alice
+role creator
+
+key B
+person alice
+role creator
+make grown root 1
+seat @0 m/270028h/1h/0h
+
+key D
+person carol
+role heir
+make grown root 1
+seat @2 m/270028h/1h/2h

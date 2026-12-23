@@ -1,0 +1,30 @@
+{
+  "case": {
+    "child": null,
+    "fingerprints": false,
+    "hot": null,
+    "keyed": [
+      0
+    ],
+    "keys": [],
+    "letters": null,
+    "owners": [
+      "A/a",
+      "B/b",
+      "C/c"
+    ],
+    "seeds": [
+      "A/a-prime",
+      "B/b",
+      "C/c"
+    ],
+    "template": "wsh(multi(2,@0,@1,@2))",
+    "verb": "verify"
+  },
+  "kind": "seating",
+  "name": "m10a_refuse_seat_keyed_mismatch",
+  "refusal": "seat 0: the card carries its xpub and seed 1 derives another: a wrong plate, a wrong seed or a wrong passphrase (drop it or fix it), or the card's key at this seat is not seed 1's (the card is wrong: deposit nothing to it)",
+  "trace_rows": [
+    "m10a_seat_a0_mismatch_refused"
+  ]
+}

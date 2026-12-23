@@ -1,0 +1,12 @@
+refugium-kit-payload 1
+set 0123456789abcdef
+payload 1 of 1
+digest 223b 4539 a78f dc55 e906 aefe 294a 519a
+records 4
+card 1 mr1
+record mr1ppzry9x8gf2tvdw0s3jn54khce6mua7lqpzry9x8gf2tvdw0s3jn54khce6mua7l
+record mr1pf2tvdw0s3jn54khce6mua7lqpzry9x8gf2tvdw0s3jn54khce6mua7lqpzry9x8
+card 2 mk1
+record mk1qpzry9x8gf2tvdw0s3jn54khce6mua7lqpzry9x8gf2tvdw0s3jn54khce6mua7l
+record mk1s3jn54khce6mua7lqpzry9x8gf2tvdw0s3jn54khce6mua7lqpzry9x8gf2tvdw0
+end

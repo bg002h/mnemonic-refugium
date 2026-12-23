@@ -1,0 +1,10 @@
+---
+source: crates/mr-cli/tests/m11_golden.rs
+expression: "run_text(&with_tip(\"current\", &time, TIP,\n&[\"--lead\", \"3000d\", \"--min-lead\", \"3000d\"]))"
+---
+exit: 8
+--- stdout
+tip = 1,000,000, ≈ 2030-03-17; this must be the current tip
+shape 0 (id 022c406f)
+--- stderr
+mr: slot 0: this slot ends at 2037-10-16; move to a new set on new origin paths, §4

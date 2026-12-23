@@ -1,0 +1,18 @@
+{
+  "card": "mr1pq2zzq840veqpqsgqpsgwzyxdlq9pqe3ura2s",
+  "decode": {
+    "main": {
+      "ok": false,
+      "refusal": "the header says U = 2 units, but the template has 1"
+    },
+    "signet": {
+      "ok": false,
+      "refusal": "the header says U = 2 units, but the template has 1"
+    }
+  },
+  "name": "m6_pay_vec_u_mismatch_refused",
+  "note": "U = 2 on a one-unit template: refused",
+  "trace_rows": [
+    "m6_pay_u_mismatch_refused"
+  ]
+}

@@ -1,0 +1,61 @@
+{
+  "decode": {
+    "header": {
+      "anchor_height": null,
+      "anchor_time": null,
+      "bundle": null,
+      "delta_blocks": 52560,
+      "delta_seconds": null,
+      "horizon": null,
+      "own_wallet": null,
+      "path_convention": false,
+      "purpose_number": null,
+      "rounds": null,
+      "seat_map": "identity",
+      "slots": 18,
+      "table": {
+        "preset": 1
+      },
+      "units": 3
+    },
+    "ok": true,
+    "symbols_used": 12
+  },
+  "header_bits": "00001000000001100010111100100011010101000011000111000101",
+  "lh": 56,
+  "name": "m5_row_vec_preset_classic_3of5",
+  "note": "preset classic on 3of5-2heirs (L = 2): rows 1-14 scale the older() unit by -s; S = 18",
+  "symbols": "pqrz7g65x8zs",
+  "table": {
+    "ok": true,
+    "rows": [
+      "keep scale:-1 keep",
+      "keep scale:-2 keep",
+      "keep scale:-3 keep",
+      "keep scale:-4 keep",
+      "keep scale:-5 keep",
+      "keep scale:-6 keep",
+      "keep scale:-7 keep",
+      "keep scale:-8 keep",
+      "keep scale:-9 keep",
+      "keep scale:-10 keep",
+      "keep scale:-11 keep",
+      "keep scale:-12 keep",
+      "keep scale:-13 keep",
+      "keep scale:-14 keep",
+      "keep open open",
+      "keep open keep",
+      "keep keep open"
+    ],
+    "slots": 18
+  },
+  "template": "wsh(or_d(thresh(3,pk(@0),s:pk(@1),s:pk(@2),s:pk(@3),s:pk(@4)),or_i(and_v(v:pkh(@5),older(65535)),and_v(v:pkh(@6),after(1260000)))))",
+  "trace_rows": [
+    "m5_row_preset_classic"
+  ],
+  "units": [
+    "thresh(3,pk(@0),s:pk(@1),s:pk(@2),s:pk(@3),s:pk(@4))",
+    "and_v(v:pkh(@5),older(65535))",
+    "and_v(v:pkh(@6),after(1260000))"
+  ]
+}

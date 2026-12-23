@@ -1,0 +1,19 @@
+{
+  "case": {
+    "parent_tag": "A13",
+    "taken": [
+      10,
+      3,
+      4,
+      9,
+      11
+    ],
+    "words": 24
+  },
+  "kind": "hot_child_search",
+  "name": "m10a_refuse_hot_child_exhausted",
+  "refusal": "no free letter among seed A's children of this length: try the other length, or give another cold seed as parent",
+  "trace_rows": [
+    "m10a_hotchild_exhausted_refused"
+  ]
+}

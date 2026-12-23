@@ -1,0 +1,16 @@
+{
+  "card": "mr18qtzhlqzs040veqpqggqpsfs2ye5hdsqyeeuqexl63ccgrasct",
+  "decode": {
+    "ok": false,
+    "refusal": "mr1 version 7 is not one this release reads (it reads 1)"
+  },
+  "decode_strings": {
+    "ok": false,
+    "refusal": "mr1 version 7 is not one this release reads (it reads 1)"
+  },
+  "name": "m4_hdr_vec_version7_single_refused",
+  "note": "M7's owner-heir classic card with its card version set to 7 (its first symbol 7), the rest unchanged: a single string refused as the version is read; decoded for testnet",
+  "trace_rows": [
+    "m4_hdr_vec_version7_single_refused"
+  ]
+}

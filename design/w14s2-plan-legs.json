@@ -1,0 +1,153 @@
+[
+  {
+    "test": "w14s2_plan_catalogue",
+    "quote": "\"All six catalogue templates have tested conditional public-plan paths.\"",
+    "base_rule": "All six catalogue choices return the pinned paths/quorums, one refuge each, layout S+16, default delta52560 and no minted output. Raw identical Custom text has no default delta; its absolute locks without explicit delta are InvalidAxis, not an epochless success.",
+    "legs": []
+  },
+  {
+    "test": "w14s2_plan_mapping",
+    "quote": "\"Stable refuge and seat identities retain explicit typed, stored and local mappings.\"",
+    "base_rule": "F0=`wsh(or_d(pk(@1),and_v(v:pkh(@0),after(1260000))))` with explicit delta52560; F1=`wsh(sortedmulti(1,@2,@1))`; F2=`tr(@0,{pk(@2),and_v(v:pk(@1),older(52560))})`. Known typed map1→0,0→1,2→2; local vectors [0,1],[0,2],[1,0,2]; shared seat IDs retained; three refuges, six total collapsed paths, layout3+16. Change order/content and require changed association/basis. A literal that aliases a known stored seat must not invent another stable seat.",
+    "legs": [
+      {
+        "fixture": "F0/F1/F2 with refuge, seat, person and request ID0 in separate namespaces, and permuted seat declaration order.",
+        "expected": "The existing exact maps and stable IDs are unchanged by declaration-vector reorder; mappings remain stored-seat sorted.",
+        "wrong": "Treat zero as absent or use vector position/global namespace as identity.",
+        "red": "step 2; positive first, remaining legs may be unreached"
+      }
+    ]
+  },
+  {
+    "test": "w14s2_plan_people_groups",
+    "quote": "\"Planned seed counts count declared phrase groups once, including roots and hot children.\"",
+    "base_rule": "Alice creator holds A, Bob cosigner holds B plus bare executor role, Carol cosigner holds C: 3 people/4 roles/3 groups. Same B group at three seats/two refuges counts1, two distinct B IDs count2; root+two cold children+one hot counts4, unused independent adds1. No kit-count or entropy claim.",
+    "legs": [
+      {
+        "fixture": "Empty declared people/groups lists versus Unentered, and complete group IDs with unentered provenance.",
+        "expected": "Independent declaration counts are known zero for valid explicit empty lists and incomplete for Unentered; known group count survives missing provenance while dependent graph facts do not.",
+        "wrong": "Use graph validity or number of roles/letters as the declaration count.",
+        "red": "step 2; positive first, remaining legs may be unreached"
+      }
+    ]
+  },
+  {
+    "test": "w14s2_plan_partial",
+    "quote": "\"Incomplete, invalid and unavailable facts are distinct from known empty results.\"",
+    "base_rule": "Vary context, tip, policy, template, rows, group, origin and holdings to Unentered independently; exact dependent facts incomplete, unrelated counts/path facts preserved by §4. Explicit empty holdings differ. Mixed invalid+missing+unsupported selects Invalid with all discovered issues; no unknown becomes zero/Never/empty.",
+    "legs": [
+      {
+        "fixture": "Complete Q control, then each non-first context; separately omit one holdings list and combine a malformed entered field with Unentered and an unsupported dependency.",
+        "expected": "Addendum/Successor/Upgrade give UnsupportedContext, preserving valid declaration counts. Missing holdings withholds all holder conclusions but not paths. Mixed blockers obey Invalid > Incomplete > Unavailable with all original issues, ordered by field/list/discovery, deduplicated and nonempty.",
+        "wrong": "Short-circuit at the first missing field, drop other-category issues, or emit per-person conclusions on a partial holdings graph.",
+        "red": "step 2; positive first, remaining legs may be unreached"
+      }
+    ]
+  },
+  {
+    "test": "w14s2_plan_invalid",
+    "quote": "\"Contradictory declarations are invalid and are never silently repaired or pruned.\"",
+    "base_rule": "Duplicate IDs/names, unknown references, mapping gaps/collisions, malformed custom/row op or width, >8 shapes/>32 seats/>16 units/>32 slots/>256total, invalid name/axis/horizon/own row, helper holding, missing/duplicate creator and creator second role all fail with the named category. Empty refuge list is incomplete; no silent pruning. Distinct RootChild IDs sharing one root/letter are InvalidRoot even before indices are selected; reuse one group ID for shared seats.",
+    "legs": [
+      {
+        "fixture": "Repeat a text source ID with identical content, then change its template or rows content; test repeated group IDs, person-role pairs, missing referenced people and unused dependent groups, each with a valid control.",
+        "expected": "Identical source content is accepted; changed content is InvalidTemplate/InvalidRows at its source. Duplicate group IDs report DuplicateId; duplicate roles/unknown people report InvalidPeople. Unused Root/RootChild/HotChild is invalid; unused Independent stays counted. Never prune an invalid refuge entry.",
+        "wrong": "Silently coalesce identity collisions or delete unreferenced declarations.",
+        "red": "step 2; positive first, remaining legs may be unreached"
+      }
+    ]
+  },
+  {
+    "test": "w14s2_plan_holds_not_alone",
+    "quote": "\"Planned creator Holds means a held seat, not an alone-spend quorum.\"",
+    "base_rule": "Sole 2-of-3 path, creator holds only one independent seat: creator Holds, creator cell With(first sufficient other person), not Alone. Other people separate; ties follow role order.",
+    "legs": []
+  },
+  {
+    "test": "w14s2_plan_regrow",
+    "quote": "\"Planned Regrow requires every seat of the first qualifying nonempty path.\"",
+    "base_rule": "Seatless creator with root R growing the sole path's B seat: Regrow(path1,R:B), creator Alone and heir holds B. Two roots filling a 2-of-2 path return both root/letter associations. Sole 2-of-3 with only B,D root-made and independent F: creator Alone but no full-path Regrow; exact negative classification preserved. Later-path control: `wsh(or_i(pk(@0),and_v(v:pk(@1),after(1260000))))`, delta52560, independent A@0 held by a cosigner, root R's B@1 held by an heir, creator holds none: ordered paths{0},{1}, creator closure{1}, Regrow(path2,R:B). An unqualified path1 must not stop the search.",
+    "legs": []
+  },
+  {
+    "test": "w14s2_plan_root_hot",
+    "quote": "\"Root regrowth does not transitively grant an unheld hot child.\"",
+    "base_rule": "Root R grows seated B,D; B is parent of sole hot H seat. Creator's root closure includes B,D but not unheld H; directly holding B or H grants H; hot-only grants no B. Missing root/parent provenance incomplete; unsupported SeatGrown/Grandchild/OwnRoot unavailable; unused root/root-grown unseated parent invalid. Use structurally valid hot branches. Hot in a root-only multisig unit, a multikey branch, an enclosing other-key conjunction, a threshold-hidden branch or more than one refuge is InvalidHot; known independent script paths/counts survive. Pending hot letter/index has the same structural boundary.",
+    "legs": []
+  },
+  {
+    "test": "w14s2_plan_pending_indices",
+    "quote": "\"A complete declared relationship may support conditional topology before its index is selected.\"",
+    "base_rule": "Complete root/hot relationship with Undetermined index supports topology facts; supplying legal index updates basis. Earlier is distinct from Current+Undetermined. Duplicate deterministic child, invalid root-window/hot index/word length and known letter collision invalid. Pending hot letter does not block topology but cannot be displayed as verified/chosen. Distinct child IDs for one root/letter are InvalidRoot with both indices pending, one pending, unequal legal indices274124/274125, or mixed Current/Earlier origin; locate the second child. A single shared B group at two seats is valid and its holder obtains both seats. Declaration counts can remain known while graph-dependent facts are Invalid.",
+    "legs": []
+  },
+  {
+    "test": "w14s2_plan_timing",
+    "quote": "\"Provisional timing retains its tip, epoch, raw conditions and reached-lock state.\"",
+    "base_rule": "Custom `wsh(or_i(and_v(v:pk(@0),after(1260000)),and_v(v:pkh(@1),after(1312560))))` with explicit delta52560 at Q: epoch0 locks1260000/1312560; at height1260000: epoch1 locks1312560/1365120. Custom after(1250100), explicit delta52560 and lead0 at Q retains height+100 and band T+57000..T+63000; at height1250100 with lead0 reached=true and no Band in Opens. 144-block wait displays 77760 seconds of duration; time-wait unit512 retained as seconds, and combined height/time/wait conditions keep kind/order.",
+    "legs": [
+      {
+        "fixture": "Q with no axis, maximum u32 lead, both height/time locks and both block/time waits, plus tip warning/refusal controls using current tip validation.",
+        "expected": "No axis selects0. Lead is widened before arithmetic. Strongest conditions appear height/time/block-wait/time-wait, reached locks remain; Opens uses the larger converted relative wait. Delta durations call each axis separately; absent delta is None. accept_tip admits only overridable warnings in codec order, never impossible tip data.",
+        "wrong": "Truncate lead arithmetic, lose reached locks, combine delta descriptions, or treat accept_tip as unconditional approval.",
+        "red": "step 2; positive first, remaining legs may be unreached"
+      }
+    ]
+  },
+  {
+    "test": "w14s2_plan_no_epoch",
+    "quote": "\"No qualifying epoch is not epoch zero and is not an empty spending-path result.\"",
+    "base_rule": "Public custom after(499999999), delta52560, valid tip height499999999, lead30: known NoQualifyingEpoch, unavailable dependent paths; never Selected(0). Missing/invalid tip distinct. Row member/range failure is not no-epoch success.",
+    "legs": []
+  },
+  {
+    "test": "w14s2_plan_limits",
+    "quote": "\"Exact signing-set overflow answers are distinct from collapsed-path exhaustion.\"",
+    "base_rule": "Representable 8-of-16 threshold: 12870 signing subsets, one collapsed path, exact quorum8 after set overflow; variant 8-of-(15keys+older) has two collapsed paths with exact minima8/7. Internal lock-set recurrences 7-of-14=3432 versus7-of-15=6435 and products64×64=4096 versus64×65=4160 test cap boundaries, with representability explicitly separate.",
+    "legs": []
+  },
+  {
+    "test": "w14s2_plan_invariants",
+    "quote": "\"The public-plan route establishes its own immutable-tree, unique-ID and complete-mapping proof.\"",
+    "base_rule": "Internally assert unique IDs and immutable same-tree/mapping prerequisites; fault injection for missing mapping, reused IDs, counting failure and collapsed exhaustion returns unavailable, never fabricated facts. Compile-fail client cannot supply Walk/Path/Card/CreateRequest or omit network.",
+    "legs": []
+  },
+  {
+    "test": "w14s2_plan_collaborators",
+    "quote": "\"Exhausted collaborator search is unavailable, never a fabricated minimum or Never.\"",
+    "base_rule": "Small exhaustive independent set oracle verifies minimum/ties and never proofs. Deterministic search-step hook exercises exact answer at budget, exhaustion one before answer, impossible all-person union and signs_nothing; only exhausted cells unavailable. No STOP-A claim for this search.",
+    "legs": []
+  },
+  {
+    "test": "w14s2_plan_needs",
+    "quote": "\"Needs witnesses preserve direct holding and root-regrowth attribution.\"",
+    "base_rule": "One person's two held groups on a 2-of-3 path: quorum2, Alone, held witness in stored order; mixed direct/root witness and multiple-role union; redundant-seat deletion pins inclusion-minimal behavior and root attribution. With stored seats D/B/F and a 2-of-3 path, holder of D/B has planned witness[D_id,B_id] and actual held letters[B,D]. Two distinct B groups retain two planned IDs but project to[B]. A declared hot seat on a 2-of-2 threshold is InvalidHot for holder facts, with independent script paths retained; a structurally valid hot branch has quorum1 and contributes no Needs row. The internal child-not-parent projection case belongs to the private companion identified in the build plan, not an admitted hot/quorum2 fixture.",
+    "legs": [
+      {
+        "fixture": "A redundant held seat, two qualifying people in reversed role order, and a noncreator directly holding a root child, on quorum>=2 paths.",
+        "expected": "Witness deletion is ascending stored-seat and inclusion-minimal; rows are path-major/person-minor. Noncreator root-child holdings stay in held_groups; only creator root-attributed seats use from_roots in root-declaration order.",
+        "wrong": "Return a minimum-cardinality witness with different deletion order or attribute every root child to roots.",
+        "red": "step 2; positive first, remaining legs may be unreached"
+      }
+    ]
+  },
+  {
+    "test": "w14s2_plan_actual_parity",
+    "quote": "\"Public-plan analysis preserves actual create admission, callback order and CLI output.\"",
+    "base_rule": "Public ordinary fixtures with real synthetic signet bindings: map normalized draft to actual accepted create_typed and compare all shared facts plus independent expectations. Refused create without keys remains refused/empty typed kits. Actual raw/typed/CLI output and refusal/callback order unchanged, including no-epoch, both late tiers and post-callback failure. Key-only root cases retain actual qualifications, no fabricated proof. Pin admitted needs projections independently for reversed D/B order and distinct same-letter B groups; do not compare raw ID-order to the deduplicated actual letter list. A separately admitted parent-held hot fixture pins child seat attribution, closure, quorum1 and empty Needs in every kit; the neutral hot-witness projection is not claimed as actual admission parity.",
+    "legs": []
+  },
+  {
+    "test": "w14s2_plan_comparison_basis",
+    "quote": "\"Normalized plan facts support later binding comparison but grant no consent or minted-state authority.\"",
+    "base_rule": "Snapshot clone/normalization distinguish network, indices/origin, roles/holdings, template order, rows contents, room/horizon/lead/name/tip; pending additions do not impersonate old values. Public-key change is explicitly later GUI ownership, not an API promise to accept or compare keys.",
+    "legs": [
+      {
+        "fixture": "Clone a request, analyze it, then change caller-owned rows/template text and snapshot IDs independently; toggle every normalized metadata choice with explicit stable mappings.",
+        "expected": "basis equals the original exact immutable request including IDs/text, survives later caller edits, and changes on new analysis. Output remains conditional; no snapshot ID alone certifies content or GUI consent.",
+        "wrong": "Retain mutable input aliasing or compare source ID without exact content.",
+        "red": "step 2; positive first, remaining legs may be unreached"
+      }
+    ]
+  }
+]

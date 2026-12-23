@@ -1,0 +1,48 @@
+{
+  "case": {
+    "bindings": [
+      {
+        "key": 5,
+        "seat": 0
+      }
+    ],
+    "keys": [
+      {
+        "fingerprint": false,
+        "owner": "A/a",
+        "path": "m/48'/1'/0'/2'"
+      },
+      {
+        "fingerprint": false,
+        "owner": "B/b",
+        "path": "m/48'/1'/1'/2'"
+      },
+      {
+        "fingerprint": false,
+        "owner": "C/c",
+        "path": "m/48'/1'/1'/2'"
+      }
+    ],
+    "slots": [
+      {
+        "fingerprint_of": null,
+        "path": "m/48'/1'/0'/2'"
+      },
+      {
+        "fingerprint_of": null,
+        "path": "m/48'/1'/1'/2'"
+      },
+      {
+        "fingerprint_of": null,
+        "path": "m/48'/1'/1'/2'"
+      }
+    ],
+    "verb": "member"
+  },
+  "kind": "rule",
+  "name": "m10a_refuse_binding_refused",
+  "refusal": "`@0=`: no key 6 was given (3 keys)",
+  "trace_rows": [
+    "m10a_bindings_invalid_refused"
+  ]
+}

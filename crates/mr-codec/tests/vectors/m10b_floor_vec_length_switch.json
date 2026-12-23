@@ -1,0 +1,151 @@
+{
+  "kind": "history",
+  "name": "m10b_floor_vec_length_switch",
+  "parent_tag": "A13",
+  "steps": [
+    {
+      "inputs": {
+        "cold_letters": [
+          "B",
+          "C"
+        ],
+        "device": "phone P",
+        "hot_child": "A:24",
+        "hot_seat": true,
+        "retire_child": [
+          "A/24/4"
+        ]
+      },
+      "label": "O: --retire-child A/24/4",
+      "outcome": {
+        "child": "A/24/5",
+        "child_letter": "J",
+        "creator_notes": [
+          "device phone P: child 24/5 of seed A; sets O",
+          "newest hot child of seed A known to this create: 24/5, set O: give set O to every later `create` with `--hot-child A`, or, if that card is lost, `--retire-child A/24/5`; seed A's newest hot child is the one with the highest index among these lines, not the line written last"
+        ],
+        "floor": 4,
+        "from_search": true,
+        "guard": [],
+        "history_floor": 4,
+        "prints": [
+          "indexes ≤ 4 of seed A's children, both lengths, skipped: at or below child 24/4 named by `--retire-child`"
+        ],
+        "screen": [
+          "device phone P: if an earlier line names this device, copy its children and sets into this one"
+        ]
+      },
+      "set": "O"
+    },
+    {
+      "inputs": {
+        "cold_letters": [
+          "B",
+          "C"
+        ],
+        "compromised": [
+          "O"
+        ],
+        "device": "phone Q",
+        "given": [
+          "O"
+        ],
+        "hot_child": "A:12",
+        "hot_seat": true
+      },
+      "label": "R (A/24/5 stolen): --hot-child A:12 --sibling O --compromised O",
+      "outcome": {
+        "child": "A/12/6",
+        "child_letter": "F",
+        "creator_notes": [
+          "device phone Q: child 12/6 of seed A; sets R",
+          "newest hot child of seed A known to this create: 12/6, set R: give set R to every later `create` with `--hot-child A`, or, if that card is lost, `--retire-child A/12/6`; seed A's newest hot child is the one with the highest index among these lines, not the line written last",
+          "set O is compromised: never pass `--hot-on O`"
+        ],
+        "floor": 5,
+        "from_search": true,
+        "guard": [],
+        "history_floor": 5,
+        "prints": [
+          "indexes ≤ 5 of seed A's children, both lengths, skipped: at or below the hot child 24/5 of compromised set O (if the lost child filled only a cold seat there, this one may be live)"
+        ],
+        "screen": [
+          "device phone Q: if an earlier line names this device, copy its children and sets into this one"
+        ]
+      },
+      "set": "R"
+    },
+    {
+      "inputs": {
+        "cold_letters": [
+          "B",
+          "C"
+        ],
+        "device": "phone R",
+        "given": [
+          "R"
+        ],
+        "hot_child": "A:24",
+        "hot_seat": true
+      },
+      "label": "later --hot-child A:24 with --sibling R only",
+      "outcome": {
+        "child": "A/24/7",
+        "child_letter": "E",
+        "creator_notes": [
+          "device phone R: child 24/7 of seed A; sets new",
+          "newest hot child of seed A known to this create: 24/7, set new: give set new to every later `create` with `--hot-child A`, or, if that card is lost, `--retire-child A/24/7`; seed A's newest hot child is the one with the highest index among these lines, not the line written last"
+        ],
+        "floor": 6,
+        "from_search": true,
+        "guard": [],
+        "history_floor": 6,
+        "prints": [
+          "indexes ≤ 6 of seed A's children, both lengths, skipped: at or below set R's hot child 12/6",
+          "to keep set R's live hot device on this set, pass `--hot-on R`"
+        ],
+        "screen": [
+          "device phone R: if an earlier line names this device, copy its children and sets into this one"
+        ]
+      },
+      "set": null
+    },
+    {
+      "inputs": {
+        "cold_letters": [
+          "B",
+          "C"
+        ],
+        "device": "phone R",
+        "hot_child": "A:24",
+        "hot_seat": true,
+        "retire_child": [
+          "A/12/6"
+        ]
+      },
+      "label": "later --hot-child A:24 with --retire-child A/12/6 alone",
+      "outcome": {
+        "child": "A/24/7",
+        "child_letter": "E",
+        "creator_notes": [
+          "device phone R: child 24/7 of seed A; sets new",
+          "newest hot child of seed A known to this create: 24/7, set new: give set new to every later `create` with `--hot-child A`, or, if that card is lost, `--retire-child A/24/7`; seed A's newest hot child is the one with the highest index among these lines, not the line written last"
+        ],
+        "floor": 6,
+        "from_search": true,
+        "guard": [],
+        "history_floor": 6,
+        "prints": [
+          "indexes ≤ 6 of seed A's children, both lengths, skipped: at or below child 12/6 named by `--retire-child`"
+        ],
+        "screen": [
+          "device phone R: if an earlier line names this device, copy its children and sets into this one"
+        ]
+      },
+      "set": null
+    }
+  ],
+  "trace_rows": [
+    "m10b_floor_vec_length_switch"
+  ]
+}

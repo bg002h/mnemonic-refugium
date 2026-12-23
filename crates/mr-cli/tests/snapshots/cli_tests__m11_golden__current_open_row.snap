@@ -1,0 +1,13 @@
+---
+source: crates/mr-cli/tests/m11_golden.rs
+expression: "run_text(&with_tip(\"current\", &open, TIP, &[\"--lead\", \"5y\", \"--slot\", \"1\"]))"
+---
+exit: 0
+--- stdout
+tip = 1,000,000, ≈ 2030-03-17; this must be the current tip
+shape 0 (id fc5729e6)
+slot 1: epoch 1
+slot 1 at epoch 1: the template's deadline D(e) is height 1,312,560 (estimated between 2035-11-08 and 2036-06-12), since no lock of this row moves with the epoch; lead achieved 1,953 days
+slot 1: its member has no absolute lock an epoch moves, so the deadline functions D_k(e) are measured; the epoch then changes only the branch
+slot 1 is an open row at epoch 1: its funds migrate to slot 0 (§7a)
+--- stderr

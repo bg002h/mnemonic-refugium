@@ -1,0 +1,13 @@
+{
+  "case": {
+    "hot": 9,
+    "hot_child": true,
+    "template": "wsh(or_d(multi(2,@0,@1,@2),and_v(v:pkh(@3),older(144))))"
+  },
+  "kind": "hot_flag",
+  "name": "m10a_refuse_hot_placeholder_unknown",
+  "refusal": "`--hot @9`: the template has no placeholder @9",
+  "trace_rows": [
+    "m10a_hot_flag_requires_hot_child"
+  ]
+}

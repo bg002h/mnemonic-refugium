@@ -1,0 +1,15 @@
+{
+  "decode": {
+    "ok": false,
+    "refusal": "anchor_height 500,000,000 is outside 1 … 499,999,999 (spec §4)"
+  },
+  "header_bits": "000010000000011010101111001000110101010000111111111110010100000000111011100110101000010000000",
+  "lh": 93,
+  "name": "m4_hdr_vec_anchor_height_refused",
+  "note": "anchor_height = 500,000,000",
+  "symbols": "pqr27g658lu5qwu6ssq",
+  "trace_rows": [
+    "m4_hdr_anchor_height_range_refused",
+    "m4_hdr_anchor_range"
+  ]
+}

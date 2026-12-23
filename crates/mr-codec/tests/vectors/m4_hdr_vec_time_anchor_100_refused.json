@@ -1,0 +1,15 @@
+{
+  "decode": {
+    "ok": false,
+    "refusal": "anchor_time 100 is outside 500,000,000 … 2,147,483,647 (spec §3, §4)"
+  },
+  "header_bits": "000010000000010101100000000111100001001100111000000000000000000000000000000001100100000010000000",
+  "lh": 96,
+  "name": "m4_hdr_vec_time_anchor_100_refused",
+  "note": "a time anchor of 100 (spec §4)",
+  "symbols": "pqzkq8sn8qqqqqqxgzqq",
+  "trace_rows": [
+    "m4_hdr_anchor_time_range_refused",
+    "m4_hdr_anchor_height_range_refused"
+  ]
+}

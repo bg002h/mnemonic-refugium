@@ -1,0 +1,9 @@
+---
+source: crates/mr-cli/tests/m11_golden.rs
+expression: "run_text(&hot_run(\"address\", &h, 0, &[\"--compromised\"]))"
+---
+exit: 2
+--- stdout
+tip = 1,000,000, ≈ 2030-03-17; this must be the current tip
+--- stderr
+mr: this card is compromised: no address of it is a deposit or sweep destination, since its hot key is the thief's at every epoch and row that keeps the hot path: where that path is unlocked (slot 0 and every row that keeps it so) it spends at once, and where a row locks it, it spends when the lock elapses; this card is never migrated; take the destination from a new set or another card (§7a)

@@ -1,0 +1,95 @@
+{
+  "axis": {
+    "anchor_height": 900000,
+    "anchor_time": null,
+    "delta_blocks": 52560,
+    "delta_seconds": null
+  },
+  "deadline_height_e0": 1260000,
+  "deadline_time_e0": null,
+  "last_existing_epoch": 9488,
+  "last_valid_epoch": [
+    9488,
+    9488
+  ],
+  "lexer": {
+    "stored": "wsh(or_d(multi(2,@0/<0;1>/*,@1/<0;1>/*,@2/<0;1>/*),and_v(v:pk(@3/<0;1>/*),after(1260000))))",
+    "typed_to_stored": [
+      "@0->@0",
+      "@1->@1",
+      "@2->@2",
+      "@3->@3"
+    ]
+  },
+  "members": [
+    {
+      "chain": 0,
+      "epoch": 0,
+      "locks": [
+        {
+          "clamped": false,
+          "in_range": true,
+          "kind": "height",
+          "unclamped": 1260000,
+          "value": 1260000
+        }
+      ],
+      "locks_in_range": true,
+      "removed_units": [],
+      "row": "keep keep",
+      "row_check": "deferred-M9",
+      "sanity_error": null,
+      "script": "wsh(or_d(multi(2,@0,@1,@2),and_v(v:pk(@3),after(1260000))))",
+      "slot": 0,
+      "type_error": null
+    },
+    {
+      "chain": 2,
+      "epoch": 0,
+      "locks": [],
+      "locks_in_range": true,
+      "removed_units": [
+        1
+      ],
+      "row": "keep off",
+      "row_check": "deferred-M9",
+      "sanity_error": null,
+      "script": "wsh(multi(2,@0,@1,@2))",
+      "slot": 1,
+      "type_error": null
+    }
+  ],
+  "name": "m3_eval_vec_include_every_path_keep_off",
+  "network": "testnet",
+  "slots": 2,
+  "template": "wsh(or_d(multi(2,@0,@1,@2),and_v(v:pk(@3),after(1260000))))",
+  "template_analysis": {
+    "sanity_error": null,
+    "type_error": null
+  },
+  "trace_rows": [
+    "m3_eval_vec_include_every_path_keep_off"
+  ],
+  "units": [
+    {
+      "afters": [],
+      "constant": false,
+      "index": 0,
+      "kind": "branch",
+      "olders": 0,
+      "sorted": false,
+      "text": "multi(2,@0,@1,@2)"
+    },
+    {
+      "afters": [
+        "height"
+      ],
+      "constant": false,
+      "index": 1,
+      "kind": "branch",
+      "olders": 0,
+      "sorted": false,
+      "text": "and_v(v:pk(@3),after(1260000))"
+    }
+  ]
+}

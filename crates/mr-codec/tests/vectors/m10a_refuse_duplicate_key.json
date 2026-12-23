@@ -1,0 +1,39 @@
+{
+  "case": {
+    "child": null,
+    "fingerprints": true,
+    "hot": null,
+    "keyed": [],
+    "keys": [
+      {
+        "fingerprint": true,
+        "owner": null,
+        "record": false,
+        "seat": 0,
+        "stub": null
+      },
+      {
+        "fingerprint": true,
+        "owner": null,
+        "record": false,
+        "seat": 0,
+        "stub": null
+      }
+    ],
+    "letters": null,
+    "owners": [
+      "A/a",
+      "B/b",
+      "C/c"
+    ],
+    "seeds": [],
+    "template": "wsh(multi(2,@0,@1,@2))",
+    "verb": "verify"
+  },
+  "kind": "seating",
+  "name": "m10a_refuse_duplicate_key",
+  "refusal": "plate 1 and plate 2 carry the same key: the same key is given twice; drop one",
+  "trace_rows": [
+    "m10a_seat_duplicate_keys_refused"
+  ]
+}

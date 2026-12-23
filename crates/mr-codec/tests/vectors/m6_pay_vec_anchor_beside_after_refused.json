@@ -1,0 +1,19 @@
+{
+  "card": "mr1pqt27g658ahwsdsspatmxgqpqggqpsfs2ye5hdsqyeeuqmdwrh5sv74yg9",
+  "decode": {
+    "main": {
+      "ok": false,
+      "refusal": "anchor_height is present although the template has a height after(), which is the anchor"
+    },
+    "signet": {
+      "ok": false,
+      "refusal": "anchor_height is present although the template has a height after(), which is the anchor"
+    }
+  },
+  "name": "m6_pay_vec_anchor_beside_after_refused",
+  "note": "anchor_height beside the template's own height after(): refused",
+  "trace_rows": [
+    "m6_pay_anchor_misplaced_refused",
+    "m6_hdr_anchor_presence"
+  ]
+}

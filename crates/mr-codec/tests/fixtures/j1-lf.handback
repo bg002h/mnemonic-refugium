@@ -1,0 +1,26 @@
+refugium-handback 1
+network signet
+plan-id 00000001
+plan-sha256 0000000000000000000000000000000000000000000000000000000000000000
+made-by mr-sitting 0.1.0 (00000000)
+networked no
+
+root 1
+letters B,D
+child B 274147 b38db19b
+child D 274131 fef1645d
+verified yes
+
+key B
+person alice
+role creator
+fingerprint b38db19b
+record @0=[b38db19b/270028h/1h/0h]tpubDCp3wZvQmRg5iEaY56JPt1xnX7nEE8xFzn8fX5yZmwTC8Qp5NAp52KnE9tbqYqSeV76iHe9TLZtQKD6xoVbwBM9jyJLNiGUEoU8Anv3saCV
+verified yes
+
+key D
+person bob
+role heir
+fingerprint fef1645d
+record @1=[fef1645d/270028h/1h/1h]tpubDC6dDj85nGwmN9agYt8kWTn5nXp59M1UEXJjT5VcsYys4XSnmxZS3YD3ygHsXLWuGh48yS34DJHg3GCcyVg146Xdddzyc2KN6rzbwxjB6VH
+verified yes

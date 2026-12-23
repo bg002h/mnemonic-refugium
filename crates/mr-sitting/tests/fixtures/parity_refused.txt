@@ -1,0 +1,698 @@
+# parity_refused: the refused runs of each row in parity_refusals.list, as recorded from the rows' own tests
+# (crates/mr-cli/tests/fi3_root_child.rs and w14s3_cli.rs): ROW name, CODE (the exit the row asserts), ARG per argument,
+# STDIN (with \\ and \n escaped), END. Test inputs only.
+ROW fi_mr_child_check_prints_no_words_and_needs_a_card
+CODE 2
+ARG child
+ARG --check
+STDIN anxiety ability own sphere zzz oyster original advance lottery zzz borrow vehicle wrong damage zzz above vault spread sphere zzz defense adult genius match zzz reflect round crucial blanket\n\n\n\n
+END
+ROW fi_mr_child_letter_outside_mask_usage
+CODE 1
+ARG child
+ARG --letters
+ARG B,C
+ARG mr1ppgqsppqqyfl27ejqpqggqpsfs2ye5hwqqqxd2q9uy0fnp9ukkt6mphn3jsj6erswume
+STDIN anxiety ability own sphere zzz oyster original advance lottery zzz borrow vehicle wrong damage zzz above vault spread sphere zzz defense adult genius match zzz reflect round crucial blanket\n\n\n\n
+END
+ROW fi_mr_child_letter_outside_mask_usage
+CODE 1
+ARG child
+ARG --letters
+ARG B,P
+ARG mr1ppgqsppqqyfl27ejqpqggqpsfs2ye5hwqqqxd2q9uy0fnp9ukkt6mphn3jsj6erswume
+STDIN anxiety ability own sphere zzz oyster original advance lottery zzz borrow vehicle wrong damage zzz above vault spread sphere zzz defense adult genius match zzz reflect round crucial blanket\n\n\n\n
+END
+ROW fi_mr_child_letter_outside_mask_usage
+CODE 2
+ARG child
+ARG --letters
+ARG B,A
+STDIN anxiety ability own sphere zzz oyster original advance lottery zzz borrow vehicle wrong damage zzz above vault spread sphere zzz defense adult genius match zzz reflect round crucial blanket\n\n\n\n
+END
+ROW fi_mr_child_no_seat_matched_exit_1_t23
+CODE 1
+ARG child
+ARG mr1ppgqsppqqyfl27ejqpqggqpsfs2ye5hwqqqxd2q9uy0fnp9ukkt6mphn3jsj6erswume
+STDIN anxiety ability own sphere zzz oyster original advance lottery zzz borrow vehicle wrong damage zzz above vault spread sphere zzz defense adult genius match zzz reflect round crucial blanket\n\nsecret\nsecret\n
+END
+ROW fi_mr_child_no_seat_matched_exit_1_t23
+CODE 1
+ARG child
+ARG --check
+ARG mr1ppgqsppqqyfl27ejqpqggqpsfs2ye5hwqqqxd2q9uy0fnp9ukkt6mphn3jsj6erswume
+STDIN anxiety ability own sphere zzz oyster original advance lottery zzz borrow vehicle wrong damage zzz above vault spread sphere zzz defense adult genius match zzz reflect round crucial blanket\n\nsecret\nsecret\n
+END
+ROW fi_mr_child_nothing_to_check_without_fingerprints
+CODE 1
+ARG child
+ARG mr1ppgqsppqqyfl27ejqpqggqpsfs2ye5hwqqqxd2q8ytpwfnkh90f7
+STDIN anxiety ability own sphere zzz oyster original advance lottery zzz borrow vehicle wrong damage zzz above vault spread sphere zzz defense adult genius match zzz reflect round crucial blanket\n\n\n\n
+END
+ROW fi_mr_child_per_seat_lines
+CODE 1
+ARG child
+ARG mr1ppgqsppqqyfl27ejqpqggqpsfs2ye5hwqqqxd2q9uy4j7kcdaaxvyhj09uc8sz8qchys
+STDIN anxiety ability own sphere zzz oyster original advance lottery zzz borrow vehicle wrong damage zzz above vault spread sphere zzz defense adult genius match zzz reflect round crucial blanket\n\n\n\n
+END
+ROW fi_mr_child_per_seat_lines
+CODE 1
+ARG child
+ARG mr1ppgqsppqqyfl27ejqpqggqpsfs2ye5hwqqqxd2q9uy8ffq884mkpjc4qrlc93qjvq498
+STDIN anxiety ability own sphere zzz oyster original advance lottery zzz borrow vehicle wrong damage zzz above vault spread sphere zzz defense adult genius match zzz reflect round crucial blanket\n\n\n\n
+END
+ROW fi_mr_child_prompts_on_stderr_after_root_checks
+CODE 1
+ARG child
+STDIN not a root\n\n\n\n
+END
+ROW fi_mr_child_published_tail_refused_mainnet_signet
+CODE 1
+ARG child
+ARG --network
+ARG main
+STDIN anxiety able proof crumble zzz ship rug soul miss zzz report rural muffin bicycle zzz fury exchange evolve stable zzz absurd also rebuild mango zzz useless mixture carry joy\n\n\n\n
+END
+ROW fi_mr_child_published_tail_refused_mainnet_signet
+CODE 1
+ARG child
+ARG --network
+ARG main
+STDIN ms10entrsqq9qqz43rfkxz73na3htdaajgj90te5a2w8fuqgqatx588cprjytk45eyevm9spt0y\n\n\n\n
+END
+ROW fi_mr_child_published_tail_refused_mainnet_signet
+CODE 1
+ARG child
+ARG --network
+ARG signet
+STDIN anxiety able proof crumble zzz ship rug soul miss zzz report rural muffin bicycle zzz fury exchange evolve stable zzz absurd also rebuild mango zzz useless mixture carry joy\n\n\n\n
+END
+ROW fi_mr_child_published_tail_refused_mainnet_signet
+CODE 1
+ARG child
+ARG --network
+ARG signet
+STDIN ms10entrsqq9qqz43rfkxz73na3htdaajgj90te5a2w8fuqgqatx588cprjytk45eyevm9spt0y\n\n\n\n
+END
+ROW fi_mr_child_published_tail_refused_mainnet_signet
+CODE 1
+ARG child
+ARG --network
+ARG main
+STDIN army able proof crumble zzz ship rug soul miss zzz report rural muffin bicycle zzz fury exchange evolve stable zzz absurd also rebuild mango zzz useless mixture carry judge\n\n\n\n
+END
+ROW fi_mr_child_published_tail_refused_mainnet_signet
+CODE 1
+ARG child
+ARG --network
+ARG main
+STDIN ms10entrsqqxqqz43rfkxz73na3htdaajgj90te5a2w8fuqgqatx588cprjytk4h3aurzcrhr4w\n\n\n\n
+END
+ROW fi_mr_child_published_tail_refused_mainnet_signet
+CODE 1
+ARG child
+ARG --network
+ARG signet
+STDIN army able proof crumble zzz ship rug soul miss zzz report rural muffin bicycle zzz fury exchange evolve stable zzz absurd also rebuild mango zzz useless mixture carry judge\n\n\n\n
+END
+ROW fi_mr_child_published_tail_refused_mainnet_signet
+CODE 1
+ARG child
+ARG --network
+ARG signet
+STDIN ms10entrsqqxqqz43rfkxz73na3htdaajgj90te5a2w8fuqgqatx588cprjytk4h3aurzcrhr4w\n\n\n\n
+END
+ROW fi_mr_child_published_tail_refused_mainnet_signet
+CODE 1
+ARG child
+ARG --network
+ARG main
+STDIN abandon access proof crumble zzz ship rug soul miss zzz report rural muffin bicycle zzz fury exchange evolve stable zzz absurd also rebuild mango zzz useless mixture carry gaze\n\n\n\n
+END
+ROW fi_mr_child_published_tail_refused_mainnet_signet
+CODE 1
+ARG child
+ARG --network
+ARG main
+STDIN ms10entrsqqqqq243rfkxz73na3htdaajgj90te5a2w8fuqgqatx588cprjytk8j7ly8sz7mhqn\n\n\n\n
+END
+ROW fi_mr_child_published_tail_refused_mainnet_signet
+CODE 1
+ARG child
+ARG --network
+ARG signet
+STDIN abandon access proof crumble zzz ship rug soul miss zzz report rural muffin bicycle zzz fury exchange evolve stable zzz absurd also rebuild mango zzz useless mixture carry gaze\n\n\n\n
+END
+ROW fi_mr_child_published_tail_refused_mainnet_signet
+CODE 1
+ARG child
+ARG --network
+ARG signet
+STDIN ms10entrsqqqqq243rfkxz73na3htdaajgj90te5a2w8fuqgqatx588cprjytk8j7ly8sz7mhqn\n\n\n\n
+END
+ROW fi_mr_child_refused_root_asks_no_passphrase
+CODE 1
+ARG child
+STDIN zoo zoo zoo\n\nsecret\nsecret\n
+END
+ROW fi_mr_child_refused_root_asks_no_passphrase
+CODE 1
+ARG child
+STDIN anxiety able proof crumble zzz ship rug soul miss zzz report rural muffin bicycle zzz fury exchange evolve stable zzz absurd also rebuild mango zzz useless mixture carry joy\n\nsecret\nsecret\n
+END
+ROW fi_mr_child_root_form_words_and_ms1_accepted
+CODE 1
+ARG child
+STDIN anxiety expect little beef zzz pass agree choice donor zzz anxiety expect little between\n\n\n\n
+END
+ROW fi_mr_child_root_form_words_and_ms1_accepted
+CODE 1
+ARG child
+STDIN ms10entrsqq9qqpncdzu7ww2qlssp583ll2dcqz0rknrgkwtq0xpug66r0rx3sw4334gu57jqp2\n\n\n\n
+END
+ROW fi_mr_child_root_or_passphrase_as_argument_refused
+CODE 2
+ARG child
+ARG anxiety
+ARG ability
+ARG own
+ARG zzz
+ARG sphere
+ARG oyster
+ARG original
+ARG advance
+ARG zzz
+ARG lottery
+ARG borrow
+ARG vehicle
+ARG wrong
+ARG zzz
+ARG damage
+ARG above
+ARG vault
+ARG spread
+ARG zzz
+ARG sphere
+ARG defense
+ARG adult
+ARG genius
+ARG zzz
+ARG match
+ARG reflect
+ARG round
+ARG crucial
+ARG zzz
+ARG blanket
+STDIN anxiety ability own sphere zzz oyster original advance lottery zzz borrow vehicle wrong damage zzz above vault spread sphere zzz defense adult genius match zzz reflect round crucial blanket\n\n\n\n
+END
+ROW fi_mr_child_root_or_passphrase_as_argument_refused
+CODE 2
+ARG child
+ARG ms10entrsqq9qqpncdzu7ww2qlssp583ll2dcqz0rknrgkwtq0xpug66r0rx3sw4334gu57jup2
+STDIN \n
+END
+ROW fi_mr_child_root_or_passphrase_as_argument_refused
+CODE 2
+ARG child
+ARG --passphrase
+ARG root=secret
+STDIN anxiety ability own sphere zzz oyster original advance lottery zzz borrow vehicle wrong damage zzz above vault spread sphere zzz defense adult genius match zzz reflect round crucial blanket\n\n\n\n
+END
+ROW fi_mr_child_root_or_passphrase_as_argument_refused
+CODE 2
+ARG child
+ARG --passphrase=secret
+STDIN anxiety ability own sphere zzz oyster original advance lottery zzz borrow vehicle wrong damage zzz above vault spread sphere zzz defense adult genius match zzz reflect round crucial blanket\n\n\n\n
+END
+ROW fi_mr_child_root_or_passphrase_as_argument_refused
+CODE 2
+ARG child
+ARG --passphrase
+ARG 1=secret
+STDIN anxiety ability own sphere zzz oyster original advance lottery zzz borrow vehicle wrong damage zzz above vault spread sphere zzz defense adult genius match zzz reflect round crucial blanket\n\n\n\n
+END
+ROW fi_mr_child_t17_letter_on_no_seat
+CODE 1
+ARG child
+ARG --letters
+ARG B,C
+ARG mr1ppgqsppqqyfl27ejqpqggqpsfs2ye5hwqqqxd2q9uy8ffq884mkpjc4qrlc93qjvq498
+STDIN avocado about flower armed zzz expand treat bronze utility zzz team power inject noodle zzz news pattern sketch east zzz general much icon apple zzz sure retreat bike shiver\n\n\n\n
+END
+ROW fi_mr_child_t22_root_form
+CODE 1
+ARG child
+STDIN anxiety ability own sphere zzz oyster original advance lottery zzz borrow vehicle wrong damage zzz above vault spread sphere zzz defense adult genius match zzz reflect round crucial blanket\n\nsecret\nsecreT\n
+END
+ROW fi_mr_root_all_equal_inputs_refused
+CODE 1
+ARG root
+ARG --letters
+ARG B,D
+ARG --from
+ARG coins
+STDIN HHHHHHHHHHHHHHHHHHHHHHHHH|HHHHHHHHHHHHHHHHHHHHHHHHH|HHHHHHHHHHHHHHHHHHHHHHHHH|HHHHHHHHHHHHHHHHHHHHHHHHH|HHHHHHHHHHHHHHHHHHHHHHHHH|HHHHHHHHHHHHHHHHHHHHHHHHH|HHHHHHHHHHHHHHHHHHHHHHHHH|HHHHHHHHHHHHHHHHHHHHHHHHH|HHHHHHHHHHHHHHHHHHHHHHHHH|HHHHHHHHHHHH\n\n\n\n
+END
+ROW fi_mr_root_all_equal_inputs_refused
+CODE 1
+ARG root
+ARG --letters
+ARG B,D
+ARG --from
+ARG coins
+STDIN TTTTTTTTTTTTTTTTTTTTTTTTT|TTTTTTTTTTTTTTTTTTTTTTTTT|TTTTTTTTTTTTTTTTTTTTTTTTT|TTTTTTTTTTTTTTTTTTTTTTTTT|TTTTTTTTTTTTTTTTTTTTTTTTT|TTTTTTTTTTTTTTTTTTTTTTTTT|TTTTTTTTTTTTTTTTTTTTTTTTT|TTTTTTTTTTTTTTTTTTTTTTTTT|TTTTTTTTTTTTTTTTTTTTTTTTT|TTTTTTTTTTTT\n\n\n\n
+END
+ROW fi_mr_root_all_equal_inputs_refused
+CODE 1
+ARG root
+ARG --letters
+ARG B,D
+ARG --from
+ARG dice
+STDIN 4444444444444444444444444|4444444444444444444444444|4444444444444444444444444|444444444444444444444444\n\n\n\n
+END
+ROW fi_mr_root_all_equal_inputs_refused
+CODE 1
+ARG root
+ARG --letters
+ARG B,D
+ARG --from
+ARG pills
+STDIN zoo zoo zoo zoo zzz zoo zoo zoo zoo zzz zoo zoo zoo zoo zzz zoo zoo zoo zoo zzz zoo zoo zoo zoo zzz zoo zoo \n\n\n\n
+END
+ROW fi_mr_root_coins_236_237_238
+CODE 2
+ARG root
+ARG --letters
+ARG B,D
+ARG --from
+ARG coins
+STDIN TTTHTHHTHHTTTHHTHTTTTHTTT|HTHHTHTTTHHTHTHHHTTTHTHHH|THHHTHTTHHTHTTTTTHTTTHTTH|TTHHHTTHHTTTHHHTTTTTTHHHH|THTTHHHTHHTTTHHHHHHTTTHHT|HHTTHHHTHTTTHTHTHHTHHHHHH|HTTTHTTHTTTHHHTHHHHHHHTTH|HHTTHHHHTTHHHTTTHHTHHHTTT|HTHHTHTHHTTTTTHTTHTHTHHHH|HHHTTHHHHTT\n\n\n\n
+END
+ROW fi_mr_root_coins_236_237_238
+CODE 2
+ARG root
+ARG --letters
+ARG B,D
+ARG --from
+ARG coins
+STDIN TTTHTHHTHHTTTHHTHTTTTHTTT|HTHHTHTTTHHTHTHHHTTTHTHHH|THHHTHTTHHTHTTTTTHTTTHTTH|TTHHHTTHHTTTHHHTTTTTTHHHH|THTTHHHTHHTTTHHHHHHTTTHHT|HHTTHHHTHTTTHTHTHHTHHHHHH|HTTTHTTHTTTHHHTHHHHHHHTTH|HHTTHHHHTTHHHTTTHHTHHHTTT|HTHHTHTHHTTTTTHTTHTHTHHHH|HHHTTHHHHTTHH\n\n\n\n
+END
+ROW fi_mr_root_dice_91_92
+CODE 1
+ARG root
+ARG --letters
+ARG B,D
+ARG --from
+ARG dice
+STDIN 3532431151114142254311343|1465616556455434512646432|2351134644535465232222522|1431233653245336\n\n\n\n
+END
+ROW fi_mr_root_dice_91_92
+CODE 1
+ARG root
+ARG --letters
+ARG B,D
+ARG --from
+ARG dice
+STDIN 3532431151114142254311343|1465616556455434512646432|2351134644535465232222522|143123365324533657\n\n\n\n
+END
+ROW fi_mr_root_empty_stdin_refused
+CODE 2
+ARG root
+ARG --letters
+ARG B,D
+ARG --from
+ARG coins
+STDIN 
+END
+ROW fi_mr_root_empty_stdin_refused
+CODE 2
+ARG root
+ARG --letters
+ARG B,D
+ARG --from
+ARG coins
+STDIN \n
+END
+ROW fi_mr_root_empty_stdin_refused
+CODE 2
+ARG root
+ARG --letters
+ARG B,D
+ARG --from
+ARG coins
+STDIN    \n\n
+END
+ROW fi_mr_root_empty_stdin_refused
+CODE 1
+ARG root
+ARG --letters
+ARG B,D
+ARG --from
+ARG dice
+STDIN 
+END
+ROW fi_mr_root_empty_stdin_refused
+CODE 1
+ARG root
+ARG --letters
+ARG B,D
+ARG --from
+ARG dice
+STDIN \n
+END
+ROW fi_mr_root_empty_stdin_refused
+CODE 1
+ARG root
+ARG --letters
+ARG B,D
+ARG --from
+ARG dice
+STDIN    \n\n
+END
+ROW fi_mr_root_empty_stdin_refused
+CODE 1
+ARG root
+ARG --letters
+ARG B,D
+ARG --from
+ARG pills
+STDIN 
+END
+ROW fi_mr_root_empty_stdin_refused
+CODE 1
+ARG root
+ARG --letters
+ARG B,D
+ARG --from
+ARG pills
+STDIN \n
+END
+ROW fi_mr_root_empty_stdin_refused
+CODE 1
+ARG root
+ARG --letters
+ARG B,D
+ARG --from
+ARG pills
+STDIN    \n\n
+END
+ROW fi_mr_root_exit_codes
+CODE 2
+ARG root
+ARG --letters
+ARG B,D
+ARG --from
+ARG coins
+STDIN HT\n\n
+END
+ROW fi_mr_root_exit_codes
+CODE 2
+ARG root
+ARG --letters
+ARG A,B
+ARG --from
+ARG dice
+STDIN 3532431151114142254311343|1465616556455434512646432|2351134644535465232222522|14312336532453365\n\n\n\n
+END
+ROW fi_mr_root_exit_codes
+CODE 2
+ARG root
+ARG --letters
+ARG B
+STDIN \n
+END
+ROW fi_mr_root_exit_codes
+CODE 2
+ARG root
+ARG --from
+ARG dice
+STDIN \n
+END
+ROW fi_mr_root_exit_codes
+CODE 1
+ARG root
+ARG --letters
+ARG B,D
+ARG --from
+ARG dice
+STDIN 123\n\n
+END
+ROW fi_mr_root_exit_codes
+CODE 1
+ARG root
+ARG --letters
+ARG B,D
+ARG --from
+ARG dice
+STDIN 2222222222222222222222222|2222222222222222222222222|2222222222222222222222222|22222222222222222222\n\n
+END
+ROW fi_mr_root_exit_codes
+CODE 1
+ARG root
+ARG --letters
+ARG B,D
+ARG --from
+ARG dice
+STDIN 1234561234561234561234561|2345612345612345612345612|3456123456123456123456123|456123456123456123456123\n\n
+END
+ROW fi_mr_root_exit_codes
+CODE 1
+ARG root
+ARG --letters
+ARG B,D
+ARG --from
+ARG dice
+STDIN 3532431151114142254311343|1465616556455434512646432|2351134644535465232222522|14312336532453365\n\nsecret\nother\n
+END
+ROW fi_mr_root_pills_21_22_23
+CODE 1
+ARG root
+ARG --letters
+ARG B,D
+ARG --from
+ARG pills
+STDIN they farm planet habit zzz job federal divert payment zzz clog mention wheel salute zzz alert flee fault obtain zzz topic you oblige bean zzz text\n\n\n\n
+END
+ROW fi_mr_root_pills_21_22_23
+CODE 1
+ARG root
+ARG --letters
+ARG B,D
+ARG --from
+ARG pills
+STDIN they farm planet habit zzz job federal divert payment zzz clog mention wheel salute zzz alert flee fault obtain zzz topic you oblige bean zzz text ridge they\n\n\n\n
+END
+ROW fi_mr_root_pills_non_list_word_by_position_not_echoed
+CODE 1
+ARG root
+ARG --letters
+ARG B,D
+ARG --from
+ARG pills
+STDIN they farm planet habit zzz job federal zzyzxq payment zzz clog mention wheel salute zzz alert flee fault obtain zzz topic you oblige bean zzz text ridge\n\n\n\n
+END
+ROW fi_mr_root_published_input_refused_mainnet_signet
+CODE 1
+ARG root
+ARG --network
+ARG main
+ARG --letters
+ARG B,D
+ARG --from
+ARG dice
+STDIN 1234561234561234561234561|2345612345612345612345612|3456123456123456123456123|456123456123456123456123\n\n\n\n
+END
+ROW fi_mr_root_published_input_refused_mainnet_signet
+CODE 1
+ARG root
+ARG --network
+ARG main
+ARG --letters
+ARG B,C
+ARG --from
+ARG dice
+STDIN 1234561234561234561234561|2345612345612345612345612|3456123456123456123456123|456123456123456123456123\n\n\n\n
+END
+ROW fi_mr_root_published_input_refused_mainnet_signet
+CODE 1
+ARG root
+ARG --network
+ARG signet
+ARG --letters
+ARG B,D
+ARG --from
+ARG dice
+STDIN 1234561234561234561234561|2345612345612345612345612|3456123456123456123456123|456123456123456123456123\n\n\n\n
+END
+ROW fi_mr_root_published_input_refused_mainnet_signet
+CODE 1
+ARG root
+ARG --network
+ARG signet
+ARG --letters
+ARG B,C
+ARG --from
+ARG dice
+STDIN 1234561234561234561234561|2345612345612345612345612|3456123456123456123456123|456123456123456123456123\n\n\n\n
+END
+ROW fi_mr_root_published_input_refused_mainnet_signet
+CODE 1
+ARG root
+ARG --letters
+ARG C
+ARG --from
+ARG coins
+STDIN THTHTHTHTHTHTHTHTHTHTHTHT|HTHTHTHTHTHTHTHTHTHTHTHTH|THTHTHTHTHTHTHTHTHTHTHTHT|HTHTHTHTHTHTHTHTHTHTHTHTH|THTHTHTHTHTHTHTHTHTHTHTHT|HTHTHTHTHTHTHTHTHTHTHTHTH|THTHTHTHTHTHTHTHTHTHTHTHT|HTHTHTHTHTHTHTHTHTHTHTHTH|THTHTHTHTHTHTHTHTHTHTHTHT|HTHTHTHTHTHT\n\n\n\n
+END
+ROW fi_mr_root_published_input_refused_mainnet_signet
+CODE 1
+ARG root
+ARG --letters
+ARG C
+ARG --from
+ARG pills
+STDIN abandon ability able about zzz above absent absorb abstract zzz absurd abuse access accident zzz account accuse achieve acid zzz acoustic acquire across act zzz action actor\n\n\n\n
+END
+ROW fi_mr_root_refused_count_asks_no_passphrase
+CODE 1
+ARG root
+ARG --letters
+ARG B,D
+ARG --from
+ARG dice
+STDIN 3532431151114142254311343|1465616556455434512646432|2351134644535465232222522|1431233653245336\n\nsecret\nsecret\n
+END
+ROW fi_mr_root_refused_count_asks_no_passphrase
+CODE 2
+ARG root
+ARG --letters
+ARG B,D
+ARG --from
+ARG coins
+STDIN TTTHTHHTHHTTTHHTHTTTTHTTT|HTHHTHTTTHHTHTHHHTTTHTHHH|THHHTHTTHHTHTTTTTHTTTHTTH|TTHHHTTHHTTTHHHTTTTTTHHHH|THTTHHHTHHTTTHHHHHHTTTHHT|HHTTHHHTHTTTHTHTHHTHHHHHH|HTTTHTTHTTTHHHTHHHHHHHTTH|HHTTHHHHTTHHHTTTHHTHHHTTT\n\nsecret\nsecret\n
+END
+ROW fi_mr_root_t22_root_form_after_nonempty_passphrase_only
+CODE 1
+ARG root
+ARG --letters
+ARG B,D
+ARG --from
+ARG dice
+STDIN 3532431151114142254311343|1465616556455434512646432|2351134644535465232222522|14312336532453365\n\nsecret\nsecreT\n
+END
+ROW w14s3_child_at27_later_card
+CODE 1
+ARG child
+ARG --network
+ARG testnet
+ARG --letters
+ARG E
+ARG mr1prgmuwtnc79q5k2sqssyqgyqpqzzzdh40veqpqggqpsgvzzshsjecmvvmhym5jqyagyytyhuj284m
+STDIN anxiety ability own sphere zzz oyster original advance lottery zzz borrow vehicle wrong damage zzz above vault spread sphere zzz defense adult genius match zzz reflect round crucial blanket\n\n\n\nAlice's phone\n
+END
+ROW w14s3_child_exit_rule
+CODE 1
+ARG child
+ARG --network
+ARG signet
+ARG --letters
+ARG B,C
+ARG mr1ppgqsppqqgfr74anyqpqsgqpsfsxppznxjuuqqqv65qtucvdk84tmf7yjsztdcjkm8mathugwh06wgd
+STDIN anxiety about sugar diary zzz slogan dust secret note zzz dad tuition jelly traffic zzz slender brand cinnamon matrix zzz round spot settle maze zzz heavy choose scorpion panda\n\n\n\n
+END
+ROW w14s3_child_exit_rule
+CODE 1
+ARG child
+ARG --network
+ARG signet
+ARG --letters
+ARG D
+ARG mr1ppgqsppqqgfr74anyqpqsgqpsfsxppznxjuuqqqv65qtucvdk84tmf7yjszgqqqqqqnu9skfeqgtg49
+STDIN anxiety about sugar diary zzz slogan dust secret note zzz dad tuition jelly traffic zzz slender brand cinnamon matrix zzz round spot settle maze zzz heavy choose scorpion panda\n\n\n\n
+END
+ROW w14s3_child_exit_rule
+CODE 1
+ARG child
+ARG --network
+ARG signet
+ARG --letters
+ARG B,D
+ARG mr1ppgqsppqqgfr74anyqpqsgqpsfsxppznxjuuqqqv65qtucvdk84tmf7yjszgqqqqqqnu9skfeqgtg49
+STDIN anxiety about sugar diary zzz slogan dust secret note zzz dad tuition jelly traffic zzz slender brand cinnamon matrix zzz round spot settle maze zzz heavy choose scorpion panda\n\n\n\n
+END
+ROW w14s3_child_exit_rule
+CODE 1
+ARG child
+ARG --network
+ARG signet
+ARG mr1ppgqsppqqgfn74anyqpqsgqpsfsxppznxjuuqqqv65qtucvdk84tmkuftdncqsyqcy402xv8eet2ny5
+STDIN anxiety about sugar diary zzz slogan dust secret note zzz dad tuition jelly traffic zzz slender brand cinnamon matrix zzz round spot settle maze zzz heavy choose scorpion panda\n\n\n\n
+END
+ROW w14s3_child_exit_rule
+CODE 1
+ARG child
+ARG --network
+ARG signet
+ARG --letters
+ARG D
+ARG mr1ppgqsppqqgfn74anyqpqsgqpsfsxppznxjuuqqqv65qtucvdk84tmkuftdncqsyqcy402xv8eet2ny5
+STDIN anxiety about sugar diary zzz slogan dust secret note zzz dad tuition jelly traffic zzz slender brand cinnamon matrix zzz round spot settle maze zzz heavy choose scorpion panda\n\n\n\n
+END
+ROW w14s3_child_exit_rule
+CODE 1
+ARG child
+ARG --network
+ARG testnet
+ARG mr1ppcg3pqspakzzqqgqggypqvzv840veqpqqgqpsg5z6qfx7zlhqsyyqqcyc9p2z7zzfhshamgjgwzes308cff24n6wqd
+STDIN anxiety about sugar diary zzz slogan dust secret note zzz dad tuition jelly traffic zzz slender brand cinnamon matrix zzz round spot settle maze zzz heavy choose scorpion panda\n\n\n\n
+END
+ROW w14s3_child_letter_outside_plate_with_card
+CODE 1
+ARG child
+ARG --check
+ARG --network
+ARG signet
+ARG --letters
+ARG B,D,E
+ARG mr1ppgqsppqqyfl27ejqpqggqpsfs2ye5hwqqqxd2q9uyvdk84tldcjkm8xl640hl4yjzdc
+STDIN anxiety about sugar diary zzz slogan dust secret note zzz dad tuition jelly traffic zzz slender brand cinnamon matrix zzz round spot settle maze zzz heavy choose scorpion panda\n\n\n\n
+END
+ROW w14s3_child_letters_domain
+CODE 2
+ARG child
+ARG --network
+ARG signet
+ARG --letters
+ARG A
+STDIN anxiety about sugar diary zzz slogan dust secret note zzz dad tuition jelly traffic zzz slender brand cinnamon matrix zzz round spot settle maze zzz heavy choose scorpion panda\n\n\n\n
+END
+ROW w14s3_root_none_with_letter_usage
+CODE 2
+ARG root
+ARG --network
+ARG signet
+ARG --from
+ARG coins
+ARG --letters
+ARG none,B
+STDIN H T T T T H H H T H T H H T H H T H T H T T H T T|H H H T T T T H H T H T T T H H T T T H T T T H H|T H T H H T H T H H T T T T T H T T T H H T H T T|H T H H T H T T H H H H H H H T H T T H T T T T H|T T T H T H H T H T H H H H H H T T T T T H H T T|H H T T T H T H H H H T H H T H T H T H H H H H T|T T T H T H H T H H T H T T T T H H H T T T H T T|T T H T H H T H T H H T H H T H T H T T T T H H H|T H T T T H H H T T H H H T T T H H T H T T H T H|T T H T T T T T T T T T\n\n\n\n
+END
+ROW w14s3_root_none_with_letter_usage
+CODE 2
+ARG root
+ARG --network
+ARG signet
+ARG --from
+ARG coins
+ARG --letters
+ARG B,none
+STDIN H T T T T H H H T H T H H T H H T H T H T T H T T|H H H T T T T H H T H T T T H H T T T H T T T H H|T H T H H T H T H H T T T T T H T T T H H T H T T|H T H H T H T T H H H H H H H T H T T H T T T T H|T T T H T H H T H T H H H H H H T T T T T H H T T|H H T T T H T H H H H T H H T H T H T H H H H H T|T T T H T H H T H H T H T T T T H H H T T T H T T|T T H T H H T H T H H T H H T H T H T T T T H H H|T H T T T H H H T T H H H T T T H H T H T T H T H|T T H T T T T T T T T T\n\n\n\n
+END
+ROW w14s3_child_no_card_usage
+CODE 2
+ARG child
+ARG --network
+ARG signet
+STDIN abandon above depart stand zzz ticket blush hero scissors zzz spot panther mountain foot zzz this glass rely thumb zzz half marriage strategy peace zzz mobile minor elite awful\n\n\n\n
+END

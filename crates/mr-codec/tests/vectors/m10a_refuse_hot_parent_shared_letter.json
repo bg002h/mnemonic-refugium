@@ -1,0 +1,16 @@
+{
+  "case": {
+    "letter": 2,
+    "seeds": [
+      "C/c1",
+      "C/c2"
+    ],
+    "words": 24
+  },
+  "kind": "hot_child_parent",
+  "name": "m10a_refuse_hot_parent_shared_letter",
+  "refusal": "seeds of letter C are told apart only by fingerprint, and the hot entry names its parent by letter: choose a parent whose letter no other seed has",
+  "trace_rows": [
+    "m10a_hot_parent_shared_letter_refused"
+  ]
+}

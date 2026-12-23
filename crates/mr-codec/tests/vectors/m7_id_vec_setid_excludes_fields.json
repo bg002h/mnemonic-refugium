@@ -1,0 +1,187 @@
+{
+  "card": "mr1pgaj3mlspgxqqppzq2y352eutq74anyqqfcpqggqpsfs2ye5hdsqyeeuqgkduhu9esqtvw",
+  "decode": {
+    "main": {
+      "header": {
+        "anchor_height": null,
+        "anchor_time": null,
+        "bundle": [
+          {
+            "kind": 1,
+            "policy_id_prefix": "12345678"
+          },
+          {
+            "account": 0,
+            "held": true,
+            "kind": 2,
+            "purpose": 84
+          }
+        ],
+        "delta_blocks": 2016,
+        "delta_seconds": null,
+        "horizon": 25,
+        "own_wallet": [
+          {
+            "open_consent": true,
+            "row": 1
+          }
+        ],
+        "path_convention": true,
+        "purpose_number": 270028,
+        "rounds": [
+          {
+            "round": 4,
+            "seat": 1
+          }
+        ],
+        "seat_map": [
+          "B",
+          "A"
+        ],
+        "slots": 17,
+        "table": {
+          "preset": 1
+        },
+        "units": 2
+      },
+      "identity": {
+        "digest": "6922c0c9db449bec",
+        "digest_pad_bits": 6,
+        "digest_preimage": "6d72312f63617264000000ae0a3b28eff00a0c00042202891a2b3c583d5ecc800270000001b020420018260a266976c004ce7800",
+        "header_bits": "000010100011101100101000111011111111000000001010000011000000000000000100001000100000001010001001000110100010101100111100010110000011110101011110110011001000000000000010011100",
+        "header_pad_bits": 1,
+        "lh": 174,
+        "lh_mod_5": 4,
+        "set_id": "d1f9b11045239672",
+        "set_id_header_bits": "0000100000011010001010111111110000000010100000111110101011110110011001000000000000010011100",
+        "set_id_prefix32": "d1f9b110",
+        "set_id_preimage": "081a2bfc0283eaf6640013800d81021000c13051334bb6002673c0",
+        "total_bits": 108
+      },
+      "lh": 174,
+      "md1_00": {
+        "strings": [
+          "md1pgfl40veppq0atmxggvgrqqxpxpgnxjakqqn88sqeegag8cnu8l06"
+        ],
+        "warning": null
+      },
+      "n": 2,
+      "ok": true,
+      "p_bits": "000010000001000010000000000001100000100110000010100010011001101001011101101100000000000100110011100111100000",
+      "p_plus_bits": "0000101000010011111110101011110110011001000010000100000011111110101011110110011001000010000110001000000110000000000001100000100110000010100010011001101001011101101100000000000100110011100111100000",
+      "p_plus_total_bits": 196,
+      "p_total_bits": 108,
+      "pad_bits": 2,
+      "paths": [
+        "m/270028'/0'/0'",
+        "m/270028'/0'/129'"
+      ],
+      "policy_id_00": "7218119512265b501d417f05fe85d4a8",
+      "seat_letters": [
+        "B",
+        "A"
+      ],
+      "slot_refusals": [],
+      "slots": 17,
+      "units": [
+        "pk(@0)",
+        "and_v(v:pkh(@1),after(1260000))"
+      ],
+      "warnings": []
+    },
+    "signet": {
+      "header": {
+        "anchor_height": null,
+        "anchor_time": null,
+        "bundle": [
+          {
+            "kind": 1,
+            "policy_id_prefix": "12345678"
+          },
+          {
+            "account": 0,
+            "held": true,
+            "kind": 2,
+            "purpose": 84
+          }
+        ],
+        "delta_blocks": 2016,
+        "delta_seconds": null,
+        "horizon": 25,
+        "own_wallet": [
+          {
+            "open_consent": true,
+            "row": 1
+          }
+        ],
+        "path_convention": true,
+        "purpose_number": 270028,
+        "rounds": [
+          {
+            "round": 4,
+            "seat": 1
+          }
+        ],
+        "seat_map": [
+          "B",
+          "A"
+        ],
+        "slots": 17,
+        "table": {
+          "preset": 1
+        },
+        "units": 2
+      },
+      "identity": {
+        "digest": "6922c0c9db449bec",
+        "digest_pad_bits": 6,
+        "digest_preimage": "6d72312f63617264000000ae0a3b28eff00a0c00042202891a2b3c583d5ecc800270000001b020420018260a266976c004ce7800",
+        "header_bits": "000010100011101100101000111011111111000000001010000011000000000000000100001000100000001010001001000110100010101100111100010110000011110101011110110011001000000000000010011100",
+        "header_pad_bits": 1,
+        "lh": 174,
+        "lh_mod_5": 4,
+        "set_id": "d1f9b11045239672",
+        "set_id_header_bits": "0000100000011010001010111111110000000010100000111110101011110110011001000000000000010011100",
+        "set_id_prefix32": "d1f9b110",
+        "set_id_preimage": "081a2bfc0283eaf6640013800d81021000c13051334bb6002673c0",
+        "total_bits": 108
+      },
+      "lh": 174,
+      "md1_00": {
+        "strings": [
+          "md1pgfl40veprs874anyy0zqcqpsfs2ye5hdsqyeeuq6a4d54csrxma2"
+        ],
+        "warning": null
+      },
+      "n": 2,
+      "ok": true,
+      "p_bits": "000010000001000010000000000001100000100110000010100010011001101001011101101100000000000100110011100111100000",
+      "p_plus_bits": "000010100001001111111010101111011001100100001000111000000111111101010111101100110010000100011110001000000110000000000001100000100110000010100010011001101001011101101100000000000100110011100111100000",
+      "p_plus_total_bits": 198,
+      "p_total_bits": 108,
+      "pad_bits": 2,
+      "paths": [
+        "m/270028'/1'/0'",
+        "m/270028'/1'/129'"
+      ],
+      "policy_id_00": "233bee3ddbd3c69162d291549600701c",
+      "seat_letters": [
+        "B",
+        "A"
+      ],
+      "slot_refusals": [],
+      "slots": 17,
+      "units": [
+        "pk(@0)",
+        "and_v(v:pkh(@1),after(1260000))"
+      ],
+      "warnings": []
+    }
+  },
+  "name": "m7_id_vec_setid_excludes_fields",
+  "note": "m7_id_vec_digest_lh_mod5 with a horizon, an own-wallet mark and consent, a written seat map and a bundle list: the same set id, another digest",
+  "trace_rows": [
+    "m7_id_setid_excludes_fields",
+    "m7_id_setid_preimage"
+  ]
+}

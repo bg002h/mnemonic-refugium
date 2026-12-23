@@ -1,0 +1,71 @@
+# ci/code-docs-exempt.txt -- files ci/code-docs-check.sh does not scan. One
+# ERE per line, matched against the repo-relative path; # starts a comment.
+# List a file here only when no step that ci/run-decision.sh can skip runs
+# it, and say why in the comment above it.
+
+# Not run by CI: fold J3's plan-porting scripts.
+^design/plan-fold-j3-parts/
+
+# Not run by CI: W-14 stage 1's plan-assembly scripts.
+^design/plan-w14s1-parts/
+
+# Not run by CI: mr-batch-2's plan-assembly scripts.
+^design/plan-b2-parts/
+
+# Names FOLLOWUPS.md only as data for its own throwaway test repo.
+^ci/run-decision-test\.sh$
+
+# Not run by CI or its tests: the manual W-14 public-plan specification checker.
+# Revisit this exemption before a skip-eligible job invokes its gate.
+^scripts/w14s2-plan/check\.py$
+
+# Not run by CI: the gift-excision plan gate's coverage checker (local gate only).
+^scripts/plan-gift-excision-check\.py$
+
+# Not run by CI: the fixed-excision plan gate's coverage checker (local gate only).
+^scripts/plan-fixed-excision-check\.py$
+
+# Not run by CI: the W14S2 S2 plan gate's checker and its self-test (local gate only).
+^scripts/plan-w14s2-s2-check\.py$
+^scripts/test_plan_w14s2_s2_check\.py$
+
+# Not run by CI: S2b's FIX-document gate (design/FIX_w14s2_s2b.md), run by hand before review.
+^scripts/s2b-fix-gate\.sh$
+
+# Not run by CI: the creator-cannot-spend FIX document's gate (design/FIX_creator_cannot_spend_warn.md), run by hand before review.
+^scripts/creator-warn-fix-gate\.sh$
+
+# Not run by CI: the xr current-chain FIX document's gate (design/FIX_xr_current_chain.md), run by hand before review.
+^scripts/xr-current-chain-fix-gate\.sh$
+
+# Not run by CI: W-14 stage 3's spec gate (design/SPEC_w14_stage3_root.md), run by hand before review.
+^scripts/w14s3-spec-gate\.sh$
+
+# Not run by CI: W-14 stage 3's plan gate (design/PLAN_w14s3.md), its checker and its self-test, run by hand.
+^scripts/plan-w14s3-gate\.sh$
+^scripts/plan-w14s3-check\.py$
+^scripts/test_plan_w14s3_check\.py$
+
+# Not run by CI: the local ci/staging push ritual. It names design/FOLLOWUPS.md
+# only in a citation-gate pathspec that excludes it.
+^scripts/push-via-staging\.sh$
+
+# Not run by CI: the xr codec-refusals FIX document's gate (design/FIX_xr_codec_refusals.md), run by hand before review.
+^scripts/xr-codec-refusals-fix-gate\.sh$
+
+# Not run by CI: the mr output-sink FIX document's gate (design/FIX_mr_output_sink_read_only.md), run by hand before review.
+^scripts/mr-output-sink-ro-fix-gate\.sh$
+
+# Not run by CI: W1 phase 0's plan gate, run by hand by the build and the coordinator;
+# it reads FOLLOWUPS.md to check the build's owed lines.
+^scripts/plan-w1-phase0-gate\.sh$
+
+# Not run by CI: W1 phases 1-3's plan gate, run by hand by the build and the coordinator;
+# it reads FOLLOWUPS.md to check the build's owed lines.
+^scripts/plan-w1-sitting-gate\.sh$
+
+# Not run by CI: the mr wait-range plan gate (local gate only).
+^scripts/plan-mr-wait-range-gate\.sh$
+
+# Not run by CI: the W1T plan gate (local gate only); it reads FOLLOWUPS.md to check the build's owed lines.
+^scripts/plan-w1t-tui-gate\.sh$

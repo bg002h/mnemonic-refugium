@@ -1,0 +1,174 @@
+# Changelog
+
+## Unreleased
+
+- `mr member --for-spend`, mainnet only (E115): under step (3) the recipe now says which addresses to use for DESTINATION (one that
+  starts with bc1q, bc1p, 1 or 3) and that anyone who mines a block can take coins sent to a kind of address, such as bc1z, whose
+  Bitcoin upgrade is not active yet. Nothing is refused, and the other networks print what they did.
+- `mr-sitting`, approval `-2` route, public cards on steel: each payload's plates are read back before the next payload is
+  written and before the SeedHammer is cleared. A plate that reads wrong can be cut again, its payload can be written to the
+  SeedHammer again (type `write`), or the item can be made on paper (`f`); before, `f` was not offered and the card could be
+  gone from the SeedHammer. After a cut again every part of that card is read back. Each steel read-back
+  prompt names the kit. `kit-wipe` says that it does not touch the sealed payload region and names `erase-sealed`.
+- `mr-codec`: `sitting::kit_files` reads and writes the kit request (`refugium-kit-request 1`) and the check file (`refugium-kit-check 1`) of a kit sitting, and works out the check code. No command uses it yet.
+- `mr-sitting kit-seed --request <FILE> --check <NEW_FILE>`: a kit sitting. It makes a second seed plate of one person's
+  seed (cut by the SeedHammer, written on paper, or a copy already held), checks it against the request's public keys and
+  writes the check file that Refugium Wallet reads. It draws no seed and makes no wallet. The text `mr-sitting` prints
+  when it wipes a plates file left by an unfinished session now also names this way on.
+- `mr-sitting --sitting-format` prints `refugium-offline-sitting-3`, the newest approval format it reads, and exits 0; with any other argument it is a usage error (exit 64), unless a `-h` or `--help` comes before it, or a `-V` or `--version` right after `mr-sitting`, which print that text, exit 0. `--help` does not list it. Refugium Wallet's launcher asks it before it starts a sitting.
+- `mr-sitting`, approval `-2` route (E-SIT-74): the wallet check (SI-6) now fails, with "The finalized wallet card does not match the card supplied for its check.", when the finalized result's card is not, string for string and in order, the cards the check ran on. The two stage-B stops that printed the fixed SI-STOP-B text (the SI-6 failure, an unreadable kit inventory) now print the stage-B stop text, which says when the sitting ended before it could wipe the seeds in its memory.
+- `mr-sitting` (E-SIT-75): on the mr-sitting-stick (`/etc/mr-sitting/strict-memory` present) mr-sitting now locks its whole memory before any secret and never unlocks it; a lock that fails stops the run (ST-HARD-08, exit 32), `--best-effort-memory` is ignored with ST-HARD-10, and a run that outgrows the limit stops with "Report this: the mr-sitting-stick's limit is too small for this plan." (or "run."). Other computers are unchanged.
+- `mr`, `mr-sitting` (§6j script contract): a question's text (the seeds prompt, a root's lines, a passphrase,
+  `create`'s questions, ST-R-01) prints only when stdin is a terminal (J12). `mr-sitting`'s stdout write failure
+  says `mr-sitting: cannot write the output: …` (J7). A whole-text stdin reader (`--shapes -`, `--slots -`,
+  `--keys-file -`, `--root-record -`, `--seat-lines -`, `--seeds-file -`) beside another stdin reader is refused,
+  exit 64 (J2), as is a question (`create`'s device name, for one) asked after such a reader read stdin. One leading byte-order mark is skipped in `--shapes`, `--slots`, `--keys-file`, `--seat-lines` and
+  the typed seeds and root lines (J4). `export --heir-file` prints `mr: replaced <path>` when it replaces a file,
+  and refuses (exit 8) a path that is one of its input files (J8).
+- `mr`: `-` reads stdin for `--shapes`, `--slots`, `--keys-file`, `--root-record`, `--seeds-file` and `--seat-lines`
+  (§6j J1). They used to open a file named `-` (exit 32), and `--seat-lines -` was read as the text `-`. A file named
+  `-` is `./-`. `--seeds-file -` from a pipe is not mode-checked; from a redirected file it is.
+  `--passphrase-file <n>=-` reads one line from stdin, as `--passphrase-stdin <n>` does. An empty `--slots` (a file,
+  or stdin) is now refused (exit 2) instead of minting a card of slot 0 alone; `--shapes` no longer quotes a word that
+  is no block key (it could be a pasted secret).
+- `mr-sitting`, mainnet only (Brian 2026-12-03, E-SIT-63): when a startup memory protection fails (core dumps, dumpable, or the
+  RAM lock), or the allocator valve later unlocks memory mid-sitting, the holder must type `ACCEPT MEMORY RISK` before the
+  next secret is read; anything else stops (exit 130, ST-HARD-14, or ST-HARD-13 mid-sitting). Test networks warn and go on as
+  before. ST-HARD-01 now ends "For real funds, use the mr-sitting-stick on an offline computer." (it no longer says
+  `mr-sitting goes on`).
+- `mr-sitting verify` refuses a hand-back that does not cover its plan (ST-V-10, exit 1, E-SIT-64), before any prompt.
+- `mr-sitting root` and `child`, mainnet only (E-SIT-69): once the allocator valve unlocks memory mid-run, the holder must type
+  `ACCEPT MEMORY RISK` (ST-HARD-13, once per run) before the next secret is read (the draws, the rolls, the root, a passphrase);
+  anything else stops with ST-HARD-15 (exit 130; 2 at the end of input), nothing read. `mr root` and `mr child` are unchanged.
+- `mr-cli` public API: `common::set_pre_secret_read(fn() -> Result<(), Failure>)`, a hook set once per process that runs first
+  in `common::ask_until_empty` and `common::ask_secret`, before the prompt; an `Err` is the ask's result. `mr` sets none.
+- `mr-codec` public API: `root::root_master` returns `RootMaster` (it derefs to `bitcoin::bip32::Xpriv`, so calls keep
+  compiling) instead of a bare `Xpriv`; its drop zeroes the key and its chain code, and `seeds::erase` now zeroes the
+  chain code too. A caller that stored the `Xpriv` by value by moving it out of the result must now copy it (`*master`)
+  or keep the wrapper.
+- `mr create --shapes FILE` reads FILE once: the re-mint sheet prints the text the card was made from, even when the file changes or is removed while `create` runs (it was read a second time for the sheet).
+- A seed-print line that stderr does not take (closed, read-only, full, or a pipe whose reader has gone) now stops the report and adds 32 to the exit code (errata E112).
+- md-codec 0.50.0 (was 0.48.7). `create` checks each new card with md-codec's authoring check (Daybreak mr-A): a template over a script resource limit (a `wsh()` script of more than 201 opcodes, which no spend can satisfy) is refused, exit 2, where it was minted before. `--hot-cold-seed`'s help now says the check covers this card only (MR-05). rustix 1.1.6 (RUSTSEC-2026-0486).
+
+## mr [0.1.0-alpha.3] — 2026-12-02
+
+Pre-release; not v0.1.0. Items marked v0.1-blocker in `design/FOLLOWUPS.md`
+remain open. Built from master; the facts below come from the merged pull
+requests (`git log --first-parent`).
+
+- `mr gui-schema`, a hidden developer verb (spec §19, erratum E109): prints, as one line of JSON, the visible verbs,
+  their flags and positionals, for mnemonic-gui's `mr` tab. `mr --help` does not list it, and it changes no other verb,
+  flag, text or exit code. The GUI's pin needs an `mr` tag that holds it.
+- Exit codes follow the constellation's table (erratum E105): 0 done, every check passed; 1 a check said no; 2 an
+  input is invalid; 4 verify the result before trusting it; 8 refused; 16 a correction was applied; 32 a file,
+  device or helper failed; a run sums the bits it sets (1 to 63). 64 is a bad command line (nothing ran), 101 an
+  internal error, 130 a stop the operator typed and 128+N signal N; these four never combine. This replaces `mr`'s
+  0/1/2/5 table, in `mr` and `mr-sitting` alike: a script that tests the old codes needs updating. A closed stdout
+  is now caught: a verb that writes to it prints "mr: cannot write the output: Bad file descriptor (os error 9)"
+  and exits 32.
+- `--seeds-file <file>` (erratum E106) reads the seeds from a private file on every verb that takes `--seeds`
+  (create, upgrade, verify, member, address, export), in the prompt's grammar, and leaves stdin to the passphrase
+  prompts. It is repeatable up to 16 times and refused beside `--seeds`. A file other users can read or write,
+  another user's file, a device, a file larger than 64 KiB or one that is not UTF-8 is refused, named by its place
+  among the `--seeds-file` values and never by its path or content.
+- `export`, `verify`, `member` and `address` take a seed's passphrase (erratum E107), with
+  `--passphrase-stdin <n>` or `--passphrase-file <n>=<path>`. `export` now refuses a seat whose declared
+  fingerprint no given seed has, and refuses seats that nothing confirms unless `--accept-unconfirmed-seeds`, as
+  `member` and `address` do; before, it could exit 0 with a seed it had not checked. The kit notes and the closing
+  checklist no longer tell a holder to leave a seed with a passphrase out, and the commands `mr` prints that type a
+  run's seeds carry `--passphrase-stdin <m>` for each seed given one.
+- `mr lost-or-stolen` and `mr procedure` no longer echo a value that is not an item or a page name (refugium#1): it
+  is named by its position ("`ITEM` value <k> (not echoed) is not an item: …"), so a pasted ms1 string or seed
+  words do not come back on stderr.
+- md-codec 0.48.7 (was 0.48.5); its 0.48.6 fixed minting a template numbered out of first-occurrence order.
+- `mr-codec`'s library API (`mr_codec::api`) gains, for callers such as `mr-gui`; nothing `mr` prints, takes or
+  writes changes (`design/SPEC_mr_codec_api_m0_remaining.md`):
+  - `api::current` and `api::longest_lead`: `mr current`'s answer per slot as data (`CurrentAnswer`, `SlotAnswer`,
+    `SlotResult`), and the longest lead a slot gives with where it comes from (`LongestLead`, `LeadSource`).
+  - `api::hand_out`: a member or an address at a tip, with each guardrail refusal typed (`HandOutRefusal`,
+    `RefusalKind`) beside `mr`'s text, and on a lock-up window refusal the longest lead to rerun with (`WindowLead`).
+  - `api::verify_plate`: one mk1 plate or key record against one card (`PlateVerdict`, `PlateCheck`, `PlateProblem`,
+    `SeatTie`, `StubVerdict`). It judges one value; the set is still `api::verify`'s to check.
+  - `api::create_typed`'s `TypedOutcome` gains `rows` (each row's hand-out needs and "checked to epoch <c>",
+    `typed::RowNeeds`), `check_all_epochs`, and `closing_items` (the closing checklist's lines, each with a
+    `typed::ChecklistSource`). The `Io` trait gains `record_handout_refusals`, `wants_row_needs`,
+    `record_row_needs` and `record_closing_items`, each with a default body, so an existing `Io` compiles unchanged.
+  - `api::MemberForm` is public (`api::hand_out`'s member request names it), and `api::address` and
+    `api::member_policy` now also hand their guardrail refusals to the caller's `Io` (`record_handout_refusals`).
+    `RowNeeds::needs` is in the kit line's order and `HandOutRun::refusals` in printed order: compare them as sets.
+- `mr create` and `mr units` name a preset with `--scheme <name>` (owner-heir, 2of3-heir, 3of5-2heirs, each with
+  `-tr`) in place of `--template-preset <name>`, which stays accepted as a hidden alias with the same output; help,
+  refusals ("`--scheme`: the presets are …", "create needs a template, or --scheme NAME"), `units`' usage note and the
+  kit notes' re-mint note ("`--scheme NAME`") name `--scheme`. The positional template, `--preset none|classic` and
+  the `--shapes` keys are unchanged (erratum E108).
+- `mr` refuses a `--seeds` ms1 string at share index `s` of threshold 2 … 9 as the secret share: "seed <n>: this is
+  the secret share of a K-of-N ms1 set (threshold '<T>', index 's'); it is the secret itself, not a distributed
+  share, and `ms combine` does not take it; combine <T> of the set's distributed shares with `ms combine --to ms1 -`
+  (…) and give the result". It sent the holder to `ms combine`, which refuses the secret share; the K-of-N share
+  refusal now names the runnable `ms combine --to ms1 -` too (bare `ms combine` exits 64) (erratum E104).
+- Every `mr create` and `mr upgrade` run's closing checklist prints the card check before its record item: `mr` cannot tell which seat a holder belongs at, so a re-mint is checked with `mr verify MR1_CARD --digest KIT_DIGEST`, the kit notes' digest, never the run's own, and a first run by its role table against the plan; a `--root` run prints the role-table half (erratum E101).
+- `mr create --addendum-to` and `--supersedes` also run the two no-override heir tests over every
+  shape of each retired card given with `--card`, after the live cards, whether or not its funds
+  have been swept: a seed that alone spends a retired card today, or a role holding every seat of
+  one, is refused as an heir's, with the same texts (erratum E100).
+- `mr lost-or-stolen` prints "EMERGENCY. Whoever holds <what> can spend <shape> <opening> without
+  anyone else: … Sweep <shape> now, before it opens to them." when the thief's keys can spend a
+  shape at any later height or time, however far away; it printed "Not an emergency today. …
+  until <until> (<shape>)." Every EMERGENCY verdict line is now followed by a line of its own,
+  "If you do not sweep today, write in your journal why, and when you will." (erratum E103).
+- `mr export` prints a `--next` member target the row check refuses on an addendum with shape 0's keys at the
+  card seats its mapping names; it put card seat j's key at shape 0's `@j` (another seed's key in the printed
+  descriptors), or refused for want of a parent seat the addendum does not use.
+- A time lock equal to `--time` is not reached: Core's `IsFinalTx` (BIP 113) cannot mine it in the next block. A
+  height lock at or below `--height` is reached, as before; a time lock now only below `--time`. `member
+  --for-spend`, the openings, the refuges' `<when>`, `lost-or-stolen`'s e_s and the typed plan's `reached` read
+  it so: a holder was told "open now" one block early. The opening of the thief's keys still counts it reached, so the
+  `lost-or-stolen` verdict stays urgent at that boundary. No flag, text or exit code changes (erratum E102).
+- `mr create --root-record` checks a root-made seat of an excluded letter (a co-signer's or executor's letter, or a
+  letter no role lists) against the hand-back's record, as any other seat: a key the root's child does not derive is
+  refused with the existing ST-RR-06 refusal, exit 1, and no card. It minted the card at exit 0, its kits saying the
+  root made that seat. A `--seeds` seed's letter stays left out: the `--seeds` checks hold its key to the seed.
+- `mr create` prints "seed <L> is in two kits: each copy is a theft target" for every seed two or more roles list, once per
+  seed, with `B` and `B#<fp>` on an unshared letter read as one seed (spec §5c); it missed a seed one role lists
+  bare and another by its fingerprint. The kit notes' extra-plate verify line leaves out the plate's own seed however
+  the list spells it, and a role that lists one seed twice (`B,B#<fp>`) is refused: "`<item>` is listed twice".
+- mr-codec: `api::record_plates` refuses a record that satisfies no seat at its path (spec §4), and a record bound
+  `@i=` to a seat it does not satisfy or that the card does not have (code 1, no plate for any key); it minted a
+  plate with the record's own fingerprint. No `mr` text changes.
+- `mr-sitting` (no changelog of its own; listed here) gains `kit-write --kit FILE` (writes the kit payload plan
+  mr-gui saved to the SeedHammer), `kit-wipe` (overwrites the SeedHammer's kit payload with random bytes) and
+  `erase-sealed` (erases a sitting's sealed payload); each needs the SeedHammer in BOOTSEL mode and picotool on
+  `PATH`. The sitting gains a Steel plates step that runs picotool, `practice` serves the SeedHammer emulator page
+  (README "Install / update"), and `glossary` gains a 22nd entry, `bootsel`. Ctrl-C, SIGTERM or SIGHUP during the
+  three kit commands no longer leaves `refugium-device-<pid>.bin` behind; a signal before picotool's first device
+  step stops the command with the new text ST-KIT-14, exit 1.
+
+## mr [0.1.0-alpha.2] — 2026-11-22
+
+Pre-release; not v0.1.0. Items marked v0.1-blocker in `design/FOLLOWUPS.md`
+remain open. Built from master; the facts below come from the merged pull
+requests (`git log --first-parent`).
+
+- `mr create --addendum-to` and `--supersedes` run the two no-override heir tests ("would hold every seat", "spends today") over every shape of each live card given, each read through its own card's seat letters; a room successor refuses an heir that lists the parent of a hot child that fills no seat (errata E96, E97).
+- `mr upgrade` prints "seat <i>: the md1 declares fingerprint <c> here and nothing in this run checks its key: its holder's check below is the only check" above the "typed, not checked against a seed" line of a keyed seat whose fingerprint nothing checks; the two refusals of the holder's check (`mr verify <card> --seeds -`, `mr verify --seat-lines`) name a wrong card as a cause (erratum E98).
+- `mr create --root`'s report counts the hot seat as made by the root that made its parent: "root <n>'s children alone spend shape <k> at once" (erratum E99).
+- An ms1 refusal names `ms repair --ms1 -`, which runs as printed, and says how to end the input (Enter, then ctrl+d; ctrl+z then Enter on Windows); it named `ms repair --ms1`, which exits 64.
+
+## mr [0.1.0-alpha.1] — 2026-11-04
+
+Pre-release; not v0.1.0. Items marked v0.1-blocker in `design/FOLLOWUPS.md`
+remain open. Built from master; the facts below come from the merged pull
+requests (`git log --first-parent`).
+
+- One mr1 card per seed set, with shapes and root mode (fold I build, #75; build readings of spec PR 76, #83).
+- Batch 1: address shape summary, shape-0 sweep notices, compromised later shape (#86).
+- Fold J: addendum and successor cards (J1, #95), changes after the first card (J2, #98), loss and theft (J3, #100).
+- `mr-codec` public API build (#104).
+- Tip warning names its unit (days) (#108).
+- Batch 2: twelve printed-command and wrong-data fixes (#117).
+- W-14 stage 1: derivation and record grammar (#114).
+- W-14 stage 2: roles, refuges and timelocks (#123), with typed create results exposed (#124).
+- FIXED epochs preserved in spending and rollover advice (#127); the FIXED destination names the shape (#131).
+- Batch 3: one Critical and five Important fixes (#122).
+- Gift excision (W23) (#140).
+- `mr --version` prints the commit it was built from.

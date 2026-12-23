@@ -1,0 +1,56 @@
+{
+  "case": {
+    "bindings": [
+      {
+        "key": 0,
+        "seat": 0
+      },
+      {
+        "key": 2,
+        "seat": 1
+      },
+      {
+        "key": 1,
+        "seat": 2
+      }
+    ],
+    "keys": [
+      {
+        "fingerprint": false,
+        "owner": "A/a",
+        "path": "m/48'/1'/0'/2'"
+      },
+      {
+        "fingerprint": false,
+        "owner": "B/b",
+        "path": "m/48'/1'/1'/2'"
+      },
+      {
+        "fingerprint": false,
+        "owner": "C/c",
+        "path": "m/48'/1'/1'/2'"
+      }
+    ],
+    "slots": [
+      {
+        "fingerprint_of": null,
+        "path": "m/48'/1'/0'/2'"
+      },
+      {
+        "fingerprint_of": null,
+        "path": "m/48'/1'/1'/2'"
+      },
+      {
+        "fingerprint_of": null,
+        "path": "m/48'/1'/1'/2'"
+      }
+    ],
+    "verb": "create"
+  },
+  "kind": "rule",
+  "name": "m10a_refuse_rule_seats_differently",
+  "refusal": "the heir's seating rule seats plate 2 at @1, not plate 3: an heir would seat it wrong and scan scripts that never held funds",
+  "trace_rows": [
+    "m10a_seat_create_rule_differs_refused"
+  ]
+}

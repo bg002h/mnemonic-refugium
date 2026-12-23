@@ -1,0 +1,334 @@
+exit Some(0)
+--- stdout
+template, in the stored numbering: tr(UNSPENDABLE(liana),{{{and_v(v:pk(@0),older(1000)),{and_v(v:pk(@1),older(1001)),and_v(v:pk(@2),older(1002))}},{and_v(v:pk(@3),older(1003)),{and_v(v:pk(@4),older(1004)),and_v(v:pk(@5),older(1005))}}},{{and_v(v:pk(@6),older(1006)),{and_v(v:pk(@7),older(1007)),and_v(v:pk(@8),older(1008))}},{and_v(v:pk(@9),older(1009)),{and_v(v:pk(@10),older(1010)),and_v(v:pk(@11),older(1011))}}}})
+tip = 1,000,000, ≈ 2030-03-17; this must be the current tip
+delta: none (one epoch)
+no epoch axis: this card has one epoch, e = 0, and never ends; its members are (0, s) for each slot s (§5)
+with one slot and no delta this card describes one wallet, member (0, 0): the mr1 card is that wallet, the (0, 0) md1 card below, plus a header; the md1 card alone loses the seat map, and with it the seating by letter that kits by role rely on (§5c)
+slot table (…): 1 slot
+slot 0: keep keep keep keep keep keep keep keep keep keep keep keep (the template as written)
+  locks at epoch 0: older(1000), older(1001), older(1002), older(1003), older(1004), older(1005), older(1006), older(1007), older(1008), older(1009), older(1010), older(1011)
+  removes: nothing
+  drops: nothing
+  lock-up: no
+  open: no
+the slot table can never change for this set: a new slot needs a new shape, on an addendum card while the set has room, or a room successor or a new set on new origin paths (new mk1 plates and a new card, §4, §5d)
+slot 0: the @0 path is estimated to open between 2030-03-24 and 2030-03-25 (block 1,001,000) for a deposit at the tip: each UTXO's confirmation + 1,000 blocks (6 to 8 days)
+slot 0: the @1 path is estimated to open between 2030-03-24 and 2030-03-25 (block 1,001,001) for a deposit at the tip: each UTXO's confirmation + 1,001 blocks (6 to 8 days)
+slot 0: the @2 path is estimated to open between 2030-03-24 and 2030-03-25 (block 1,001,002) for a deposit at the tip: each UTXO's confirmation + 1,002 blocks (6 to 8 days)
+slot 0: the @3 path is estimated to open between 2030-03-24 and 2030-03-25 (block 1,001,003) for a deposit at the tip: each UTXO's confirmation + 1,003 blocks (6 to 8 days)
+slot 0: the @4 path is estimated to open between 2030-03-24 and 2030-03-25 (block 1,001,004) for a deposit at the tip: each UTXO's confirmation + 1,004 blocks (6 to 8 days)
+slot 0: the @5 path is estimated to open between 2030-03-24 and 2030-03-25 (block 1,001,005) for a deposit at the tip: each UTXO's confirmation + 1,005 blocks (6 to 8 days)
+slot 0: the @6 path is estimated to open between 2030-03-24 and 2030-03-25 (block 1,001,006) for a deposit at the tip: each UTXO's confirmation + 1,006 blocks (6 to 8 days)
+slot 0: the @7 path is estimated to open between 2030-03-24 and 2030-03-25 (block 1,001,007) for a deposit at the tip: each UTXO's confirmation + 1,007 blocks (6 to 8 days)
+slot 0: the @8 path is estimated to open between 2030-03-24 and 2030-03-25 (block 1,001,008) for a deposit at the tip: each UTXO's confirmation + 1,008 blocks (6 to 8 days)
+slot 0: the @9 path is estimated to open between 2030-03-24 and 2030-03-25 (block 1,001,009) for a deposit at the tip: each UTXO's confirmation + 1,009 blocks (6 to 8 days)
+slot 0: the @10 path is estimated to open between 2030-03-24 and 2030-03-25 (block 1,001,010) for a deposit at the tip: each UTXO's confirmation + 1,010 blocks (6 to 8 days)
+slot 0: the @11 path is estimated to open between 2030-03-24 and 2030-03-25 (block 1,001,011) for a deposit at the tip: each UTXO's confirmation + 1,011 blocks (6 to 8 days)
+the heir's default scan: epoch 0 only (this card has no epoch axis), 2 descriptors for 1 slot, about 61 s
+the exhaustive scan: 1 epoch, 2 descriptors, about 61 s
+card length: 367 characters, `mr1` included, in 4 chunks: 3 of 93 and 1 of 88
+set id: 2e6254bdc6286967
+card digest: 1571db61d57aaedc
+role table (stored @i, typed @j, letter, fingerprint, pubkey, path, spending paths at (0, 0)):
+  @0 (typed @0): letter A, fingerprint f422b5bc, pubkey 0208550f2781…, path m/270028'/1'/0': alone after `older(1000)`
+  @1 (typed @1): letter B, fingerprint 4b79d969, pubkey 020459e9eefd…, path m/270028'/1'/1': alone after `older(1001)`
+  @2 (typed @2): letter C, fingerprint 6d4a0b8f, pubkey 03fe9cebe864…, path m/270028'/1'/2': alone after `older(1002)`
+  @3 (typed @3): letter D, fingerprint 994b64df, pubkey 02e5069cb181…, path m/270028'/1'/3': alone after `older(1003)`
+  @4 (typed @4): letter E, fingerprint c54303d1, pubkey 03936d0c608c…, path m/270028'/1'/4': alone after `older(1004)`
+  @5 (typed @5): letter F, fingerprint 0d9dbf98, pubkey 03b3593787d7…, path m/270028'/1'/5': alone after `older(1005)`
+  @6 (typed @6): letter G, fingerprint 7a997d51, pubkey 03be85bda22b…, path m/270028'/1'/6': alone after `older(1006)`
+  @7 (typed @7): letter H, fingerprint 8024c60f, pubkey 03e5b5ac5752…, path m/270028'/1'/7': alone after `older(1007)`
+  @8 (typed @8): letter I, fingerprint a0871242, pubkey 03781bbc78e4…, path m/270028'/1'/8': alone after `older(1008)`
+  @9 (typed @9): letter J, fingerprint c5f3d274, pubkey 030a834403cc…, path m/270028'/1'/9': alone after `older(1009)`
+  @10 (typed @10): letter K, fingerprint cabd80f9, pubkey 0248ce746e0f…, path m/270028'/1'/10': alone after `older(1010)`
+  @11 (typed @11): letter L, fingerprint 833aa921, pubkey 03ad54ecd492…, path m/270028'/1'/11': alone after `older(1011)`
+  who holds each key of refuge 0:
+    person | role | seed | @i | spending paths it signs
+    alice | creator | A (own) | @0 | 1
+    alice | creator | B (own) | @1 | 2
+    alice | creator | C (own) | @2 | 3
+    alice | creator | D (own) | @3 | 4
+    alice | creator | E (own) | @4 | 5
+    alice | creator | F (own) | @5 | 6
+    alice | creator | G (own) | @6 | 7
+    alice | creator | H (own) | @7 | 8
+    alice | creator | I (own) | @8 | 9
+    alice | creator | J (own) | @9 | 10
+    alice | creator | K (own) | @10 | 11
+    alice | creator | L (own) | @11 | 12
+  who can spend refuge 0 alone, counting every seed a person holds or can regrow from a plate they hold (epoch 0):
+    person | spending path 1 | spending path 2 | spending path 3 | spending path 4 | spending path 5 | spending path 6 | spending path 7 | spending path 8 | spending path 9 | spending path 10 | spending path 11 | spending path 12
+    alice | alone, 1,000 blocks (6 to 8 days) after each deposit | alone, 1,001 blocks (6 to 8 days) after each deposit | alone, 1,002 blocks (6 to 8 days) after each deposit | alone, 1,003 blocks (6 to 8 days) after each deposit | alone, 1,004 blocks (6 to 8 days) after each deposit | alone, 1,005 blocks (6 to 8 days) after each deposit | alone, 1,006 blocks (6 to 8 days) after each deposit | alone, 1,007 blocks (6 to 8 days) after each deposit | alone, 1,008 blocks (6 to 8 days) after each deposit | alone, 1,009 blocks (6 to 8 days) after each deposit | alone, 1,010 blocks (6 to 8 days) after each deposit | alone, 1,011 blocks (6 to 8 days) after each deposit
+from now on, in the stored numbering, for `mr verify` and `mr upgrade` (`member`, `address` and `export` take each seat's key from its mk1 plate or seed; `member` and `address` take a record only to confirm a seed): --keys "@0=[f422b5bc/270028'/1'/0']tpubDCDUUaCzmJGyctuK4uyBnXxisFq32rYLtwnuGFekBSQAzfBk5C8KtvjctpLTKWr4o8yGXRb5cbcdN6LGrH5eftHezZGjGB9bA3A45CpBgrm" "@1=[4b79d969/270028'/1'/1']tpubDCMLKeDRw9ZHEdtWZU5LmBbqM3BeBcndjqrhbXkepvygEhjtsMBeTge65woiXGLVfLCkviFrB8sruz7puaUmNkSNzwA9fndwufx5L35kNo1" "@2=[6d4a0b8f/270028'/1'/2']tpubDC3DV4CeBBemMxvh11XVcsyZwh3euKLKcBpvaWUHcU3MWyEh8aDynMxXogvhUF6thutmR2eJjfjFdMaBysBfjpiyUARyLSY2mXPYvAM8Zqd" "@3=[994b64df/270028'/1'/3']tpubDCrZ2L47LUxKfvSZBJEWZHjWczX4wSB6AcUrBGLeyzJ4M3fKZpmXMbAMLhpVLDFudSBrC8h4UEWDRx2xEj78uXhB5V73JmU6fmGC2zAk73V" "@4=[c54303d1/270028'/1'/4']tpubDDMjX4f7NeawBpby8wHuu347rGdfYMUf5C6dmiSMivCdMPyPbbXypPwbrtKVF1dJbwKUmh4hcwCLpDLakPNeEddFMZnhPF8c7YG6hqK4hTS" "@5=[0d9dbf98/270028'/1'/5']tpubDCytpUXawMApTwnerJfUzQhNtZDwMmx3KKMEjuhscn2v54UQA3PxpfNNktGjHsWg92UWWHGDvYWf7mZgiKznWUxngX8HxGNLsAJi4DvAEiN" "@6=[7a997d51/270028'/1'/6']tpubDCAvgwvWQS5c7AFSpyHGfsPoFw63Zpa5xGxugEFWR18mtBLy8WhLy7sr4LqjauziJj91ZMhG3TZ4n6ydykRvWZL76ZT2AX48spbwW4JKhte" "@7=[8024c60f/270028'/1'/7']tpubDCBT9Zz8pY3fgwwfxtz7uNG7vHpQJBwd4LwmLjt1JmvzUqqT555L4YMJedpY9DxDPAkmV28mSN6MNH9gY8bQj7cxQzCuD6WfKGzMxWFsiPB" "@8=[a0871242/270028'/1'/8']tpubDDoZx85pFW4YG4X1cWwnHSs5suJxXvXTyhqwHdwpBMR9M4oYg7nmDnRDjmwzixBgxxskcWvM9mSmVnhM42HHnqxXWkNtZKruUewAWGDY7oU" "@9=[c5f3d274/270028'/1'/9']tpubDDWhJLPyXijv66pgTTcScFdR1CEpGdqn2s9Wbhf7oucoMDPArfcurPcc37Rekryjvm6kR49ckdtHWiVMDyjKfpsfTHdfrxTyQLpx4h4aHLk" "@10=[cabd80f9/270028'/1'/10']tpubDD98AsRUVLVg4G2jX7LNzQw3mkYAu1JBk1c37NamRFE2kvGCJE1ABBXrZZxAFAYcrMPJYFfuH2k8dV2J16X8knEfmXQqH9oAsbEHVibUCcS" "@11=[833aa921/270028'/1'/11']tpubDDCfwEBioveJbZLJoktYRYcCs5QRqsuks9KG7NgoR5A43HaF8ycygxNA6uScgyFaTTR9vrbpK922Z1WYHGb8GGAhzePemJ4NMVbDynfpHsg"
+seat map unverified
+seat 0: letter A typed, not checked against a seed (block `abandon` … `avocado`): the holder of that seed must run `mr verify MR1_CARD --network testnet --seeds - THEIR_KIT_SEAT_CHECKS` (at its seeds prompt, THEIR_SEED) at their kit before the first deposit
+seat 1: letter B typed, not checked against a seed (block `avoid` … `cable`): the holder of that seed must run `mr verify MR1_CARD --network testnet --seeds - THEIR_KIT_SEAT_CHECKS` (at its seeds prompt, THEIR_SEED) at their kit before the first deposit
+seat 2: letter C typed, not checked against a seed (block `cactus` … `copper`): the holder of that seed must run `mr verify MR1_CARD --network testnet --seeds - THEIR_KIT_SEAT_CHECKS` (at its seeds prompt, THEIR_SEED) at their kit before the first deposit
+seat 3: letter D typed, not checked against a seed (block `copy` … `divide`): the holder of that seed must run `mr verify MR1_CARD --network testnet --seeds - THEIR_KIT_SEAT_CHECKS` (at its seeds prompt, THEIR_SEED) at their kit before the first deposit
+seat 4: letter E typed, not checked against a seed (block `divorce` … `exit`): the holder of that seed must run `mr verify MR1_CARD --network testnet --seeds - THEIR_KIT_SEAT_CHECKS` (at its seeds prompt, THEIR_SEED) at their kit before the first deposit
+seat 5: letter F typed, not checked against a seed (block `exotic` … `garment`): the holder of that seed must run `mr verify MR1_CARD --network testnet --seeds - THEIR_KIT_SEAT_CHECKS` (at its seeds prompt, THEIR_SEED) at their kit before the first deposit
+seat 6: letter G typed, not checked against a seed (block `gas` … `husband`): the holder of that seed must run `mr verify MR1_CARD --network testnet --seeds - THEIR_KIT_SEAT_CHECKS` (at its seeds prompt, THEIR_SEED) at their kit before the first deposit
+seat 7: letter H typed, not checked against a seed (block `hybrid` … `lend`): the holder of that seed must run `mr verify MR1_CARD --network testnet --seeds - THEIR_KIT_SEAT_CHECKS` (at its seeds prompt, THEIR_SEED) at their kit before the first deposit
+seat 8: letter I typed, not checked against a seed (block `length` … `morning`): the holder of that seed must run `mr verify MR1_CARD --network testnet --seeds - THEIR_KIT_SEAT_CHECKS` (at its seeds prompt, THEIR_SEED) at their kit before the first deposit
+seat 9: letter J typed, not checked against a seed (block `mosquito` … `paper`): the holder of that seed must run `mr verify MR1_CARD --network testnet --seeds - THEIR_KIT_SEAT_CHECKS` (at its seeds prompt, THEIR_SEED) at their kit before the first deposit
+seat 10: letter K typed, not checked against a seed (block `parade` … `quiz`): the holder of that seed must run `mr verify MR1_CARD --network testnet --seeds - THEIR_KIT_SEAT_CHECKS` (at its seeds prompt, THEIR_SEED) at their kit before the first deposit
+seat 11: letter L typed, not checked against a seed (block `quote` … `say`): the holder of that seed must run `mr verify MR1_CARD --network testnet --seeds - THEIR_KIT_SEAT_CHECKS` (at its seeds prompt, THEIR_SEED) at their kit before the first deposit
+seed letters (a seed's letter is its word 1's block of 128 in the English list):
+  A: abandon … avocado
+  B: avoid … cable
+  C: cactus … copper
+  D: copy … divide
+  E: divorce … exit
+  F: exotic … garment
+  G: gas … husband
+  H: hybrid … lend
+  I: length … morning
+  J: mosquito … paper
+  K: parade … quiz
+  L: quote … say
+  M: scale … soup
+  N: source … that
+  O: theme … useful
+  P: useless … zoo
+a 12-word seed needs `--accept-12-word N`: only for a seed whose word 1 came at random; a chosen word 1 leaves 117 random bits: make a 24-word seed instead
+BIP-85 children cannot be detected: never put a BIP-85 child of a set's seed on a cold seat
+fingerprints show which seeds this card uses and give an offline test of each seed's passphrase to whoever holds the card and that seed's plate (§1a: the kit exception); every mk1 plate must then carry its origin fingerprint (§4)
+this card declares fingerprints: mint every mk1 plate with its origin fingerprint (not privacy-preserving); `mr verify --keys` fails on a plate that lacks one
+the heir needs the passphrase of every seed that has one, and nothing on the card checks a passphrase except its fingerprints
+card (4 chunks):
+  mr1p4lm7scqy9gzqycq027ejqytpqqxq79z32v62quqqqq86q4xd9pwqqqqra9xd9zwqqqqrag2nxj3s38r2ffrfzudpd
+  mr1p4lm7sc8sqqqqltz5e553cqqqq0kye554cqqqq0k3g4xd9xwqqqqrac2nxjnhqqqqp77nxj58qqqq0txds82hvg55v
+  mr1p4lm7scgqlsz5e549cqqqq0c32v625uqqqq8ujv62kuqqqq8ucvaspapzkk7pfduaj6fx6jst3uuc50lcsajwr6vz7
+  mr1p4lm7scv5kexlf32rq0g4pkwmlxr84xta29uqynrqlzsgwyjzn30n6f62e27cp7dcxw4fyyq2ce88m52k7y2x
+(0, 0) stub: bdff69e4 (the `--policy-id-stub bdff69e4` of every `mk encode` line)
+(0, 0) md1 card:
+  md1p3rtspgq9t874anyywql6hkvs3cel40veprj3l40veprjel40veprnsl6hkvs3e60atmq6c6xz64nwv03u
+  md1p3rtspg8yyw0rl27ejz88el40vepr5s0atmxggaynl27ejz8fgl6hkvs36tsqrq0z3g4qu9epdhapk7quv
+  md1p3rtspgtxjs8qqqqp7s9fnfgtsqqqqlffnfgnsqqqql2z5e55dcqqqq0432v62guqqqqqtpje7ytx35cgt
+  md1p3rtspg0a3xd99wqqqqra529fnffnsqqqqlwz5e55acqqqq0h5e54pcqqqq0cp2v62juqctw03vvzw8all
+  md1p3rtspgsqqqr7y2nxj48qqqqplynxj4hqqqqplxr8vq0gg44hs2t08vkjfk55zu08x2tga75554ws8gfjc
+  md1p3rtspgkfh6v2scr69gdnkleseafjl230qpycc8c5zr3ys5utu7jwjk2hkq0nwpn42fpqqys5f8vdh67cq
+kit alice (creator):
+  ms1 plates: seed A, seed B, seed C, seed D, seed E, seed F, seed G, seed H, seed I, seed J, seed K, seed L
+  mk1 plates: none
+  notes:
+    set id 2e6254bdc6286967
+    card digest 1571db61d57aaedc: this kit must hold the engraving with this digest; card length: 367 characters, `mr1` included, in 4 chunks: 3 of 93 and 1 of 88
+    network: testnet; every `mr` command for this card takes `--network testnet`
+    to re-mint this card if it is lost (`mr create` is deterministic: the same inputs give the same card, set id 2e6254bdc6286967; check the re-minted card with `mr verify MR1_CARD --network testnet --digest 1571db61d57aaedc` before you use it: 1571db61d57aaedc is this kit's digest, never the one the re-mint itself prints): the card does not record its inputs, so keep with this kit the horizon in years (no `--horizon`: 10 years, the default), the key of every cold seat (`--keys`: its mk1 plate where one was minted, else its key record; a seed never supplies a cold seat's key, and the hot seat's comes from the hot child; a seat whose declared fingerprint came from its seed, §2, by its mk1 plate minted with that fingerprint, else by its record with that seed given in `--seeds` from the kit that holds it, never stored with this one) and these: the template as it was given to `create`: keep it with this kit, a card of slot 0 alone (`create` takes `--preset none`; it has no default slot table), the roles (`--role alice=creator:A,B,C,D,E,F,G,H,I,J,K,L`), the seat map (`--seat-map A,B,C,D,E,F,G,H,I,J,K,L`), `--height 1000000 --time 1900000000`, this run's tip, with `mr` 0.1.0-alpha.3: re-mint at that tip with that release, kept with this kit; a later release may refuse that tip, a mainnet tip below its anchor with no override, and `--sibling` with the cards on these paths (with `--sibling-keys` for a keyless md1), or `--no-other-cards-on-these-paths`
+    member (0, 0), the first receivable at this run's tip: @0 each UTXO's confirmation + 1,000 blocks (6 to 8 days); @1 each UTXO's confirmation + 1,001 blocks (6 to 8 days); @2 each UTXO's confirmation + 1,002 blocks (6 to 8 days); @3 each UTXO's confirmation + 1,003 blocks (6 to 8 days); @4 each UTXO's confirmation + 1,004 blocks (6 to 8 days); @5 each UTXO's confirmation + 1,005 blocks (6 to 8 days); @6 each UTXO's confirmation + 1,006 blocks (6 to 8 days); @7 each UTXO's confirmation + 1,007 blocks (6 to 8 days); @8 each UTXO's confirmation + 1,008 blocks (6 to 8 days); @9 each UTXO's confirmation + 1,009 blocks (6 to 8 days); @10 each UTXO's confirmation + 1,010 blocks (6 to 8 days); @11 each UTXO's confirmation + 1,011 blocks (6 to 8 days)
+    this kit's card lets a thief of this kit test passphrase guesses offline: use a strong passphrase, never store it with the kit, or keep this kit's card apart from its ms1 plates
+    to put a seed on a signer, enter its words, never its ms1 string: decode the plate to its words offline (on the offline computer, in a shell started with history off, `ms decode -`, then type the plate's string and end with Ctrl-D on a line of its own (end of input); never the string on the command line, which ms-cli has refused since 0.17.0 after the shell has saved it; or by hand, below) and use the signer's import by words (a Coldcard takes 12, 18 or 24 English words; a 15- or 21-word seed, or one in another list, needs another signer). Never use a Coldcard's Import Codex32, or any codex32 import, on an ms1 plate: it reads an ms string as a raw master secret, not as words; Coldcard refuses these plates' lengths, and a string it took would restore another wallet. By hand: ignore spaces and hyphens, read upper and lower case alike, drop the first 9 characters (`ms10entrs`) and the last 13 (the checksum); read each other character as 5 bits by its place in `qpzry9x8gf2tvdw0s3jn54khce6mua7l` (q = 0, l = 31); join them, read bytes of 8 bits and drop the 0 to 4 bits left over (all 0s). A first byte of 00: the rest is the seed's entropy, read in the BIP-39 English list unless this kit's notes give a language for this plate's letter (then decode with `ms decode --language LANGUAGE -`, type the plate's string and end with Ctrl-D, LANGUAGE the language those notes give). A first byte of 02: the second byte names the list (0 English, 1 Japanese, 2 Korean, 3 Spanish, 4 Chinese simplified, 5 Chinese traditional, 6 French, 7 Italian, 8 Czech, 9 Portuguese) and the entropy starts at the third byte. Never write the words in another list. The entropy is 16, 20, 24, 28 or 32 bytes for 12, 15, 18, 21 or 24 words; read its bits 11 at a time, each a word's place in the list, counting from 0. The last word is short: its remaining 7, 6, 5, 4 or 3 bits are the start of its place, and the rest of its place is a checksum that needs a computer (the first 4 to 8 bits of the entropy's SHA-256); without one, use the signer's last-word tool where it has one: from a Coldcard's list of valid last words take the one word whose place starts with those bits, or, for 12 or 24 words, give a SeedSigner's Calc final word those bits. Checking the plate's own checksum also needs a computer. Where a plate carries a Standard SeedQR, a signer that scans one (SeedSigner, Coldcard Q) reads each English word as its place in the list, counting from 0, written as 4 digits ('12' as 0012).
+    if a seed in this kit has a passphrase of its own, rehearse it every year on the signer that holds the seed, never wiping or re-importing the seed for this check; check it against the master fingerprint `mr decode MR1_CARD` lists for its seat (a hot child's parent that fills no seat: the one these notes give for it). If you cannot recall it: deposit nothing more to this card's shapes, and never power off or update a signer that still has it; see "Rehearsing a seed's passphrase" in `mr --help`
+    if an ms1 plate is lost, give the extra plate of every seat its seed fills to `--keys`
+    seed A: @0's with B
+    seed B: @1's with C
+    seed C: @2's with D
+    seed D: @3's with E
+    seed E: @4's with F
+    seed F: @5's with G
+    seed G: @6's with H
+    seed H: @7's with I
+    seed I: @8's with J
+    seed J: @9's with K
+    seed K: @10's with L
+    seed L: @11's with A
+    slot 0: a hand-out needs no consent
+    letters should be distinct across every seed an heir will hold together, not just this card's: the heir gives `export` the seeds of several cards at once, and `create` cannot see other cards' seeds
+    a seed made with a chosen letter: choose at most 128 bits of a 24-word seed (at most 11 whole words, 121 bits), 96 of 21 words, 64 of 18 and 32 of 15, so that at least 128 bits stay random; `mr` cannot see which bits were chosen
+    secrets on no plate: the BIP-39 passphrase of each seed that has one, and every device PIN; the heir needs them from you
+    never store the ms1 plate of a passphrase-protected seed with that seed's mk1 plate or with a card that carries its fingerprint: each gives an offline test of passphrase guesses
+    whoever holds this kit can see every address and balance of this set, now and in future, as with the heir file
+    seat @0 (letter A): origin path m/270028'/1'/0'
+    seat @1 (letter B): origin path m/270028'/1'/1'
+    seat @2 (letter C): origin path m/270028'/1'/2'
+    seat @3 (letter D): origin path m/270028'/1'/3'
+    seat @4 (letter E): origin path m/270028'/1'/4'
+    seat @5 (letter F): origin path m/270028'/1'/5'
+    seat @6 (letter G): origin path m/270028'/1'/6'
+    seat @7 (letter H): origin path m/270028'/1'/7'
+    seat @8 (letter I): origin path m/270028'/1'/8'
+    seat @9 (letter J): origin path m/270028'/1'/9'
+    seat @10 (letter K): origin path m/270028'/1'/10'
+    seat @11 (letter L): origin path m/270028'/1'/11'
+    this card is read by `mr`; its format is the `mr1` specification: keep a copy of both with the kits
+    this set may have addenda: 16 slots of room are free; an addendum card, if one exists, names set 2e6254bdc6286967; keep every card of this set together in every kit and give each to `mr` with `--card`
+    When a newer card for this set reaches you: 1. Run `mr verify NEW_CARD --card MR1_CARD --network testnet --seeds - --keys THEIR_KIT_MK1_PLATES THEIR_KIT_SEAT_CHECKS` (at its seeds prompt, THEIR_SEEDS), with every mr1 card in this kit as `--card` except one a move marked (its set id and digest lines marked just 'old set <set id>', or the card "old set <set id>: keep until …": a set this one replaced, §4) and one marked "old set …, replaced by D", on the card or its lines, when card D, the card with that digest, is neither the new card nor given here (an earlier card of a set a move replaced; any other card so marked is this set's, and is given) (one `--card MR1_CARD` each, MR1_CARD one quoted value each, a chunked card's strings together; never an md1 card), THEIR_SEEDS your seeds, each its words or its ms1 plate on one line: those this kit holds and any new seed of yours, or hot child's ms1 plate, that came with the new card, THEIR_KIT_MK1_PLATES this kit's mk1 plates, except those a move marked "old …: keep until …" and those kept with a card left out above, and those that came with the new card (one quoted value each), and, where the kit sheet that came with the new card gives this kit no `--seat-check` value, the `[fingerprint/path]xpub` record of each of your seats that a shape of the new card uses, at that seat's path on the new card (the "seat @<i> (letter <L>): origin path" line of that kit sheet): your signer's for a seat your seed fills, and the hot device's for the hot seat (one quoted value each), leaving `--keys` out when there is none, and THEIR_KIT_SEAT_CHECKS the `--seat-check` arguments this kit's notes give and those the kit sheet that came with the new card gives, each with its flag: it must say the new card belongs to your set, and whether your seat is still live on it. 2. Put it in this kit, and keep this card too: late deposits can still arrive on it. 3. Tell the sender it is in your kit
+    If a shape shows no funds: it may have been moved to a newer card that still uses your seed. Do not destroy any seed or plate because a balance is zero; ask the card's creator or check the journal
+    A: abandon … avocado
+    B: avoid … cable
+    C: cactus … copper
+    D: copy … divide
+    E: divorce … exit
+    F: exotic … garment
+    G: gas … husband
+    H: hybrid … lend
+    I: length … morning
+    J: mosquito … paper
+    K: parade … quiz
+    L: quote … say
+    M: scale … soup
+    N: source … that
+    O: theme … useful
+    P: useless … zoo
+    this card holds 1 refuge: each refuge is a separate wallet with its own addresses; the spending paths listed under a refuge are alternatives inside that one wallet
+    refuge 0 (shape 0, id 62979691): 12 spending paths
+      spending path 1: @0 (alice) alone, 1,000 blocks (6 to 8 days) after each deposit
+      spending path 2: @1 (alice) alone, 1,001 blocks (6 to 8 days) after each deposit
+      spending path 3: @2 (alice) alone, 1,002 blocks (6 to 8 days) after each deposit
+      spending path 4: @3 (alice) alone, 1,003 blocks (6 to 8 days) after each deposit
+      spending path 5: @4 (alice) alone, 1,004 blocks (6 to 8 days) after each deposit
+      spending path 6: @5 (alice) alone, 1,005 blocks (6 to 8 days) after each deposit
+      spending path 7: @6 (alice) alone, 1,006 blocks (6 to 8 days) after each deposit
+      spending path 8: @7 (alice) alone, 1,007 blocks (6 to 8 days) after each deposit
+      spending path 9: @8 (alice) alone, 1,008 blocks (6 to 8 days) after each deposit
+      spending path 10: @9 (alice) alone, 1,009 blocks (6 to 8 days) after each deposit
+      spending path 11: @10 (alice) alone, 1,010 blocks (6 to 8 days) after each deposit
+      spending path 12: @11 (alice) alone, 1,011 blocks (6 to 8 days) after each deposit
+      who holds each key of refuge 0:
+        person | role | seed | @i | spending paths it signs
+        alice | creator | A (own) | @0 | 1
+        alice | creator | B (own) | @1 | 2
+        alice | creator | C (own) | @2 | 3
+        alice | creator | D (own) | @3 | 4
+        alice | creator | E (own) | @4 | 5
+        alice | creator | F (own) | @5 | 6
+        alice | creator | G (own) | @6 | 7
+        alice | creator | H (own) | @7 | 8
+        alice | creator | I (own) | @8 | 9
+        alice | creator | J (own) | @9 | 10
+        alice | creator | K (own) | @10 | 11
+        alice | creator | L (own) | @11 | 12
+      who can spend refuge 0 alone, counting every seed a person holds or can regrow from a plate they hold (epoch 0):
+        person | spending path 1 | spending path 2 | spending path 3 | spending path 4 | spending path 5 | spending path 6 | spending path 7 | spending path 8 | spending path 9 | spending path 10 | spending path 11 | spending path 12
+        alice | alone, 1,000 blocks (6 to 8 days) after each deposit | alone, 1,001 blocks (6 to 8 days) after each deposit | alone, 1,002 blocks (6 to 8 days) after each deposit | alone, 1,003 blocks (6 to 8 days) after each deposit | alone, 1,004 blocks (6 to 8 days) after each deposit | alone, 1,005 blocks (6 to 8 days) after each deposit | alone, 1,006 blocks (6 to 8 days) after each deposit | alone, 1,007 blocks (6 to 8 days) after each deposit | alone, 1,008 blocks (6 to 8 days) after each deposit | alone, 1,009 blocks (6 to 8 days) after each deposit | alone, 1,010 blocks (6 to 8 days) after each deposit | alone, 1,011 blocks (6 to 8 days) after each deposit
+    Yearly: run `mr export` with every card of this set, retired ones included, run its scans, and move any late deposit to the live card
+    alice's journal is kept with alice's kit notes and a card copy. If something is lost or stolen, read its first page
+kit alice, ms1 plate of seed A: engrave letter A as a plain label next to this ms1 plate
+kit alice, ms1 plate of seed A: to mint it, run `ms encode --phrase -`, type seed A's words on its standard input and end with Ctrl-D on a line of its own (end of input, not an empty line; they are not printed here)
+kit alice, ms1 plate of seed B: engrave letter B as a plain label next to this ms1 plate
+kit alice, ms1 plate of seed B: to mint it, run `ms encode --phrase -`, type seed B's words on its standard input and end with Ctrl-D on a line of its own (end of input, not an empty line; they are not printed here)
+kit alice, ms1 plate of seed C: engrave letter C as a plain label next to this ms1 plate
+kit alice, ms1 plate of seed C: to mint it, run `ms encode --phrase -`, type seed C's words on its standard input and end with Ctrl-D on a line of its own (end of input, not an empty line; they are not printed here)
+kit alice, ms1 plate of seed D: engrave letter D as a plain label next to this ms1 plate
+kit alice, ms1 plate of seed D: to mint it, run `ms encode --phrase -`, type seed D's words on its standard input and end with Ctrl-D on a line of its own (end of input, not an empty line; they are not printed here)
+kit alice, ms1 plate of seed E: engrave letter E as a plain label next to this ms1 plate
+kit alice, ms1 plate of seed E: to mint it, run `ms encode --phrase -`, type seed E's words on its standard input and end with Ctrl-D on a line of its own (end of input, not an empty line; they are not printed here)
+kit alice, ms1 plate of seed F: engrave letter F as a plain label next to this ms1 plate
+kit alice, ms1 plate of seed F: to mint it, run `ms encode --phrase -`, type seed F's words on its standard input and end with Ctrl-D on a line of its own (end of input, not an empty line; they are not printed here)
+kit alice, ms1 plate of seed G: engrave letter G as a plain label next to this ms1 plate
+kit alice, ms1 plate of seed G: to mint it, run `ms encode --phrase -`, type seed G's words on its standard input and end with Ctrl-D on a line of its own (end of input, not an empty line; they are not printed here)
+kit alice, ms1 plate of seed H: engrave letter H as a plain label next to this ms1 plate
+kit alice, ms1 plate of seed H: to mint it, run `ms encode --phrase -`, type seed H's words on its standard input and end with Ctrl-D on a line of its own (end of input, not an empty line; they are not printed here)
+kit alice, ms1 plate of seed I: engrave letter I as a plain label next to this ms1 plate
+kit alice, ms1 plate of seed I: to mint it, run `ms encode --phrase -`, type seed I's words on its standard input and end with Ctrl-D on a line of its own (end of input, not an empty line; they are not printed here)
+kit alice, ms1 plate of seed J: engrave letter J as a plain label next to this ms1 plate
+kit alice, ms1 plate of seed J: to mint it, run `ms encode --phrase -`, type seed J's words on its standard input and end with Ctrl-D on a line of its own (end of input, not an empty line; they are not printed here)
+kit alice, ms1 plate of seed K: engrave letter K as a plain label next to this ms1 plate
+kit alice, ms1 plate of seed K: to mint it, run `ms encode --phrase -`, type seed K's words on its standard input and end with Ctrl-D on a line of its own (end of input, not an empty line; they are not printed here)
+kit alice, ms1 plate of seed L: engrave letter L as a plain label next to this ms1 plate
+kit alice, ms1 plate of seed L: to mint it, run `ms encode --phrase -`, type seed L's words on its standard input and end with Ctrl-D on a line of its own (end of input, not an empty line; they are not printed here)
+extra plate, set 2e6254bdc6286967, seat @0, seed A, sc:8980-d2ad-92ec-a9d5-3dd2-5111-4117-21cd: keep away from seed A
+extra mk1 plate for seat @0 (seed A): store it with the creator's copy of seed B's ms1 plate, never with seed A's; if seed A's ms1 plate or its passphrase is lost, the other seeds find every address only with this plate
+extra plate, set 2e6254bdc6286967, seat @1, seed B, sc:f314-b345-3dfe-86fc-6e46-ca49-91b1-938a: keep away from seed B
+extra mk1 plate for seat @1 (seed B): store it with the creator's copy of seed C's ms1 plate, never with seed B's; if seed B's ms1 plate or its passphrase is lost, the other seeds find every address only with this plate
+extra plate, set 2e6254bdc6286967, seat @2, seed C, sc:278d-2a6e-5b98-dcb1-5b64-e192-5e7d-44a2: keep away from seed C
+extra mk1 plate for seat @2 (seed C): store it with the creator's copy of seed D's ms1 plate, never with seed C's; if seed C's ms1 plate or its passphrase is lost, the other seeds find every address only with this plate
+extra plate, set 2e6254bdc6286967, seat @3, seed D, sc:66dc-dfb6-8c00-b1a9-f5fc-b18e-5338-904b: keep away from seed D
+extra mk1 plate for seat @3 (seed D): store it with the creator's copy of seed E's ms1 plate, never with seed D's; if seed D's ms1 plate or its passphrase is lost, the other seeds find every address only with this plate
+extra plate, set 2e6254bdc6286967, seat @4, seed E, sc:86d7-367f-8787-df90-b891-c7f9-110b-0f15: keep away from seed E
+extra mk1 plate for seat @4 (seed E): store it with the creator's copy of seed F's ms1 plate, never with seed E's; if seed E's ms1 plate or its passphrase is lost, the other seeds find every address only with this plate
+extra plate, set 2e6254bdc6286967, seat @5, seed F, sc:c8b6-7f6d-9e5f-9e25-21c1-74df-5e45-c6bf: keep away from seed F
+extra mk1 plate for seat @5 (seed F): store it with the creator's copy of seed G's ms1 plate, never with seed F's; if seed F's ms1 plate or its passphrase is lost, the other seeds find every address only with this plate
+extra plate, set 2e6254bdc6286967, seat @6, seed G, sc:a1c5-8915-be81-8126-df37-86a1-61b5-ca7f: keep away from seed G
+extra mk1 plate for seat @6 (seed G): store it with the creator's copy of seed H's ms1 plate, never with seed G's; if seed G's ms1 plate or its passphrase is lost, the other seeds find every address only with this plate
+extra plate, set 2e6254bdc6286967, seat @7, seed H, sc:a32e-84eb-8589-0410-1121-9153-2b9a-d43c: keep away from seed H
+extra mk1 plate for seat @7 (seed H): store it with the creator's copy of seed I's ms1 plate, never with seed H's; if seed H's ms1 plate or its passphrase is lost, the other seeds find every address only with this plate
+extra plate, set 2e6254bdc6286967, seat @8, seed I, sc:5940-7bfb-a331-a69b-dfd1-9442-acaa-d967: keep away from seed I
+extra mk1 plate for seat @8 (seed I): store it with the creator's copy of seed J's ms1 plate, never with seed I's; if seed I's ms1 plate or its passphrase is lost, the other seeds find every address only with this plate
+extra plate, set 2e6254bdc6286967, seat @9, seed J, sc:fed8-f639-d190-084f-91fb-83f2-6bb7-097d: keep away from seed J
+extra mk1 plate for seat @9 (seed J): store it with the creator's copy of seed K's ms1 plate, never with seed J's; if seed J's ms1 plate or its passphrase is lost, the other seeds find every address only with this plate
+extra plate, set 2e6254bdc6286967, seat @10, seed K, sc:0a6d-918e-d398-afb4-e130-238a-f4f2-5061: keep away from seed K
+extra mk1 plate for seat @10 (seed K): store it with the creator's copy of seed L's ms1 plate, never with seed K's; if seed K's ms1 plate or its passphrase is lost, the other seeds find every address only with this plate
+extra plate, set 2e6254bdc6286967, seat @11, seed L, sc:5437-6084-e8b2-d2d5-96b9-e6bf-7f6c-4fd3: keep away from seed L
+extra mk1 plate for seat @11 (seed L): store it with the creator's copy of seed A's ms1 plate, never with seed L's; if seed L's ms1 plate or its passphrase is lost, the other seeds find every address only with this plate
+0 kit mk1 plates + 12 extra plates
+never store an mk1 plate with its own seed's ms1 plate: they burn together, and together they give an offline test of that seed's passphrase
+your kit gains no mk1 plate: engrave this card and put it in every kit before the first deposit
+for seed A: run `mr verify MR1_CARD --network testnet --seeds - --keys "EXTRA_PLATE_1" "EXTRA_PLATE_2"` (at its seeds prompt, SEED_B,SEED_C,SEED_D,SEED_E,SEED_F,SEED_G,SEED_H,SEED_I,SEED_J,SEED_K,SEED_L) before storing them (EXTRA_PLATE_1, EXTRA_PLATE_2 and so on: one quoted value for each extra plate), and check each seat it prints against the plate's label
+for seed B: run `mr verify MR1_CARD --network testnet --seeds - --keys "EXTRA_PLATE_1" "EXTRA_PLATE_2"` (at its seeds prompt, SEED_A,SEED_C,SEED_D,SEED_E,SEED_F,SEED_G,SEED_H,SEED_I,SEED_J,SEED_K,SEED_L) before storing them (EXTRA_PLATE_1, EXTRA_PLATE_2 and so on: one quoted value for each extra plate), and check each seat it prints against the plate's label
+for seed C: run `mr verify MR1_CARD --network testnet --seeds - --keys "EXTRA_PLATE_1" "EXTRA_PLATE_2"` (at its seeds prompt, SEED_A,SEED_B,SEED_D,SEED_E,SEED_F,SEED_G,SEED_H,SEED_I,SEED_J,SEED_K,SEED_L) before storing them (EXTRA_PLATE_1, EXTRA_PLATE_2 and so on: one quoted value for each extra plate), and check each seat it prints against the plate's label
+for seed D: run `mr verify MR1_CARD --network testnet --seeds - --keys "EXTRA_PLATE_1" "EXTRA_PLATE_2"` (at its seeds prompt, SEED_A,SEED_B,SEED_C,SEED_E,SEED_F,SEED_G,SEED_H,SEED_I,SEED_J,SEED_K,SEED_L) before storing them (EXTRA_PLATE_1, EXTRA_PLATE_2 and so on: one quoted value for each extra plate), and check each seat it prints against the plate's label
+for seed E: run `mr verify MR1_CARD --network testnet --seeds - --keys "EXTRA_PLATE_1" "EXTRA_PLATE_2"` (at its seeds prompt, SEED_A,SEED_B,SEED_C,SEED_D,SEED_F,SEED_G,SEED_H,SEED_I,SEED_J,SEED_K,SEED_L) before storing them (EXTRA_PLATE_1, EXTRA_PLATE_2 and so on: one quoted value for each extra plate), and check each seat it prints against the plate's label
+for seed F: run `mr verify MR1_CARD --network testnet --seeds - --keys "EXTRA_PLATE_1" "EXTRA_PLATE_2"` (at its seeds prompt, SEED_A,SEED_B,SEED_C,SEED_D,SEED_E,SEED_G,SEED_H,SEED_I,SEED_J,SEED_K,SEED_L) before storing them (EXTRA_PLATE_1, EXTRA_PLATE_2 and so on: one quoted value for each extra plate), and check each seat it prints against the plate's label
+for seed G: run `mr verify MR1_CARD --network testnet --seeds - --keys "EXTRA_PLATE_1" "EXTRA_PLATE_2"` (at its seeds prompt, SEED_A,SEED_B,SEED_C,SEED_D,SEED_E,SEED_F,SEED_H,SEED_I,SEED_J,SEED_K,SEED_L) before storing them (EXTRA_PLATE_1, EXTRA_PLATE_2 and so on: one quoted value for each extra plate), and check each seat it prints against the plate's label
+for seed H: run `mr verify MR1_CARD --network testnet --seeds - --keys "EXTRA_PLATE_1" "EXTRA_PLATE_2"` (at its seeds prompt, SEED_A,SEED_B,SEED_C,SEED_D,SEED_E,SEED_F,SEED_G,SEED_I,SEED_J,SEED_K,SEED_L) before storing them (EXTRA_PLATE_1, EXTRA_PLATE_2 and so on: one quoted value for each extra plate), and check each seat it prints against the plate's label
+for seed I: run `mr verify MR1_CARD --network testnet --seeds - --keys "EXTRA_PLATE_1" "EXTRA_PLATE_2"` (at its seeds prompt, SEED_A,SEED_B,SEED_C,SEED_D,SEED_E,SEED_F,SEED_G,SEED_H,SEED_J,SEED_K,SEED_L) before storing them (EXTRA_PLATE_1, EXTRA_PLATE_2 and so on: one quoted value for each extra plate), and check each seat it prints against the plate's label
+for seed J: run `mr verify MR1_CARD --network testnet --seeds - --keys "EXTRA_PLATE_1" "EXTRA_PLATE_2"` (at its seeds prompt, SEED_A,SEED_B,SEED_C,SEED_D,SEED_E,SEED_F,SEED_G,SEED_H,SEED_I,SEED_K,SEED_L) before storing them (EXTRA_PLATE_1, EXTRA_PLATE_2 and so on: one quoted value for each extra plate), and check each seat it prints against the plate's label
+for seed K: run `mr verify MR1_CARD --network testnet --seeds - --keys "EXTRA_PLATE_1" "EXTRA_PLATE_2"` (at its seeds prompt, SEED_A,SEED_B,SEED_C,SEED_D,SEED_E,SEED_F,SEED_G,SEED_H,SEED_I,SEED_J,SEED_L) before storing them (EXTRA_PLATE_1, EXTRA_PLATE_2 and so on: one quoted value for each extra plate), and check each seat it prints against the plate's label
+for seed L: run `mr verify MR1_CARD --network testnet --seeds - --keys "EXTRA_PLATE_1" "EXTRA_PLATE_2"` (at its seeds prompt, SEED_A,SEED_B,SEED_C,SEED_D,SEED_E,SEED_F,SEED_G,SEED_H,SEED_I,SEED_J,SEED_K) before storing them (EXTRA_PLATE_1, EXTRA_PLATE_2 and so on: one quoted value for each extra plate), and check each seat it prints against the plate's label
+extra plate for seat @0: `mk encode --xpub tpubDCDUUaCzmJGyctuK4uyBnXxisFq32rYLtwnuGFekBSQAzfBk5C8KtvjctpLTKWr4o8yGXRb5cbcdN6LGrH5eftHezZGjGB9bA3A45CpBgrm --origin-fingerprint f422b5bc --origin-path "m/270028'/1'/0'" --policy-id-stub bdff69e4`
+extra plate for seat @1: `mk encode --xpub tpubDCMLKeDRw9ZHEdtWZU5LmBbqM3BeBcndjqrhbXkepvygEhjtsMBeTge65woiXGLVfLCkviFrB8sruz7puaUmNkSNzwA9fndwufx5L35kNo1 --origin-fingerprint 4b79d969 --origin-path "m/270028'/1'/1'" --policy-id-stub bdff69e4`
+extra plate for seat @2: `mk encode --xpub tpubDC3DV4CeBBemMxvh11XVcsyZwh3euKLKcBpvaWUHcU3MWyEh8aDynMxXogvhUF6thutmR2eJjfjFdMaBysBfjpiyUARyLSY2mXPYvAM8Zqd --origin-fingerprint 6d4a0b8f --origin-path "m/270028'/1'/2'" --policy-id-stub bdff69e4`
+extra plate for seat @3: `mk encode --xpub tpubDCrZ2L47LUxKfvSZBJEWZHjWczX4wSB6AcUrBGLeyzJ4M3fKZpmXMbAMLhpVLDFudSBrC8h4UEWDRx2xEj78uXhB5V73JmU6fmGC2zAk73V --origin-fingerprint 994b64df --origin-path "m/270028'/1'/3'" --policy-id-stub bdff69e4`
+extra plate for seat @4: `mk encode --xpub tpubDDMjX4f7NeawBpby8wHuu347rGdfYMUf5C6dmiSMivCdMPyPbbXypPwbrtKVF1dJbwKUmh4hcwCLpDLakPNeEddFMZnhPF8c7YG6hqK4hTS --origin-fingerprint c54303d1 --origin-path "m/270028'/1'/4'" --policy-id-stub bdff69e4`
+extra plate for seat @5: `mk encode --xpub tpubDCytpUXawMApTwnerJfUzQhNtZDwMmx3KKMEjuhscn2v54UQA3PxpfNNktGjHsWg92UWWHGDvYWf7mZgiKznWUxngX8HxGNLsAJi4DvAEiN --origin-fingerprint 0d9dbf98 --origin-path "m/270028'/1'/5'" --policy-id-stub bdff69e4`
+extra plate for seat @6: `mk encode --xpub tpubDCAvgwvWQS5c7AFSpyHGfsPoFw63Zpa5xGxugEFWR18mtBLy8WhLy7sr4LqjauziJj91ZMhG3TZ4n6ydykRvWZL76ZT2AX48spbwW4JKhte --origin-fingerprint 7a997d51 --origin-path "m/270028'/1'/6'" --policy-id-stub bdff69e4`
+extra plate for seat @7: `mk encode --xpub tpubDCBT9Zz8pY3fgwwfxtz7uNG7vHpQJBwd4LwmLjt1JmvzUqqT555L4YMJedpY9DxDPAkmV28mSN6MNH9gY8bQj7cxQzCuD6WfKGzMxWFsiPB --origin-fingerprint 8024c60f --origin-path "m/270028'/1'/7'" --policy-id-stub bdff69e4`
+extra plate for seat @8: `mk encode --xpub tpubDDoZx85pFW4YG4X1cWwnHSs5suJxXvXTyhqwHdwpBMR9M4oYg7nmDnRDjmwzixBgxxskcWvM9mSmVnhM42HHnqxXWkNtZKruUewAWGDY7oU --origin-fingerprint a0871242 --origin-path "m/270028'/1'/8'" --policy-id-stub bdff69e4`
+extra plate for seat @9: `mk encode --xpub tpubDDWhJLPyXijv66pgTTcScFdR1CEpGdqn2s9Wbhf7oucoMDPArfcurPcc37Rekryjvm6kR49ckdtHWiVMDyjKfpsfTHdfrxTyQLpx4h4aHLk --origin-fingerprint c5f3d274 --origin-path "m/270028'/1'/9'" --policy-id-stub bdff69e4`
+extra plate for seat @10: `mk encode --xpub tpubDD98AsRUVLVg4G2jX7LNzQw3mkYAu1JBk1c37NamRFE2kvGCJE1ABBXrZZxAFAYcrMPJYFfuH2k8dV2J16X8knEfmXQqH9oAsbEHVibUCcS --origin-fingerprint cabd80f9 --origin-path "m/270028'/1'/10'" --policy-id-stub bdff69e4`
+extra plate for seat @11: `mk encode --xpub tpubDDCfwEBioveJbZLJoktYRYcCs5QRqsuks9KG7NgoR5A43HaF8ycygxNA6uScgyFaTTR9vrbpK922Z1WYHGb8GGAhzePemJ4NMVbDynfpHsg --origin-fingerprint 833aa921 --origin-path "m/270028'/1'/11'" --policy-id-stub bdff69e4`
+if this set replaces another, keep the old set's extra plates, if it minted any, at their places until `mr export` on the old card finds nothing (§4); store this set's at the places printed for each, which may differ from the old set's
+spending cost of member (0, 0):
+  the @0 path: 99.75 vB; fee at 5 / 20 / 100 sat/vB: 499 / 1,995 / 9,975 sat; sweep of 1 / 5 / 20 UTXOs: 153.25 / 552.25 / 2,048.5 vB
+  the @1 path: 107.75 vB; fee at 5 / 20 / 100 sat/vB: 539 / 2,155 / 10,775 sat; sweep of 1 / 5 / 20 UTXOs: 161.25 / 592.25 / 2,208.5 vB
+  the @2 path: 107.75 vB; fee at 5 / 20 / 100 sat/vB: 539 / 2,155 / 10,775 sat; sweep of 1 / 5 / 20 UTXOs: 161.25 / 592.25 / 2,208.5 vB
+  the @3 path: 99.75 vB; fee at 5 / 20 / 100 sat/vB: 499 / 1,995 / 9,975 sat; sweep of 1 / 5 / 20 UTXOs: 153.25 / 552.25 / 2,048.5 vB
+  the @4 path: 107.75 vB; fee at 5 / 20 / 100 sat/vB: 539 / 2,155 / 10,775 sat; sweep of 1 / 5 / 20 UTXOs: 161.25 / 592.25 / 2,208.5 vB
+  the @5 path: 107.75 vB; fee at 5 / 20 / 100 sat/vB: 539 / 2,155 / 10,775 sat; sweep of 1 / 5 / 20 UTXOs: 161.25 / 592.25 / 2,208.5 vB
+  the @6 path: 99.75 vB; fee at 5 / 20 / 100 sat/vB: 499 / 1,995 / 9,975 sat; sweep of 1 / 5 / 20 UTXOs: 153.25 / 552.25 / 2,048.5 vB
+  the @7 path: 107.75 vB; fee at 5 / 20 / 100 sat/vB: 539 / 2,155 / 10,775 sat; sweep of 1 / 5 / 20 UTXOs: 161.25 / 592.25 / 2,208.5 vB
+  the @8 path: 107.75 vB; fee at 5 / 20 / 100 sat/vB: 539 / 2,155 / 10,775 sat; sweep of 1 / 5 / 20 UTXOs: 161.25 / 592.25 / 2,208.5 vB
+  the @9 path: 99.75 vB; fee at 5 / 20 / 100 sat/vB: 499 / 1,995 / 9,975 sat; sweep of 1 / 5 / 20 UTXOs: 153.25 / 552.25 / 2,048.5 vB
+  the @10 path: 107.75 vB; fee at 5 / 20 / 100 sat/vB: 539 / 2,155 / 10,775 sat; sweep of 1 / 5 / 20 UTXOs: 161.25 / 592.25 / 2,208.5 vB
+  the @11 path: 107.75 vB; fee at 5 / 20 / 100 sat/vB: 539 / 2,155 / 10,775 sat; sweep of 1 / 5 / 20 UTXOs: 161.25 / 592.25 / 2,208.5 vB
+  member (0, 0): minimum sensible deposit ≈ 107,750 sat
+the policy has 13 keys, the `UNSPENDABLE(liana)` internal key included
+closing checklist:
+  - this set is unrecoverable until this card is engraved and `mr verify MR1_CARD --network testnet --set-id 2e6254bdc6286967 --seeds - --keys "KEY_1" "KEY_2"` (at its seeds prompt, SEEDS_YOU_HOLD) passes, MR1_CARD being this card's strings, SEEDS_YOU_HOLD every seed your role lists, one seed per line (a seed with a passphrase adds `--passphrase-stdin N`, N its position among the seeds typed, and its passphrase on the line after the empty line that ends the seeds), and KEY_1, KEY_2 and so on the record or plate of each seat, one quoted value each
+  - each co-signer, and each heir whose card is open, runs `mr verify MR1_CARD --network testnet --seeds - --keys THEIR_KIT_MK1_PLATES THEIR_KIT_SEAT_CHECKS` (at its seeds prompt, THEIR_OWN_SEED) at their kit, THEIR_KIT_SEAT_CHECKS the `--seat-check` arguments their kit notes give, each with its flag
+  - run `mr verify MR1_CARD --network testnet --seeds - --keys "EXTRA_PLATE_1" "EXTRA_PLATE_2"` (at its seeds prompt, EVERY_SEED_BUT_A) before storing them (EXTRA_PLATE_1, EXTRA_PLATE_2 and so on: one quoted value for each extra plate), and check each seat it prints against the plate's label
+  - run `mr verify MR1_CARD --network testnet --seeds - --keys "EXTRA_PLATE_1" "EXTRA_PLATE_2"` (at its seeds prompt, EVERY_SEED_BUT_B) before storing them (EXTRA_PLATE_1, EXTRA_PLATE_2 and so on: one quoted value for each extra plate), and check each seat it prints against the plate's label
+  - run `mr verify MR1_CARD --network testnet --seeds - --keys "EXTRA_PLATE_1" "EXTRA_PLATE_2"` (at its seeds prompt, EVERY_SEED_BUT_C) before storing them (EXTRA_PLATE_1, EXTRA_PLATE_2 and so on: one quoted value for each extra plate), and check each seat it prints against the plate's label
+  - run `mr verify MR1_CARD --network testnet --seeds - --keys "EXTRA_PLATE_1" "EXTRA_PLATE_2"` (at its seeds prompt, EVERY_SEED_BUT_D) before storing them (EXTRA_PLATE_1, EXTRA_PLATE_2 and so on: one quoted value for each extra plate), and check each seat it prints against the plate's label
+  - run `mr verify MR1_CARD --network testnet --seeds - --keys "EXTRA_PLATE_1" "EXTRA_PLATE_2"` (at its seeds prompt, EVERY_SEED_BUT_E) before storing them (EXTRA_PLATE_1, EXTRA_PLATE_2 and so on: one quoted value for each extra plate), and check each seat it prints against the plate's label
+  - run `mr verify MR1_CARD --network testnet --seeds - --keys "EXTRA_PLATE_1" "EXTRA_PLATE_2"` (at its seeds prompt, EVERY_SEED_BUT_F) before storing them (EXTRA_PLATE_1, EXTRA_PLATE_2 and so on: one quoted value for each extra plate), and check each seat it prints against the plate's label
+  - run `mr verify MR1_CARD --network testnet --seeds - --keys "EXTRA_PLATE_1" "EXTRA_PLATE_2"` (at its seeds prompt, EVERY_SEED_BUT_G) before storing them (EXTRA_PLATE_1, EXTRA_PLATE_2 and so on: one quoted value for each extra plate), and check each seat it prints against the plate's label
+  - run `mr verify MR1_CARD --network testnet --seeds - --keys "EXTRA_PLATE_1" "EXTRA_PLATE_2"` (at its seeds prompt, EVERY_SEED_BUT_H) before storing them (EXTRA_PLATE_1, EXTRA_PLATE_2 and so on: one quoted value for each extra plate), and check each seat it prints against the plate's label
+  - run `mr verify MR1_CARD --network testnet --seeds - --keys "EXTRA_PLATE_1" "EXTRA_PLATE_2"` (at its seeds prompt, EVERY_SEED_BUT_I) before storing them (EXTRA_PLATE_1, EXTRA_PLATE_2 and so on: one quoted value for each extra plate), and check each seat it prints against the plate's label
+  - run `mr verify MR1_CARD --network testnet --seeds - --keys "EXTRA_PLATE_1" "EXTRA_PLATE_2"` (at its seeds prompt, EVERY_SEED_BUT_J) before storing them (EXTRA_PLATE_1, EXTRA_PLATE_2 and so on: one quoted value for each extra plate), and check each seat it prints against the plate's label
+  - run `mr verify MR1_CARD --network testnet --seeds - --keys "EXTRA_PLATE_1" "EXTRA_PLATE_2"` (at its seeds prompt, EVERY_SEED_BUT_K) before storing them (EXTRA_PLATE_1, EXTRA_PLATE_2 and so on: one quoted value for each extra plate), and check each seat it prints against the plate's label
+  - run `mr verify MR1_CARD --network testnet --seeds - --keys "EXTRA_PLATE_1" "EXTRA_PLATE_2"` (at its seeds prompt, EVERY_SEED_BUT_L) before storing them (EXTRA_PLATE_1, EXTRA_PLATE_2 and so on: one quoted value for each extra plate), and check each seat it prints against the plate's label
+  - `mr` cannot tell which seat a holder belongs at: a wrong plan or seat map mints a card, and a `--role` that swaps two letters mints kits, that pass every other check. So, before engraving: if this run re-mints a lost card, check it with `mr verify MR1_CARD --network testnet --digest KIT_DIGEST`, KIT_DIGEST the card digest your kit notes give, never 1571db61d57aaedc, the one this run prints, and if that check fails, engrave nothing, record nothing and correct the input that differs; otherwise, read the role table this run prints against your own plan: each seat's letter, and each holder's seeds, as you planned them
+  - record the set id 2e6254bdc6286967 and the card digest 1571db61d57aaedc in every kit, with the horizon and own-wallet marks printed beside them, and check each kit's card with `mr verify MR1_CARD --network testnet --digest 1571db61d57aaedc` before the first deposit
+  - `verify --keys` is part of minting for every card: it checks the plates against the card
+  - a Coldcard signs as the first registered wallet with the same keys unless you start from the member's own wallet (Settings > Multisig/Miniscript > <wallet> > Sign PSBT, then load the PSBT from microSD, Virtual Disk, NFC or QR) or a host sends that wallet's name over USB; if it refuses ('spk mismatch') or shows another member's name, sign that way; one member per PSBT
+  - before the first deposit, compare the seat check of every seat a plate fills with that seat's holder's (`mr verify MR1_CARD --network testnet --seeds - --keys "KEY_1" "KEY_2"` (at its seeds prompt, SEEDS), given a key for every seat, prints each plate's; a holder reads their own on their seed's line of the `mr verify` run with their own seed that their kit names, or, for a seed with a passphrase left out of that run, on their device record's line ("record K → seat @I, sc:X"); never keep your own seat's value beside your seed: with the seed it tests the passphrase)
+  - before the first deposit to shape 0 (id 62979691), register shape 0's policy on a signer and check its first `mr address --shape 0` on the screen
+--- stderr
+warning: the template's older(1000) is under the short-delay threshold (2,016 blocks): slot 0 carries it as written
+warning: the template's older(1001) is under the short-delay threshold (2,016 blocks): slot 0 carries it as written
+warning: the template's older(1002) is under the short-delay threshold (2,016 blocks): slot 0 carries it as written
+warning: the template's older(1003) is under the short-delay threshold (2,016 blocks): slot 0 carries it as written
+warning: the template's older(1004) is under the short-delay threshold (2,016 blocks): slot 0 carries it as written
+warning: the template's older(1005) is under the short-delay threshold (2,016 blocks): slot 0 carries it as written
+warning: the template's older(1006) is under the short-delay threshold (2,016 blocks): slot 0 carries it as written
+warning: the template's older(1007) is under the short-delay threshold (2,016 blocks): slot 0 carries it as written
+warning: the template's older(1008) is under the short-delay threshold (2,016 blocks): slot 0 carries it as written
+warning: the template's older(1009) is under the short-delay threshold (2,016 blocks): slot 0 carries it as written
+warning: the template's older(1010) is under the short-delay threshold (2,016 blocks): slot 0 carries it as written
+warning: the template's older(1011) is under the short-delay threshold (2,016 blocks): slot 0 carries it as written
+warning: one epoch (no delta): this set never ends, and funds sent to it are found by scanning its 1 slot
+warning: Jade cannot sign this set's tap leaves: use Jade only with a `wsh()` set

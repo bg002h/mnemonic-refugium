@@ -1,0 +1,17 @@
+{
+  "case": {
+    "hot_seat": null,
+    "letters": [
+      0,
+      0,
+      1
+    ],
+    "template": "wsh(or_d(pk(@0),and_v(v:multi(2,@1,@2),after(1260000))))"
+  },
+  "kind": "hot_cold",
+  "name": "m10a_refuse_hot_cold_seed",
+  "refusal": "seat @0's seed alone spends now, and the same seed sits in a multi-key quorum at seat @1: whoever holds its device holds that quorum key too; pass `--hot-cold-seed` to accept",
+  "trace_rows": [
+    "m10a_hotcold_one_template_test"
+  ]
+}

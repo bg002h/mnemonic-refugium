@@ -1,0 +1,14 @@
+{
+  "decode": {
+    "ok": false,
+    "refusal": "the header's U field gives 17 units; a card has 1 to 16"
+  },
+  "header_bits": "00001000000001000010100010000000",
+  "lh": 32,
+  "name": "m4_hdr_vec_u_raw_17_refused",
+  "note": "a U field of 17 (10001): refused as U is read",
+  "symbols": "pqzz3qq",
+  "trace_rows": [
+    "m4_hdr_vec_u_raw_16_0_17"
+  ]
+}

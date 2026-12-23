@@ -1,0 +1,91 @@
+{
+  "cases": [
+    {
+      "axis": {
+        "anchor_height": null,
+        "anchor_time": null,
+        "delta_height": null,
+        "delta_time": null
+      },
+      "paths": [
+        {
+          "keys": [
+            0,
+            1,
+            2
+          ],
+          "locks": []
+        },
+        {
+          "keys": [
+            0,
+            1,
+            2
+          ],
+          "locks": [
+            {
+              "kind": "blocks",
+              "value": 144
+            }
+          ]
+        }
+      ],
+      "template": "wsh(thresh(2,pk(@0),s:pk(@1),s:pk(@2),sln:older(144)))"
+    },
+    {
+      "axis": {
+        "anchor_height": null,
+        "anchor_time": null,
+        "delta_height": 52560,
+        "delta_time": null
+      },
+      "paths": [
+        {
+          "keys": [
+            0,
+            1
+          ],
+          "locks": [
+            {
+              "kind": "blocks",
+              "value": 144
+            }
+          ]
+        },
+        {
+          "keys": [
+            0,
+            1
+          ],
+          "locks": [
+            {
+              "kind": "blocks",
+              "value": 144
+            },
+            {
+              "kind": "height",
+              "value": 1260000
+            }
+          ]
+        },
+        {
+          "keys": [
+            0,
+            1
+          ],
+          "locks": [
+            {
+              "kind": "height",
+              "value": 1260000
+            }
+          ]
+        }
+      ],
+      "template": "wsh(thresh(3,pk(@0),s:pk(@1),sln:older(144),sln:after(1260000)))"
+    }
+  ],
+  "name": "m9_guard_vec_thresh_paths",
+  "trace_rows": [
+    "m9_guard_thresh_path_enum"
+  ]
+}

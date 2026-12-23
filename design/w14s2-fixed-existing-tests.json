@@ -1,0 +1,958 @@
+{
+  "baseline": "914b2db3d4bed3687a5920743fc3d84533a0ce0f",
+  "limits": "Exact named body/TRACE/classification/debt inventory at the accepted baseline; not a complete call graph. Unchanged exceptions pin those named bodies and rows, not generated output or imported production constants. Before GREEN review the complete test/TRACE diff, helpers/imports/expectations and extend this inventory for additional affected owners. Full regression suite remains required.",
+  "tests": [
+    {
+      "path": "crates/mr-cli/tests/fi_final.rs",
+      "test": "fi_final_checklist_migrate_on_spend_any_shape",
+      "action": "rewrite_expected",
+      "step": 2,
+      "run_debt": {
+        "disposition": "no_exception",
+        "reason": "No inherited run exception for this named owner. Preserve its checks while applying the recorded rewrite_expected action; any changed printed-command row must execute its own advised operation. No new run exception is permitted.",
+        "final_class": null,
+        "baseline": {
+          "body_sha256": "d4ad0ead7d9791f7c863f0027a055a2dd6af874e411a31a83264bb65adb293bc",
+          "trace_sha256": "1809d8913c8695cd97f55538a7b72e5c26700c40723c9f50e2aa4748b6376b8f",
+          "classes": [],
+          "exceptions": []
+        }
+      }
+    },
+    {
+      "path": "crates/mr-cli/tests/fj3_member.rs",
+      "test": "fj3_member_renumbered_shape_paths",
+      "action": "rewrite_expected",
+      "step": 2,
+      "run_debt": {
+        "disposition": "execute_remove",
+        "reason": "Update the ordinary destination clause and matching TRACE Rule. Execute the relevant printed source policy/descriptor operation with the admitted RV card/keys/tip, assert the renumbered seats and expected policy; preserve all compromised, heir and ordinary seat/path assertions. Drop the run exception; no unrelated command satisfies this row.",
+        "final_class": "printed",
+        "baseline": {
+          "body_sha256": "178a002411156765f7733134c23aa92806de3b654bde5c081207e9fef247a4dc",
+          "trace_sha256": "b08370025aeed21535494e5815932c5cceaf72424a5c30fc2328f36409127360",
+          "classes": [
+            "printed"
+          ],
+          "exceptions": [
+            [
+              "fj3_member_renumbered_shape_paths",
+              "runs nothing printed"
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "path": "crates/mr-cli/tests/fj3_pages.rs",
+      "test": "fj3_proc_page_heir_chain",
+      "action": "page_comparison",
+      "step": 2,
+      "run_debt": {
+        "disposition": "no_exception",
+        "reason": "No inherited run exception for this named owner. Preserve its checks while applying the recorded page_comparison action; any changed printed-command row must execute its own advised operation. No new run exception is permitted.",
+        "final_class": null,
+        "baseline": {
+          "body_sha256": "2a3f50379d743d9f446cc6ca6849b021bb7a7748ec34f4367ed92b7468675069",
+          "trace_sha256": "3c3c111d01c378c93080babb2726f4885bc48d9c10e82d263a1fb5e532f54048",
+          "classes": [
+            "printed"
+          ],
+          "exceptions": []
+        }
+      }
+    },
+    {
+      "path": "crates/mr-cli/tests/jf3_items.rs",
+      "test": "jf3_3_owner_recipe_destination_current",
+      "action": "rewrite_expected",
+      "step": 2,
+      "run_debt": {
+        "disposition": "no_exception",
+        "reason": "No inherited run exception for this named owner. Preserve its checks while applying the recorded rewrite_expected action; any changed printed-command row must execute its own advised operation. No new run exception is permitted.",
+        "final_class": null,
+        "baseline": {
+          "body_sha256": "91784b7980c23d98a64129a3c18aa0dbaadca8603748cc6a76922b33ff6426d9",
+          "trace_sha256": "8458f30868b2300887c70d9ce477fc67464c93d528ebea129b325c40001efa97",
+          "classes": [],
+          "exceptions": []
+        }
+      }
+    },
+    {
+      "path": "crates/mr-cli/tests/jf3_items.rs",
+      "test": "jf3_3_plates_only_recipe_destination_both",
+      "action": "rewrite_expected",
+      "step": 2,
+      "run_debt": {
+        "disposition": "no_exception",
+        "reason": "No inherited run exception for this named owner. Preserve its checks while applying the recorded rewrite_expected action; any changed printed-command row must execute its own advised operation. No new run exception is permitted.",
+        "final_class": null,
+        "baseline": {
+          "body_sha256": "5a647611fbdd4231b867b3678b40dfebbb6b2ab742964cf99bf32720583faceb",
+          "trace_sha256": "c94fa07cbcbecf6d958d5c194febe164c194249657f5f5185390da15752e06b5",
+          "classes": [],
+          "exceptions": []
+        }
+      }
+    },
+    {
+      "path": "crates/mr-cli/tests/jf3_items.rs",
+      "test": "jf3_nit_epochless_card_prints_no_epoch_lines",
+      "action": "rewrite_expected",
+      "step": 2,
+      "run_debt": {
+        "disposition": "execute_remove",
+        "reason": "Preserve all epoch-less negative assertions. The final positive axis-bearing create leg prints a receiving-current command: extract and execute that command with deliberate lead and assert its expected epoch, retaining the corrected advice check. Keep printed classification and drop the exception.",
+        "final_class": "printed",
+        "baseline": {
+          "body_sha256": "364285593037eb9fb10edaa5927df6352dfccc33a40e24c89d2f955631457b8c",
+          "trace_sha256": "f1855b0ddc00e884104e627c21754ee2eb52da58c6570dad23775b3146eab62a",
+          "classes": [
+            "printed"
+          ],
+          "exceptions": [
+            [
+              "jf3_nit_epochless_card_prints_no_epoch_lines",
+              "runs nothing printed"
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "path": "crates/mr-cli/tests/jf4_items.rs",
+      "test": "jf4_22_deadline_refusal_names_mr_current",
+      "action": "rewrite_expected",
+      "step": 2,
+      "run_debt": {
+        "disposition": "execute_remove",
+        "reason": "Update the TRACE Rule and both expected deadline remedies; extract the actual current command from address and non-spending member, retain argv, fill L deliberately, execute each and assert the independently expected epoch. Keep printed classification and drop its exception.",
+        "final_class": "printed",
+        "baseline": {
+          "body_sha256": "9dbaa8f9282a836af158b0a214ee7e5783b3279b345278dff0d6f9e3568937b8",
+          "trace_sha256": "19fbaac2335405ebb9a867bf7e4eb548ee31a26e54720d12f42403892035e75c",
+          "classes": [
+            "printed"
+          ],
+          "exceptions": [
+            [
+              "jf4_22_deadline_refusal_names_mr_current",
+              "runs nothing printed"
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "path": "crates/mr-cli/tests/jf5_items.rs",
+      "test": "jf5_13_open_row_refusal_names_no_current_line",
+      "action": "rewrite_expected",
+      "step": 2,
+      "run_debt": {
+        "disposition": "not_printed_remove",
+        "reason": "Absence-only open-row refusal: preserve --open-slot override and negative current-query checks, updating the negative helper prefix. This row advises no printed command; classify not printed and remove its exception.",
+        "final_class": "not printed",
+        "baseline": {
+          "body_sha256": "1921f1c3a9b9e0c08f7cd44c69ee4b746eec31f3b42000b6b75679eb9b29931d",
+          "trace_sha256": "1b65808100e2d710f02f4c6f2ab0fc3ac1cf74370481de8bb8e799dd2452b1ad",
+          "classes": [
+            "printed"
+          ],
+          "exceptions": [
+            [
+              "jf5_13_open_row_refusal_names_no_current_line",
+              "runs nothing printed"
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "path": "crates/mr-cli/tests/jf5_items.rs",
+      "test": "jf5_q3r1_m6_member_open_row_refusal_names_no_current_line",
+      "action": "rewrite_expected",
+      "step": 2,
+      "run_debt": {
+        "disposition": "not_printed_remove",
+        "reason": "Absence-only member open-row refusal: preserve --open-slot override and both negative current-query checks. This row advises no printed command; classify not printed and remove its exception.",
+        "final_class": "not printed",
+        "baseline": {
+          "body_sha256": "849c68842110addf71f9e7d42957b1f3aca1d324bd02ca9236a6bb448b825b69",
+          "trace_sha256": "6f5d126386c5b429c585079884f07f4bcdc10460291c417437592ed80c0f82c0",
+          "classes": [
+            "printed"
+          ],
+          "exceptions": [
+            [
+              "jf5_q3r1_m6_member_open_row_refusal_names_no_current_line",
+              "runs nothing printed"
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "path": "crates/mr-cli/tests/jf6_items.rs",
+      "test": "jf6_r6_11_ended_slot_refusal_names_no_current_line",
+      "action": "rewrite_expected",
+      "step": 2,
+      "run_debt": {
+        "disposition": "not_printed_remove",
+        "reason": "Ended-slot factual text names mr current without offering a query or argv. Preserve exact ended text and negative query checks for both consumers; classify not printed and remove its exception.",
+        "final_class": "not printed",
+        "baseline": {
+          "body_sha256": "9819ac6c941853be27f2a7dbef352f323e0c72544967039b1df63c6cd6cc0cdd",
+          "trace_sha256": "a09e6db53771c695bbca2951a2269733360c04d51069560fa0dc3e634958939b",
+          "classes": [
+            "printed"
+          ],
+          "exceptions": [
+            [
+              "jf6_r6_11_ended_slot_refusal_names_no_current_line",
+              "runs nothing printed"
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "path": "crates/mr-cli/tests/jf6_items.rs",
+      "test": "jf6_r6_11_receivable_slot_keeps_the_current_line",
+      "action": "rewrite_expected",
+      "step": 2,
+      "run_debt": {
+        "disposition": "no_exception",
+        "reason": "No inherited run exception for this named owner. Preserve its checks while applying the recorded rewrite_expected action; any changed printed-command row must execute its own advised operation. No new run exception is permitted.",
+        "final_class": null,
+        "baseline": {
+          "body_sha256": "b62d5b097decf1dca76c48239881bb62caf3355fec18bea128417059e77729b3",
+          "trace_sha256": "bbbf5a10ca7377a573b09442594e5248aa1ae330b0b61d2610a2a45ff20d7093",
+          "classes": [],
+          "exceptions": []
+        }
+      }
+    },
+    {
+      "path": "crates/mr-cli/tests/jf_items.rs",
+      "test": "jf15_member_forspend_migrate_every_run",
+      "action": "requote_execute",
+      "step": 2,
+      "run_debt": {
+        "disposition": "execute_remove",
+        "reason": "Re-quote the accepted normative rule, retain the full original behavior, execute this row's own touched printed advice with admitted inputs and an asserted result, and remove all quote/run exceptions. Preserve any already-working Core execution.",
+        "final_class": "printed",
+        "baseline": {
+          "body_sha256": "36af79a863679dc78e308c587995abe1356b28764f020e841b2f3146dde1afb6",
+          "trace_sha256": "af32fc26aa2e80c76b43259069b150649663f6325f72b374858ac328e87f02cb",
+          "classes": [
+            "printed"
+          ],
+          "exceptions": [
+            [
+              "jf15_member_forspend_migrate_every_run",
+              "runs nothing printed"
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "path": "crates/mr-cli/tests/jf_items.rs",
+      "test": "jf15_member_forspend_heir_sweep_line",
+      "action": "requote_execute",
+      "step": 2,
+      "run_debt": {
+        "disposition": "execute_remove",
+        "reason": "Re-quote the accepted normative rule, retain the full original behavior, execute this row's own touched printed advice with admitted inputs and an asserted result, and remove all quote/run exceptions. Preserve any already-working Core execution.",
+        "final_class": "printed",
+        "baseline": {
+          "body_sha256": "a78b3e4a78e0805de11b39de923b482ca6643adc7b2312db0a2b7ab03bcdb137",
+          "trace_sha256": "d3312c55608ce8fa830552c05e895d4d23f8cab5c7228fd9adf39280d4a82d84",
+          "classes": [
+            "printed"
+          ],
+          "exceptions": [
+            [
+              "jf15_member_forspend_heir_sweep_line",
+              "runs nothing printed"
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "path": "crates/mr-cli/tests/jf_items.rs",
+      "test": "jf15_member_forspend_cosigner_no_heir_line",
+      "action": "requote_execute",
+      "step": 2,
+      "run_debt": {
+        "disposition": "execute_remove",
+        "reason": "Re-quote the accepted normative rule, retain the full original behavior, execute this row's own touched printed advice with admitted inputs and an asserted result, and remove all quote/run exceptions. Preserve any already-working Core execution.",
+        "final_class": "printed",
+        "baseline": {
+          "body_sha256": "81c5a18b357914422b60f1437b1cbc9ae25ff224a8cd508e4ea3e6fb623df77d",
+          "trace_sha256": "9d469a85b4a685aab21d0f7d5119c3460e066b2ec8af8667034cf21ff32a315f",
+          "classes": [
+            "printed"
+          ],
+          "exceptions": [
+            [
+              "jf15_member_forspend_cosigner_no_heir_line",
+              "runs nothing printed"
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "path": "crates/mr-cli/tests/m11_address.rs",
+      "test": "m11_address_migrating_no_rows_no_commands",
+      "action": "rewrite_expected",
+      "step": 2,
+      "run_debt": {
+        "disposition": "not_printed_remove",
+        "reason": "No qualifying migration row exists; the output retains only the mr current ellipsis shorthand. The open-slot deadline refusal suppresses the separate deadline-current helper. Preserve refusal and absence checks, classify not printed, and remove the exception; no concrete query is owed.",
+        "final_class": "not printed",
+        "baseline": {
+          "body_sha256": "d83108ef41615cf64d38b6cf2e34db5e55b027d3e890921d792fafc7409407f8",
+          "trace_sha256": "c7187cdc8ed7933186ddd885fdcb3775d7790c982a03c969d7475bea726eb7dd",
+          "classes": [
+            "printed"
+          ],
+          "exceptions": [
+            [
+              "m11_address_migrating_no_rows_no_commands",
+              "runs nothing printed"
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "path": "crates/mr-cli/tests/m11_golden.rs",
+      "test": "m11_golden_pinned_constants",
+      "action": "snapshot_owner",
+      "step": 4,
+      "run_debt": {
+        "disposition": "no_exception",
+        "reason": "No inherited run exception for this named owner. Preserve its checks while applying the recorded snapshot_owner action; any changed printed-command row must execute its own advised operation. No new run exception is permitted.",
+        "final_class": null,
+        "baseline": {
+          "body_sha256": "13daf6070cfd8f4c8a5c3dfc79f91491988488f3192df52f4080db3b0ea2a5eb",
+          "trace_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "classes": [],
+          "exceptions": []
+        }
+      }
+    },
+    {
+      "path": "crates/mr-cli/tests/m11_member.rs",
+      "test": "m11_member_forspend_migrate_advice",
+      "action": "rewrite_expected",
+      "step": 2,
+      "run_debt": {
+        "disposition": "no_exception",
+        "reason": "No inherited run exception for this named owner. Preserve its checks while applying the recorded rewrite_expected action; any changed printed-command row must execute its own advised operation. No new run exception is permitted.",
+        "final_class": null,
+        "baseline": {
+          "body_sha256": "123fb2d8ec7a04d9da282e7f294dc197ad5872293edcced5d28fd03d9bacfc1c",
+          "trace_sha256": "8d7c8711dc91c1e9f1be979ab2bdb197fd60f5f68d0c981f8db763be376bc6f4",
+          "classes": [],
+          "exceptions": []
+        }
+      }
+    },
+    {
+      "path": "crates/mr-cli/tests/m11_member.rs",
+      "test": "m11_member_migrate_on_spend_text",
+      "action": "requote_execute",
+      "step": 2,
+      "run_debt": {
+        "disposition": "execute_remove",
+        "reason": "Re-quote the accepted normative rule, retain the full original behavior, execute this row's own touched printed advice with admitted inputs and an asserted result, and remove all quote/run exceptions. Preserve any already-working Core execution.",
+        "final_class": "printed",
+        "baseline": {
+          "body_sha256": "d9b1ff055d694cba5fee8ea8761a14be9f0fa1606099b66f2df771238f9d0c8a",
+          "trace_sha256": "cc6b6672d0c1dc912bd1b17d207710c964c3be2bc91ae15280579a3979598cbf",
+          "classes": [
+            "printed"
+          ],
+          "exceptions": [
+            [
+              "m11_member_migrate_on_spend_text",
+              "runs nothing printed"
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "path": "crates/mr-cli/tests/m13a_create_close.rs",
+      "test": "m13a_create_print_coldcard_first_match",
+      "action": "preserve_control",
+      "step": 2,
+      "run_debt": {
+        "disposition": "unchanged_keep",
+        "reason": "Keep the function and TRACE row byte-identical: the imported production MIGRATE_ON_SPEND value changes, while the Coldcard/Jade/signer ordering assertions stay intact. Retain only its inherited exception.",
+        "final_class": "printed",
+        "baseline": {
+          "body_sha256": "f9be170dbcddf7d98b59b311587785f7bffd9f4980458a32ec03ffc75d47daf3",
+          "trace_sha256": "768fb13981118cb1008cf1948dabd36b19ff95e7d91ea452d2e3ac741b34fb95",
+          "classes": [
+            "printed"
+          ],
+          "exceptions": [
+            [
+              "m13a_create_print_coldcard_first_match",
+              "runs nothing printed"
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "path": "crates/mr-cli/tests/m13a_create_close.rs",
+      "test": "m13a_create_print_migrate_on_spend",
+      "action": "rewrite_expected",
+      "step": 2,
+      "run_debt": {
+        "disposition": "no_exception",
+        "reason": "No inherited run exception for this named owner. Preserve its checks while applying the recorded rewrite_expected action; any changed printed-command row must execute its own advised operation. No new run exception is permitted.",
+        "final_class": null,
+        "baseline": {
+          "body_sha256": "5b7786aefd6bb1d57afa7ba14394b5c65e5c771d304c0ab3258d4cf064289126",
+          "trace_sha256": "385d912b12f78e767470714c5ff0fbaa0ab0376d7a840cabd0aabf1d8aa654b3",
+          "classes": [],
+          "exceptions": []
+        }
+      }
+    },
+    {
+      "path": "crates/mr-cli/tests/pr34_journeys_r4.rs",
+      "test": "pr34_heir_shape_hot_child_words_set_aside",
+      "action": "rewrite_expected",
+      "step": 2,
+      "run_debt": {
+        "disposition": "no_exception",
+        "reason": "No inherited run exception for this named owner. Preserve its checks while applying the recorded rewrite_expected action; any changed printed-command row must execute its own advised operation. No new run exception is permitted.",
+        "final_class": null,
+        "baseline": {
+          "body_sha256": "99f1e69c401e56d032e05df179cdaa1532f958293508431b3614781f55a4d973",
+          "trace_sha256": "427f7337f81934095297b6341737ed06e5eb893b0112a255d5aa73bd9371e50b",
+          "classes": [],
+          "exceptions": []
+        }
+      }
+    },
+    {
+      "path": "crates/mr-cli/tests/pr34_journeys_r4.rs",
+      "test": "pr34_heir_shape_parent_counts_child",
+      "action": "rewrite_expected",
+      "step": 2,
+      "run_debt": {
+        "disposition": "no_exception",
+        "reason": "No inherited run exception for this named owner. Preserve its checks while applying the recorded rewrite_expected action; any changed printed-command row must execute its own advised operation. No new run exception is permitted.",
+        "final_class": null,
+        "baseline": {
+          "body_sha256": "853790cfdddfea37bc5b166158798e63b24c76423c7696f446d74f8347da55a4",
+          "trace_sha256": "753662c7afe2e715b8df66dc222731b017bf64783a4df4a2ccf9dda5b9470793",
+          "classes": [],
+          "exceptions": []
+        }
+      }
+    },
+    {
+      "path": "crates/mr-cli/tests/pr34_journeys_r4.rs",
+      "test": "pr3435m_heir_shape_parent_and_child_words_counts_child",
+      "action": "rewrite_expected",
+      "step": 2,
+      "run_debt": {
+        "disposition": "no_exception",
+        "reason": "No inherited run exception for this named owner. Preserve its checks while applying the recorded rewrite_expected action; any changed printed-command row must execute its own advised operation. No new run exception is permitted.",
+        "final_class": null,
+        "baseline": {
+          "body_sha256": "41d0572bb2fedcf748681c27f2ca90e6e9673687e4b80126797874e6f8002658",
+          "trace_sha256": "eb8d7a29a4a8e9f0c59983f58a64d63358ce1793834dcb69e451d317b92a63b4",
+          "classes": [],
+          "exceptions": []
+        }
+      }
+    },
+    {
+      "path": "crates/mr-cli/tests/pr34_journeys_r4.rs",
+      "test": "pr34_heir_shape_hot_child_alone_not_heir",
+      "action": "rewrite_expected",
+      "step": 2,
+      "run_debt": {
+        "disposition": "no_exception",
+        "reason": "No inherited run exception for this named owner. Preserve its checks while applying the recorded rewrite_expected action; any changed printed-command row must execute its own advised operation. No new run exception is permitted.",
+        "final_class": null,
+        "baseline": {
+          "body_sha256": "86710f50dc27a7af318e99d73f41563589ca93a6e294ada34b2e0968eed0d066",
+          "trace_sha256": "b6b78f2f1ff2c1276929d33a6f3b2dcd8de7958bc751c0bd61547cc0241f1acb",
+          "classes": [],
+          "exceptions": []
+        }
+      }
+    },
+    {
+      "path": "crates/mr-codec/tests/jf3_items.rs",
+      "test": "jf3_3_spend_recipe_destination_texts",
+      "action": "rewrite_expected",
+      "step": 2,
+      "run_debt": {
+        "disposition": "not_printed_remove",
+        "reason": "Library row selects only step (3) prose and its four destination clauses; complete Core argv are separate output lines. Corrected clauses remove the bare mr address reference. Remaining sendall/walletcreatefundedpsbt names are explanation, not a printed command to run. Preserve all four clauses and other step prose, classify not printed and remove its exception.",
+        "final_class": "not printed",
+        "baseline": {
+          "body_sha256": "35b53e7286dc2482a56e7ec0f1ab44ee3137a62f4cb403ecfed3fc2a821d6108",
+          "trace_sha256": "84380eb22f4c4b33fbe463b224236ace01d3c4609fb5a3b9707ae340d3415149",
+          "classes": [
+            "printed"
+          ],
+          "exceptions": [
+            [
+              "jf3_3_spend_recipe_destination_texts",
+              "runs nothing printed"
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "path": "crates/mr-cli/tests/m11_golden.rs",
+      "test": "m11_golden_member",
+      "action": "snapshot_owner",
+      "step": 4,
+      "run_debt": {
+        "disposition": "no_exception",
+        "reason": "No inherited run exception for this named owner. Preserve its checks while applying the recorded snapshot_owner action; any changed printed-command row must execute its own advised operation. No new run exception is permitted.",
+        "final_class": null,
+        "baseline": {
+          "body_sha256": "5f2267ae333a6c3cf52147188f42b6d64c72024b0a72e847f0376535faaf1ef7",
+          "trace_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "classes": [],
+          "exceptions": []
+        }
+      }
+    },
+    {
+      "path": "crates/mr-cli/tests/fi10_pointer.rs",
+      "test": "fi_help_prints_the_thirteen_procedures_word_for_word",
+      "action": "page_comparison",
+      "step": 2,
+      "run_debt": {
+        "disposition": "no_exception",
+        "reason": "No inherited run exception for this named owner. Preserve its checks while applying the recorded page_comparison action; any changed printed-command row must execute its own advised operation. No new run exception is permitted.",
+        "final_class": null,
+        "baseline": {
+          "body_sha256": "851e8f8966886303c5935f9a8c8084fc61fab745529b34034c9407f2b2baf38c",
+          "trace_sha256": "12e33158c1bf2597af11e83c70a6f2cae2cc23b4807257f9ed6ee1d9f115561c",
+          "classes": [],
+          "exceptions": []
+        }
+      }
+    },
+    {
+      "path": "crates/mr-cli/tests/fj3_pages.rs",
+      "test": "fj3_proc_list_and_help",
+      "action": "page_comparison",
+      "step": 2,
+      "run_debt": {
+        "disposition": "unchanged_keep",
+        "reason": "Keep the function and TRACE row byte-identical: generated page content changes through the separate page generator. The existing list/help comparison does not need an assertion edit; its inherited run exception may remain.",
+        "final_class": "printed",
+        "baseline": {
+          "body_sha256": "e367e25c6557019d2d0ba836718bba980898cfc3e1f1aea7ec54ce940f5355e0",
+          "trace_sha256": "998c68bc5740b1bbc809445673e7605e0dc1b63c76265ddb609535f4a930f6cf",
+          "classes": [
+            "printed"
+          ],
+          "exceptions": [
+            [
+              "fj3_proc_list_and_help",
+              "runs nothing printed"
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "path": "crates/mr-cli/tests/m14_regtest.rs",
+      "test": "m14_regtest_migration_per_member",
+      "action": "requote_execute",
+      "step": 2,
+      "run_debt": {
+        "disposition": "execute_remove",
+        "reason": "Re-quote the accepted normative rule, retain the full original behavior, execute this row's own touched printed advice with admitted inputs and an asserted result, and remove all quote/run exceptions. Preserve any already-working Core execution.",
+        "final_class": null,
+        "baseline": {
+          "body_sha256": "12f7aaca870292995a887fef0ca65d847a38f90b68abbf4ec1efa812e8cf2eaa",
+          "trace_sha256": "0106866ac82c0666905e99ab603d31aaa1330e923f21cbaa0eecaec1546b5d9b",
+          "classes": [],
+          "exceptions": []
+        }
+      }
+    },
+    {
+      "path": "crates/mr-cli/tests/m11_member.rs",
+      "test": "m11_member_print_migration_deadline",
+      "action": "requote_execute",
+      "step": 2,
+      "run_debt": {
+        "disposition": "execute_remove",
+        "reason": "Re-quote the accepted normative rule, retain the full original behavior, execute this row's own touched printed advice with admitted inputs and an asserted result, and remove all quote/run exceptions. Preserve any already-working Core execution.",
+        "final_class": null,
+        "baseline": {
+          "body_sha256": "5166b095d539727691b0910e1bcc4f57bd187aeec047e8d2ef2c38a85d42fd87",
+          "trace_sha256": "b2ce64463e9ead4db7447ebae52f15f90aec8047320234f051802774e974c1a4",
+          "classes": [],
+          "exceptions": []
+        }
+      }
+    },
+    {
+      "path": "crates/mr-cli/tests/jf_items.rs",
+      "test": "jf15_member_forspend_heir_line_any_min_lead",
+      "action": "requote_execute",
+      "step": 2,
+      "run_debt": {
+        "disposition": "execute_remove",
+        "reason": "Re-quote the accepted normative rule, retain the full original behavior, execute this row's own touched printed advice with admitted inputs and an asserted result, and remove all quote/run exceptions. Preserve any already-working Core execution.",
+        "final_class": null,
+        "baseline": {
+          "body_sha256": "19566b191684baf1b03f8046afec90b6f04df220ee4ff15b2c573a92c15cd82d",
+          "trace_sha256": "e8c737208353c573805f0f5c7b6346d1dfb3f955f6843c66397a0e5af9f96fd7",
+          "classes": [],
+          "exceptions": []
+        }
+      }
+    },
+    {
+      "path": "crates/mr-cli/tests/jf8_b_advice.rs",
+      "test": "jf8_badv_m2_address_and_member_spell_days_and_take_them_back",
+      "action": "preserve_control",
+      "step": 5,
+      "run_debt": {
+        "disposition": "no_exception",
+        "reason": "No inherited run exception for this named owner. Preserve its checks while applying the recorded preserve_control action; any changed printed-command row must execute its own advised operation. No new run exception is permitted.",
+        "final_class": null,
+        "baseline": {
+          "body_sha256": "9cb7b79f65944b09914d2252136a11fe3760a7cb75ba2f7e29c8f9f43839bd16",
+          "trace_sha256": "3dcacf3a98975170542e93a1b183fae7ac4830970e573e2cf59226f2a3bb3436",
+          "classes": [
+            "printed"
+          ],
+          "exceptions": []
+        }
+      }
+    },
+    {
+      "path": "crates/mr-cli/tests/jf8_pr63.rs",
+      "test": "jf8_pr63_6_address_repeats_the_scan_refusal",
+      "action": "preserve_control",
+      "step": 5,
+      "run_debt": {
+        "disposition": "unchanged_keep",
+        "reason": "Preserved refusal control, with no function or TRACE edit. Retain the inherited exception only while its body, row and classification remain unchanged.",
+        "final_class": "printed",
+        "baseline": {
+          "body_sha256": "298dd1e3e07bbc8b97ef7466571378ebe8d6d41e083e100de784d6de4d21bd4b",
+          "trace_sha256": "a9e43b4d768f6dcb93ac97ec97241a9961deebe2104b97591e012d4b72ece999",
+          "classes": [
+            "printed"
+          ],
+          "exceptions": [
+            [
+              "jf8_pr63_6_address_repeats_the_scan_refusal",
+              "runs nothing printed"
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "path": "crates/mr-cli/tests/fj1_guard.rs",
+      "test": "fj1_first_card_outputs_gain_only_j1_lines",
+      "action": "rewrite_expected",
+      "step": 4,
+      "run_debt": {
+        "disposition": "no_exception",
+        "reason": "Keep archived fixtures and full byte/hash/line-count checks. Translate only exact accepted migration, ordinary recipe and non-ended deadline texts in the historical expectation; add the source choice using the original fixture member. For hash-only stdout reject old live advice before reversing exactly the new checklist item for the original hash. No new exclusion or exception.",
+        "final_class": "not printed",
+        "baseline": {
+          "body_sha256": "538cc04424d27ce368590be5db1e616a4aa4be90688ec3600da6cd3096f86494",
+          "trace_sha256": "139f90eded14c8ed89e22fcafd882187a81f9b29f24bca004f5d2c05f1173c3e",
+          "classes": [
+            "not printed"
+          ],
+          "exceptions": []
+        }
+      }
+    },
+    {
+      "path": "crates/mr-cli/tests/fj2_guard.rs",
+      "test": "fj2_root_outputs_gain_only_j2_lines",
+      "action": "rewrite_expected",
+      "step": 4,
+      "run_debt": {
+        "disposition": "no_exception",
+        "reason": "Keep historical fixture bytes and complete output comparisons. Translate only the exact old checklist advice to the independently expected qualified text; for a hash-only baseline reject old live advice before reversing exactly the new line for its original hash. No new exclusion, snapshot or run exception.",
+        "final_class": "not printed",
+        "baseline": {
+          "body_sha256": "4c794f7be12e9a85a368a5a28805942bc57bb2d5ac22a786e84788f8f7679ca9",
+          "trace_sha256": "abceab93c8adfbb7df645450c61c86a938435e4f2dd5fb3a015c929d2ede9508",
+          "classes": [
+            "not printed"
+          ],
+          "exceptions": []
+        }
+      }
+    },
+    {
+      "path": "crates/mr-cli/tests/gs_items.rs",
+      "test": "gs_create_height31_output_unchanged",
+      "action": "rewrite_expected",
+      "step": 4,
+      "run_debt": {
+        "disposition": "no_exception",
+        "reason": "Keep historical fixture bytes and complete output comparisons. Translate only the exact old checklist advice to the independently expected qualified text; for a hash-only baseline reject old live advice before reversing exactly the new line for its original hash. No new exclusion, snapshot or run exception.",
+        "final_class": null,
+        "baseline": {
+          "body_sha256": "9fa86bc5aff6102d5dbf2b7d8ba0067072ced24dabfb59a500a23d2f8c9a5984",
+          "trace_sha256": "e286440def5800e5a08cd6f748f11429615903ad6bdcb884e77440890ff37645",
+          "classes": [],
+          "exceptions": []
+        }
+      }
+    },
+    {
+      "path": "crates/mr-cli/tests/jf6_items.rs",
+      "test": "jf6_s50r1_i1_for_spend_bindings_are_filled_never_confirmed",
+      "action": "rewrite_expected",
+      "step": 4,
+      "run_debt": {
+        "disposition": "no_exception",
+        "reason": "Preserve all seat-binding, tie and wrong-check refusal assertions. Exclude only the independently expected full unknown-holder kit-choice clause from the broad confirmed-by absence check; every seat-confirmation occurrence remains forbidden. No inherited run exception.",
+        "final_class": null,
+        "baseline": {
+          "body_sha256": "fd2fcfdbb54631a8461a6b8f055da158eb952b1042b4721e8a6ee475e1a20e5b",
+          "trace_sha256": "80f2abeb58cd90c921113e8f6237de105fdab5cbd3681cb135365a50a94179fd",
+          "classes": [],
+          "exceptions": []
+        }
+      }
+    },
+    {
+      "path": "crates/mr-cli/tests/jf6_items.rs",
+      "test": "jf6_s50r1_i1_seat_check_at_a_bound_seat_ties_or_refuses",
+      "action": "rewrite_expected",
+      "step": 4,
+      "run_debt": {
+        "disposition": "no_exception",
+        "reason": "Preserve all seat-binding, tie and wrong-check refusal assertions. Exclude only the independently expected full unknown-holder kit-choice clause from the broad confirmed-by absence check; every seat-confirmation occurrence remains forbidden. No inherited run exception.",
+        "final_class": null,
+        "baseline": {
+          "body_sha256": "6c62287691b7001251cea0539132f1b44bfe5019e7fcefd39eb8fc3baaf1e467",
+          "trace_sha256": "6384283bbdaf1de8f51abcae546612eb0894f17be33ff1817947211e2f0be93a",
+          "classes": [],
+          "exceptions": []
+        }
+      }
+    },
+    {
+      "path": "crates/mr-cli/tests/m13a_fold_r5.rs",
+      "test": "m13a_fold_r5_golden_create_unchanged",
+      "action": "rewrite_expected",
+      "step": 4,
+      "run_debt": {
+        "disposition": "no_exception",
+        "reason": "Keep historical fixture bytes and complete output comparisons. Translate only the exact old checklist advice to the independently expected qualified text; for a hash-only baseline reject old live advice before reversing exactly the new line for its original hash. No new exclusion, snapshot or run exception.",
+        "final_class": null,
+        "baseline": {
+          "body_sha256": "43083ed96b788a406a9d37cb15f9da97e3c4f348c945e8bcfab847f216ebc73f",
+          "trace_sha256": "82bdd1b270701735d734d853f80031dbfee6426eef6c6c7f100309c9c0284e56",
+          "classes": [],
+          "exceptions": []
+        }
+      }
+    },
+    {
+      "path": "crates/mr-cli/tests/m13a_fold_r5.rs",
+      "test": "m13a_fold_r5_block_table_not_masked",
+      "action": "rewrite_expected",
+      "step": 4,
+      "run_debt": {
+        "disposition": "no_exception",
+        "reason": "Keep historical fixture bytes and complete output comparisons. Translate only the exact old checklist advice to the independently expected qualified text; for a hash-only baseline reject old live advice before reversing exactly the new line for its original hash. No new exclusion, snapshot or run exception.",
+        "final_class": null,
+        "baseline": {
+          "body_sha256": "a4fd972b2f68fa3b8fd845736edad61aa1de4539a163c1617531d1c9bbd5a75e",
+          "trace_sha256": "5434fb5f6775405296bd038fd9c7296de8fa82b331c46c7f6d9094e52db2aa03",
+          "classes": [],
+          "exceptions": []
+        }
+      }
+    },
+    {
+      "path": "crates/mr-cli/tests/m13a_fold_r5.rs",
+      "test": "m13a_fold_r5_word1_block_line_kept",
+      "action": "rewrite_expected",
+      "step": 4,
+      "run_debt": {
+        "disposition": "no_exception",
+        "reason": "Keep historical fixture bytes and complete output comparisons. Translate only the exact old checklist advice to the independently expected qualified text; for a hash-only baseline reject old live advice before reversing exactly the new line for its original hash. No new exclusion, snapshot or run exception.",
+        "final_class": null,
+        "baseline": {
+          "body_sha256": "2f68143d98b0f550173c7e092fa6e1177b2caf18817a8d797b5cd895a211f005",
+          "trace_sha256": "d5b9f77f3706fe1baf8cc5d71a04c4bf7ce71901b1d52fc0f3f1835f25960a48",
+          "classes": [],
+          "exceptions": []
+        }
+      }
+    },
+    {
+      "path": "crates/mr-cli/tests/m13a_fold_r5.rs",
+      "test": "m13a_fold_r5_role_beside_phrase_word",
+      "action": "rewrite_expected",
+      "step": 4,
+      "run_debt": {
+        "disposition": "no_exception",
+        "reason": "Keep historical fixture bytes and complete output comparisons. Translate only the exact old checklist advice to the independently expected qualified text; for a hash-only baseline reject old live advice before reversing exactly the new line for its original hash. No new exclusion, snapshot or run exception.",
+        "final_class": null,
+        "baseline": {
+          "body_sha256": "fc71efa5ee7c423059b2826c53b2ed37c2a6b555b61ad46a47f67e75d199eea1",
+          "trace_sha256": "62dad755bf5f20fd7c585875b4eb7da7a036c0cb43ab43acf5f168454d098e3f",
+          "classes": [],
+          "exceptions": []
+        }
+      }
+    },
+    {
+      "path": "crates/mr-cli/tests/pe_items.rs",
+      "test": "pe_create_height_table_output_unchanged",
+      "action": "rewrite_expected",
+      "step": 4,
+      "run_debt": {
+        "disposition": "no_exception",
+        "reason": "Keep historical fixture bytes and complete output comparisons. Translate only the exact old checklist advice to the independently expected qualified text; for a hash-only baseline reject old live advice before reversing exactly the new line for its original hash. No new exclusion, snapshot or run exception.",
+        "final_class": null,
+        "baseline": {
+          "body_sha256": "aa2ded3160143c24d326d3d5bd3bc4c33769f2bec478321c37e9e9e245781e4a",
+          "trace_sha256": "094aca23b6790d54b56774cd5c3556991e7b2c1fc2dc673cc616a2b879326b82",
+          "classes": [],
+          "exceptions": []
+        }
+      }
+    },
+    {
+      "path": "crates/mr-cli/tests/gs_items.rs",
+      "test": "gs_decode_marked_card_output_unchanged",
+      "action": "preserve_control",
+      "step": 4,
+      "run_debt": {
+        "disposition": "no_exception",
+        "reason": "Shared historical-expectation helper dependency: this unchanged fixture has no old migration item to replace. Preserve all output, exit, mask and refusal checks; no run exception exists or may be added.",
+        "final_class": null,
+        "baseline": {
+          "body_sha256": "8b0094accabdc76cc915d40ea2436b2b60759c1fc7b88f386e9485a333388a75",
+          "trace_sha256": "bf67cad8465ea529fdb84a0df96b60cd4da0c9140e7076a6419fc2a22f1c1edd",
+          "classes": [],
+          "exceptions": []
+        }
+      }
+    },
+    {
+      "path": "crates/mr-cli/tests/gs_items.rs",
+      "test": "gs_verify_marked_card_output_unchanged",
+      "action": "preserve_control",
+      "step": 4,
+      "run_debt": {
+        "disposition": "no_exception",
+        "reason": "Shared historical-expectation helper dependency: this unchanged fixture has no old migration item to replace. Preserve all output, exit, mask and refusal checks; no run exception exists or may be added.",
+        "final_class": null,
+        "baseline": {
+          "body_sha256": "2c135fd69f40e23dd040562dc209a195cfbb63311e7392e7d15408128860f132",
+          "trace_sha256": "c5603ee99d6a685f3e17534e66df934e3ba2dbb7e64a4c283294efc065363de3",
+          "classes": [],
+          "exceptions": []
+        }
+      }
+    },
+    {
+      "path": "crates/mr-cli/tests/m13a_fold_r5.rs",
+      "test": "m13a_fold_r5_nums_template_unchanged",
+      "action": "preserve_control",
+      "step": 4,
+      "run_debt": {
+        "disposition": "no_exception",
+        "reason": "Shared historical-expectation helper dependency: this unchanged fixture has no old migration item to replace. Preserve all output, exit, mask and refusal checks; no run exception exists or may be added.",
+        "final_class": null,
+        "baseline": {
+          "body_sha256": "ca070130be0cdc63909dc3739bb030545cd6cb07aa98ccc62908066fff7d0f2b",
+          "trace_sha256": "a92318820e1ea41804312a51b368f8c60a72bd84483a17d7d3c650a6e26b5611",
+          "classes": [],
+          "exceptions": []
+        }
+      }
+    },
+    {
+      "path": "crates/mr-cli/tests/m13a_fold_r5.rs",
+      "test": "m13a_fold_r5_older12_template_unchanged",
+      "action": "preserve_control",
+      "step": 4,
+      "run_debt": {
+        "disposition": "no_exception",
+        "reason": "Shared historical-expectation helper dependency: this unchanged fixture has no old migration item to replace. Preserve all output, exit, mask and refusal checks; no run exception exists or may be added.",
+        "final_class": null,
+        "baseline": {
+          "body_sha256": "e34f552aae9cffdb4dc76e779a7ae565e64ffa71472b34c7301d5621306cf806",
+          "trace_sha256": "330cbad42aa6a3a474139b2428d9cfd85db065e5eaeab5fcf761af350d333a39",
+          "classes": [],
+          "exceptions": []
+        }
+      }
+    },
+    {
+      "path": "crates/mr-cli/tests/m13a_fold_r5.rs",
+      "test": "m13a_fold_r5_decaying_units_unchanged",
+      "action": "preserve_control",
+      "step": 4,
+      "run_debt": {
+        "disposition": "no_exception",
+        "reason": "Shared historical-expectation helper dependency: this unchanged fixture has no old migration item to replace. Preserve all output, exit, mask and refusal checks; no run exception exists or may be added.",
+        "final_class": null,
+        "baseline": {
+          "body_sha256": "4e316aba43a2b5aa9e75ce6ee97ae79a953f6151820c7d8ca29b8f6075010ac1",
+          "trace_sha256": "0ad20176be3b91782aa0c110d661eace5006ea1bbf6b896bce6b47868fa719db",
+          "classes": [],
+          "exceptions": []
+        }
+      }
+    },
+    {
+      "path": "crates/mr-cli/tests/m13a_fold_r5.rs",
+      "test": "m13a_fold_r5_stress_template_unchanged",
+      "action": "preserve_control",
+      "step": 4,
+      "run_debt": {
+        "disposition": "no_exception",
+        "reason": "Shared historical-expectation helper dependency: this unchanged fixture has no old migration item to replace. Preserve all output, exit, mask and refusal checks; no run exception exists or may be added.",
+        "final_class": null,
+        "baseline": {
+          "body_sha256": "6e0b719448c01d2daec1c7db39c29c8d8c7f683c366ffacbd2299edf913b9d75",
+          "trace_sha256": "7d9d0c1e0af1976355e921e16bcd9af4e590a07c3371232e96bada65d6a9cad7",
+          "classes": [],
+          "exceptions": []
+        }
+      }
+    }
+  ],
+  "snapshots": [
+    "crates/mr-cli/tests/snapshots/cli_tests__m11_golden__member_oh_for_spend_slot1.snap",
+    "crates/mr-cli/tests/snapshots/cli_tests__m11_golden__pinned_constants.snap"
+  ],
+  "helper": "crates/mr-cli/tests/jf_items.rs::after_migrate",
+  "generator": "scripts/fold-i-clean-procedures.py --fold-j"
+}

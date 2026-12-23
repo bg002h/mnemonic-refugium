@@ -1,0 +1,37 @@
+{
+  "cases": [
+    {
+      "keys": [],
+      "wait": null
+    },
+    {
+      "keys": [
+        0
+      ],
+      "wait": 0
+    },
+    {
+      "keys": [
+        1
+      ],
+      "wait": null
+    },
+    {
+      "keys": [
+        0,
+        1
+      ],
+      "wait": 0
+    }
+  ],
+  "name": "m9_paths_vec_counting_hash_fragment",
+  "rate_seconds": 660,
+  "template": "wsh(or_d(pk(@0),and_v(v:pk(@1),sha256(1111111111111111111111111111111111111111111111111111111111111111))))",
+  "tip": {
+    "height": 1250000,
+    "time": 1700000000
+  },
+  "trace_rows": [
+    "m9_paths_counting_hash_infinite"
+  ]
+}

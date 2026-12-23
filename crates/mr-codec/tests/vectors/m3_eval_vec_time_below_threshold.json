@@ -1,0 +1,99 @@
+{
+  "axis": {
+    "anchor_height": null,
+    "anchor_time": null,
+    "delta_blocks": null,
+    "delta_seconds": 9830400
+  },
+  "deadline_height_e0": null,
+  "deadline_time_e0": 500000100,
+  "last_existing_epoch": 167,
+  "last_valid_epoch": [
+    167,
+    167
+  ],
+  "lexer": {
+    "stored": "wsh(or_d(pk(@0/<0;1>/*),and_v(v:pk(@1/<0;1>/*),after(500000100))))",
+    "typed_to_stored": [
+      "@0->@0",
+      "@1->@1"
+    ]
+  },
+  "members": [
+    {
+      "chain": 2,
+      "epoch": 0,
+      "locks": [
+        {
+          "clamped": true,
+          "in_range": true,
+          "kind": "time",
+          "unclamped": 490169700,
+          "value": 500000000
+        }
+      ],
+      "locks_in_range": true,
+      "removed_units": [],
+      "row": "keep shift:-1",
+      "row_check": "deferred-M9",
+      "sanity_error": null,
+      "script": "wsh(or_d(pk(@0),and_v(v:pk(@1),after(500000000))))",
+      "slot": 1,
+      "type_error": null
+    },
+    {
+      "chain": 6,
+      "epoch": 1,
+      "locks": [
+        {
+          "clamped": false,
+          "in_range": true,
+          "kind": "time",
+          "unclamped": 500000100,
+          "value": 500000100
+        }
+      ],
+      "locks_in_range": true,
+      "removed_units": [],
+      "row": "keep shift:-1",
+      "row_check": "deferred-M9",
+      "sanity_error": null,
+      "script": "wsh(or_d(pk(@0),and_v(v:pk(@1),after(500000100))))",
+      "slot": 1,
+      "type_error": null
+    }
+  ],
+  "name": "m3_eval_vec_time_below_threshold",
+  "network": "testnet",
+  "slots": 2,
+  "template": "wsh(or_d(pk(@0),and_v(v:pk(@1),after(500000100))))",
+  "template_analysis": {
+    "sanity_error": null,
+    "type_error": null
+  },
+  "trace_rows": [
+    "m3_eval_vec_eval_family"
+  ],
+  "units": [
+    {
+      "afters": [],
+      "constant": false,
+      "index": 0,
+      "kind": "branch",
+      "olders": 0,
+      "sorted": false,
+      "text": "pk(@0)"
+    },
+    {
+      "afters": [
+        "time"
+      ],
+      "constant": false,
+      "index": 1,
+      "kind": "branch",
+      "olders": 0,
+      "sorted": false,
+      "text": "and_v(v:pk(@1),after(500000100))"
+    }
+  ]
+}

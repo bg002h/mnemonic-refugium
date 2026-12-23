@@ -1,0 +1,54 @@
+{
+  "chunk_headers": [
+    {
+      "chunk_set_id": "2ab3a",
+      "content_bytes": 42,
+      "count": 4,
+      "index": 0,
+      "ok": true,
+      "version": 1
+    },
+    {
+      "chunk_set_id": "2ab3a",
+      "content_bytes": 42,
+      "count": 4,
+      "index": 1,
+      "ok": true,
+      "version": 1
+    },
+    {
+      "chunk_set_id": "2ab3a",
+      "content_bytes": 42,
+      "count": 4,
+      "index": 2,
+      "ok": true,
+      "version": 1
+    }
+  ],
+  "chunks": [
+    "mr1pj4vaqcqypvter2sc5ratmxgqyppqqxpxpgnxjakqqn88sqhs396gdsrcmlymxs2uzf9guswqpjf7ndwa70tqupl",
+    "mr1pj4vaqcxee2gq06nwep3s8tpk0tl2fxy6nz56stc9hqx5n0wjkqq5s9u93v9fg9jn6pw7vjcm9v9z8dlctdga4gu",
+    "mr1pj4vaqcf3hqzqcn7hpj4kuh0gyegac5wxz6z0l0syph3pk6v3p4yhmv4vk0u9hfkxjsnkw6k7x5rtqgaxhxcvua4"
+  ],
+  "decode": {
+    "testnet": {
+      "ok": false,
+      "refusal": "the chunk set lacks chunk 3 of 4 (indexes from 0)"
+    }
+  },
+  "name": "m8_chunk_vec_missing_last_refused",
+  "note": "the last chunk missing: decode refuses; repair returns the chunks as given (errata E105: exit 0; the name's `refused` is decode's)",
+  "repair": {
+    "corrections": [],
+    "exit": 0,
+    "report": "mr1pj4vaqcqypvter2sc5ratmxgqyppqqxpxpgnxjakqqn88sqhs396gdsrcmlymxs2uzf9guswqpjf7ndwa70tqupl\nmr1pj4vaqcxee2gq06nwep3s8tpk0tl2fxy6nz56stc9hqx5n0wjkqq5s9u93v9fg9jn6pw7vjcm9v9z8dlctdga4gu\nmr1pj4vaqcf3hqzqcn7hpj4kuh0gyegac5wxz6z0l0syph3pk6v3p4yhmv4vk0u9hfkxjsnkw6k7x5rtqgaxhxcvua4\n",
+    "strings": [
+      "mr1pj4vaqcqypvter2sc5ratmxgqyppqqxpxpgnxjakqqn88sqhs396gdsrcmlymxs2uzf9guswqpjf7ndwa70tqupl",
+      "mr1pj4vaqcxee2gq06nwep3s8tpk0tl2fxy6nz56stc9hqx5n0wjkqq5s9u93v9fg9jn6pw7vjcm9v9z8dlctdga4gu",
+      "mr1pj4vaqcf3hqzqcn7hpj4kuh0gyegac5wxz6z0l0syph3pk6v3p4yhmv4vk0u9hfkxjsnkw6k7x5rtqgaxhxcvua4"
+    ]
+  },
+  "trace_rows": [
+    "m8_chunk_repair_index_gap"
+  ]
+}

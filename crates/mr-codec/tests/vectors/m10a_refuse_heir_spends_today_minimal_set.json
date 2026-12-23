@@ -1,0 +1,30 @@
+{
+  "case": {
+    "bundle": [],
+    "card_fingerprints": true,
+    "digest": "9c41aa00bb11cc22",
+    "fingerprints": [],
+    "hot": null,
+    "keyed": [],
+    "letters": [
+      "A",
+      "B",
+      "H"
+    ],
+    "roles": [
+      "alice=creator:A,B,H",
+      "bob=heir:A,B"
+    ],
+    "rows": [],
+    "set_id": "5e7a1d0c0ffee000",
+    "template": "wsh(or_d(pk(@0),or_d(pk(@1),pk(@2))))",
+    "tip_height": 900000,
+    "verb": "create"
+  },
+  "kind": "kits",
+  "name": "m10a_refuse_heir_spends_today_minimal_set",
+  "refusal": "heir bob's kit spends today: its seeds satisfy a path of slot 0 that is open for a deposit at the tip at epoch 0 (@1): the heir never holds a path that spends today",
+  "trace_rows": [
+    "m10a_kit_spends_today_minimal_set_order"
+  ]
+}

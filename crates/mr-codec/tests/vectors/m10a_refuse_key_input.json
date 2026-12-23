@@ -1,0 +1,13 @@
+{
+  "case": {
+    "strings": [
+      "[d34db33f/48h/1h/0h/2h]nothing"
+    ]
+  },
+  "kind": "read_key",
+  "name": "m10a_refuse_key_input",
+  "refusal": "key 1: not a `[fingerprint/path]xpub` record: the xpub does not read as an xpub (a character is mistyped, so its checksum fails): copy it again from the signer",
+  "trace_rows": [
+    "m10a_record_keys_only_create_upgrade_decode_verify"
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "card": "mr1pq2qppc9027ejqpqsgqpsgvzyxdmmydfyfrq8cm",
+  "decode": {
+    "main": {
+      "ok": false,
+      "refusal": "slot 1, unit 0: add-deadline-height:+1: add-deadline-height needs the height deadline function (its delta and anchor)"
+    },
+    "signet": {
+      "ok": false,
+      "refusal": "slot 1, unit 0: add-deadline-height:+1: add-deadline-height needs the height deadline function (its delta and anchor)"
+    }
+  },
+  "name": "m6_pay_vec_add_deadline_no_delta_refused",
+  "note": "an add-deadline-height row on a card with no height delta: refused",
+  "trace_rows": [
+    "m6_pay_add_deadline_kind_no_delta_refused"
+  ]
+}

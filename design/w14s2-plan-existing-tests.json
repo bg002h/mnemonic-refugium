@@ -1,0 +1,861 @@
+{
+  "baseline": "5b9a17bb42f2037449ef0e4026f1dddfebf86aca",
+  "scope": "Body hashes plus recorded compiled, nonignored execution identities; whole diff review still covers helpers/imports/fixtures/snapshots. No blanket snapshot reblessing.",
+  "tests": [
+    {
+      "path": "crates/mr-codec/tests/api.rs",
+      "test": "w14s2_typed_kitview_refuges",
+      "action": "preserve",
+      "step": 6,
+      "body_sha256": "6ce56cd62e194a73ce8796fd3f5a4839e3107e4ba82159e70a236e0dca03f75d",
+      "suite": "mr-codec::codec_tests",
+      "full_name": "api::w14s2_typed_kitview_refuges"
+    },
+    {
+      "path": "crates/mr-codec/tests/api.rs",
+      "test": "w14s2_typed_alone_spend",
+      "action": "preserve",
+      "step": 6,
+      "body_sha256": "c1197972fc34d7fa34a471560ff98e8d22b835e8a76c3aed8eeb03407712b7b3",
+      "suite": "mr-codec::codec_tests",
+      "full_name": "api::w14s2_typed_alone_spend"
+    },
+    {
+      "path": "crates/mr-codec/tests/api.rs",
+      "test": "w14s2_typed_creator_verdict",
+      "action": "preserve",
+      "step": 6,
+      "body_sha256": "96873b6d59a01467be18b688b294f61db9e4f0b00e03b9825553b8bf5abbd786",
+      "suite": "mr-codec::codec_tests",
+      "full_name": "api::w14s2_typed_creator_verdict"
+    },
+    {
+      "path": "crates/mr-codec/tests/api.rs",
+      "test": "w14s2_typed_failure_kind",
+      "action": "preserve",
+      "step": 6,
+      "body_sha256": "a44c3841c7bfc6b58d670a4cc64b0e1e175030690a96238330348f45e87eac9d",
+      "suite": "mr-codec::codec_tests",
+      "full_name": "api::w14s2_typed_failure_kind"
+    },
+    {
+      "path": "crates/mr-codec/tests/api.rs",
+      "test": "w14s2_typed_band",
+      "action": "preserve",
+      "step": 6,
+      "body_sha256": "42a2053307a5c9c70a50b2969c4c95c62f2cd219da51e588aa0e1a90f45f4339",
+      "suite": "mr-codec::codec_tests",
+      "full_name": "api::w14s2_typed_band"
+    },
+    {
+      "path": "crates/mr-codec/tests/api.rs",
+      "test": "w14s2_typed_matches_print",
+      "action": "preserve",
+      "step": 6,
+      "body_sha256": "ca8c0a481e5852eb232c908e4a1945049af95a855813173e2eb728bd6373c4a4",
+      "suite": "mr-codec::codec_tests",
+      "full_name": "api::w14s2_typed_matches_print"
+    },
+    {
+      "path": "crates/mr-codec/tests/api.rs",
+      "test": "w14s2_typed_callback_order",
+      "action": "preserve",
+      "step": 6,
+      "body_sha256": "793e516fbd57745fc3e65800aadeb40a806c43f3adcddd9944cf96418183ca7e",
+      "suite": "mr-codec::codec_tests",
+      "full_name": "api::w14s2_typed_callback_order"
+    },
+    {
+      "path": "crates/mr-codec/tests/api.rs",
+      "test": "w14s2_typed_late_unlock",
+      "action": "preserve",
+      "step": 6,
+      "body_sha256": "80f5fd1951ad921a1a80f37b5c1df269ecc6032e9721eb6aa2417bfafc6a0909",
+      "suite": "mr-codec::codec_tests",
+      "full_name": "api::w14s2_typed_late_unlock"
+    },
+    {
+      "path": "crates/mr-codec/tests/api.rs",
+      "test": "w14s2_typed_shapes_errors",
+      "action": "preserve",
+      "step": 6,
+      "body_sha256": "a7092979eb5e1d5d5fa57cb432c79d8e83d9503d76f0ecab574c95b8dc1dde6d",
+      "suite": "mr-codec::codec_tests",
+      "full_name": "api::w14s2_typed_shapes_errors"
+    },
+    {
+      "path": "crates/mr-codec/tests/api.rs",
+      "test": "w14s2_typed_stdout_fields",
+      "action": "preserve",
+      "step": 6,
+      "body_sha256": "7d171191e6ae21cf7054231644db62092e6997f90fb65c0093dd19ad20fe307e",
+      "suite": "mr-codec::codec_tests",
+      "full_name": "api::w14s2_typed_stdout_fields"
+    },
+    {
+      "path": "crates/mr-codec/tests/jf_items.rs",
+      "test": "jf13_key_sets_past_cap_threshold",
+      "action": "preserve",
+      "step": 6,
+      "body_sha256": "ad3d6282c112a65a9e6288a3260e0a07ef7c5b4c13c12e302a52151db4d42d51",
+      "suite": "mr-codec::codec_tests",
+      "full_name": "jf_items::jf13_key_sets_past_cap_threshold"
+    },
+    {
+      "path": "crates/mr-codec/tests/jf_items.rs",
+      "test": "jf13_key_sets_past_cap_no_form",
+      "action": "preserve",
+      "step": 6,
+      "body_sha256": "29a3b70503cd6ccd207387f5860b24950862b94d3ff01d3dc35ef8bc9aacd5f6",
+      "suite": "mr-codec::codec_tests",
+      "full_name": "jf_items::jf13_key_sets_past_cap_no_form"
+    },
+    {
+      "path": "crates/mr-codec/tests/jf_items.rs",
+      "test": "jf13_min_signers_within_past_cap",
+      "action": "preserve",
+      "step": 6,
+      "body_sha256": "4e398eab3b7d6d81d212da085bf6938104bc70e6faf69ce7c868aeb5963f2a2f",
+      "suite": "mr-codec::codec_tests",
+      "full_name": "jf_items::jf13_min_signers_within_past_cap"
+    },
+    {
+      "path": "crates/mr-codec/tests/jf_items.rs",
+      "test": "jf13_same_seed_groups_not_transitive",
+      "action": "preserve",
+      "step": 6,
+      "body_sha256": "079a7876732fbf4b3b77ae25f5c9a3319372192f2fec7714aead86dc9dd1b45e",
+      "suite": "mr-codec::codec_tests",
+      "full_name": "jf_items::jf13_same_seed_groups_not_transitive"
+    },
+    {
+      "path": "crates/mr-codec/tests/w14s2_codec.rs",
+      "test": "w14s2_height_band_codec",
+      "action": "preserve",
+      "step": 6,
+      "body_sha256": "efee89a9c057df15151be207189e74e5008ebb27511ca0009a5a916b97cf3fc1",
+      "suite": "mr-codec::codec_tests",
+      "full_name": "w14s2_codec::w14s2_height_band_codec"
+    },
+    {
+      "path": "crates/mr-codec/tests/w14s2_codec.rs",
+      "test": "w14s2_role_parse_codec",
+      "action": "preserve",
+      "step": 6,
+      "body_sha256": "3a2b95fde77bc8fd2b77dc943b46a4f6338104c404309af6ce68a1a17aa12499",
+      "suite": "mr-codec::codec_tests",
+      "full_name": "w14s2_codec::w14s2_role_parse_codec"
+    },
+    {
+      "path": "crates/mr-cli/tests/api_parity.rs",
+      "test": "api_parity_create_owner_heir",
+      "action": "preserve",
+      "step": 6,
+      "body_sha256": "6dc5991696be02dc2626174d4a9b01e3177040207d66463a76cef4a262212be6",
+      "suite": "mr-cli::cli_tests",
+      "full_name": "api_parity::api_parity_create_owner_heir"
+    },
+    {
+      "path": "crates/mr-cli/tests/api_parity.rs",
+      "test": "api_parity_create_hot_child",
+      "action": "preserve",
+      "step": 6,
+      "body_sha256": "1e0a1eddd919f5cda08a0ea6b4e1cae4d50b6c5007c70f56875511159c5e6261",
+      "suite": "mr-cli::cli_tests",
+      "full_name": "api_parity::api_parity_create_hot_child"
+    },
+    {
+      "path": "crates/mr-cli/tests/api_parity.rs",
+      "test": "api_parity_create_needs_keys",
+      "action": "preserve",
+      "step": 6,
+      "body_sha256": "ab7340581cf87141c505efe373e53b3c9b5bc17038e624bf4e2dbe1a7f9b5f08",
+      "suite": "mr-cli::cli_tests",
+      "full_name": "api_parity::api_parity_create_needs_keys"
+    },
+    {
+      "path": "crates/mr-cli/tests/fi4_shapes.rs",
+      "test": "fi_shapes_create_sorts_keys_branches_and_units",
+      "action": "preserve",
+      "step": 6,
+      "body_sha256": "ab04261abc181f56e1fe8d601c50af164982fc04ae43f5289329833ece320fbd",
+      "suite": "mr-cli::cli_tests",
+      "full_name": "fi4_shapes::fi_shapes_create_sorts_keys_branches_and_units"
+    },
+    {
+      "path": "crates/mr-cli/tests/fi4_shapes.rs",
+      "test": "fi_verify_one_shape_card_output_byte_unchanged",
+      "action": "preserve",
+      "step": 6,
+      "body_sha256": "af1aa9f468f56cebbb9afba94abe236016a6033552c343a007b4bd866761af73",
+      "suite": "mr-cli::cli_tests",
+      "full_name": "fi4_shapes::fi_verify_one_shape_card_output_byte_unchanged"
+    },
+    {
+      "path": "crates/mr-cli/tests/fi4_shapes.rs",
+      "test": "fi_shapes_create_same_seed_guard_and_quorum_per_shape",
+      "action": "preserve",
+      "step": 6,
+      "body_sha256": "23022fd4e7964c14c8f71890b88db804587e88fb8f7b0ec02a01832dba815079",
+      "suite": "mr-cli::cli_tests",
+      "full_name": "fi4_shapes::fi_shapes_create_same_seed_guard_and_quorum_per_shape"
+    },
+    {
+      "path": "crates/mr-cli/tests/w14s2_cli.rs",
+      "test": "w14s2_delta_band",
+      "action": "preserve",
+      "step": 6,
+      "body_sha256": "391f48e34fd5974ffb65e0a83ea2fbc86b8d33b4599294cf481c21ecd0007a63",
+      "suite": "mr-cli::cli_tests",
+      "full_name": "w14s2_cli::w14s2_delta_band"
+    },
+    {
+      "path": "crates/mr-cli/tests/w14s2_cli.rs",
+      "test": "w14s2_band_create",
+      "action": "preserve",
+      "step": 6,
+      "body_sha256": "ca4c3b467faeff24016b4d8990f6c17810595793213d086145e09d220d22454e",
+      "suite": "mr-cli::cli_tests",
+      "full_name": "w14s2_cli::w14s2_band_create"
+    },
+    {
+      "path": "crates/mr-cli/tests/w14s2_cli.rs",
+      "test": "w14s2_band_readers",
+      "action": "preserve",
+      "step": 6,
+      "body_sha256": "9e29aa55f5f25e00c1b92e38027ab3642013ca2a5aebcaa0f8dd89182fac253a",
+      "suite": "mr-cli::cli_tests",
+      "full_name": "w14s2_cli::w14s2_band_readers"
+    },
+    {
+      "path": "crates/mr-cli/tests/w14s2_cli.rs",
+      "test": "w14s2_band_other_sites",
+      "action": "preserve",
+      "step": 6,
+      "body_sha256": "32c01816b2ca034e44fb76128667212a3b68126c59d4445e8b02d038bf175390",
+      "suite": "mr-cli::cli_tests",
+      "full_name": "w14s2_cli::w14s2_band_other_sites"
+    },
+    {
+      "path": "crates/mr-cli/tests/w14s2_cli.rs",
+      "test": "w14s2_root_letters_none_reason_first",
+      "action": "preserve",
+      "step": 6,
+      "body_sha256": "6f584d9a1c8ec29ce16a5419b418be4967260987b40a1e113347a931f4e60ecd",
+      "suite": "mr-cli::cli_tests",
+      "full_name": "w14s2_cli::w14s2_root_letters_none_reason_first"
+    },
+    {
+      "path": "crates/mr-cli/tests/w14s2_cli.rs",
+      "test": "w14s2_late_unlock_refused",
+      "action": "preserve",
+      "step": 6,
+      "body_sha256": "fde52f4ae99996822ffd20b3f21e7f306a2a64a6031d454856f555f7c6987245",
+      "suite": "mr-cli::cli_tests",
+      "full_name": "w14s2_cli::w14s2_late_unlock_refused"
+    },
+    {
+      "path": "crates/mr-cli/tests/w14s2_cli.rs",
+      "test": "w14s2_late_unlock_accepted",
+      "action": "preserve",
+      "step": 6,
+      "body_sha256": "006c2fad3c8c791c4f42b6f9f5244d969c66b8f415705345f2ed964a3ef8334a",
+      "suite": "mr-cli::cli_tests",
+      "full_name": "w14s2_cli::w14s2_late_unlock_accepted"
+    },
+    {
+      "path": "crates/mr-cli/tests/w14s2_cli.rs",
+      "test": "w14s2_late_unlock_after_2140_refused",
+      "action": "preserve",
+      "step": 6,
+      "body_sha256": "f7ad4b521329f67e346a2a0a178961f1a2dbe1ecf4b3dd0fe92df80718b88e40",
+      "suite": "mr-cli::cli_tests",
+      "full_name": "w14s2_cli::w14s2_late_unlock_after_2140_refused"
+    },
+    {
+      "path": "crates/mr-cli/tests/w14s2_cli.rs",
+      "test": "w14s2_late_unlock_order",
+      "action": "preserve",
+      "step": 6,
+      "body_sha256": "f649f4aab0abd162f820406d4e64f262f0031e82dde7cd20f85846ce24d221dc",
+      "suite": "mr-cli::cli_tests",
+      "full_name": "w14s2_cli::w14s2_late_unlock_order"
+    },
+    {
+      "path": "crates/mr-cli/tests/w14s2_cli.rs",
+      "test": "w14s2_late_unlock_rows",
+      "action": "preserve",
+      "step": 6,
+      "body_sha256": "44ff1f7ee5412dd13112f20316f1d82888b098b9a20ad557a3b10fc8a3338717",
+      "suite": "mr-cli::cli_tests",
+      "full_name": "w14s2_cli::w14s2_late_unlock_rows"
+    },
+    {
+      "path": "crates/mr-cli/tests/w14s2_cli.rs",
+      "test": "w14s2_late_unlock_upgrade",
+      "action": "preserve",
+      "step": 6,
+      "body_sha256": "a0efdc6d8c68de8762288aa8994fb0f3825a9784fc5dd2fdf0f8511ba7cacf04",
+      "suite": "mr-cli::cli_tests",
+      "full_name": "w14s2_cli::w14s2_late_unlock_upgrade"
+    },
+    {
+      "path": "crates/mr-cli/tests/w14s2_cli.rs",
+      "test": "w14s2_late_unlock_help",
+      "action": "preserve",
+      "step": 6,
+      "body_sha256": "6389d87fc1d5344923fbafd97f9a70002d0be5ba222c53c3c85bd45cbcf2c751",
+      "suite": "mr-cli::cli_tests",
+      "full_name": "w14s2_cli::w14s2_late_unlock_help"
+    },
+    {
+      "path": "crates/mr-cli/tests/w14s2_cli.rs",
+      "test": "w14s2_late_unlock_remint",
+      "action": "preserve",
+      "step": 6,
+      "body_sha256": "9ad7adaa36482258a9b45ab484ddb2e7926cc2d507d71958ade9b6b481a66d46",
+      "suite": "mr-cli::cli_tests",
+      "full_name": "w14s2_cli::w14s2_late_unlock_remint"
+    },
+    {
+      "path": "crates/mr-cli/tests/w14s2_cli.rs",
+      "test": "w14s2_role_unknown_text",
+      "action": "preserve",
+      "step": 6,
+      "body_sha256": "e24c52006ad338b47a69168f12eb06cba0ff434f2e9c9014b8c22eb4b7e450f6",
+      "suite": "mr-cli::cli_tests",
+      "full_name": "w14s2_cli::w14s2_role_unknown_text"
+    },
+    {
+      "path": "crates/mr-cli/tests/w14s2_cli.rs",
+      "test": "w14s2_role_no_role_refusal",
+      "action": "preserve",
+      "step": 6,
+      "body_sha256": "d1190bf08b3e719ef8585def062c6ce11bb5b9c3b187a3c97d0bae97ff82f28f",
+      "suite": "mr-cli::cli_tests",
+      "full_name": "w14s2_cli::w14s2_role_no_role_refusal"
+    },
+    {
+      "path": "crates/mr-cli/tests/w14s2_cli.rs",
+      "test": "w14s2_role_multi_duplicate",
+      "action": "preserve",
+      "step": 6,
+      "body_sha256": "869ebb3f500e68cd568eaa72cba3a8ec7337115b2150c98baec34763368aa7e0",
+      "suite": "mr-cli::cli_tests",
+      "full_name": "w14s2_cli::w14s2_role_multi_duplicate"
+    },
+    {
+      "path": "crates/mr-cli/tests/w14s2_cli.rs",
+      "test": "w14s2_role_multi_duplicate_cosigner_token",
+      "action": "preserve",
+      "step": 6,
+      "body_sha256": "4b8c1384727ee2904cb0a5a143cd995aa8a598b1bebb19b5455ce7aad340b373",
+      "suite": "mr-cli::cli_tests",
+      "full_name": "w14s2_cli::w14s2_role_multi_duplicate_cosigner_token"
+    },
+    {
+      "path": "crates/mr-cli/tests/w14s2_cli.rs",
+      "test": "w14s2_executor_no_heir_checks",
+      "action": "preserve",
+      "step": 6,
+      "body_sha256": "95995ffd3a5331adeba94e48d794716735dc3d7ad20f475ee389234f1ae986dc",
+      "suite": "mr-cli::cli_tests",
+      "full_name": "w14s2_cli::w14s2_executor_no_heir_checks"
+    },
+    {
+      "path": "crates/mr-cli/tests/w14s2_cli.rs",
+      "test": "w14s2_executor_hot_child_note",
+      "action": "preserve",
+      "step": 6,
+      "body_sha256": "c1edd959d45ab0e0d019872728eddc8f3609dbaedc96ef8bf926e2d87375a57a",
+      "suite": "mr-cli::cli_tests",
+      "full_name": "w14s2_cli::w14s2_executor_hot_child_note"
+    },
+    {
+      "path": "crates/mr-cli/tests/w14s2_cli.rs",
+      "test": "w14s2_move_step2_executor_runs",
+      "action": "preserve",
+      "step": 6,
+      "body_sha256": "22a729718231e668c4955361af19e23dfe0b8455f986d0e5cd47a7acd8e12424",
+      "suite": "mr-cli::cli_tests",
+      "full_name": "w14s2_cli::w14s2_move_step2_executor_runs"
+    },
+    {
+      "path": "crates/mr-cli/tests/w14s2_cli.rs",
+      "test": "w14s2_refuges_block_text",
+      "action": "preserve",
+      "step": 6,
+      "body_sha256": "10f479594e9bc231249db1da2ca3172fa38113005651cd751525578d5ae46f42",
+      "suite": "mr-cli::cli_tests",
+      "full_name": "w14s2_cli::w14s2_refuges_block_text"
+    },
+    {
+      "path": "crates/mr-cli/tests/w14s2_cli.rs",
+      "test": "w14s2_refuges_block_who_forms",
+      "action": "preserve",
+      "step": 6,
+      "body_sha256": "4dc012d654e7bfa0aefc7dbd966a38d7697a244a40c18dc4e0dd1bb82babc000",
+      "suite": "mr-cli::cli_tests",
+      "full_name": "w14s2_cli::w14s2_refuges_block_who_forms"
+    },
+    {
+      "path": "crates/mr-cli/tests/w14s2_cli.rs",
+      "test": "w14s2_iat_table",
+      "action": "preserve",
+      "step": 6,
+      "body_sha256": "8f70811801a04de29e17443078f7630315bfcfb8313672f7af5ae122d5aac23f",
+      "suite": "mr-cli::cli_tests",
+      "full_name": "w14s2_cli::w14s2_iat_table"
+    },
+    {
+      "path": "crates/mr-cli/tests/w14s2_cli.rs",
+      "test": "w14s2_alone_spend_table",
+      "action": "preserve",
+      "step": 6,
+      "body_sha256": "d8dad51962165678654fd7b54ab246ecb9d78c0e3dfabce5ff714c1bf8798233",
+      "suite": "mr-cli::cli_tests",
+      "full_name": "w14s2_cli::w14s2_alone_spend_table"
+    },
+    {
+      "path": "crates/mr-cli/tests/w14s2_cli.rs",
+      "test": "w14s2_alone_spend_needs_line",
+      "action": "preserve",
+      "step": 6,
+      "body_sha256": "4defaf911fea7f06ac3559d700b53320c01a074e7624e000cb26734c5c60695a",
+      "suite": "mr-cli::cli_tests",
+      "full_name": "w14s2_cli::w14s2_alone_spend_needs_line"
+    },
+    {
+      "path": "crates/mr-cli/tests/w14s2_cli.rs",
+      "test": "w14s2_alone_spend_over_cap",
+      "action": "preserve",
+      "step": 6,
+      "body_sha256": "9e850cd827ed01ac9ecdeb3a2890be311a950d42879fb5245b927f1f51028a1d",
+      "suite": "mr-cli::cli_tests",
+      "full_name": "w14s2_cli::w14s2_alone_spend_over_cap"
+    },
+    {
+      "path": "crates/mr-cli/tests/w14s2_cli.rs",
+      "test": "w14s2_role_multi_kits",
+      "action": "preserve",
+      "step": 6,
+      "body_sha256": "33e2c88983bb58b9285f6cb98e4faef14944364c8dfc698871c16a61ca397cb0",
+      "suite": "mr-cli::cli_tests",
+      "full_name": "w14s2_cli::w14s2_role_multi_kits"
+    },
+    {
+      "path": "crates/mr-cli/tests/w14s2_cli.rs",
+      "test": "w14s2_refuges_block_time_lock",
+      "action": "preserve",
+      "step": 6,
+      "body_sha256": "3f5cdf762742784f0139538dd468ced4d0d63d27d0fb2ecbbcd7e48ef2fd2202",
+      "suite": "mr-cli::cli_tests",
+      "full_name": "w14s2_cli::w14s2_refuges_block_time_lock"
+    },
+    {
+      "path": "crates/mr-cli/tests/w14s2_cli.rs",
+      "test": "w14s2_role_trailing_colons",
+      "action": "preserve",
+      "step": 6,
+      "body_sha256": "3dfaa8746b5f017679cd7f63acdaf712c66e257b211d32d031cc96127eb9e6df",
+      "suite": "mr-cli::cli_tests",
+      "full_name": "w14s2_cli::w14s2_role_trailing_colons"
+    },
+    {
+      "path": "crates/mr-cli/tests/w14s2_cli.rs",
+      "test": "w14s2_role_no_creator_text",
+      "action": "preserve",
+      "step": 6,
+      "body_sha256": "36b9a21788c167d2daef18cb844181d6068107e066a58d9c38d13eca04532218",
+      "suite": "mr-cli::cli_tests",
+      "full_name": "w14s2_cli::w14s2_role_no_creator_text"
+    },
+    {
+      "path": "crates/mr-cli/tests/w14s2_cli.rs",
+      "test": "w14s2_wregrow_two_roots",
+      "action": "preserve",
+      "step": 6,
+      "body_sha256": "78c747645ce79169e9e6ec2c639a2e697fb36102393a7272b401e5fff907dc5f",
+      "suite": "mr-cli::cli_tests",
+      "full_name": "w14s2_cli::w14s2_wregrow_two_roots"
+    },
+    {
+      "path": "crates/mr-cli/tests/w14s2_cli.rs",
+      "test": "w14s2_wregrow_two_roots_runs",
+      "action": "preserve",
+      "step": 6,
+      "body_sha256": "bf629c509b6cc855f029f34b791783327056938e8ebd14c64503500c75ff4a3d",
+      "suite": "mr-cli::cli_tests",
+      "full_name": "w14s2_cli::w14s2_wregrow_two_roots_runs"
+    },
+    {
+      "path": "crates/mr-cli/tests/w14s2_cli.rs",
+      "test": "w14s2_wregrow_addendum",
+      "action": "preserve",
+      "step": 6,
+      "body_sha256": "2c0a961db0b7ef5170c80ab30def098f4d8250580fefd2c25b223768abb769e3",
+      "suite": "mr-cli::cli_tests",
+      "full_name": "w14s2_cli::w14s2_wregrow_addendum"
+    },
+    {
+      "path": "crates/mr-cli/tests/w14s2_cli.rs",
+      "test": "w14s2_wloud_order",
+      "action": "preserve",
+      "step": 6,
+      "body_sha256": "fbc0ffde8213be4d39ae96b9bba56e4a371fb37c29e0176e68c7bc2697533ab9",
+      "suite": "mr-cli::cli_tests",
+      "full_name": "w14s2_cli::w14s2_wloud_order"
+    },
+    {
+      "path": "crates/mr-cli/tests/w14s2_cli.rs",
+      "test": "w14s2_at4_creator_other_refuge_runs",
+      "action": "preserve",
+      "step": 6,
+      "body_sha256": "64b2a4b1b1c175116b398e7001fab46bed7beae893710117f1625fe4133e8147",
+      "suite": "mr-cli::cli_tests",
+      "full_name": "w14s2_cli::w14s2_at4_creator_other_refuge_runs"
+    },
+    {
+      "path": "crates/mr-cli/tests/w14s2_cli.rs",
+      "test": "w14s2_wloud_upgrade",
+      "action": "preserve",
+      "step": 6,
+      "body_sha256": "5471d95a2f604eeed629a588eaa886090383345fbe1f8e424468fa331c5eb927",
+      "suite": "mr-cli::cli_tests",
+      "full_name": "w14s2_cli::w14s2_wloud_upgrade"
+    },
+    {
+      "path": "crates/mr-cli/tests/w14s2_cli.rs",
+      "test": "w14s2_upgrade_flag_accept_creator_cannot_spend",
+      "action": "preserve",
+      "step": 6,
+      "body_sha256": "39846a91d0b537a5f138fec0aa6325bf5ece76003d5dd702bb5afa4e09dd348b",
+      "suite": "mr-cli::cli_tests",
+      "full_name": "w14s2_cli::w14s2_upgrade_flag_accept_creator_cannot_spend"
+    },
+    {
+      "path": "crates/mr-cli/tests/w14s2_cli.rs",
+      "test": "w14s2_stdout_tables",
+      "action": "preserve",
+      "step": 6,
+      "body_sha256": "c656ee64d9aafc86593a09ee56009978c1d3ccd93661588606e56273fe32f59c",
+      "suite": "mr-cli::cli_tests",
+      "full_name": "w14s2_cli::w14s2_stdout_tables"
+    },
+    {
+      "path": "crates/mr-cli/tests/w14s2_cli.rs",
+      "test": "w14s2_wloud_wregrow_mixed_order",
+      "action": "preserve",
+      "step": 6,
+      "body_sha256": "67733230915ce807960e299393fcf44eb6f683d79340acfe4b81400285517a98",
+      "suite": "mr-cli::cli_tests",
+      "full_name": "w14s2_cli::w14s2_wloud_wregrow_mixed_order"
+    },
+    {
+      "path": "crates/mr-cli/tests/w14s2_cli.rs",
+      "test": "w14s2_preset_menu",
+      "action": "preserve",
+      "step": 6,
+      "body_sha256": "224432e5d711e32a07e6c753bfc67f179b0ee8eb945dc10c1a0002cc40eeb29e",
+      "suite": "mr-cli::cli_tests",
+      "full_name": "w14s2_cli::w14s2_preset_menu"
+    },
+    {
+      "path": "crates/mr-cli/tests/w14s2_cli.rs",
+      "test": "w14s2_delta_default",
+      "action": "preserve",
+      "step": 6,
+      "body_sha256": "dec38aa6a9c46f6e0a86ea23097729d54d5a61f9c47727046ce66232e432427d",
+      "suite": "mr-cli::cli_tests",
+      "full_name": "w14s2_cli::w14s2_delta_default"
+    },
+    {
+      "path": "crates/mr-cli/tests/w14s2_cli.rs",
+      "test": "w14s2_role_executor_kits",
+      "action": "preserve",
+      "step": 6,
+      "body_sha256": "fc0b921020067c60fb9250ccf7d0e3cca55d0c79eff60cf8b1587e2ff6e187fb",
+      "suite": "mr-cli::cli_tests",
+      "full_name": "w14s2_cli::w14s2_role_executor_kits"
+    },
+    {
+      "path": "crates/mr-cli/tests/w14s2_cli.rs",
+      "test": "w14s2_at52_executor",
+      "action": "preserve",
+      "step": 6,
+      "body_sha256": "ee396011d8a8247cc9967d4274368e25cf12273650953904ffce40bc9c31246f",
+      "suite": "mr-cli::cli_tests",
+      "full_name": "w14s2_cli::w14s2_at52_executor"
+    },
+    {
+      "path": "crates/mr-cli/tests/w14s2_cli.rs",
+      "test": "w14s2_role_creator_other_token",
+      "action": "preserve",
+      "step": 6,
+      "body_sha256": "063f6230e9c4675761273189d32a98c22666ccf11109b2555eb78614020270ae",
+      "suite": "mr-cli::cli_tests",
+      "full_name": "w14s2_cli::w14s2_role_creator_other_token"
+    },
+    {
+      "path": "crates/mr-cli/tests/w14s2_cli.rs",
+      "test": "w14s2_closing_checklist_new_roles",
+      "action": "preserve",
+      "step": 6,
+      "body_sha256": "14dcdb48bff3bd5c03db8680050e28610684adcafd5fa093ae0a420c71eda12d",
+      "suite": "mr-cli::cli_tests",
+      "full_name": "w14s2_cli::w14s2_closing_checklist_new_roles"
+    },
+    {
+      "path": "crates/mr-cli/tests/w14s2_cli.rs",
+      "test": "w14s2_closing_checklist_runs",
+      "action": "preserve",
+      "step": 6,
+      "body_sha256": "78abd8bcdf5945721d7b40d9b39d00d8d4f4dcb1c8401206607e9ea4032ce229",
+      "suite": "mr-cli::cli_tests",
+      "full_name": "w14s2_cli::w14s2_closing_checklist_runs"
+    },
+    {
+      "path": "crates/mr-cli/tests/w14s2_cli.rs",
+      "test": "w14s2_t6_new_tokens",
+      "action": "preserve",
+      "step": 6,
+      "body_sha256": "f17f03554cfff5ff8d53be06fc866ec268572fc44525b0d9ddcb54c492b6516d",
+      "suite": "mr-cli::cli_tests",
+      "full_name": "w14s2_cli::w14s2_t6_new_tokens"
+    },
+    {
+      "path": "crates/mr-cli/tests/w14s2_cli.rs",
+      "test": "w14s2_create_flag_accept_creator_cannot_spend",
+      "action": "preserve",
+      "step": 6,
+      "body_sha256": "550558e3f2a61590f812f0280a3122b26e9508580d10d75536b51d9a827b7551",
+      "suite": "mr-cli::cli_tests",
+      "full_name": "w14s2_cli::w14s2_create_flag_accept_creator_cannot_spend"
+    },
+    {
+      "path": "crates/mr-cli/tests/w14s2_cli.rs",
+      "test": "w14s2_wregrow_one_root",
+      "action": "preserve",
+      "step": 6,
+      "body_sha256": "c36df62667838df883fb51e958b801f062cbc39d714b4592be05bb44e67cae06",
+      "suite": "mr-cli::cli_tests",
+      "full_name": "w14s2_cli::w14s2_wregrow_one_root"
+    },
+    {
+      "path": "crates/mr-cli/tests/w14s2_cli.rs",
+      "test": "w14s2_wregrow_one_root_runs",
+      "action": "preserve",
+      "step": 6,
+      "body_sha256": "f9427a636e965b34b77476eb2cf7a1615ea903a844f36b05a6bc029888938a4a",
+      "suite": "mr-cli::cli_tests",
+      "full_name": "w14s2_cli::w14s2_wregrow_one_root_runs"
+    },
+    {
+      "path": "crates/mr-cli/tests/w14s2_cli.rs",
+      "test": "w14s2_wloud_flag_unneeded",
+      "action": "preserve",
+      "step": 6,
+      "body_sha256": "2c2f42e9699a9a0db06e4c763cf31f89c98706523c26ce8103e89b59b975c4ba",
+      "suite": "mr-cli::cli_tests",
+      "full_name": "w14s2_cli::w14s2_wloud_flag_unneeded"
+    },
+    {
+      "path": "crates/mr-cli/tests/w14s2_cli.rs",
+      "test": "w14s2_bare_creator_kit",
+      "action": "preserve",
+      "step": 6,
+      "body_sha256": "00a81d01f7bd119a2e424399dafccecb3c8e853473f337fe21fa5ff8a343af3d",
+      "suite": "mr-cli::cli_tests",
+      "full_name": "w14s2_cli::w14s2_bare_creator_kit"
+    },
+    {
+      "path": "crates/mr-cli/tests/w14s2_cli.rs",
+      "test": "w14s2_at4_bare_creator_runs",
+      "action": "preserve",
+      "step": 6,
+      "body_sha256": "f5f3b478c0a54e9ce61fae4a8765d69409c44dc9706d144e298275e1fd4bcc40",
+      "suite": "mr-cli::cli_tests",
+      "full_name": "w14s2_cli::w14s2_at4_bare_creator_runs"
+    },
+    {
+      "path": "crates/mr-cli/tests/w14s2_cli.rs",
+      "test": "w14s2_at53_bare_creator_runs",
+      "action": "preserve",
+      "step": 6,
+      "body_sha256": "5369ea31de38d57f0f948e9bf8ec610121495a4b4f06cd76bfbd3bd5ca693ae5",
+      "suite": "mr-cli::cli_tests",
+      "full_name": "w14s2_cli::w14s2_at53_bare_creator_runs"
+    },
+    {
+      "path": "crates/mr-cli/tests/w14s2_cli.rs",
+      "test": "w14s2_closing_first_line_bare_creator_runs",
+      "action": "preserve",
+      "step": 6,
+      "body_sha256": "97e6ad2b845b1a8da98c15d2f20f7187ee41f81fb6f0c6afbc9ed062d84894ff",
+      "suite": "mr-cli::cli_tests",
+      "full_name": "w14s2_cli::w14s2_closing_first_line_bare_creator_runs"
+    },
+    {
+      "path": "crates/mr-cli/tests/w14s2_cli.rs",
+      "test": "w14s2_role_multi_bag_lines",
+      "action": "preserve",
+      "step": 6,
+      "body_sha256": "ff532cd2ac5e05fa52d3d3641eb3e936d73d926659c06c160063732f4ba83191",
+      "suite": "mr-cli::cli_tests",
+      "full_name": "w14s2_cli::w14s2_role_multi_bag_lines"
+    },
+    {
+      "path": "crates/mr-cli/tests/w14s2_cli.rs",
+      "test": "w14s2_heir_card_executor_target",
+      "action": "preserve",
+      "step": 6,
+      "body_sha256": "264fc02e1e473fa3212cc6c4f47c7adf80c6c0e45f9b88445f5af7322958ee2e",
+      "suite": "mr-cli::cli_tests",
+      "full_name": "w14s2_cli::w14s2_heir_card_executor_target"
+    },
+    {
+      "path": "crates/mr-cli/tests/w14s2_cli.rs",
+      "test": "w14s2_shapes_fixed",
+      "action": "preserve",
+      "step": 6,
+      "body_sha256": "dacebecfba5c15f1ab58093249561cc253e50249240485db42e160ae57b696e2",
+      "suite": "mr-cli::cli_tests",
+      "full_name": "w14s2_cli::w14s2_shapes_fixed"
+    },
+    {
+      "path": "crates/mr-cli/tests/w14s2_cli.rs",
+      "test": "w14s2_shapes_name_refusals",
+      "action": "preserve",
+      "step": 6,
+      "body_sha256": "0b004bda83f9c642b5736bff3a18595c8e8d9103327f49bc600d2fb351f73e47",
+      "suite": "mr-cli::cli_tests",
+      "full_name": "w14s2_cli::w14s2_shapes_name_refusals"
+    },
+    {
+      "path": "crates/mr-cli/tests/w14s2_cli.rs",
+      "test": "w14s2_shapes_name_unicode_length",
+      "action": "preserve",
+      "step": 6,
+      "body_sha256": "e9cd97f39e63e2c65e8ca49a387a6a36552f702ef537ee612f7ed2d7d73d393d",
+      "suite": "mr-cli::cli_tests",
+      "full_name": "w14s2_cli::w14s2_shapes_name_unicode_length"
+    },
+    {
+      "path": "crates/mr-cli/tests/w14s2_cli.rs",
+      "test": "w14s2_shapes_name_not_on_card",
+      "action": "preserve",
+      "step": 6,
+      "body_sha256": "fc793e49e56f0470bf71367332e2088643f584a241ef04f2aba9084b1a3d2d73",
+      "suite": "mr-cli::cli_tests",
+      "full_name": "w14s2_cli::w14s2_shapes_name_not_on_card"
+    },
+    {
+      "path": "crates/mr-cli/tests/w14s2_cli.rs",
+      "test": "w14s2_wloud_refused",
+      "action": "preserve",
+      "step": 6,
+      "body_sha256": "d59cd98fe040590e7d1f3d5f8a2d14c8de49b696e38671ad5cded901fd0e79e9",
+      "suite": "mr-cli::cli_tests",
+      "full_name": "w14s2_cli::w14s2_wloud_refused"
+    },
+    {
+      "path": "crates/mr-cli/tests/w14s2_cli.rs",
+      "test": "w14s2_wloud_flag",
+      "action": "preserve",
+      "step": 6,
+      "body_sha256": "db8d4545ebc2b2f08309048da42f8759fe9a03c646d806a80e13c8acad8efb0f",
+      "suite": "mr-cli::cli_tests",
+      "full_name": "w14s2_cli::w14s2_wloud_flag"
+    },
+    {
+      "path": "crates/mr-cli/tests/w14s2_cli.rs",
+      "test": "w14s2_wloud_flag_two_refuges",
+      "action": "preserve",
+      "step": 6,
+      "body_sha256": "45e2908585db383661d11899dda7e628b18ef588fa3ba08119695cb834a997d4",
+      "suite": "mr-cli::cli_tests",
+      "full_name": "w14s2_cli::w14s2_wloud_flag_two_refuges"
+    },
+    {
+      "path": "crates/mr-cli/tests/w14s2_cli.rs",
+      "test": "w14s2_refuges_block_multi",
+      "action": "preserve",
+      "step": 6,
+      "body_sha256": "9c7ab26c420fd3d0eae722de06e6b6074755b8b0342b11462869aa959c827100",
+      "suite": "mr-cli::cli_tests",
+      "full_name": "w14s2_cli::w14s2_refuges_block_multi"
+    },
+    {
+      "path": "crates/mr-cli/tests/w14s2_cli.rs",
+      "test": "w14s2_carry_over_no_names",
+      "action": "preserve",
+      "step": 6,
+      "body_sha256": "a994bf1cf0b1e998620dcc95f77fc031cf22904c9397839402ae5372e3bcbf1f",
+      "suite": "mr-cli::cli_tests",
+      "full_name": "w14s2_cli::w14s2_carry_over_no_names"
+    },
+    {
+      "path": "crates/mr-cli/tests/w14s2_cli.rs",
+      "test": "w14s2_help_lines",
+      "action": "preserve",
+      "step": 6,
+      "body_sha256": "82e2e6ce3f06abed38e83c842919cc159a34b4547a7df5180467090645c3309e",
+      "suite": "mr-cli::cli_tests",
+      "full_name": "w14s2_cli::w14s2_help_lines"
+    },
+    {
+      "path": "crates/mr-cli/tests/w14s2_cli.rs",
+      "test": "w14s2_extra_plate_check_one_seed_runs",
+      "action": "preserve",
+      "step": 6,
+      "body_sha256": "38d1ce9f4b7ee80efa08b3679eddbc978bd5157ce6405fec1232cb228e254012",
+      "suite": "mr-cli::cli_tests",
+      "full_name": "w14s2_cli::w14s2_extra_plate_check_one_seed_runs"
+    },
+    {
+      "path": "crates/mr-cli/tests/w14s2_cli.rs",
+      "test": "w14s2_extra_plate_check_addendum_keeps_seeds_runs",
+      "action": "preserve",
+      "step": 6,
+      "body_sha256": "71ff8ba82cd146cb4dc1a6d69225861b8ff902e47fcb9506c524205b5a27fbd2",
+      "suite": "mr-cli::cli_tests",
+      "full_name": "w14s2_cli::w14s2_extra_plate_check_addendum_keeps_seeds_runs"
+    },
+    {
+      "path": "crates/mr-cli/tests/w14s2_cli.rs",
+      "test": "w14s2_preset_delta_line_shapes_block",
+      "action": "preserve",
+      "step": 6,
+      "body_sha256": "613d5ba3da7825857f6019bdc5259d23beca57f204530297610b55527d01139d",
+      "suite": "mr-cli::cli_tests",
+      "full_name": "w14s2_cli::w14s2_preset_delta_line_shapes_block"
+    },
+    {
+      "path": "crates/mr-cli/tests/fj1_hot.rs",
+      "test": "fj1_hot_at80_parent_kept",
+      "action": "preserve",
+      "step": 6,
+      "body_sha256": "0a315a851cd5c0ada024a6998ab5d72f9a85f1246c7f1c5561c59d288556f8ea",
+      "suite": "mr-cli::cli_tests",
+      "full_name": "fj1_hot::fj1_hot_at80_parent_kept"
+    },
+    {
+      "path": "crates/mr-cli/tests/fj1_hot.rs",
+      "test": "fj1_hot_at80_seatless_then_runs",
+      "action": "preserve",
+      "step": 6,
+      "body_sha256": "9d91ebd169b198a060ab34046947e7c7e966df1069e8c11692d4427664286900",
+      "suite": "mr-cli::cli_tests",
+      "full_name": "fj1_hot::fj1_hot_at80_seatless_then_runs"
+    },
+    {
+      "path": "crates/mr-cli/tests/fj1_hot.rs",
+      "test": "fj1_hot_at80_seatless_fresh_then_runs",
+      "action": "preserve",
+      "step": 6,
+      "body_sha256": "a0bf668780119ac8ae36a5a99a5845921d6450dfcb7fd2ed5ed96934a8fac601",
+      "suite": "mr-cli::cli_tests",
+      "full_name": "fj1_hot::fj1_hot_at80_seatless_fresh_then_runs"
+    }
+  ]
+}

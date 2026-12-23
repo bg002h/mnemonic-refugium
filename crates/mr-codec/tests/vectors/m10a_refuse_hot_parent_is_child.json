@@ -1,0 +1,16 @@
+{
+  "case": {
+    "letter": 10,
+    "seeds": [
+      "A/A13",
+      "A/A13/24/0"
+    ],
+    "words": 24
+  },
+  "kind": "hot_child_parent",
+  "name": "m10a_refuse_hot_parent_is_child",
+  "refusal": "seed K is child 24/0 of seed A: a hot child's parent must be a cold seed, never a BIP-85 child",
+  "trace_rows": [
+    "m10a_hot_parent_cold_seed"
+  ]
+}

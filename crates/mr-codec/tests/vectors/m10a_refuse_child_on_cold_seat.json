@@ -1,0 +1,18 @@
+{
+  "case": {
+    "seats": [
+      "B/b",
+      "A/A13/12/5",
+      "C/c"
+    ],
+    "seeds": [
+      "A/A13"
+    ]
+  },
+  "kind": "child_on_cold_seat",
+  "name": "m10a_refuse_child_on_cold_seat",
+  "refusal": "seat @1 is child 12/5 of seed A: a BIP-85 child may fill only the hot seat",
+  "trace_rows": [
+    "m10a_guard_child_on_cold_seat_refused"
+  ]
+}

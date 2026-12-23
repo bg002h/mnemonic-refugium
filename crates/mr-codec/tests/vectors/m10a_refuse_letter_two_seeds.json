@@ -1,0 +1,27 @@
+{
+  "case": {
+    "accept_typed": [],
+    "fingerprints": true,
+    "key_fingerprints": true,
+    "owners": [
+      "A/a",
+      "B/b",
+      "C/c"
+    ],
+    "seat_map": null,
+    "seeds": [
+      "A/a",
+      "B/b",
+      "C/c",
+      "A/a-prime"
+    ],
+    "upgrade": false,
+    "word1": []
+  },
+  "kind": "letters",
+  "name": "m10a_refuse_letter_two_seeds",
+  "refusal": "seed 1 and seed 4 are two different seeds with letter A: make a new seed for one of them with a free letter; an heir holding both could not tell them apart",
+  "trace_rows": [
+    "m10a_letter_two_seeds_refused"
+  ]
+}

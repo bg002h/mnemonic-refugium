@@ -1,0 +1,18 @@
+{
+  "card": "mr1pq2sqh67zqqs2s4atmxgqpqggqpsfs2ye5hdh62m4qqut8ygcyychv2k",
+  "decode": {
+    "main": {
+      "ok": false,
+      "refusal": "slot 1 has no valid epoch: its member at epoch 0 is invalid: its `after(2,200,000,000)` is a time above 2,147,483,647 (2³¹ − 1), the largest `after()` time (spec §5)"
+    },
+    "signet": {
+      "ok": false,
+      "refusal": "slot 1 has no valid epoch: its member at epoch 0 is invalid: its `after(2,200,000,000)` is a time above 2,147,483,647 (2³¹ − 1), the largest `after()` time (spec §5)"
+    }
+  },
+  "name": "m6_pay_vec_epoch0_time_above_bound_refused",
+  "note": "slot 1 shifts after(2100000000) by Δ = 100,000,000 s above 2^31 - 1 at epoch 0: refused",
+  "trace_rows": [
+    "m6_pay_epoch0_time_above_bound_refused"
+  ]
+}

@@ -1,0 +1,152 @@
+{
+  "axis": {
+    "anchor_height": 900000,
+    "anchor_time": null,
+    "delta_blocks": 52560,
+    "delta_seconds": null
+  },
+  "deadline_height_e0": 1260000,
+  "deadline_time_e0": null,
+  "last_existing_epoch": 9488,
+  "last_valid_epoch": [
+    9488,
+    9488
+  ],
+  "lexer": {
+    "stored": "wsh(or_d(multi(2,@0/<0;1>/*,@1/<0;1>/*,@2/<0;1>/*),or_i(and_v(v:pk(@3/<0;1>/*),older(52560)),and_v(v:pk(@4/<0;1>/*),after(1260000)))))",
+    "typed_to_stored": [
+      "@0->@0",
+      "@1->@1",
+      "@2->@2",
+      "@3->@3",
+      "@4->@4"
+    ]
+  },
+  "liana_xpub": null,
+  "members": [
+    {
+      "chain": 2,
+      "epoch": 0,
+      "locks": [
+        {
+          "clamped": false,
+          "in_range": true,
+          "kind": "height",
+          "unclamped": 1260000,
+          "value": 1260000
+        }
+      ],
+      "locks_in_range": true,
+      "md1": "2563 bits: 0a33fabd9908e07f57b3211c67f57b3211ca3fabd9908e72050b04c0c110c99a56d80099cf0062204ba43603637f26cd256c4fac3db8dfb6e4590504a8e41c00cd9ca9007ea6ec86303ac367afea4989a98a9a82f05b80d49bdd2b0014817858b0a941653d05de64b1b2b31b8040c4fd70cab6e5de82651dc51c61684bfdf0206f10db4c886a4bed95659fc2dd3634a13b3b56f1a93f0b4d7aa160c2b2062a07f7b8ea97cf0ab098e1985bfe3bb5aae9741b037f00d67eaeadeab4631afd4ce167b3f93ea3ba2e9ca1d46f39c816665dfe35fb90f776bd4eda0a73a237d081a60bd14ff5014b64016ad31166c1bc1e1abfa5d9f1a630e01b13d3882966eccff7282530cebd59054f2e4b99c958330af6729f50cef518ba957cc1523e9b00a16058a90b72b53f02e7f9c69633948c118b2efaf34274805892b411a34a85baafea00",
+      "policy": {
+        "keys": [
+          "[4ba43603/270028'/1'/0']tpubDCX5QMn8JjFNS2h1ehxpmvSv6L5whNNKxjNcborF5SqNfmppa8rF6RWta2v5woWw4EC45pHV6Ak6WMGpSvY2L62UdVwFiQyi18MQYAjt3o4",
+          "[8dfc9b34/270028'/1'/1']tpubDDkrVKw3EAxVEBesNLF1rFqCrWoi2zosYJ1ahiTSRrwPKCVCACnDrohNBZmoZ5xH8xuJt6kANdeucez8LQVURKxufrJhPUzoJeEyxTjVTX5",
+          "[56c4fac3/270028'/1'/2']tpubDDfnV8H386GMFhTZaA1e739KXBWbz4CB7NhzCo1nAVPk9LtQeHEavmMYN1GxE77Ps57fyp5b4xrirMdGkduu4iPRoAsLfnYKSp7Nbbu2ZMZ",
+          "[6e37edb9/270028'/1'/4']tpubDDJr62QmgyTxSc4PW2hxLueS9c4y6brFPJL7y1ySHPCYzNEBwz8Sm72kp2dwuJ6xtmmtfV6xBZEEitWjuEuj7ywAYVgjF2KYUqdgjVRXWJk"
+        ],
+        "map": "member @0 = card @0\nmember @1 = card @1\nmember @2 = card @2\nmember @3 = card @4\ncard @3 is dropped by this row",
+        "registrable": true,
+        "template": "wsh(or_d(multi(2,@0/<2;3>/*,@1/<2;3>/*,@2/<2;3>/*),and_v(v:pk(@3/<2;3>/*),after(1260000))))"
+      },
+      "removed_units": [
+        1
+      ],
+      "render": {
+        "address_change_0": "tb1qcf3lwgwvt5c5mm6d2ujjvt9mu9m668vctyp7xdrxtllcmdjmh0yq3mvlcg",
+        "address_receive_0": "tb1qwjf934rwqz284cddexghh6dlztd897cyhhp8dduur4thazez747q92nfkn",
+        "change": "wsh(or_d(multi(2,[4ba43603/270028'/1'/0']tpubDC2Q4xK4XH72HQuDPPcb8a2U6t9h9po3xCk4w2ibSHuy6NCwViq9Yueprq8cjwK8rxNtu62NF3iHXxbDdpRSKFxStLNDxhU3hduNvfkaTXs/3/*,[8dfc9b34/270028'/1'/1']tpubDC2Q4xK4XH72M1rahHWPTL2bj4TrgacY1M3PboLi39w8hkSjLUJhF5VR5janyPAQdqrPeojYGjE8SZGuiBiG1Lzg7DQmDPwJLMARNGEoptN/3/*,[56c4fac3/270028'/1'/2']tpubDC2Q4xK4XH72NZEtV7VdiPVbd1kLYA7tFCZwkmTWSPsRSqmYAknMJZdGkmRDwpjzKX1yECEcwk2HbJ4nvuJ6b2tApfBW5qFp98gqg8dpZxr/3/*),and_v(v:pk([6e37edb9/270028'/1'/4']tpubDC2Q4xK4XH72Ty5d6RohgS2P6tERXnCka62bcxiGaZGj5eJUjmufgRbCMtbS8BaZ3ApFts9G6Uff3XMdK7g2Tp3BCbkrSTp5BtbiSQpKh6y/3/*),after(1260000))))#d49nhek4",
+        "receive": "wsh(or_d(multi(2,[4ba43603/270028'/1'/0']tpubDC2Q4xK4XH72HQuDPPcb8a2U6t9h9po3xCk4w2ibSHuy6NCwViq9Yueprq8cjwK8rxNtu62NF3iHXxbDdpRSKFxStLNDxhU3hduNvfkaTXs/2/*,[8dfc9b34/270028'/1'/1']tpubDC2Q4xK4XH72M1rahHWPTL2bj4TrgacY1M3PboLi39w8hkSjLUJhF5VR5janyPAQdqrPeojYGjE8SZGuiBiG1Lzg7DQmDPwJLMARNGEoptN/2/*,[56c4fac3/270028'/1'/2']tpubDC2Q4xK4XH72NZEtV7VdiPVbd1kLYA7tFCZwkmTWSPsRSqmYAknMJZdGkmRDwpjzKX1yECEcwk2HbJ4nvuJ6b2tApfBW5qFp98gqg8dpZxr/2/*),and_v(v:pk([6e37edb9/270028'/1'/4']tpubDC2Q4xK4XH72Ty5d6RohgS2P6tERXnCka62bcxiGaZGj5eJUjmufgRbCMtbS8BaZ3ApFts9G6Uff3XMdK7g2Tp3BCbkrSTp5BtbiSQpKh6y/2/*),after(1260000))))#t9u53rc0"
+      },
+      "row": "keep off keep",
+      "row_check": "deferred-M9",
+      "sanity_error": null,
+      "script": "wsh(or_d(multi(2,@0,@1,@2),and_v(v:pk(@4),after(1260000))))",
+      "slot": 1,
+      "type_error": null
+    },
+    {
+      "chain": 6,
+      "epoch": 1,
+      "locks": [
+        {
+          "clamped": false,
+          "in_range": true,
+          "kind": "height",
+          "unclamped": 1312560,
+          "value": 1312560
+        }
+      ],
+      "locks_in_range": true,
+      "md1": "2565 bits: 0a33fabd9908e07f57b3211c67f57b3211ca3fabd9908e720787c1303044326695b600280e60188812e90d80d8dfc9b3495b13eb0f6e37edb91641412a39070033672a401fa9bb218c0eb0d9ebfa92626a62a6a0bc16e03526f74ac005205e162c2a50594f4177992c6cacc6e010313f5c32adb977a099477147185a12ff7c081bc436d3221a92fb655967f0b74d8d284eced5bc6a4fc2d35ea85830ac818a81fdee3aa5f3c2ac26386616ff8eed6aba5d06c0dfc0359fabab7aad18c6bf533859ecfe4fa8ee8ba728751bce720599977f8d7ee43dddaf53b6829ce88df4206982f453fd4052d9005ab4c459b06f0786afe9767c698c3806c4f4e20a59bb33fdca094c33af564153cb92e672560cc2bd9ca7d433bd462ea55f30548fa6c02858162a42dcad4fc0b9fe71a58ce5230462cbbebcd09d201624ad0468d2a16eabfa80",
+      "policy": {
+        "keys": [
+          "[4ba43603/270028'/1'/0']tpubDCX5QMn8JjFNS2h1ehxpmvSv6L5whNNKxjNcborF5SqNfmppa8rF6RWta2v5woWw4EC45pHV6Ak6WMGpSvY2L62UdVwFiQyi18MQYAjt3o4",
+          "[8dfc9b34/270028'/1'/1']tpubDDkrVKw3EAxVEBesNLF1rFqCrWoi2zosYJ1ahiTSRrwPKCVCACnDrohNBZmoZ5xH8xuJt6kANdeucez8LQVURKxufrJhPUzoJeEyxTjVTX5",
+          "[56c4fac3/270028'/1'/2']tpubDDfnV8H386GMFhTZaA1e739KXBWbz4CB7NhzCo1nAVPk9LtQeHEavmMYN1GxE77Ps57fyp5b4xrirMdGkduu4iPRoAsLfnYKSp7Nbbu2ZMZ",
+          "[6e37edb9/270028'/1'/4']tpubDDJr62QmgyTxSc4PW2hxLueS9c4y6brFPJL7y1ySHPCYzNEBwz8Sm72kp2dwuJ6xtmmtfV6xBZEEitWjuEuj7ywAYVgjF2KYUqdgjVRXWJk"
+        ],
+        "map": "member @0 = card @0\nmember @1 = card @1\nmember @2 = card @2\nmember @3 = card @4\ncard @3 is dropped by this row",
+        "registrable": true,
+        "template": "wsh(or_d(multi(2,@0/<6;7>/*,@1/<6;7>/*,@2/<6;7>/*),and_v(v:pk(@3/<6;7>/*),after(1312560))))"
+      },
+      "removed_units": [
+        1
+      ],
+      "render": {
+        "address_change_0": "tb1q84uj2s298udeekpa70ag39f6fmezrm2mye5c8smzx9rxnu669q7q687jut",
+        "address_receive_0": "tb1qymxx46kk8gase6mnhzudj0da5th8uwrd5arkvkryp6as3emfvjsqgyztg4",
+        "change": "wsh(or_d(multi(2,[4ba43603/270028'/1'/0']tpubDC2Q4xK4XH72HQuDPPcb8a2U6t9h9po3xCk4w2ibSHuy6NCwViq9Yueprq8cjwK8rxNtu62NF3iHXxbDdpRSKFxStLNDxhU3hduNvfkaTXs/7/*,[8dfc9b34/270028'/1'/1']tpubDC2Q4xK4XH72M1rahHWPTL2bj4TrgacY1M3PboLi39w8hkSjLUJhF5VR5janyPAQdqrPeojYGjE8SZGuiBiG1Lzg7DQmDPwJLMARNGEoptN/7/*,[56c4fac3/270028'/1'/2']tpubDC2Q4xK4XH72NZEtV7VdiPVbd1kLYA7tFCZwkmTWSPsRSqmYAknMJZdGkmRDwpjzKX1yECEcwk2HbJ4nvuJ6b2tApfBW5qFp98gqg8dpZxr/7/*),and_v(v:pk([6e37edb9/270028'/1'/4']tpubDC2Q4xK4XH72Ty5d6RohgS2P6tERXnCka62bcxiGaZGj5eJUjmufgRbCMtbS8BaZ3ApFts9G6Uff3XMdK7g2Tp3BCbkrSTp5BtbiSQpKh6y/7/*),after(1312560))))#jnq8xgqv",
+        "receive": "wsh(or_d(multi(2,[4ba43603/270028'/1'/0']tpubDC2Q4xK4XH72HQuDPPcb8a2U6t9h9po3xCk4w2ibSHuy6NCwViq9Yueprq8cjwK8rxNtu62NF3iHXxbDdpRSKFxStLNDxhU3hduNvfkaTXs/6/*,[8dfc9b34/270028'/1'/1']tpubDC2Q4xK4XH72M1rahHWPTL2bj4TrgacY1M3PboLi39w8hkSjLUJhF5VR5janyPAQdqrPeojYGjE8SZGuiBiG1Lzg7DQmDPwJLMARNGEoptN/6/*,[56c4fac3/270028'/1'/2']tpubDC2Q4xK4XH72NZEtV7VdiPVbd1kLYA7tFCZwkmTWSPsRSqmYAknMJZdGkmRDwpjzKX1yECEcwk2HbJ4nvuJ6b2tApfBW5qFp98gqg8dpZxr/6/*),and_v(v:pk([6e37edb9/270028'/1'/4']tpubDC2Q4xK4XH72Ty5d6RohgS2P6tERXnCka62bcxiGaZGj5eJUjmufgRbCMtbS8BaZ3ApFts9G6Uff3XMdK7g2Tp3BCbkrSTp5BtbiSQpKh6y/6/*),after(1312560))))#5reqqjwk"
+      },
+      "row": "keep off keep",
+      "row_check": "deferred-M9",
+      "sanity_error": null,
+      "script": "wsh(or_d(multi(2,@0,@1,@2),and_v(v:pk(@4),after(1312560))))",
+      "slot": 1,
+      "type_error": null
+    }
+  ],
+  "name": "m3_render_vec_dropped_key",
+  "network": "testnet",
+  "slots": 2,
+  "template": "wsh(or_d(multi(2,@0,@1,@2),or_i(and_v(v:pk(@3),older(52560)),and_v(v:pk(@4),after(1260000)))))",
+  "template_analysis": {
+    "sanity_error": null,
+    "type_error": null
+  },
+  "trace_rows": [
+    "m3_eval_dropped_key_renumber"
+  ],
+  "units": [
+    {
+      "afters": [],
+      "constant": false,
+      "index": 0,
+      "kind": "branch",
+      "olders": 0,
+      "sorted": false,
+      "text": "multi(2,@0,@1,@2)"
+    },
+    {
+      "afters": [],
+      "constant": false,
+      "index": 1,
+      "kind": "branch",
+      "olders": 1,
+      "sorted": false,
+      "text": "and_v(v:pk(@3),older(52560))"
+    },
+    {
+      "afters": [
+        "height"
+      ],
+      "constant": false,
+      "index": 2,
+      "kind": "branch",
+      "olders": 0,
+      "sorted": false,
+      "text": "and_v(v:pk(@4),after(1260000))"
+    }
+  ]
+}

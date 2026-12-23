@@ -1,0 +1,24 @@
+{
+  "entropy": "f585c11aec520db57dd353c69554b21a89b20fb0650966fa0a9d6f74fd989d8f",
+  "japanese": {
+    "language": "japanese",
+    "letter": "P",
+    "master_fingerprint": "644acb01",
+    "plate": "ms10entrsqgqltpwprtk9yrd40hf483542jep4zdjp7cx2ztxlg9f6mm5lkvfmrcf8k77nkt9lz29",
+    "seed": "909c8c992019adde332a11f0ebd1b0c0fbc9dd96e4d3d30ca4ecb0d06f743841cd25380f87b3a538f46dfa3fb3a5ab330487f99d128b1c6bcdbe476d3bbe2af2",
+    "words": "よゆう かんけい けぶかい へいこう おかず べんごし りえき じゆう はんい ともる かほご きぬごし つみき いきる はかる てふだ しほう ひろう とくてん ほったん こさめ ひつじゅひん せつぞく めんどう"
+  },
+  "name": "m10a_seeds_vec_0x02_japanese_spanish",
+  "passphrase": "TREZOR",
+  "spanish": {
+    "language": "spanish",
+    "letter": "P",
+    "master_fingerprint": "64b2cbed",
+    "plate": "ms10entrsqgpltpwprtk9yrd40hf483542jep4zdjp7cx2ztxlg9f6mm5lkvfmrc0vynwpe894u64",
+    "seed": "c87970357a0faf4ebf604d9c486726e1af8d2874d40f3ba30e5774d615c6eb7ecc6cc04d85d6be4e3e36cf4771f8e15350152351f918bf4a555a33d57f90d61c",
+    "words": "vampiro célula dos simio bono sondeo vencer haz remar papel castor codo nivel alarma rapaz ofensa gripe sagaz otro tabaco esfuerzo rojizo jinete traje"
+  },
+  "trace_rows": [
+    "m10a_seeds_vec_0x02_japanese_spanish"
+  ]
+}

@@ -1,0 +1,57 @@
+{
+  "lockup_window": {
+    "axis": {
+      "anchor_height": null,
+      "anchor_time": null,
+      "delta_height": 52560,
+      "delta_time": null
+    },
+    "flag": "--lockup-no-window",
+    "lead": {
+      "blocks": 144000,
+      "seconds": 86400000
+    },
+    "lines": [
+      "deposit at least 1,033 days before the deadline"
+    ],
+    "on_override": [],
+    "outcome": "pass",
+    "row": "add-wait:4320 keep",
+    "template": "wsh(or_d(pk(@0),and_v(v:pkh(@1),after(1260000))))",
+    "tip": {
+      "height": 1200000,
+      "time": 1700000000
+    }
+  },
+  "min_delta": {
+    "axis": {
+      "anchor_height": null,
+      "anchor_time": null,
+      "delta_height": 1,
+      "delta_time": null
+    },
+    "flag": "--small-delta",
+    "horizon_years": 10,
+    "lines": [
+      "delta_blocks 1 is below the minimum of 16,384 blocks (1 epoch ≈ 0 … 0 days); suggested: 52,560 blocks (or 31,536,000 s)"
+    ],
+    "on_override": [
+      "the heir's default scan: 253,202 epochs, 506,404 descriptors, about 27 hours; the exhaustive scan: 268,435,456 epochs, 536,870,912 descriptors, about 1,196 days"
+    ],
+    "outcome": "refuse",
+    "template": "wsh(or_d(pk(@0),and_v(v:pkh(@1),after(1260000))))",
+    "tip": {
+      "height": 900000,
+      "time": 1700000000
+    }
+  },
+  "name": "m9_guard_vec_separator_fixtures",
+  "payload_decode": {
+    "bit_len": 8001,
+    "bytes": 1000,
+    "refusal": "the embedded md1 payload does not decode: a run of 8,001 bits in 1,000 bytes"
+  },
+  "trace_rows": [
+    "m9_guard_readings_thousands_separators"
+  ]
+}

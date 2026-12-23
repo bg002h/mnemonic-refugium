@@ -1,0 +1,35 @@
+{
+  "case": {
+    "child": null,
+    "fingerprints": false,
+    "hot": {
+      "child_letter": "K",
+      "index": 0,
+      "parent": "A",
+      "words": 24
+    },
+    "keyed": [],
+    "keys": [],
+    "letters": null,
+    "owners": [
+      "A/A13",
+      "B/b",
+      "C/c",
+      "A/A13/24/0"
+    ],
+    "seeds": [
+      "A/A13",
+      "B/b",
+      "C/c",
+      "K/k-other"
+    ],
+    "template": "wsh(or_d(multi(2,@0,@1,@2),and_v(v:pkh(@3),older(144))))",
+    "verb": "verify"
+  },
+  "kind": "seating",
+  "name": "m10a_refuse_seat_candidates",
+  "refusal": "seat @3, letter K: child 24/0 of seed 1 and seed 4 both have this letter: rerun without the one that is not this card's",
+  "trace_rows": [
+    "m10a_seat_candidates_refused_text"
+  ]
+}

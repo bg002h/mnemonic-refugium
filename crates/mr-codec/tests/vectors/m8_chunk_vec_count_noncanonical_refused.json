@@ -1,0 +1,66 @@
+{
+  "chunk_headers": [
+    {
+      "chunk_set_id": "2ab3a",
+      "content_bytes": 34,
+      "count": 5,
+      "index": 0,
+      "ok": true,
+      "version": 1
+    },
+    {
+      "chunk_set_id": "2ab3a",
+      "content_bytes": 34,
+      "count": 5,
+      "index": 1,
+      "ok": true,
+      "version": 1
+    },
+    {
+      "chunk_set_id": "2ab3a",
+      "content_bytes": 34,
+      "count": 5,
+      "index": 2,
+      "ok": true,
+      "version": 1
+    },
+    {
+      "chunk_set_id": "2ab3a",
+      "content_bytes": 34,
+      "count": 5,
+      "index": 3,
+      "ok": true,
+      "version": 1
+    },
+    {
+      "chunk_set_id": "2ab3a",
+      "content_bytes": 32,
+      "count": 5,
+      "index": 4,
+      "ok": true,
+      "version": 1
+    }
+  ],
+  "chunks": [
+    "mr1pj4vapqqypvter2sc5ratmxgqyppqqxpxpgnxjakqqn88sqhs396gdsrcmlymxnf5zqrkf7smxj",
+    "mr1pj4vapqxptsfy4rjpcqxdnj5sql4xajrrqwkrv7h75jvf4x9f4qhstwqdfx7a9egqawyz2dxpyq",
+    "mr1pj4vapqfsq9yp0pvtp22pv57sthnykxetxxuqgrz06ux2kmjaaqn9rhz3cctgf2u7ssmfhng75x",
+    "mr1pj4vapq0lhczqmcsmdxgs6jtak2kt87zm5mrfgfm8dt0r2flpdxh4gtqc2eqv2alaceuu5nyv5f",
+    "mr1pj4vapqjqlmm365heu9tpx8pnpdluwa44t5hgxcr0uqdvl4w4h4tgcc6lsqcx3z2kqe94dnm"
+  ],
+  "decode": {
+    "testnet": {
+      "ok": false,
+      "refusal": "the chunks carry [34, 34, 34, 34, 32] bytes in 5 chunks, but a card of 168 bytes is written in 4 chunks as [42, 42, 42, 42], so no release writes it"
+    }
+  },
+  "name": "m8_chunk_vec_count_noncanonical_refused",
+  "note": "the keyed owner-heir card's content framed in one chunk more than max(2, ceil(len / 45)), sliced as the writer slices that count: refused",
+  "repair": {
+    "exit": 2,
+    "refusal": "the chunks carry [34, 34, 34, 34, 32] bytes in 5 chunks, but a card of 168 bytes is written in 4 chunks as [42, 42, 42, 42], so no release writes it"
+  },
+  "trace_rows": [
+    "m8_chunk_count_canonical_refused"
+  ]
+}

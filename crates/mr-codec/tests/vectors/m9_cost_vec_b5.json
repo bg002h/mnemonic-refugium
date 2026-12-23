@@ -1,0 +1,76 @@
+{
+  "cases": [
+    {
+      "label": "wpkh",
+      "lines": [
+        "the @0 path: 68.0 vB; fee at 5 / 20 / 100 sat/vB: 340 / 1,360 / 6,800 sat; sweep of 1 / 5 / 20 UTXOs: 121.5 / 393.5 / 1,413.5 vB"
+      ],
+      "paths": [
+        {
+          "keys": [
+            0
+          ],
+          "vbytes": "68.0",
+          "weight_wu": 272
+        }
+      ],
+      "template": "wpkh(@0)"
+    },
+    {
+      "label": "tr key path",
+      "lines": [
+        "the @0 path: 57.5 vB; fee at 5 / 20 / 100 sat/vB: 288 / 1,150 / 5,750 sat; sweep of 1 / 5 / 20 UTXOs: 111.0 / 341.0 / 1,203.5 vB"
+      ],
+      "paths": [
+        {
+          "keys": [
+            0
+          ],
+          "vbytes": "57.5",
+          "weight_wu": 230
+        }
+      ],
+      "template": "tr(@0)"
+    },
+    {
+      "label": "wsh 2-of-3",
+      "lines": [
+        "the @0, @1, @2 path: 104.5 vB; fee at 5 / 20 / 100 sat/vB: 523 / 2,090 / 10,450 sat; sweep of 1 / 5 / 20 UTXOs: 158.0 / 576.0 / 2,143.5 vB"
+      ],
+      "paths": [
+        {
+          "keys": [
+            0,
+            1,
+            2
+          ],
+          "vbytes": "104.5",
+          "weight_wu": 418
+        }
+      ],
+      "template": "wsh(multi(2,@0,@1,@2))"
+    },
+    {
+      "label": "tr 2-of-3 leaf",
+      "lines": [
+        "the @0, @1, @2 path: 108.75 vB; fee at 5 / 20 / 100 sat/vB: 544 / 2,175 / 10,875 sat; sweep of 1 / 5 / 20 UTXOs: 162.25 / 597.25 / 2,228.5 vB"
+      ],
+      "paths": [
+        {
+          "keys": [
+            0,
+            1,
+            2
+          ],
+          "vbytes": "108.75",
+          "weight_wu": 435
+        }
+      ],
+      "template": "tr(NUMS,multi_a(2,@0,@1,@2))"
+    }
+  ],
+  "name": "m9_cost_vec_b5",
+  "trace_rows": [
+    "m9_cost_vec_b5"
+  ]
+}

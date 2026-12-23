@@ -1,0 +1,78 @@
+shape 0 (id a9aa1045)
+template: wsh(or_d(pk(@0),and_v(v:pkh(@1),after(1260000))))
+delta: 65,536 blocks
+1 epoch ≈ 432 … 478 days
+anchor: height 1,260,000 (the template's after())
+horizon: 10 years (the default: the card has no horizon field)
+set id: 7422513ec68f5a53
+(0, 0) policy id: e36be873e5bdeeb78f5079b2a86378c0
+card digest: 75a70df0fb83cc7c
+network: testnet, coin type 1
+heights are not dated on this network: test chains do not keep 10-minute blocks (give a tip to `member` or `address` for a rough date)
+(0, 0) stub: 0aeaa2ea (the `--policy-id-stub 0aeaa2ea` of every `mk encode` line)
+(0, 0) md1 card:
+  md1pgfl40veprs874anyyw8qqxpxpgnxjakqqn88sqhs3dap30j4n6k4xs59nknua4n8zkh
+seat map: seat = letter: A = `@0`, B = `@1`
+seat fingerprints (the Fingerprints TLV): @0 5bd0c5f2, @1 59ead534
+seat origin paths: @0 m/270028'/1'/0' (round 0), @1 m/270028'/1'/1' (round 0)
+units:
+  unit 0 (branch): `pk(@0)`; keys @0; no lock
+    off: available
+    add-wait: available
+    add-deadline-height: available
+    add-deadline-time: available
+  unit 1 (branch): `and_v(v:pkh(@1),after(1260000))`; keys @1; locks after(1260000)
+    off: available
+    add-wait: available
+    add-deadline-height: unavailable (add-deadline-height on a unit that has an after())
+    add-deadline-time: unavailable (add-deadline-time on a unit that has an after())
+slots (5):
+  slot 0: keep keep (the template as written)
+    locks at epoch 0: after(1260000)
+    removes: nothing
+    drops: nothing
+    lock-up: no
+    open: no
+  slot 1: keep shift:+1
+    unit 1 shift:+1: every after() moves +1 epoch
+    locks at epoch 0: after(1325536)
+    removes: nothing
+    drops: nothing
+    lock-up: no
+    open: no
+    own wallet: yes (open-consent bit set)
+  slot 2: keep open
+    unit 1 open: every lock at its kind's minimum
+    locks at epoch 0: after(1)
+    removes: nothing
+    drops: nothing
+    lock-up: no
+    open: yes
+    own wallet: yes (open-consent bit set)
+  slot 3: keep shift:+2
+    unit 1 shift:+2: every after() moves +2 epochs
+    locks at epoch 0: after(1391072)
+    removes: nothing
+    drops: nothing
+    lock-up: no
+    open: no
+    own wallet: yes (open-consent bit clear)
+  slot 4: keep shift:+3
+    unit 1 shift:+3: every after() moves +3 epochs
+    locks at epoch 0: after(1456608)
+    removes: nothing
+    drops: nothing
+    lock-up: no
+    open: no
+    own wallet: no
+set end:
+  slots 0, 2 end at epoch 7,610 (height 499,988,960)
+  slot 1 ends at epoch 7,609 (height 499,923,424)
+  slot 3 ends at epoch 7,608 (height 499,857,888)
+  slot 4 ends at epoch 7,607 (height 499,792,352)
+deadlines at epoch 0 (spec §7a, track deadlines by hand):
+  slot 0 at epoch 0: deadline height 1,260,000
+  slot 1 at epoch 0: deadline height 1,325,536
+  slot 2 at epoch 0: deadline height 1 (any time, an open row)
+  slot 3 at epoch 0: deadline height 1,391,072
+  slot 4 at epoch 0: deadline height 1,456,608

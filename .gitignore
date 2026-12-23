@@ -1,0 +1,34 @@
+# Cargo build output
+/target/
+**/target/
+
+# Claude / agent metadata
+.claude/
+
+# Kept in the maintainer's private repository, never here
+/coordinator/
+/handoffs/
+/status/
+/memory/
+/agent-reports/
+/design/agent-reports/
+/design/FOLLOWUPS.md
+/design/WORDING_REVIEW.md
+/ci/self-hosted/
+
+# OS / editor cruft
+.DS_Store
+*.swp
+*~
+
+# proptest shrink-regression corpora
+**/proptest-regressions/
+
+# Committed `cargo vendor` tree: the unanchored rules above would otherwise drop
+# real vendored source files (e.g. vendor/cc/src/target/*.rs) whose SHA-256 is
+# pinned in each crate's .cargo-checksum.json. Must sort after the rules it
+# negates (last match wins).
+!vendor/**
+
+# Python bytecode (scripts/trace-quote-check.py)
+__pycache__/

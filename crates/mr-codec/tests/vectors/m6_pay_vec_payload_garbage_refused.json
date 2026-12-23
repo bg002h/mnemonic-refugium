@@ -1,0 +1,14 @@
+{
+  "card": "mr1pqzzpqqpgjtvywzk7390vtqdmcag",
+  "decode": {
+    "testnet": {
+      "ok": false,
+      "refusal": "the embedded md1 payload does not decode: attempted to read 4 bits with only 1 bits remaining"
+    }
+  },
+  "name": "m6_pay_vec_payload_garbage_refused",
+  "note": "a payload cut short, which md-codec's strict decoder refuses",
+  "trace_rows": [
+    "m6_pay_missing_origin_refused"
+  ]
+}

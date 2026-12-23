@@ -1,0 +1,18 @@
+{
+  "card": "mr1pqtj7g65xq0pxwqpqr6hkvspqggqpsfs2ye4kqqdhwsye54dkkjwjqq4fgszqawlksge",
+  "decode": {
+    "main": {
+      "ok": false,
+      "refusal": "a template spending path has both a height and a time after(), or both a block and a time older() (BIP 379 timelock mixing)"
+    },
+    "signet": {
+      "ok": false,
+      "refusal": "a template spending path has both a height and a time after(), or both a block and a time older() (BIP 379 timelock mixing)"
+    }
+  },
+  "name": "m6_pay_vec_timelock_mixing_refused",
+  "note": "a spending path with a height and a time after(): refused",
+  "trace_rows": [
+    "m6_pay_timelock_mixing_refused"
+  ]
+}

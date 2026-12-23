@@ -1,0 +1,14 @@
+{
+  "card": "mr1pqzzzqqpg2tvywz2fds3cu4qqxqj99f24t7vcdqmhum3p",
+  "decode": {
+    "testnet": {
+      "ok": false,
+      "refusal": "placeholder @1 occurs 2 times: no BIP 388 signer can register this set's members; give each occurrence its own seat (two seats of one seed are two keys under the path convention, §3)"
+    }
+  },
+  "name": "m6_pay_vec_repeated_placeholder_refused",
+  "note": "tr(@0,{pk(@1),pk(@1)}) flag clear, written by a raw payload writer (md-codec's decoder admits a repeated index; mr never writes one): refused at step (4) with the lexer's text",
+  "trace_rows": [
+    "m6_pay_repeated_placeholder_refused"
+  ]
+}

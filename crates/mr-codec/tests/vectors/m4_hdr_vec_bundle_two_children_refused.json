@@ -1,0 +1,14 @@
+{
+  "decode": {
+    "ok": false,
+    "refusal": "the bundle list has a second child entry; at most one entry names a child"
+  },
+  "header_bits": "0000100000100100001000001000000000011000000110001101011000010000001000001100100000",
+  "lh": 82,
+  "name": "m4_hdr_vec_bundle_two_children_refused",
+  "note": "A/24/1:86:0 (child letter K) and A/12/0:84:0 (child letter M)",
+  "symbols": "pqjzpqqcrrtpqgxgq",
+  "trace_rows": [
+    "m4_hdr_bundle_two_child_entries_refused"
+  ]
+}

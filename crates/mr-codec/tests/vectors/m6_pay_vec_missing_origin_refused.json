@@ -1,0 +1,14 @@
+{
+  "card": "mr1pqzzrqqpqsgqpsfs2r9xd99cqqqqzgye548qqqqqjqzmu2g0cn24mfn",
+  "decode": {
+    "testnet": {
+      "ok": false,
+      "refusal": "the payload leaves @0's origin path unresolved (\"supply on restore\"): an mr1 card carries every origin (spec §3)"
+    }
+  },
+  "name": "m6_pay_vec_missing_origin_refused",
+  "note": "a flag-clear card with an empty path on a shape with no canonical origin: MissingExplicitOrigin, refused",
+  "trace_rows": [
+    "m6_pay_missing_origin_refused"
+  ]
+}

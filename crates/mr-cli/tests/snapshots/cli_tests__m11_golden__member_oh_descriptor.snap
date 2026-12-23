@@ -1,0 +1,31 @@
+---
+source: crates/mr-cli/tests/m11_golden.rs
+expression: "run_text(&handout_run(\"member\", &fx, 0, 0, &[]))"
+---
+exit: 0
+--- stdout
+tip = 1,000,000, ≈ 2030-03-17; this must be the current tip
+set id: 70efd0331311d0bf
+card digest: 36f5f894310ca23d
+network: testnet, coin type 1
+member (0, 0): chain 0, keys at /0/* (receive) and /1/* (change); shape 0 (id 388b0980)
+slot 0: keep keep (the template as written)
+script: wsh(or_d(pk(@0),and_v(v:pkh(@1),after(1260000))))
+locks: after(1260000)
+removes: nothing
+drops: nothing
+member @0 = card @0
+member @1 = card @1
+slot 0 at epoch 0: deadline height 1,260,000 (estimated between 2034-11-27 and 2035-05-26)
+the @0 path: 76.75 vB; fee at 5 / 20 / 100 sat/vB: 384 / 1,535 / 7,675 sat; sweep of 1 / 5 / 20 UTXOs: 130.25 / 437.25 / 1,588.5 vB
+the @1 path: 85.5 vB; fee at 5 / 20 / 100 sat/vB: 428 / 1,710 / 8,550 sat; sweep of 1 / 5 / 20 UTXOs: 139.0 / 481.0 / 1,763.5 vB
+minimum sensible deposit ≈ 85,500 sat
+seat @0: confirmed by the Fingerprints TLV
+seat @1: confirmed by the Fingerprints TLV
+receive: wsh(or_d(pk([5bd0c5f2/270028h/1h/0h]tpubDC2Q4xK4XH72HHchzb5sUgMbsz86dc3pC8VzDfy14uvCdczYVQHd8is2kAnXF1tLzd4WFfVKzmbQ993A4vzgFvEHjp469mvrX5wP3hC8Muc/0/*),and_v(v:pkh([59ead534/270028h/1h/1h]tpubDC2Q4xK4XH72K4mryqhcHEjaAraykh2zsUBM1cK8aarWf5rcuQgHj7Z99QDaVjhcbQovxJwp3icCA6bi8MCyN81drduRqfJJ7dQDFY687a6/0/*),after(1260000))))#ex263kn9
+change: wsh(or_d(pk([5bd0c5f2/270028h/1h/0h]tpubDC2Q4xK4XH72HHchzb5sUgMbsz86dc3pC8VzDfy14uvCdczYVQHd8is2kAnXF1tLzd4WFfVKzmbQ993A4vzgFvEHjp469mvrX5wP3hC8Muc/1/*),and_v(v:pkh([59ead534/270028h/1h/1h]tpubDC2Q4xK4XH72K4mryqhcHEjaAraykh2zsUBM1cK8aarWf5rcuQgHj7Z99QDaVjhcbQovxJwp3icCA6bi8MCyN81drduRqfJJ7dQDFY687a6/1/*),after(1260000))))#mucly8up
+--- stderr
+the descriptor's xpub text is the card's form (depth and parent fingerprint of no device's key): it will not match a device's or an mk1 plate's xpub text; compare seat checks: @0 sc:c596-e022-1365-2700-0e18-67d1-16ca-2e13, @1 sc:6b63-86cb-dbdd-7563-45dd-550b-4f4b-db8f
+warning: key @0 alone spends now
+a Coldcard signs as the first registered wallet with the same keys unless you start from the member's own wallet (Settings > Multisig/Miniscript > <wallet> > Sign PSBT, then load the PSBT from microSD, Virtual Disk, NFC or QR) or a host sends that wallet's name over USB; if it refuses ('spk mismatch') or shows another member's name, sign that way; one member per PSBT
+this output carries your seeds' keys: never keep it beside your seeds, since with them it tests the passphrase

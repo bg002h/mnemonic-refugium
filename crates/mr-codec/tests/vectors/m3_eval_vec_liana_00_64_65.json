@@ -1,0 +1,137 @@
+{
+  "axis": {
+    "anchor_height": 900000,
+    "anchor_time": null,
+    "delta_blocks": 52560,
+    "delta_seconds": null
+  },
+  "deadline_height_e0": 1260000,
+  "deadline_time_e0": null,
+  "last_existing_epoch": 9488,
+  "last_valid_epoch": [
+    9488,
+    9488,
+    9488
+  ],
+  "lexer": {
+    "stored": "tr(UNSPENDABLE(liana),{pk(@0/<0;1>/*),and_v(v:pk(@1/<0;1>/*),after(1260000))})",
+    "typed_to_stored": [
+      "@0->@0",
+      "@1->@1"
+    ]
+  },
+  "liana_xpub": "tpubD6NzVbkrYhZ4WkotQsGSzJb83cTwYDxkj7C6Vra8kbdMjyVuXMpgmxRDuzfuQZN2MtDZfxi3msupmiA8KnXPVcNT3UpgtG53NftV5UwWRuv",
+  "members": [
+    {
+      "chain": 0,
+      "epoch": 0,
+      "locks": [
+        {
+          "clamped": false,
+          "in_range": true,
+          "kind": "height",
+          "unclamped": 1260000,
+          "value": 1260000
+        }
+      ],
+      "locks_in_range": true,
+      "md1": "1338 bits: 0a13fabd9908e07f57b3211c7000c0f14a266956c004ce7802f0897486c078dfc9b3415c124a8e41c00cd9ca9007ea6ec86303ac367afea4989a98a9a82f05b80d49bdd2b0014817858b0a941653d05de64b1b2b31b8040c4fd70cab6e5de82651dc51c61684ffbe040de21b69910d497db2acb3f85ba6c69427676ade3527e169af542c185640c540fef71d52f9e156131c330b7fc776b55d2e83606fe01acfd5d5bd568c635f80",
+      "policy": {
+        "keys": [
+          "tpubD6NzVbkrYhZ4WkotQsGSzJb83cTwYDxkj7C6Vra8kbdMjyVuXMpgmxRDuzfuQZN2MtDZfxi3msupmiA8KnXPVcNT3UpgtG53NftV5UwWRuv",
+          "[4ba43603/270028'/1'/0']tpubDCX5QMn8JjFNS2h1ehxpmvSv6L5whNNKxjNcborF5SqNfmppa8rF6RWta2v5woWw4EC45pHV6Ak6WMGpSvY2L62UdVwFiQyi18MQYAjt3o4",
+          "[8dfc9b34/270028'/1'/1']tpubDDkrVKw3EAxVEBesNLF1rFqCrWoi2zosYJ1ahiTSRrwPKCVCACnDrohNBZmoZ5xH8xuJt6kANdeucez8LQVURKxufrJhPUzoJeEyxTjVTX5"
+        ],
+        "map": "member @0 = UNSPENDABLE(liana)\nmember @1 = card @0\nmember @2 = card @1",
+        "registrable": true,
+        "template": "tr(@0/<0;1>/*,{pk(@1/<0;1>/*),and_v(v:pk(@2/<0;1>/*),after(1260000))})"
+      },
+      "removed_units": [],
+      "render": {
+        "address_change_0": "tb1prz4c6e3hwcwctunsue0lyd0cgqh9py5kf6l56a954765j2r47sfsyv3gmz",
+        "address_receive_0": "tb1pf8t0px4wrzdxs7a9vyvlewa83w2l0l6mxscxa7nweczumzayc9vspnesvn",
+        "change": "tr(tpubD6NzVbkrYhZ4WkotQsGSzJb83cTwYDxkj7C6Vra8kbdMjyVuXMpgmxRDuzfuQZN2MtDZfxi3msupmiA8KnXPVcNT3UpgtG53NftV5UwWRuv/1/*,{pk([4ba43603/270028'/1'/0']tpubDC2Q4xK4XH72HQuDPPcb8a2U6t9h9po3xCk4w2ibSHuy6NCwViq9Yueprq8cjwK8rxNtu62NF3iHXxbDdpRSKFxStLNDxhU3hduNvfkaTXs/1/*),and_v(v:pk([8dfc9b34/270028'/1'/1']tpubDC2Q4xK4XH72M1rahHWPTL2bj4TrgacY1M3PboLi39w8hkSjLUJhF5VR5janyPAQdqrPeojYGjE8SZGuiBiG1Lzg7DQmDPwJLMARNGEoptN/1/*),after(1260000))})#5qvehj65",
+        "receive": "tr(tpubD6NzVbkrYhZ4WkotQsGSzJb83cTwYDxkj7C6Vra8kbdMjyVuXMpgmxRDuzfuQZN2MtDZfxi3msupmiA8KnXPVcNT3UpgtG53NftV5UwWRuv/0/*,{pk([4ba43603/270028'/1'/0']tpubDC2Q4xK4XH72HQuDPPcb8a2U6t9h9po3xCk4w2ibSHuy6NCwViq9Yueprq8cjwK8rxNtu62NF3iHXxbDdpRSKFxStLNDxhU3hduNvfkaTXs/0/*),and_v(v:pk([8dfc9b34/270028'/1'/1']tpubDC2Q4xK4XH72M1rahHWPTL2bj4TrgacY1M3PboLi39w8hkSjLUJhF5VR5janyPAQdqrPeojYGjE8SZGuiBiG1Lzg7DQmDPwJLMARNGEoptN/0/*),after(1260000))})#gy05w6fp"
+      },
+      "row": "keep keep",
+      "row_check": "deferred-M9",
+      "sanity_error": null,
+      "script": "tr(UNSPENDABLE(liana),{pk(@0),and_v(v:pk(@1),after(1260000))})",
+      "slot": 0,
+      "type_error": null
+    },
+    {
+      "chain": 64,
+      "epoch": 1,
+      "locks": [
+        {
+          "clamped": false,
+          "in_range": true,
+          "kind": "height",
+          "unclamped": 1312560,
+          "value": 1312560
+        }
+      ],
+      "locks_in_range": true,
+      "md1": {
+        "refusal": "md1 carries the UNSPENDABLE(liana) internal key only at <0;1>: only member (0, 0) of this set has an md1 card; use --as descriptor or --as policy"
+      },
+      "policy": {
+        "keys": [
+          "tpubD6NzVbkrYhZ4WkotQsGSzJb83cTwYDxkj7C6Vra8kbdMjyVuXMpgmxRDuzfuQZN2MtDZfxi3msupmiA8KnXPVcNT3UpgtG53NftV5UwWRuv",
+          "[4ba43603/270028'/1'/0']tpubDCX5QMn8JjFNS2h1ehxpmvSv6L5whNNKxjNcborF5SqNfmppa8rF6RWta2v5woWw4EC45pHV6Ak6WMGpSvY2L62UdVwFiQyi18MQYAjt3o4",
+          "[8dfc9b34/270028'/1'/1']tpubDDkrVKw3EAxVEBesNLF1rFqCrWoi2zosYJ1ahiTSRrwPKCVCACnDrohNBZmoZ5xH8xuJt6kANdeucez8LQVURKxufrJhPUzoJeEyxTjVTX5"
+        ],
+        "map": "member @0 = UNSPENDABLE(liana)\nmember @1 = card @0\nmember @2 = card @1",
+        "registrable": true,
+        "template": "tr(@0/<64;65>/*,{pk(@1/<64;65>/*),and_v(v:pk(@2/<64;65>/*),after(1312560))})"
+      },
+      "removed_units": [],
+      "render": {
+        "address_change_0": "tb1p5nah4u574xu6m7s559ez0az3wusejad640m0zh04ky48pzk9e4tq8da04k",
+        "address_receive_0": "tb1pxwwyvnztcf5xjtc68u6mvp36m9e3trg738dgakcez4ean8qaffmszalpxd",
+        "change": "tr(tpubD6NzVbkrYhZ4WkotQsGSzJb83cTwYDxkj7C6Vra8kbdMjyVuXMpgmxRDuzfuQZN2MtDZfxi3msupmiA8KnXPVcNT3UpgtG53NftV5UwWRuv/65/*,{pk([4ba43603/270028'/1'/0']tpubDC2Q4xK4XH72HQuDPPcb8a2U6t9h9po3xCk4w2ibSHuy6NCwViq9Yueprq8cjwK8rxNtu62NF3iHXxbDdpRSKFxStLNDxhU3hduNvfkaTXs/65/*),and_v(v:pk([8dfc9b34/270028'/1'/1']tpubDC2Q4xK4XH72M1rahHWPTL2bj4TrgacY1M3PboLi39w8hkSjLUJhF5VR5janyPAQdqrPeojYGjE8SZGuiBiG1Lzg7DQmDPwJLMARNGEoptN/65/*),after(1312560))})#4lccqr2z",
+        "receive": "tr(tpubD6NzVbkrYhZ4WkotQsGSzJb83cTwYDxkj7C6Vra8kbdMjyVuXMpgmxRDuzfuQZN2MtDZfxi3msupmiA8KnXPVcNT3UpgtG53NftV5UwWRuv/64/*,{pk([4ba43603/270028'/1'/0']tpubDC2Q4xK4XH72HQuDPPcb8a2U6t9h9po3xCk4w2ibSHuy6NCwViq9Yueprq8cjwK8rxNtu62NF3iHXxbDdpRSKFxStLNDxhU3hduNvfkaTXs/64/*),and_v(v:pk([8dfc9b34/270028'/1'/1']tpubDC2Q4xK4XH72M1rahHWPTL2bj4TrgacY1M3PboLi39w8hkSjLUJhF5VR5janyPAQdqrPeojYGjE8SZGuiBiG1Lzg7DQmDPwJLMARNGEoptN/64/*),after(1312560))})#dm3u7vtz"
+      },
+      "row": "keep keep",
+      "row_check": "deferred-M9",
+      "sanity_error": null,
+      "script": "tr(UNSPENDABLE(liana),{pk(@0),and_v(v:pk(@1),after(1312560))})",
+      "slot": 0,
+      "type_error": null
+    }
+  ],
+  "name": "m3_eval_vec_liana_00_64_65",
+  "network": "testnet",
+  "slots": 32,
+  "template": "tr(UNSPENDABLE(liana),{pk(@0),and_v(v:pk(@1),after(1260000))})",
+  "template_analysis": {
+    "sanity_error": null,
+    "type_error": null
+  },
+  "trace_rows": [
+    "m3_eval_vec_liana_00_64_65"
+  ],
+  "units": [
+    {
+      "afters": [],
+      "constant": false,
+      "index": 0,
+      "kind": "branch",
+      "olders": 0,
+      "sorted": false,
+      "text": "pk(@0)"
+    },
+    {
+      "afters": [
+        "height"
+      ],
+      "constant": false,
+      "index": 1,
+      "kind": "branch",
+      "olders": 0,
+      "sorted": false,
+      "text": "and_v(v:pk(@1),after(1260000))"
+    }
+  ]
+}

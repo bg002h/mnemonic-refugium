@@ -1,0 +1,10 @@
+refugium-plan 1
+network signet
+plan-id 70000007
+
+key C
+person bob
+role creator
+make draws
+seat @0 m/270028h/1h/0h
+seat @1 m/270028h/1h/1h

@@ -1,0 +1,109 @@
+refugium-plan 1
+network signet
+plan-id 00000040
+
+root 1
+letters B,C,D,E,F,G,H,I
+person alice
+role creator
+
+root 2
+letters J,K,L,M,N,O,P
+person erin
+role creator
+
+key A
+person alice
+role creator
+make draws
+seat @0 m/270028h/1h/0h
+
+key B
+person persb
+role cosigner
+make grown root 1
+seat @1 m/270028h/1h/1h
+
+key C
+person persc
+role cosigner
+make grown root 1
+seat @2 m/270028h/1h/2h
+
+key D
+person persd
+role cosigner
+make grown root 1
+seat @3 m/270028h/1h/3h
+
+key E
+person perse
+role cosigner
+make grown root 1
+seat @4 m/270028h/1h/4h
+
+key F
+person persf
+role cosigner
+make grown root 1
+seat @5 m/270028h/1h/5h
+
+key G
+person persg
+role cosigner
+make grown root 1
+seat @6 m/270028h/1h/6h
+
+key H
+person persh
+role cosigner
+make grown root 1
+seat @7 m/270028h/1h/7h
+
+key I
+person persi
+role cosigner
+make grown root 1
+seat @8 m/270028h/1h/8h
+
+key J
+person persj
+role cosigner
+make grown root 2
+seat @9 m/270028h/1h/9h
+
+key K
+person persk
+role cosigner
+make grown root 2
+seat @10 m/270028h/1h/10h
+
+key L
+person persl
+role cosigner
+make grown root 2
+seat @11 m/270028h/1h/11h
+
+key M
+person persm
+role cosigner
+make grown root 2
+seat @12 m/270028h/1h/12h
+
+key N
+person persn
+role cosigner
+make grown root 2
+seat @13 m/270028h/1h/13h
+
+key O
+person perso
+role cosigner
+make grown root 2
+seat @14 m/270028h/1h/14h
+
+key P
+person persp
+role cosigner
+make grown root 2
+seat @15 m/270028h/1h/15h

@@ -1,0 +1,61 @@
+[package]
+name = "mr-codec"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Reference implementation of the Refugium mr1 card format"
+publish = false
+# One test binary per crate (tests/all.rs) instead of one per file.
+autotests = false
+
+[lints]
+workspace = true
+
+[lib]
+name = "mr_codec"
+
+[dependencies]
+md-codec = { workspace = true }
+bitcoin = { workspace = true }
+bip39 = { workspace = true }
+mk-codec = { workspace = true }
+ms-codec = { workspace = true }
+thiserror = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+miniscript = { workspace = true }
+zeroize = { workspace = true }
+unicode-normalization = { workspace = true }
+# W1T S10: the sealed plates file (§T19.6).
+aes-gcm = { workspace = true }
+# Their `zeroize` features (see the workspace manifest): round keys and GHASH state.
+aes = { workspace = true }
+ghash = { workspace = true }
+polyval = { workspace = true }
+pbkdf2 = { workspace = true }
+hmac = { workspace = true }
+sha2 = { workspace = true }
+# Same getrandom feature set in the normal and test graphs (proptest's dev-dependency
+# turns on getrandom/std), so `cargo build` and the test build share one compile of
+# mr-codec, mr-cli and both bins. `std` only adds Error impls and OS-error Display.
+getrandom = { version = "0.3", features = ["std"] }
+
+[dev-dependencies]
+proptest = { workspace = true }
+
+# tests/all.rs lists every integration test file (see its header).
+[[test]]
+name = "codec_tests"
+path = "tests/all.rs"
+
+# Its own binary: it installs a scanning global allocator (refugium#2).
+[[test]]
+name = "scrub_residue"
+path = "tests/scrub_residue.rs"
+
+# Secret M/N B1: a counting global allocator, so its own binary.
+[[test]]
+name = "secmn_freed_blocks"
+path = "tests/secmn_freed_blocks.rs"

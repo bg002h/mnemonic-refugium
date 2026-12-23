@@ -1,0 +1,13 @@
+---
+source: crates/mr-cli/tests/m11_golden.rs
+expression: "run_text(&with_tip(\"current\", &mix, (1_500_000, 2_200_000_000),\n&[\"--lead\", \"1y\"]))"
+---
+exit: 0
+--- stdout
+tip = 1,500,000, ≈ 2039-09-18; this must be the current tip
+shape 0 (id 05870ab0)
+slot 0: every time lock of this set is before the tip; the set's time members ended 2038-01-19, §5; move the funds to a new set on new origin paths
+wallet at slot 1: epoch 6
+slot 1 at epoch 6: deadline height 1,575,360 (estimated between 2041-01-28 and 2041-03-21); lead achieved 471 days
+funds at slot 1 migrate to slot 1 of epoch 6; every row keeps its slot, and only an open row's funds go to slot 0 (§7a)
+--- stderr

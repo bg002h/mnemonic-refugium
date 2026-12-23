@@ -1,0 +1,28 @@
+{
+  "case": {
+    "child": null,
+    "fingerprints": false,
+    "hot": null,
+    "keyed": [],
+    "keys": [],
+    "letters": null,
+    "owners": [
+      "A/a",
+      "B/b",
+      "C/c"
+    ],
+    "seeds": [
+      "A/a",
+      "B/b",
+      "C/c"
+    ],
+    "template": "wsh(multi(2,@0,@1,@2))",
+    "verb": "member"
+  },
+  "kind": "seating",
+  "name": "m10a_refuse_seat_unconfirmed",
+  "refusal": "seats @0, @1, @2 are unconfirmed: nothing on this card checks their seeds; give their plates or device records, or your kit notes' `--seat-check` values, or pass `--accept-unconfirmed-seeds`",
+  "trace_rows": [
+    "m10a_seat_member_address_all_confirmed"
+  ]
+}

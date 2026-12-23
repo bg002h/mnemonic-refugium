@@ -1,0 +1,28 @@
+# The §7 synopses of `mr`, copied verbatim (whitespace joined to one line per
+# verb) from `git show 9c0dc44:design/SPEC_refugium_mr1.md`, spec lines 7385
+# (create), 7976 (upgrade), 8063 (verify), 8136 (decode), 8149 (repair),
+# 8152 (member), 8362 (address), 8417 (current), 8466 (units), 8475 (export).
+# Read by tests/flag_coverage.rs. When the spec head moves, re-copy and
+# re-check (plan §6 step 2). Lines starting with `#` are comments.
+# Spec PR 31 (`384a9a1`): `--heir-card` in create (spec L10441) and upgrade
+# (L11370), and verify's card-less form (L11885-L11886) as a second verify
+# line.
+# Spec PR 45 and 47 (`0cf68d8`): create's and upgrade's record flags
+# (`--hot-on` now beside `--hot`, the sharing form) and verify's parentage
+# form as a third verify line. Its `[--passphrase <n>=…]` is left out: this
+# build's `verify` takes no passphrase (FOLLOWUPS `mr-m11-passphrase-prompt`;
+# `--hot-parent-passphrase yes` is refused at the mint).
+# Spec PR 32 and 33 (`413a4d9`): `--check-all-epochs` in create (spec L10563) and
+# upgrade (L11506).
+mr create (<template> | --scheme <name>) [--epochs] [--delta-blocks N] [--delta-seconds S] --height H --time T --keys @j=… … [--round <r> | --round @j=<r> …] (--sibling <mr1|md1> [--sibling-keys …] … | --no-other-cards-on-these-paths) [--min-lead L] [--accept-deadline] [--small-delta] [--accept-stub-mismatch] [--accept-tip] (--slots <file> | --preset none|classic) [--anchor-height A] [--anchor-time A] [--seat-map <letters>] [--word1 @j=<word> …] [--accept-typed-letter @j …] [--same-seed] [--lockup-slot] [--lockup-no-window] [--reorder-slot] [--far-slot] [--open-slot] [--accept-set-end] [--accept-anchor] [--own-wallet <s,…>] [--check-all-epochs] --role (<name>=creator|heir|cosigner:<seeds> | <name>=helper) … [--heir-card <name>=sealed|executor:<helper>|open …] [--seeds …] [--passphrase <n>=…] [--accept-12-word <n> …] [--seed-language <n>=<lang> …] [--accept-seed-language <n> …] [--no-fingerprints] [--horizon <years>] [--min-deposit <sats>] [--bundle-card <mr1|md1> [--sibling-keys …] …] [--bundle-account <seed>:<purpose>:<n> …] [--hot-child <letter>:<12|24> [--hot @j] [--hot-on <set-id> …] [--hot-record <letter>/<12|24>/<i>=<word> … --hot-key <record> … --hot-parent-passphrase yes|no [--hot-parent-fp <fp>]] [--retire-child <letter>/<12|24>/<i> …] [--first-hot-child <letter>] [--compromised <set-id> …]] [--hot-cold-seed] [--heir-holds-hot-path]
+mr upgrade <md1 card> [--epochs] [--delta-…] --height H --time T --keys @i=… … (--sibling … | --no-other-cards-on-these-paths) [--min-lead L] [--accept-deadline] [--small-delta] [--accept-stub-mismatch] [--accept-tip] [--witness-md1 <keyed md1> | --witness-descriptor <desc> | --funded-address <addr> --index I [--change]] (--slots <file> | --preset none|classic) [--anchor-height A] [--anchor-time A] [--seat-map …] [--same-seed] [--lockup-slot] [--lockup-no-window] [--reorder-slot] [--far-slot] [--open-slot] [--accept-set-end] [--accept-anchor] [--own-wallet …] [--check-all-epochs] [--word1 @i=…] [--accept-typed-letter @i …] --role … … [--heir-card …] [--seeds …] [--passphrase …] [--accept-12-word <n> …] [--seed-language <n>=<lang> …] [--accept-seed-language <n> …] [--no-fingerprints] [--horizon …] [--bundle-card …] [--bundle-account …] [--hot-child … [--hot …] [--hot-on …] [--hot-record … --hot-key … --hot-parent-passphrase … [--hot-parent-fp …]] [--retire-child …] [--first-hot-child …] [--compromised …]] [--hot-cold-seed] [--heir-holds-hot-path]
+mr verify <mr1> [--set-id ID] [--digest D] [--against <md1>] [--keys <mk1…|records>] [--seeds … [--seed-language <n>=<lang> …] [--accept-seed-language <n> …]] [--seat-check [<set-id>:]@<i>=sc:<32 hex> …]
+mr verify <mr1> --network <net> --hot-record <letter>/<12|24>/<i>[=<word>] --hot-key <record> … --hot-parent-passphrase yes|no [--hot-parent-fp <fp>] --seeds … [--passphrase <n>=…] [--keys <mk1…|records>] [--against <md1>] [--sibling <mr1|md1> [--sibling-keys …] …] [--bundle-card <mr1|md1> [--sibling-keys …] …] [--retire-child …] [--compromised …] [--first-hot-child …] [--hot-on …]
+mr verify --network <net> --seat-lines <lines> --seeds … [--seed-language <n>=<lang> …] [--accept-seed-language <n> …]
+mr decode <mr1>
+mr repair <mr1 strings>
+mr member <mr1> --epoch E --slot S (--keys <mk1…> [@i=…] | --seeds … [--keys <mk1…|records>] [--seed-language <n>=<lang> …] [--accept-seed-language <n> …]) --height H --time T [--as descriptor|md1|policy] [--open-slot] [--accept-deadline] [--beyond-horizon] [--for-spend] [--min-lead L] [--accept-stub-mismatch] [--accept-clamped] [--lockup-slot] [--lockup-no-window] [--accept-unconfirmed-seeds] [--seat-check [<set-id>:]@<i>=sc:<32 hex> …] [--reorder-slot] [--accept-tip] [--min-deposit <sats>] [--compromised]
+mr address <mr1> --epoch E --slot S --index I (--keys <mk1…> [@i=…] | --seeds … [--keys <mk1…|records>] [--seed-language <n>=<lang> …] [--accept-seed-language <n> …]) --height H --time T [--change] [--open-slot] [--accept-clamped] [--lockup-slot] [--lockup-no-window] [--min-lead L] [--accept-deadline] [--beyond-horizon] [--accept-stub-mismatch] [--accept-unconfirmed-seeds] [--seat-check [<set-id>:]@<i>=sc:<32 hex> …] [--reorder-slot] [--accept-tip] [--min-deposit <sats>] [--compromised]
+mr current <mr1> --height H --time T --lead L [--slot S] [--min-lead L] [--beyond-horizon] [--accept-tip]
+mr units <template|mr1>
+mr export <mr1> [--card <mr1> …] (--keys … | --seeds … [--seed-language <n>=<lang> …] [--accept-seed-language <n> …]) [--height H --time T [--horizon D] | --epochs a..b | --exhaustive] [--history] [--next <k>[:<target>] …] [--child <n>=<letter>/<12|24>/<i> …] [--try-seatings [K]] [--no-child-discovery] [--heir-file <file>] [--seat-check [<set-id>:]@<i>=sc:<32 hex> …]

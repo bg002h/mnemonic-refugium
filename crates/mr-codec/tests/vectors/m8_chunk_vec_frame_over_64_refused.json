@@ -1,0 +1,13 @@
+{
+  "frame": {
+    "content_bytes": 2881,
+    "count": null,
+    "ok": false,
+    "refusal": "the card's content is 2,881 bytes, which needs 65 chunks; a chunked card has at most 64"
+  },
+  "name": "m8_chunk_vec_frame_over_64_refused",
+  "note": "content of 2,881 bytes needs 65 chunks of at most 45 bytes: the writer refuses",
+  "trace_rows": [
+    "m8_chunk_split_reassemble"
+  ]
+}

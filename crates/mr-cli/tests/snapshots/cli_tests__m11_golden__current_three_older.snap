@@ -1,0 +1,14 @@
+---
+source: crates/mr-cli/tests/m11_golden.rs
+expression: "run_text(&with_tip(\"current\", &Fx::new(THREE), TIP, &[\"--lead\", \"1y\"]))"
+---
+exit: 0
+--- stdout
+tip = 1,000,000, ≈ 2030-03-17; this must be the current tip
+shape 0 (id 199ef619)
+slot 0: epoch 0
+slot 0 at epoch 0: deadline height 1,260,000 (estimated between 2034-11-27 and 2035-05-26); lead achieved 1,625 days
+path @1 opens 52,560 blocks (328 to 402 days) after each deposit confirms: spend or refresh each UTXO before then (§7a)
+epoch 0 is the card's first: funds at slot 0 have no older epoch to migrate from; every row keeps its slot, and only an open row's funds go to slot 0 (§7a)
+--- stderr
+warning: if this is an heir's path: at slot 0, path @1 opens 52,560 blocks (328 to 402 days) after each deposit, before your lead of 1y: use a to-deadline row (§10) or refresh each UTXO within 52,560 blocks (328 to 402 days)

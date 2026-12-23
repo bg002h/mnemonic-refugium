@@ -1,0 +1,29 @@
+{
+  "cases": [
+    {
+      "case": {
+        "delta_height": null,
+        "delta_time": null,
+        "hot_seat": null,
+        "lead_blocks": 4320,
+        "lead_seconds": 2592000,
+        "letters": [
+          0,
+          1
+        ],
+        "template": "wsh(and_v(v:pk(@0),or_d(pk(@1),older(144))))",
+        "tip_height": 900000,
+        "tip_time": 1700000000
+      },
+      "label": "seeds A on @0, B on @1",
+      "outcome": {
+        "refusal": "seat @0's seed alone spends after 144 blocks (21 to 27 hours), and the same seed sits in a multi-key quorum at seat @0: whoever holds its device holds that quorum key too; pass `--hot-cold-seed` to accept"
+      }
+    }
+  ],
+  "kind": "hot_cold_decision",
+  "name": "m10a_hotcold_vec_sigma_in_both_refused",
+  "trace_rows": [
+    "m10a_hotcold_vec_sigma_in_both_refused"
+  ]
+}

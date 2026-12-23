@@ -1,0 +1,158 @@
+exit Some(0)
+--- stdout
+template, in the stored numbering: wsh(or_d(pk(@0),and_v(v:pkh(@1),after(1260000))))
+tip = 1,000,000, ≈ 2030-03-17; this must be the current tip
+delta: 52,560 blocks
+1 epoch ≈ 347 … 383 days
+anchor: height 1,260,000 (the template's after())
+slot table (…): 1 slot
+slot 0: keep keep (the template as written)
+  locks at epoch 0: after(1260000)
+  removes: nothing
+  drops: nothing
+  lock-up: no
+  open: no
+the slot table can never change for this set: a new slot needs a new shape, on an addendum card while the set has room, or a room successor or a new set on new origin paths (new mk1 plates and a new card, §4, §5d)
+slot 0: the @0 path opens at height 1,000,000 (≈ 2030-03-17)
+slot 0: the @1 path is estimated to open between 2034-11-27 and 2035-05-26 (block 1,260,000)
+slot 0, epoch 0: deadline: height 1,260,000 (estimated between 2034-11-27 and 2035-05-26)
+earliest epoch the tool will hand out (≥ 30 days): 0
+choose your receiving epoch with `mr current MR1_CARD --network testnet --height HEIGHT --time TIME --lead LEAD`, HEIGHT and TIME the chain tip's and LEAD your lead
+the heir's default scan (horizon 10 years): epochs 0 … 7, 16 descriptors for 1 slot, about 63 s
+the exhaustive scan: 9,489 epochs, 18,978 descriptors, about 61 minutes
+card length: 73 characters, `mr1` included, in 1 string
+set id: e30075647a14e221
+card digest: 2cdc37d35f6b5655
+role table (stored @i, typed @j, letter, fingerprint, pubkey, path, spending paths at (0, 0)):
+  @0 (typed @0): letter A, fingerprint f422b5bc, pubkey 0208550f2781…, path m/270028'/1'/0': alone
+  @1 (typed @1): letter B, fingerprint 4b79d969, pubkey 020459e9eefd…, path m/270028'/1'/1': alone after `after(1260000)`
+  who holds each key of refuge 0:
+    person | role | seed | @i | spending paths it signs
+    alice | creator | A (own) | @0 | 1
+    alice | creator | B (own) | @1 | 2
+  who can spend refuge 0 alone, counting every seed a person holds or can regrow from a plate they hold (epoch 0):
+    person | spending path 1 | spending path 2
+    alice | alone, any time | alone, estimated to open between 2034-11-27 and 2035-05-26 (block 1,260,000)
+from now on, in the stored numbering, for `mr verify` and `mr upgrade` (`member`, `address` and `export` take each seat's key from its mk1 plate or seed; `member` and `address` take a record only to confirm a seed): --keys "@0=[f422b5bc/270028'/1'/0']tpubDCDUUaCzmJGyctuK4uyBnXxisFq32rYLtwnuGFekBSQAzfBk5C8KtvjctpLTKWr4o8yGXRb5cbcdN6LGrH5eftHezZGjGB9bA3A45CpBgrm" "@1=[4b79d969/270028'/1'/1']tpubDCMLKeDRw9ZHEdtWZU5LmBbqM3BeBcndjqrhbXkepvygEhjtsMBeTge65woiXGLVfLCkviFrB8sruz7puaUmNkSNzwA9fndwufx5L35kNo1"
+seat map unverified
+seat 0: letter A typed, not checked against a seed (block `abandon` … `avocado`): the holder of that seed must run `mr verify MR1_CARD --network testnet --seeds - THEIR_KIT_SEAT_CHECKS` (at its seeds prompt, THEIR_SEED) at their kit before the first deposit
+seat 1: letter B typed, not checked against a seed (block `avoid` … `cable`): the holder of that seed must run `mr verify MR1_CARD --network testnet --seeds - THEIR_KIT_SEAT_CHECKS` (at its seeds prompt, THEIR_SEED) at their kit before the first deposit
+seed letters (a seed's letter is its word 1's block of 128 in the English list):
+  A: abandon … avocado
+  B: avoid … cable
+  C: cactus … copper
+  D: copy … divide
+  E: divorce … exit
+  F: exotic … garment
+  G: gas … husband
+  H: hybrid … lend
+  I: length … morning
+  J: mosquito … paper
+  K: parade … quiz
+  L: quote … say
+  M: scale … soup
+  N: source … that
+  O: theme … useful
+  P: useless … zoo
+a 12-word seed needs `--accept-12-word N`: only for a seed whose word 1 came at random; a chosen word 1 leaves 117 random bits: make a 24-word seed instead
+BIP-85 children cannot be detected: never put a BIP-85 child of a set's seed on a cold seat
+fingerprints show which seeds this card uses and give an offline test of each seed's passphrase to whoever holds the card and that seed's plate (§1a: the kit exception); every mk1 plate must then carry its origin fingerprint (§4)
+this card declares fingerprints: mint every mk1 plate with its origin fingerprint (not privacy-preserving); `mr verify --keys` fails on a plate that lacks one
+the heir needs the passphrase of every seed that has one, and nothing on the card checks a passphrase except its fingerprints
+card:
+  mr1pp2qs30yd2rzq840veqpqggqpsfs2ye5hdsqyeeuq9uy7s3tt099hnktfwrr8jrvxfcjtr
+(0, 0) stub: 0aeaa2ea (the `--policy-id-stub 0aeaa2ea` of every `mk encode` line)
+(0, 0) md1 card:
+  md1pgfl40veprs874anyyw8qqxpxpgnxjakqqn88sqhsn6z9ddu5k7wedy0kes3hfatv900
+kit alice (creator):
+  ms1 plates: seed A, seed B
+  mk1 plates: none
+  notes:
+    set id e30075647a14e221
+    card digest 2cdc37d35f6b5655: this kit must hold the engraving with this digest; card length: 73 characters, `mr1` included, in 1 string
+    network: testnet; every `mr` command for this card takes `--network testnet`
+    to re-mint this card if it is lost (`mr create` is deterministic: the same inputs give the same card, set id e30075647a14e221; check the re-minted card with `mr verify MR1_CARD --network testnet --digest 2cdc37d35f6b5655` before you use it: 2cdc37d35f6b5655 is this kit's digest, never the one the re-mint itself prints): the card does not record its inputs, so keep with this kit the horizon in years (no `--horizon`: 10 years, the default), the key of every cold seat (`--keys`: its mk1 plate where one was minted, else its key record; a seed never supplies a cold seat's key, and the hot seat's comes from the hot child; a seat whose declared fingerprint came from its seed, §2, by its mk1 plate minted with that fingerprint, else by its record with that seed given in `--seeds` from the kit that holds it, never stored with this one) and these: the template (`wsh(or_d(pk(@0),and_v(v:pkh(@1),after(1260000))))`), `--delta-blocks 52560`, a card of slot 0 alone (`create` takes `--preset none`; it has no default slot table), the roles (`--role alice=creator:A,B`), the seat map (`--seat-map A,B`), `--height 1000000 --time 1900000000`, this run's tip, with `mr` 0.1.0-alpha.3: re-mint at that tip with that release, kept with this kit; a later release may refuse that tip, a mainnet tip below its anchor with no override, and `--sibling` with the cards on these paths (with `--sibling-keys` for a keyless md1), or `--no-other-cards-on-these-paths`
+    member (0, 0), the first receivable at this run's tip: @0 any time; @1 from height 1,260,000 (estimated between 2034-11-27 and 2035-05-26)
+    this kit's card lets a thief of this kit test passphrase guesses offline: use a strong passphrase, never store it with the kit, or keep this kit's card apart from its ms1 plates
+    to put a seed on a signer, enter its words, never its ms1 string: decode the plate to its words offline (on the offline computer, in a shell started with history off, `ms decode -`, then type the plate's string and end with Ctrl-D on a line of its own (end of input); never the string on the command line, which ms-cli has refused since 0.17.0 after the shell has saved it; or by hand, below) and use the signer's import by words (a Coldcard takes 12, 18 or 24 English words; a 15- or 21-word seed, or one in another list, needs another signer). Never use a Coldcard's Import Codex32, or any codex32 import, on an ms1 plate: it reads an ms string as a raw master secret, not as words; Coldcard refuses these plates' lengths, and a string it took would restore another wallet. By hand: ignore spaces and hyphens, read upper and lower case alike, drop the first 9 characters (`ms10entrs`) and the last 13 (the checksum); read each other character as 5 bits by its place in `qpzry9x8gf2tvdw0s3jn54khce6mua7l` (q = 0, l = 31); join them, read bytes of 8 bits and drop the 0 to 4 bits left over (all 0s). A first byte of 00: the rest is the seed's entropy, read in the BIP-39 English list unless this kit's notes give a language for this plate's letter (then decode with `ms decode --language LANGUAGE -`, type the plate's string and end with Ctrl-D, LANGUAGE the language those notes give). A first byte of 02: the second byte names the list (0 English, 1 Japanese, 2 Korean, 3 Spanish, 4 Chinese simplified, 5 Chinese traditional, 6 French, 7 Italian, 8 Czech, 9 Portuguese) and the entropy starts at the third byte. Never write the words in another list. The entropy is 16, 20, 24, 28 or 32 bytes for 12, 15, 18, 21 or 24 words; read its bits 11 at a time, each a word's place in the list, counting from 0. The last word is short: its remaining 7, 6, 5, 4 or 3 bits are the start of its place, and the rest of its place is a checksum that needs a computer (the first 4 to 8 bits of the entropy's SHA-256); without one, use the signer's last-word tool where it has one: from a Coldcard's list of valid last words take the one word whose place starts with those bits, or, for 12 or 24 words, give a SeedSigner's Calc final word those bits. Checking the plate's own checksum also needs a computer. Where a plate carries a Standard SeedQR, a signer that scans one (SeedSigner, Coldcard Q) reads each English word as its place in the list, counting from 0, written as 4 digits ('12' as 0012).
+    if a seed in this kit has a passphrase of its own, rehearse it every year on the signer that holds the seed, never wiping or re-importing the seed for this check; check it against the master fingerprint `mr decode MR1_CARD` lists for its seat (a hot child's parent that fills no seat: the one these notes give for it). If you cannot recall it: deposit nothing more to this card's shapes, and never power off or update a signer that still has it; see "Rehearsing a seed's passphrase" in `mr --help`
+    if an ms1 plate is lost, give the extra plate of every seat its seed fills to `--keys`
+    seed A: @0's with B
+    seed B: @1's with A
+    slot 0: a hand-out needs no consent
+    letters should be distinct across every seed an heir will hold together, not just this card's: the heir gives `export` the seeds of several cards at once, and `create` cannot see other cards' seeds
+    a seed made with a chosen letter: choose at most 128 bits of a 24-word seed (at most 11 whole words, 121 bits), 96 of 21 words, 64 of 18 and 32 of 15, so that at least 128 bits stay random; `mr` cannot see which bits were chosen
+    secrets on no plate: the BIP-39 passphrase of each seed that has one, and every device PIN; the heir needs them from you
+    never store the ms1 plate of a passphrase-protected seed with that seed's mk1 plate or with a card that carries its fingerprint: each gives an offline test of passphrase guesses
+    whoever holds this kit can see every address and balance of this set, now and in future, as with the heir file
+    seat @0 (letter A): origin path m/270028'/1'/0'
+    seat @1 (letter B): origin path m/270028'/1'/1'
+    this card is read by `mr`; its format is the `mr1` specification: keep a copy of both with the kits
+    this set may have addenda: 16 slots of room are free; an addendum card, if one exists, names set e30075647a14e221; keep every card of this set together in every kit and give each to `mr` with `--card`
+    When a newer card for this set reaches you: 1. Run `mr verify NEW_CARD --card MR1_CARD --network testnet --seeds - --keys THEIR_KIT_MK1_PLATES THEIR_KIT_SEAT_CHECKS` (at its seeds prompt, THEIR_SEEDS), with every mr1 card in this kit as `--card` except one a move marked (its set id and digest lines marked just 'old set <set id>', or the card "old set <set id>: keep until …": a set this one replaced, §4) and one marked "old set …, replaced by D", on the card or its lines, when card D, the card with that digest, is neither the new card nor given here (an earlier card of a set a move replaced; any other card so marked is this set's, and is given) (one `--card MR1_CARD` each, MR1_CARD one quoted value each, a chunked card's strings together; never an md1 card), THEIR_SEEDS your seeds, each its words or its ms1 plate on one line: those this kit holds and any new seed of yours, or hot child's ms1 plate, that came with the new card, THEIR_KIT_MK1_PLATES this kit's mk1 plates, except those a move marked "old …: keep until …" and those kept with a card left out above, and those that came with the new card (one quoted value each), and, where the kit sheet that came with the new card gives this kit no `--seat-check` value, the `[fingerprint/path]xpub` record of each of your seats that a shape of the new card uses, at that seat's path on the new card (the "seat @<i> (letter <L>): origin path" line of that kit sheet): your signer's for a seat your seed fills, and the hot device's for the hot seat (one quoted value each), leaving `--keys` out when there is none, and THEIR_KIT_SEAT_CHECKS the `--seat-check` arguments this kit's notes give and those the kit sheet that came with the new card gives, each with its flag: it must say the new card belongs to your set, and whether your seat is still live on it. 2. Put it in this kit, and keep this card too: late deposits can still arrive on it. 3. Tell the sender it is in your kit
+    If a shape shows no funds: it may have been moved to a newer card that still uses your seed. Do not destroy any seed or plate because a balance is zero; ask the card's creator or check the journal
+    A: abandon … avocado
+    B: avoid … cable
+    C: cactus … copper
+    D: copy … divide
+    E: divorce … exit
+    F: exotic … garment
+    G: gas … husband
+    H: hybrid … lend
+    I: length … morning
+    J: mosquito … paper
+    K: parade … quiz
+    L: quote … say
+    M: scale … soup
+    N: source … that
+    O: theme … useful
+    P: useless … zoo
+    this card holds 1 refuge: each refuge is a separate wallet with its own addresses; the spending paths listed under a refuge are alternatives inside that one wallet
+    refuge 0 (shape 0, id 74a1a0c2): 2 spending paths
+      spending path 1: @0 (alice) alone, any time
+      spending path 2: @1 (alice) alone, estimated to open between 2034-11-27 and 2035-05-26 (block 1,260,000)
+      who holds each key of refuge 0:
+        person | role | seed | @i | spending paths it signs
+        alice | creator | A (own) | @0 | 1
+        alice | creator | B (own) | @1 | 2
+      who can spend refuge 0 alone, counting every seed a person holds or can regrow from a plate they hold (epoch 0):
+        person | spending path 1 | spending path 2
+        alice | alone, any time | alone, estimated to open between 2034-11-27 and 2035-05-26 (block 1,260,000)
+    Yearly: run `mr export` with every card of this set, retired ones included, run its scans, and move any late deposit to the live card
+    alice's journal is kept with alice's kit notes and a card copy. If something is lost or stolen, read its first page
+kit alice, ms1 plate of seed A: engrave letter A as a plain label next to this ms1 plate
+kit alice, ms1 plate of seed A: to mint it, run `ms encode --phrase -`, type seed A's words on its standard input and end with Ctrl-D on a line of its own (end of input, not an empty line; they are not printed here)
+kit alice, ms1 plate of seed B: engrave letter B as a plain label next to this ms1 plate
+kit alice, ms1 plate of seed B: to mint it, run `ms encode --phrase -`, type seed B's words on its standard input and end with Ctrl-D on a line of its own (end of input, not an empty line; they are not printed here)
+extra plate, set e30075647a14e221, seat @0, seed A, sc:d66f-88d7-a6c4-04da-719b-ab0f-2aa3-32d9: keep away from seed A
+extra mk1 plate for seat @0 (seed A): store it with the creator's copy of seed B's ms1 plate, never with seed A's; if seed A's ms1 plate or its passphrase is lost, the other seeds find every address only with this plate; this plate's seat check, with seed B, tests seed B's passphrase offline: use a strong passphrase
+extra plate, set e30075647a14e221, seat @1, seed B, sc:565a-8a4c-5413-8169-1b9d-14b2-9b84-7e8e: keep away from seed B
+extra mk1 plate for seat @1 (seed B): store it with the creator's copy of seed A's ms1 plate, never with seed B's; if seed B's ms1 plate or its passphrase is lost, the other seeds find every address only with this plate; this plate's seat check, with seed A, tests seed A's passphrase offline: use a strong passphrase
+0 kit mk1 plates + 2 extra plates
+never store an mk1 plate with its own seed's ms1 plate: they burn together, and together they give an offline test of that seed's passphrase
+your kit gains no mk1 plate: engrave this card and put it in every kit before the first deposit
+for seed A: run `mr verify MR1_CARD --network testnet --seeds - --keys "EXTRA_PLATE_1" "EXTRA_PLATE_2"` (at its seeds prompt, SEED_B) before storing them (EXTRA_PLATE_1, EXTRA_PLATE_2 and so on: one quoted value for each extra plate), and check each seat it prints against the plate's label
+for seed B: run `mr verify MR1_CARD --network testnet --seeds - --keys "EXTRA_PLATE_1" "EXTRA_PLATE_2"` (at its seeds prompt, SEED_A) before storing them (EXTRA_PLATE_1, EXTRA_PLATE_2 and so on: one quoted value for each extra plate), and check each seat it prints against the plate's label
+extra plate for seat @0: `mk encode --xpub tpubDCDUUaCzmJGyctuK4uyBnXxisFq32rYLtwnuGFekBSQAzfBk5C8KtvjctpLTKWr4o8yGXRb5cbcdN6LGrH5eftHezZGjGB9bA3A45CpBgrm --origin-fingerprint f422b5bc --origin-path "m/270028'/1'/0'" --policy-id-stub 0aeaa2ea`
+extra plate for seat @1: `mk encode --xpub tpubDCMLKeDRw9ZHEdtWZU5LmBbqM3BeBcndjqrhbXkepvygEhjtsMBeTge65woiXGLVfLCkviFrB8sruz7puaUmNkSNzwA9fndwufx5L35kNo1 --origin-fingerprint 4b79d969 --origin-path "m/270028'/1'/1'" --policy-id-stub 0aeaa2ea`
+if this set replaces another, keep the old set's extra plates, if it minted any, at their places until `mr export` on the old card finds nothing (§4); store this set's at the places printed for each, which may differ from the old set's
+spending cost of member (0, 0):
+  the @0 path: 76.75 vB; fee at 5 / 20 / 100 sat/vB: 384 / 1,535 / 7,675 sat; sweep of 1 / 5 / 20 UTXOs: 130.25 / 437.25 / 1,588.5 vB
+  the @1 path: 85.5 vB; fee at 5 / 20 / 100 sat/vB: 428 / 1,710 / 8,550 sat; sweep of 1 / 5 / 20 UTXOs: 139.0 / 481.0 / 1,763.5 vB
+  member (0, 0): minimum sensible deposit ≈ 85,500 sat
+the policy has 2 keys
+closing checklist:
+  - this set is unrecoverable until this card is engraved and `mr verify MR1_CARD --network testnet --set-id e30075647a14e221 --seeds - --keys "KEY_1" "KEY_2"` (at its seeds prompt, SEEDS_YOU_HOLD) passes, MR1_CARD being this card's strings, SEEDS_YOU_HOLD every seed your role lists, one seed per line (a seed with a passphrase adds `--passphrase-stdin N`, N its position among the seeds typed, and its passphrase on the line after the empty line that ends the seeds), and KEY_1, KEY_2 and so on the record or plate of each seat, one quoted value each
+  - each co-signer, and each heir whose card is open, runs `mr verify MR1_CARD --network testnet --seeds - --keys THEIR_KIT_MK1_PLATES THEIR_KIT_SEAT_CHECKS` (at its seeds prompt, THEIR_OWN_SEED) at their kit, THEIR_KIT_SEAT_CHECKS the `--seat-check` arguments their kit notes give, each with its flag
+  - run `mr verify MR1_CARD --network testnet --seeds - --keys "EXTRA_PLATE_1" "EXTRA_PLATE_2"` (at its seeds prompt, EVERY_SEED_BUT_A) before storing them (EXTRA_PLATE_1, EXTRA_PLATE_2 and so on: one quoted value for each extra plate), and check each seat it prints against the plate's label
+  - run `mr verify MR1_CARD --network testnet --seeds - --keys "EXTRA_PLATE_1" "EXTRA_PLATE_2"` (at its seeds prompt, EVERY_SEED_BUT_B) before storing them (EXTRA_PLATE_1, EXTRA_PLATE_2 and so on: one quoted value for each extra plate), and check each seat it prints against the plate's label
+  - `mr` cannot tell which seat a holder belongs at: a wrong plan or seat map mints a card, and a `--role` that swaps two letters mints kits, that pass every other check. So, before engraving: if this run re-mints a lost card, check it with `mr verify MR1_CARD --network testnet --digest KIT_DIGEST`, KIT_DIGEST the card digest your kit notes give, never 2cdc37d35f6b5655, the one this run prints, and if that check fails, engrave nothing, record nothing and correct the input that differs; otherwise, read the role table this run prints against your own plan: each seat's letter, and each holder's seeds, as you planned them
+  - record the set id e30075647a14e221 and the card digest 2cdc37d35f6b5655 in every kit, with the horizon and own-wallet marks printed beside them, and check each kit's card with `mr verify MR1_CARD --network testnet --digest 2cdc37d35f6b5655` before the first deposit
+  - `verify --keys` is part of minting for every card: it checks the plates against the card
+  - a Jade holds at most 16 registrations: delete old members' registrations before registering new ones
+  - a Coldcard signs as the first registered wallet with the same keys unless you start from the member's own wallet (Settings > Multisig/Miniscript > <wallet> > Sign PSBT, then load the PSBT from microSD, Virtual Disk, NFC or QR) or a host sends that wallet's name over USB; if it refuses ('spk mismatch') or shows another member's name, sign that way; one member per PSBT
+  - migrate on spend: when you spend from an older epoch anyway, send the change and this member's other UTXOs to the current epoch at the same slot (slot 0 when `mr address` refuses that slot as open, §7a) in the same transaction; migrate in a low-fee period after the new epoch opens, not at the deadline; a consolidating sweep links this member's UTXOs on chain and, in `wsh`, reveals the heir key and deadline
+  - before the first deposit, compare the seat check of every seat a plate fills with that seat's holder's (`mr verify MR1_CARD --network testnet --seeds - --keys "KEY_1" "KEY_2"` (at its seeds prompt, SEEDS), given a key for every seat, prints each plate's; a holder reads their own on their seed's line of the `mr verify` run with their own seed that their kit names, or, for a seed with a passphrase left out of that run, on their device record's line ("record K → seat @I, sc:X"); never keep your own seat's value beside your seed: with the seed it tests the passphrase)
+  - before the first deposit to shape 0 (id 74a1a0c2), register shape 0's policy on a signer and check its first `mr address --shape 0` on the screen
+--- stderr
+warning: slot 0 ends at epoch 9,488 (height 499,949,280, estimated after the year 9999)

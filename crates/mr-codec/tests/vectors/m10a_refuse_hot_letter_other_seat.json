@@ -1,0 +1,18 @@
+{
+  "case": {
+    "hot_seat": 3,
+    "letters": [
+      10,
+      1,
+      2,
+      10
+    ],
+    "template": "wsh(or_d(multi(2,@0,@1,@2),and_v(v:pkh(@3),older(144))))"
+  },
+  "kind": "hot_cold",
+  "name": "m10a_refuse_hot_letter_other_seat",
+  "refusal": "the hot seat's letter K also fills seat @0: a hot device holds its whole seed, so its thief would hold that seat's key in every wallet of this card",
+  "trace_rows": [
+    "m10a_hotcold_hot_letter_other_seat_refused"
+  ]
+}

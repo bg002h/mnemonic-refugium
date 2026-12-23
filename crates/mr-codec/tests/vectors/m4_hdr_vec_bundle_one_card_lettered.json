@@ -1,0 +1,46 @@
+{
+  "bundle_list_bits": 52,
+  "bundle_list_symbols": 11,
+  "decode": {
+    "header": {
+      "anchor_height": null,
+      "anchor_time": null,
+      "bundle": [
+        {
+          "kind": 0,
+          "set_id_prefix": "3f2a9c41"
+        },
+        {
+          "account": 0,
+          "held": false,
+          "kind": 2,
+          "letter": "L",
+          "purpose": 84
+        }
+      ],
+      "delta_blocks": null,
+      "delta_seconds": null,
+      "horizon": null,
+      "own_wallet": null,
+      "path_convention": false,
+      "purpose_number": null,
+      "rounds": null,
+      "seat_map": "identity",
+      "slots": 1,
+      "table": {
+        "preset": 0
+      },
+      "units": 1
+    },
+    "ok": true,
+    "symbols_used": 17
+  },
+  "header_bits": "000010000010010000100000100000000001000011111100101010100111000100000110010110100000",
+  "lh": 84,
+  "name": "m4_hdr_vec_bundle_one_card_lettered",
+  "note": "one card and a lettered entry: 52 bits, 11 symbols",
+  "symbols": "pqjzpqqslj48zpj6q",
+  "trace_rows": [
+    "m4_hdr_vec_bundle_sizes"
+  ]
+}

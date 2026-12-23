@@ -1,0 +1,16 @@
+{
+  "case": {
+    "letters": [
+      0,
+      0,
+      1
+    ],
+    "template": "wsh(multi(2,@0,@1,@2))"
+  },
+  "kind": "same_seed",
+  "name": "m10a_refuse_same_seed_multi",
+  "refusal": "seats @0 and @1 hold one seed (the same letter) inside one multi fragment: one seed then supplies several of the signatures the path requires, so the quorum is weaker than it looks; pass `--same-seed` to accept",
+  "trace_rows": [
+    "m10a_guard_same_seed"
+  ]
+}

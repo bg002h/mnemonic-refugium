@@ -1,0 +1,13 @@
+refugium-practice 1
+case brought-phone-1
+plan-id 70000005
+
+seed brought dave
+words 24 K
+passphrase yes
+mismatch no
+new-plate yes
+check right
+
+seed hot
+index 0

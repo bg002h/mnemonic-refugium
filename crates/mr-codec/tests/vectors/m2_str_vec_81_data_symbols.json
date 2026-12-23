@@ -1,0 +1,15 @@
+{
+  "input": "mr1pqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqg2hn5dp5dzesc",
+  "name": "m2_str_vec_81_data_symbols",
+  "repair": {
+    "exit": 2,
+    "refusal": "string 0: the string has 94 symbols after mr1; the regular code allows at most 93 (80 data plus 13 checksum)"
+  },
+  "trace_rows": [
+    "m2_str_vec_mixed_case_81_symbols"
+  ],
+  "verify": {
+    "ok": false,
+    "refusal": "the string has 94 symbols after mr1; the regular code allows at most 93 (80 data plus 13 checksum)"
+  }
+}

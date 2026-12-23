@@ -1,0 +1,61 @@
+{
+  "axis": {
+    "anchor_height": null,
+    "anchor_time": null,
+    "delta_blocks": null,
+    "delta_seconds": null
+  },
+  "lexer": {
+    "stored": "wsh(or_i(pk(@0/<0;1>/*),pkh(@1/<0;1>/*)))",
+    "typed_to_stored": [
+      "@0->@0",
+      "@1->@1"
+    ]
+  },
+  "name": "m3_walk_vec_addwait_c",
+  "network": "testnet",
+  "rows": [
+    {
+      "chain": 2,
+      "checked_script": "wsh(or_i(pk(@0),and_n(pkh(@1),tv:older(144))))",
+      "epoch": 0,
+      "locks": [],
+      "locks_in_range": true,
+      "removed_units": [],
+      "row": "keep add-wait:144",
+      "row_check": "deferred-M9",
+      "sanity_error": null,
+      "script": "wsh(or_i(pk(@0),and_v(v:pkh(@1),older(144))))",
+      "slot": 1,
+      "type_error": null
+    }
+  ],
+  "template": "wsh(or_i(pk(@0),pkh(@1)))",
+  "template_analysis": {
+    "sanity_error": null,
+    "type_error": null
+  },
+  "trace_rows": [
+    "m3_walk_vec_corpus"
+  ],
+  "units": [
+    {
+      "afters": [],
+      "constant": false,
+      "index": 0,
+      "kind": "branch",
+      "olders": 0,
+      "sorted": false,
+      "text": "pk(@0)"
+    },
+    {
+      "afters": [],
+      "constant": false,
+      "index": 1,
+      "kind": "branch",
+      "olders": 0,
+      "sorted": false,
+      "text": "pkh(@1)"
+    }
+  ]
+}

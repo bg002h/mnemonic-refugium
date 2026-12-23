@@ -1,0 +1,14 @@
+{
+  "card": "mr1pqzzpqqpgjtvywz2fds3cu5jmprj54qqxppcgsc5hgarmakfytn7rqr",
+  "decode": {
+    "testnet": {
+      "ok": false,
+      "refusal": "md1 field 0x05 is not one this release reads"
+    }
+  },
+  "name": "m6_pay_vec_tlv_unknown_refused",
+  "note": "a payload carrying TLV tag 0x05, outside the closed set: refused",
+  "trace_rows": [
+    "m6_pay_tlv_unknown_refused"
+  ]
+}

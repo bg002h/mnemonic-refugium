@@ -1,0 +1,19 @@
+---
+source: crates/mr-cli/tests/m11_golden.rs
+expression: "run_text(&handout_run(\"address\", &open, 0, 1, &[]))"
+---
+exit: 8
+--- stdout
+tip = 1,000,000, ≈ 2030-03-17; this must be the current tip
+set id: e80608f69a43352b
+card digest: b123c5218213ddca
+member (0, 1): chain 2, receive chain; shape 0 (id fc5729e6)
+--- stderr
+mr: slot 1, epoch 0: open
+the @1 path opens within the short-delay threshold of the deposit, ≈ 2030-03-17: epoch 0
+why: in an open member some key can spend sooner than the template allows
+override: --open-slot
+deadline: height 1 (any time, an open row): already past
+(the open row's lock: `--open-slot` lifts this too)
+to spend from this member rather than hand it out, run `mr member` with `--for-spend`, which skips this guardrail
+why: a deadline already past or this close protects nothing

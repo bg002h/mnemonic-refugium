@@ -1,0 +1,8 @@
+refugium-practice 1
+case one-seed
+plan-id 70000007
+
+seed key C
+method 3
+passphrase no
+check right

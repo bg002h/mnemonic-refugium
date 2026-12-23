@@ -1,0 +1,15 @@
+refugium-plan 1
+network signet
+plan-id 0000005a
+
+key ?
+person dave
+role heir
+make existing
+seat @4 m/270028h/1h/4h
+
+key ?
+person erin
+role heir
+make existing
+seat @5 m/270028h/1h/5h

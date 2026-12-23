@@ -1,0 +1,14 @@
+{
+  "card": "mr1pqzzpqqpgjtvywz2fds3cu5jmprj54qq8ppcgsc5utgnyyx55lfm",
+  "decode": {
+    "testnet": {
+      "ok": false,
+      "refusal": "the use-site path is /<0;1>/*'; every key's use site is exactly /<0;1>/* (spec §4)"
+    }
+  },
+  "name": "m6_pay_vec_usesite_hardened_refused",
+  "note": "the use site /<0;1>/*' (hardened wildcard): refused",
+  "trace_rows": [
+    "m6_pay_usesite_not_01_refused"
+  ]
+}

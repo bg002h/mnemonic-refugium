@@ -1,0 +1,29 @@
+{
+  "case": {
+    "bindings": [],
+    "keys": [
+      {
+        "fingerprint": true,
+        "owner": "A/a",
+        "path": "m/48'/1'/0'/2'"
+      }
+    ],
+    "slots": [
+      {
+        "fingerprint_of": "A/a",
+        "path": "m/48'/1'/0'/2'"
+      },
+      {
+        "fingerprint_of": "A/a",
+        "path": "m/48'/1'/0'/2'"
+      }
+    ],
+    "verb": "verify"
+  },
+  "kind": "rule",
+  "name": "m10a_refuse_seating_rule_conflict",
+  "refusal": "the seating rule fails: plate 1 satisfies the fingerprints of seats @0 and @1: conflicting fingerprint; `mr export --try-seatings` tries every seating",
+  "trace_rows": [
+    "m10a_seat_rule_failure_named"
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "input": "mr1pqqqqqqqqqqqqqqqkp84zc4lkrsth",
+  "name": "m2_str_vec_valid16",
+  "repair": {
+    "exit": 2,
+    "refusal": "the header's U field gives 0 units; a card has 1 to 16"
+  },
+  "trace_rows": [
+    "m2_str_vec_valid16"
+  ],
+  "verify": {
+    "data_symbols": 16,
+    "ok": true
+  }
+}

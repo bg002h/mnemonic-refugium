@@ -1,0 +1,73 @@
+{
+  "chunks": [
+    "mr1p7ekkqcqyqggyqq9pfds3cff9kz8p9gqpsgwzzshsn02m0h0aatd7au2uzftpklkneunjkfftq4hmcce563wja9",
+    "mr1p7ekkqcxqxhna9u37x4ymxkc5n83nv94ed5mu02l08jjsrz4sl6rvfqtmfaqr580n4h7kg8mpsnmwx5ah3z6tdd",
+    "mr1p7ekkqctwlvcruutf0s5ntkzv3jf0qamndps6glqwgymhj8p62tkx65r3s8d4attcfrz8zwv8s4lgmuv93pnver",
+    "mr1p7ekkqcwf982558fzgry4dy257qjgrjvffnkru7nlyknegwgq94njxlj47u6ur9fxxw604sqy9h2juramm0y8"
+  ],
+  "decode": {
+    "testnet": {
+      "header": {
+        "anchor_height": null,
+        "anchor_time": null,
+        "bundle": null,
+        "delta_blocks": null,
+        "delta_seconds": null,
+        "horizon": null,
+        "own_wallet": null,
+        "path_convention": false,
+        "purpose_number": null,
+        "rounds": null,
+        "seat_map": "identity",
+        "slots": 1,
+        "table": {
+          "preset": 0
+        },
+        "units": 1
+      },
+      "lh": 32,
+      "md1_00": {
+        "strings": [
+          "md1pn6paqcq9pfds3cff9kz8p9gqpsgwzzshsn02m0h0aatd7au2uzftpklkneunjkfftgq6705y7qyelljsdhuv",
+          "md1pn6paqcyhj8c65nv6mzjv7xdskh9kn03atau722qv2krlgd3yp0d85qwsa7wkl6eqlv8h0kv0hx4fc5e7sms2",
+          "md1pn6paqcgp7w95hc2f4mpxgeyhswaekscdy0s8yzdmersa99mrd2pccrk6744uy33r38xrujggnmyd2qj97309",
+          "md1pn6paqcww4fgwjysxf26g4fupys8ycjn8v8ea87fd8jsusqtt8ydl9tae4cx2jvva5ltq52x29v5req404"
+        ],
+        "warning": "md-codec's mint policy would refuse this md1 today (@0 and @1 declare the same key origin ([deadbeef/48'/1'/0'/2']) but different xpubs; one origin identifies exactly one key, so this card describes a wallet that cannot exist); it is printed unadmitted because the card already exists"
+      },
+      "n": 2,
+      "ok": true,
+      "p_bits": "00001010000101001011011000010001110000100101001001011011000010001110000100101010000000000001100000100001110000100001010000101111000010011011110101011011011111011101111111011110101011011011111011101111000101011100000100100101011000011011011111101101001111001111001001110010101100100101001010110100000000110101111001111101001011110010001111100011010101001001101100110101101100010100100110011110001100110110000101101011100101101101001101111100011110101011111011110011110010100101000000011000101010110000111111101000011011000100100000010111101101001111010000000011101000011101111100111010110111111101011001000001111101100001111011101111101100110000001111100111000101101001011111000010100100110101110110000100110010001100100100101111000001110111011100110110100001100001101001000111110000001110010000010011011101111001000111000011101001010010111011000110110101010000011100011000000111011011010111101010110101111000010010001100010001110001001110011000011111001001001010011101010101001010000111010010001001000000110010010101011010010001010101001111000000100100100000011100100110001001010011001110110000111110011110100111111100100101101001111001010000111001000000000010110101100111001000110111111001010101111101110011010111000001100101010010011000110011101101001111101011",
+      "p_plus_bits": null,
+      "p_plus_total_bits": null,
+      "p_total_bits": 1262,
+      "pad_bits": 7,
+      "paths": [
+        "m/48'/1'/0'/2'",
+        "m/48'/1'/0'/2'"
+      ],
+      "policy_id_00": "09316a0b43271f0a56299cfce8d358aa",
+      "seat_letters": [
+        "A",
+        "B"
+      ],
+      "slot_refusals": [],
+      "slots": 1,
+      "units": [
+        "sortedmulti(2,@0,@1)"
+      ],
+      "warnings": [
+        "@0 and @1 share the origin path m/48'/1'/0'/2': mk1 plates cannot be told apart by path, so seating needs fingerprints or seeds (spec §4)"
+      ]
+    }
+  },
+  "form": "chunked (spec §3 Chunked form, M8)",
+  "name": "m6_pay_vec_f217_decode",
+  "note": "the F-217 origin/key shape (two keys, one fingerprint, one path): md-codec's mint refuses it, the card decodes and prints its (0,0) md1 with the warning",
+  "trace_rows": [
+    "m6_pay_vec_f217_decode",
+    "m6_pay_no_admission_dependency",
+    "m6_pay_never_admitting_encoder",
+    "m6_pay_distinct_origin_paths"
+  ]
+}

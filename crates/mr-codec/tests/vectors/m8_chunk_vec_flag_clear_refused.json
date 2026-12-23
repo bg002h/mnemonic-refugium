@@ -1,0 +1,53 @@
+{
+  "chunk_headers": [
+    {
+      "chunk_set_id": "2ab3a",
+      "content_bytes": 42,
+      "count": 4,
+      "index": 0,
+      "ok": true,
+      "version": 1
+    },
+    {
+      "ok": false,
+      "refusal": "the chunk header's chunked flag is clear"
+    },
+    {
+      "chunk_set_id": "2ab3a",
+      "content_bytes": 42,
+      "count": 4,
+      "index": 2,
+      "ok": true,
+      "version": 1
+    },
+    {
+      "chunk_set_id": "2ab3a",
+      "content_bytes": 42,
+      "count": 4,
+      "index": 3,
+      "ok": true,
+      "version": 1
+    }
+  ],
+  "chunks": [
+    "mr1pj4vaqcqypvter2sc5ratmxgqyppqqxpxpgnxjakqqn88sqhs396gdsrcmlymxs2uzf9guswqpjf7ndwa70tqupl",
+    "mr1pz4vaqcxee2gq06nwep3s8tpk0tl2fxy6nz56stc9hqx5n0wjkqq5s9u93v9fg9jn6pw7vjcm9vsvukepjfgj7qu",
+    "mr1pj4vaqcf3hqzqcn7hpj4kuh0gyegac5wxz6z0l0syph3pk6v3p4yhmv4vk0u9hfkxjsnkw6k7x5rtqgaxhxcvua4",
+    "mr1pj4vaqcd8u95674pvrptyp32qlmm365heu9tpx8pnpdluwa44t5hgxcr0uqdvl4w4h4tgcc6lsq06t0gfv4dx0gw"
+  ],
+  "decode": {
+    "testnet": {
+      "ok": false,
+      "refusal": "string 1: the chunk header's chunked flag is clear"
+    }
+  },
+  "name": "m8_chunk_vec_flag_clear_refused",
+  "note": "chunk 1's chunked flag is clear: refused",
+  "repair": {
+    "exit": 2,
+    "refusal": "string 1: the chunk header's chunked flag is clear"
+  },
+  "trace_rows": [
+    "m8_chunk_header_layout"
+  ]
+}

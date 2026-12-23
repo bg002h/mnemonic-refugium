@@ -1,0 +1,39 @@
+# Committed `cargo vendor` tree (plan D2): store EVERY vendored file VERBATIM,
+# byte for byte, as descriptor-mnemonic does. `cargo vendor` writes a
+# `.cargo-checksum.json` per crate carrying the SHA-256 of each file's ORIGINAL
+# bytes, and some vendored files ship with CRLF (e.g. vendor/generic-array/).
+# git's text/eol handling would normalise them on commit or checkout and break
+# the offline build's checksum check. `-text` disables all EOL normalisation
+# and text detection for the vendor tree.
+vendor/** -text
+
+# `m1_scaffold_md_codec_pin` reads Cargo.lock; keep it LF on every checkout
+# (the test also tolerates CRLF).
+Cargo.lock text eol=lf
+
+# The test-vector corpus: the drift gate compares regenerated files with the
+# committed ones byte for byte, and the Go port reads the same bytes, so a
+# Windows checkout must not CRLF-convert them.
+crates/mr-codec/tests/vectors/** text eol=lf
+
+# M11's insta goldens: keep them LF on every checkout (the golden test also
+# normalises the outputs it compares).
+crates/mr-cli/tests/snapshots/** text eol=lf
+
+# W1 phase 0: the hand-back fixture is compared byte for byte with the writer's LF output
+# (SPEC_mr_sitting.md line 210: LF line ends, no CR); keep it LF on every checkout
+crates/mr-codec/tests/fixtures/** text eol=lf
+
+# W1 plan and hot-vector fixtures: the strict readers (SPEC_mr_sitting.md ST-FILE-01) refuse a
+# carriage return, and tests include_str!/read these files, so a Windows autocrlf checkout must
+# not CRLF-convert them (mr#193 Windows CI: 24 tests failed on "a carriage return")
+crates/mr-sitting/tests/fixtures/** text eol=lf
+
+# `gs_output_snapshot` compares `mr gui-schema` output with this file byte for byte
+# (20,799 bytes, LF); a Windows autocrlf checkout must not CRLF-convert it
+# (nightly 12-03 and 12-04, Windows: the test failed on the extra CR).
+design/gui-schema-mr-expected.json text eol=lf
+
+# The shared version-rule vector file: rows pin the SHA-256 of its bytes, so a
+# Windows checkout must not CRLF-convert it (nightly 12-23, md and mk).
+testdata/version-rule.tsv text eol=lf

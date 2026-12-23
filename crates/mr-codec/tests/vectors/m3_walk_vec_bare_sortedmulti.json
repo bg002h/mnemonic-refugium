@@ -1,0 +1,47 @@
+{
+  "axis": {
+    "anchor_height": 900000,
+    "anchor_time": null,
+    "delta_blocks": 52560,
+    "delta_seconds": null
+  },
+  "lexer": {
+    "stored": "wsh(sortedmulti(2,@0/<0;1>/*,@1/<0;1>/*,@2/<0;1>/*))",
+    "typed_to_stored": [
+      "@0->@0",
+      "@1->@1",
+      "@2->@2"
+    ]
+  },
+  "name": "m3_walk_vec_bare_sortedmulti",
+  "network": "testnet",
+  "rows": [
+    {
+      "refusal": "slot 1, unit 0: add-wait:144: add-wait on a sortedmulti or sortedmulti_a unit is refused (use multi or multi_a in a fixed key order)",
+      "row": "add-wait:144"
+    },
+    {
+      "refusal": "slot 1, unit 0: add-deadline-height:0: add-deadline-height on a sortedmulti or sortedmulti_a unit is refused (use multi or multi_a in a fixed key order)",
+      "row": "add-deadline-height:0"
+    }
+  ],
+  "template": "wsh(sortedmulti(2,@0,@1,@2))",
+  "template_analysis": {
+    "sanity_error": null,
+    "type_error": null
+  },
+  "trace_rows": [
+    "m3_walk_vec_corpus"
+  ],
+  "units": [
+    {
+      "afters": [],
+      "constant": false,
+      "index": 0,
+      "kind": "root-whole-script",
+      "olders": 0,
+      "sorted": true,
+      "text": "sortedmulti(2,@0,@1,@2)"
+    }
+  ]
+}

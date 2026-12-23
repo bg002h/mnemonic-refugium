@@ -1,0 +1,123 @@
+{
+  "addwait": {
+    "digest": "52688c3718abaefe",
+    "display_ids": [
+      "0d44e546"
+    ],
+    "set_id": "4c2395f3e46b51d5",
+    "strings": [
+      "mr1ppgq3s0yd2rzp3jcgl74anyqpqggqpsfs2ye5hdsqyeeuq9uynf4ztq9wn3qmkwesa8rgv0usn5"
+    ]
+  },
+  "fold_i_identity_sha256": "b7a26bcc14380ddb888c3728afed60330dfd51fdd51b22be75ffbefbff94e215",
+  "heir": {
+    "digest": "c3cfd5534a4ab824",
+    "display_ids": [
+      "25822abd"
+    ],
+    "set_id": "dc63219b35927779",
+    "strings": [
+      "mr1ppgqs30zqqzyqq3latmxgqpqggqpsfs2ye5hdsqp85wq9uynf4ztq9wn3qmkgkz0y52k65a3r"
+    ]
+  },
+  "j1": {
+    "digest": "48db0a49fa774674",
+    "display_ids": [
+      "7aeaaca2"
+    ],
+    "set_id": "6ca1e5f6b42ef176",
+    "strings": [
+      "mr1ppgqsppqqyfl27ejqpqggqpsfs2ye5hwqqqxd2q9uykwxmrxll0zezaq4qny22fed2su"
+    ]
+  },
+  "j3": {
+    "digest": "7e46260625a9aac7",
+    "display_ids": [
+      "634b89c9",
+      "58a70f8f",
+      "7d2e71fc"
+    ],
+    "set_id": "2a81593ce0786b58",
+    "strings": [
+      "mr1p4he2scqy9zzgyyqf32zzqpgqg3pf5mfppqqgs5vcfyx4m027ejqyrpqqxpxqcyg9f25qnuwrtsw9",
+      "mr1p4he2scyvnxj7uqqqv65qvgs2m75me4n8asz3aaqe9vhdtf65zqppggqpsfsxzyq2vw0v6xe7vqpu",
+      "mr1p4he2scg5ufnfwhqqqrx4qrrfpt06n0xnx0mq9r4aqe9vh8jz3hakfgdcfxeth4g6svl393mqv7a7",
+      "mr1p4he2scwkuhqsgyqqcycrqs3fnfwwqqqxd2q97vvs5dld35xuynv545a2pqqqzn53g5v400vyx"
+    ]
+  },
+  "j4": {
+    "digest": "9ff85ac498ade1c3",
+    "display_ids": [
+      "7aeaaca2",
+      "3007fbc8"
+    ],
+    "set_id": "7cf7a92c7d259f51",
+    "strings": [
+      "mr1ph56gqgqy8pzyyyqghcyxqpqq3pp8qyrs3s74anyqyppqqxpxpgnxjacqqqe4gqhsjecclgar0nhtc70et",
+      "mr1ph56gqg9kxdl779j96zpqsqrqnq5x2v6ttsqqpn2s9g97vt8rd3ndlmckghv8xz4mgs4am47rd6xc0jv"
+    ]
+  },
+  "oh": {
+    "digest": "56f815161d05da0a",
+    "display_ids": [
+      "f1209f83"
+    ],
+    "set_id": "eacef72a84913ab7",
+    "strings": [
+      "mr1ppgpq30yd2rzsggl74anyqpqggqpsfs2ye5hdsqyeeuq9uynf4ztq9wn3qmkg9yptw4vm6mac"
+    ]
+  },
+  "p23": {
+    "digest": "396261a556de0f13",
+    "display_ids": [
+      "23d3ba80"
+    ],
+    "set_id": "a093aa3096a9794c",
+    "strings": [
+      "mr1p36ceqgqy9qyz9u34gv2prz4hl27ejqyrpqqxpxrgyg5r3f8z5j6c6p463stpve7",
+      "mr1p36ceqgxd9akqqn88sqc3qnf4ztqrrr7y5qgzcdvww6a8zphvq6wjr62f7lgxdc"
+    ]
+  },
+  "p35": {
+    "digest": "c4cd7b44f5cba3b8",
+    "display_ids": [
+      "8579383f"
+    ],
+    "set_id": "5e22bf32811ed23d",
+    "strings": [
+      "mr1pl8dfsgqy9qyx9u34gvw9xz4kdal6hkvsqyxpqqxpxrggs5pc5fc53c5ec4r9xd96uqqq0ll6q5j57g4te573yu",
+      "mr1pl8dfsg8xj7dsqyeeuqx84zdx5fvqxx8ufgqgzcdvwwdgnpx7dn8juzpa5phjxk3ewn3qmkqhg2py68fkxd32"
+    ]
+  },
+  "pruned": {
+    "digest": "057fa2119aecd563",
+    "display_ids": [
+      "0013e4bf"
+    ],
+    "set_id": "95a0d08dea6da706",
+    "strings": [
+      "mr1ppgq3s0yd2rzpgq3latmxgqpqggqpsfs2ye5hdsqyeeuq9uynf4ztq9wn3qmk6x7zj9y509mug"
+    ]
+  },
+  "tr": {
+    "digest": "f2d24874438f1992",
+    "display_ids": [
+      "d7941580"
+    ],
+    "set_id": "4252afc60459806f",
+    "strings": [
+      "mr1ppgpq30yd2rzsggl74anyqpqggqps83fgnxj4kqqn88sqhsjdx5fvq46wyrwc5qhe7lszrmqpd"
+    ]
+  },
+  "twoseat": {
+    "digest": "39d80755b126912a",
+    "display_ids": [
+      "35184cbc"
+    ],
+    "set_id": "975d8b9f6e566a66",
+    "strings": [
+      "mr1palrxsgqy9qyz9u34gv2prz9hl27ejqyrpqqxpxrgyg5r3f8z5jquet57e3ngdc9",
+      "mr1palrxsgxd9akqqn88sqc3qnf4ztqrxn2ykqgzcdvww6a8zphvqm6uvefx8gjlf3"
+    ]
+  }
+}

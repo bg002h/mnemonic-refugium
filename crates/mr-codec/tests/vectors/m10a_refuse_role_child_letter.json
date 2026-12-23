@@ -1,0 +1,38 @@
+{
+  "case": {
+    "bundle": [
+      "A/24/0:86:0"
+    ],
+    "card_fingerprints": true,
+    "digest": "9c41aa00bb11cc22",
+    "fingerprints": [],
+    "hot": {
+      "child_letter": "K",
+      "index": 0,
+      "parent": "A",
+      "parent_fingerprint": null,
+      "seat": 1
+    },
+    "keyed": [],
+    "letters": [
+      "A",
+      "K",
+      "H"
+    ],
+    "roles": [
+      "alice=creator:A",
+      "bob=heir:H,K"
+    ],
+    "rows": [],
+    "set_id": "5e7a1d0c0ffee000",
+    "template": "tr(UNSPENDABLE(liana),{pk(@0),{pk(@1),and_v(v:pk(@2),after(1260000))}})",
+    "tip_height": 900000,
+    "verb": "create"
+  },
+  "kind": "kits",
+  "name": "m10a_refuse_role_child_letter",
+  "refusal": "role bob lists letter K, the hot child's own: list `hot` to hold child 24/0 of seed A",
+  "trace_rows": [
+    "m10a_kit_child_letter_refused"
+  ]
+}

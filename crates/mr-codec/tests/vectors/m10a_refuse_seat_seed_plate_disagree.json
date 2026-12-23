@@ -1,0 +1,36 @@
+{
+  "case": {
+    "child": null,
+    "fingerprints": false,
+    "hot": null,
+    "keyed": [],
+    "keys": [
+      {
+        "fingerprint": true,
+        "owner": null,
+        "record": false,
+        "seat": 2,
+        "stub": null
+      }
+    ],
+    "letters": null,
+    "owners": [
+      "A/a",
+      "B/b",
+      "C/c"
+    ],
+    "seeds": [
+      "A/a",
+      "B/b",
+      "C/c-prime"
+    ],
+    "template": "wsh(multi(2,@0,@1,@2))",
+    "verb": "verify"
+  },
+  "kind": "seating",
+  "name": "m10a_refuse_seat_seed_plate_disagree",
+  "refusal": "seat 2: seed 3 and plate 1 give different keys: a wrong plate, a wrong seed or a wrong passphrase; drop one or fix it; check the seed words and its passphrase (no passphrase was given), or leave seed 3 out: plate 1 fills the seat",
+  "trace_rows": [
+    "m10a_seat_seed_plate_once"
+  ]
+}

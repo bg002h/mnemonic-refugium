@@ -1,0 +1,19 @@
+{
+  "card": "mr1pq2zpq840veqpqsgqpsgwzyxqjzhhuxtutugdg",
+  "decode": {
+    "main": {
+      "ok": false,
+      "refusal": "5 padding bits follow the payload; this form allows at most 4, so no release writes it"
+    },
+    "signet": {
+      "ok": false,
+      "refusal": "5 padding bits follow the payload; this form allows at most 4, so no release writes it"
+    }
+  },
+  "name": "m6_pay_vec_extra_zero_symbol_refused",
+  "note": "a single string with one extra all-zero data symbol after P: refused",
+  "trace_rows": [
+    "m6_pay_vec_extra_zero_symbol_refused",
+    "m6_pay_single_pad_0to4"
+  ]
+}

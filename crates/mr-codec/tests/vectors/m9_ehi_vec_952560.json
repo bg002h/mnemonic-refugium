@@ -1,0 +1,67 @@
+{
+  "axis": {
+    "anchor_height": null,
+    "anchor_time": null,
+    "delta_height": 26280,
+    "delta_time": null
+  },
+  "e_hi": 22,
+  "horizon_years": 10,
+  "minimum_delta": {
+    "axis": {
+      "anchor_height": null,
+      "anchor_time": null,
+      "delta_height": 16384,
+      "delta_time": null
+    },
+    "e_hi": 35,
+    "exhaustive": {
+      "calls": 1950,
+      "descriptors": 1949440,
+      "epochs": 30460,
+      "probe_scripts": 194944000,
+      "scripts": 1949440000,
+      "seconds": 341169,
+      "slots": 32
+    },
+    "exhaustive_epochs": 30460,
+    "scan": {
+      "calls": 3,
+      "descriptors": 2304,
+      "epochs": 36,
+      "probe_scripts": 230400,
+      "scripts": 2304000,
+      "seconds": 425,
+      "slots": 32
+    }
+  },
+  "name": "m9_ehi_vec_952560",
+  "scans": [
+    {
+      "calls": 2,
+      "descriptors": 1472,
+      "epochs": 23,
+      "probe_scripts": 147200,
+      "scripts": 1472000,
+      "seconds": 274,
+      "slots": 32
+    },
+    {
+      "calls": 1,
+      "descriptors": 276,
+      "epochs": 23,
+      "probe_scripts": 27600,
+      "scripts": 276000,
+      "seconds": 71,
+      "slots": 6
+    }
+  ],
+  "template": "wsh(or_d(pk(@0),and_v(v:pkh(@1),after(952560))))",
+  "tip": {
+    "height": 900000,
+    "time": 1700000000
+  },
+  "trace_rows": [
+    "m9_ehi_vec_952560"
+  ]
+}

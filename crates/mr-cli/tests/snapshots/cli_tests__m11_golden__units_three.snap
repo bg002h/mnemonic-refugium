@@ -1,0 +1,22 @@
+---
+source: crates/mr-cli/tests/m11_golden.rs
+expression: "run_text(&mr(&[\"units\", THREE]))"
+---
+exit: 0
+--- stdout
+unit 0 (branch): `pk(@0)`; keys @0; no lock
+  off: available
+  add-wait: available
+  add-deadline-height: available
+  add-deadline-time: available
+unit 1 (branch): `and_v(v:pkh(@1),older(52560))`; keys @1; locks older(52560)
+  off: available
+  add-wait: unavailable (add-wait on a unit that has an older())
+  add-deadline-height: available
+  add-deadline-time: available
+unit 2 (branch): `and_v(v:pkh(@2),after(1260000))`; keys @2; locks after(1260000)
+  off: available
+  add-wait: available
+  add-deadline-height: unavailable (add-deadline-height on a unit that has an after())
+  add-deadline-time: unavailable (add-deadline-time on a unit that has an after())
+--- stderr

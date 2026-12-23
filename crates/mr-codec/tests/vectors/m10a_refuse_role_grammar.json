@@ -1,0 +1,29 @@
+{
+  "case": {
+    "bundle": [],
+    "card_fingerprints": true,
+    "digest": "9c41aa00bb11cc22",
+    "fingerprints": [],
+    "hot": null,
+    "keyed": [],
+    "letters": [
+      "A",
+      "B",
+      "H"
+    ],
+    "roles": [
+      "alice=owner:A,B,H"
+    ],
+    "rows": [],
+    "set_id": "5e7a1d0c0ffee000",
+    "template": "wsh(multi(2,@0,@1,@2))",
+    "tip_height": 900000,
+    "verb": "create"
+  },
+  "kind": "kits",
+  "name": "m10a_refuse_role_grammar",
+  "refusal": "`--role alice=owner:A,B,H`: unknown role `owner` (creator, heir, cosigner, executor or helper); write `--role NAME=ROLE[:LETTERS]`",
+  "trace_rows": [
+    "m10a_kit_role_grammar"
+  ]
+}

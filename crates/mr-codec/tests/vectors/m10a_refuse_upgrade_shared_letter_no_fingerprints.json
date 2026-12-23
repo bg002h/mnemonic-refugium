@@ -1,0 +1,26 @@
+{
+  "case": {
+    "accept_typed": [],
+    "fingerprints": false,
+    "key_fingerprints": true,
+    "owners": [
+      "A/a",
+      "C/c1",
+      "C/c2"
+    ],
+    "seat_map": null,
+    "seeds": [
+      "A/a",
+      "C/c1",
+      "C/c2"
+    ],
+    "upgrade": true,
+    "word1": []
+  },
+  "kind": "letters",
+  "name": "m10a_refuse_upgrade_shared_letter_no_fingerprints",
+  "refusal": "seats @1, @2 have different seeds of letter C: `upgrade` with `--no-fingerprints` cannot seat two seeds that share a letter; keep the Fingerprints TLV",
+  "trace_rows": [
+    "m10a_upgrade_shared_letter_by_fp"
+  ]
+}

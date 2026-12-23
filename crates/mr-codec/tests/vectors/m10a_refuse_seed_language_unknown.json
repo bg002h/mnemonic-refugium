@@ -1,0 +1,11 @@
+{
+  "case": {
+    "token": "german"
+  },
+  "kind": "seed_language_token",
+  "name": "m10a_refuse_seed_language_unknown",
+  "refusal": "unknown wordlist language \"german\": use english, japanese, korean, spanish, chinese-simplified, chinese-traditional, french, italian, czech or portuguese",
+  "trace_rows": [
+    "m10a_seeds_0x00_seed_language"
+  ]
+}

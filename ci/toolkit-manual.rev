@@ -1,0 +1,2 @@
+# Toolkit master commit (bg002h/mnemonic-toolkit; on master's first-parent history) whose docs/manual mr chapter CI's `manual-mr` job lints against the mr built from this tree. A PR that changes `mr` flags or printed text merges its toolkit manual PR first, then bumps this line to toolkit master (the lockstep rule, CLAUDE.md); the job refuses a pin that is not on toolkit master's first-parent history. Exactly one non-comment line: a full 40-hex sha.
+392c8f7dc1ce32df61ab17356392d9041289923c

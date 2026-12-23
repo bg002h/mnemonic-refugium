@@ -1,0 +1,484 @@
+{
+  "note": "Written by scripts/fold-i-identity.py (stdlib Python, from the spec's text); checked by the codec row fi_card_identity_matches_independent_script. Not written by `mr vectors`.",
+  "cards": [
+    {
+      "name": "upgrade-convention",
+      "plan": "(1) an `upgrade` card, K = 1, room 0, with the path convention",
+      "source": "`mr upgrade` of the owner-heir md1 wsh(or_d(pk(@0),and_v(v:pkh(@1),after(1260000)))) whose paths are the convention written out (test seeds A, B of tag m13b), --delta-blocks 65536, preset none, testnet",
+      "network": "testnet",
+      "header": {
+        "horizon": null,
+        "room": 0,
+        "seat_map": null,
+        "bundle": null,
+        "convention": true,
+        "rounds": null,
+        "shapes": [
+          {
+            "delta_blocks": 65536,
+            "delta_seconds": null,
+            "anchor_height": null,
+            "anchor_time": null,
+            "units": 2,
+            "slots": 1,
+            "preset": 0,
+            "rows_bits": null,
+            "own_wallet": null
+          }
+        ]
+      },
+      "shapes": [
+        {
+          "p_bits": 190,
+          "p_hex": "081080060982899a5db001339e00bc2239740ae6ed7f2728"
+        }
+      ],
+      "out": {
+        "header_bits": "000010000001011000101111001100000000000000100000100000000111101010111101100110010000",
+        "set_id": "2cb0db91a588207c",
+        "digest": "1a27b3d856ef3a33",
+        "display_ids": [
+          "9ff68e7e"
+        ],
+        "chains": [
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            1,
+            0,
+            2
+          ]
+        ]
+      }
+    },
+    {
+      "name": "upgrade-bip48",
+      "plan": "(2) an `upgrade` card, K = 1, room 0, from a BIP 48 md1 (explicit paths, flag clear)",
+      "source": "`mr upgrade` of the owner-heir md1 at m/48'/1'/i'/2' per seat (test seeds A, B of tag m13b, with the md1's Fingerprints TLV), --delta-blocks 65536, preset none, testnet",
+      "network": "testnet",
+      "header": {
+        "horizon": null,
+        "room": 0,
+        "seat_map": null,
+        "bundle": null,
+        "convention": false,
+        "rounds": null,
+        "shapes": [
+          {
+            "delta_blocks": 65536,
+            "delta_seconds": null,
+            "anchor_height": null,
+            "anchor_time": null,
+            "units": 2,
+            "slots": 1,
+            "preset": 0,
+            "rows_bits": null,
+            "own_wallet": null
+          }
+        ]
+      },
+      "shapes": [
+        {
+          "p_bits": 253,
+          "p_hex": "0a14b611c2525b08e395000c13051334bb6002673c01784472e815cddafe4e50"
+        }
+      ],
+      "out": {
+        "header_bits": "000010000000011000101111001100000000000000100000100000000",
+        "set_id": "f23f494c4752c535",
+        "digest": "9dee16fc9a8e781b",
+        "display_ids": [
+          "9caae84e"
+        ],
+        "chains": [
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            1,
+            0,
+            2
+          ]
+        ]
+      }
+    },
+    {
+      "name": "j1",
+      "plan": "(3) J1's card (`create`, K = 1, room 16)",
+      "source": "`mr create` of J1's template wsh(or_d(pk(@0),and_v(v:pkh(@1),older(52560)))) with seeds B and D of tag fi1, --seat-map B,D, preset none, testnet (no root: FI-1 precedes the root verbs)",
+      "network": "testnet",
+      "header": {
+        "horizon": null,
+        "room": 16,
+        "seat_map": [
+          1,
+          3
+        ],
+        "bundle": null,
+        "convention": true,
+        "rounds": null,
+        "shapes": [
+          {
+            "delta_blocks": null,
+            "delta_seconds": null,
+            "anchor_height": null,
+            "anchor_time": null,
+            "units": 2,
+            "slots": 1,
+            "preset": 0,
+            "rows_bits": null,
+            "own_wallet": null
+          }
+        ]
+      },
+      "shapes": [
+        {
+          "p_bits": 190,
+          "p_hex": "081080060982899a5dc0000cd500bc22a1a517d6cceb60fc"
+        }
+      ],
+      "out": {
+        "header_bits": "00001000010100000000100000000100001000000000000100010011111101010111101100110010000",
+        "set_id": "75fac2a848662502",
+        "digest": "9879b4add5c76290",
+        "display_ids": [
+          "750b0e8c"
+        ],
+        "chains": [
+          [
+            0,
+            0,
+            0,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "name": "j4",
+      "plan": "(4) J4's (K = 2)",
+      "source": "J4's shapes over seats B, D and the hot child (C): shape 0 J1's template on card seats 0, 1; shape 1 wsh(or_d(pk(@0),and_v(v:pkh(@1),older(4320)))) on card seats 0, 2; keyless, the Fingerprints TLV of seeds B, D of tag fi1 and child 24/0 of seed A of tag m13a; room 16; its hot-child bundle entry left out (`create --shapes` is FI-4's); testnet",
+      "network": "testnet",
+      "header": {
+        "horizon": null,
+        "room": 16,
+        "seat_map": [
+          1,
+          3,
+          2
+        ],
+        "bundle": null,
+        "convention": true,
+        "rounds": null,
+        "shapes": [
+          {
+            "delta_blocks": null,
+            "delta_seconds": null,
+            "anchor_height": null,
+            "anchor_time": null,
+            "units": 2,
+            "slots": 1,
+            "preset": 0,
+            "rows_bits": null,
+            "own_wallet": null
+          },
+          {
+            "delta_blocks": null,
+            "delta_seconds": null,
+            "anchor_height": null,
+            "anchor_time": null,
+            "units": 2,
+            "slots": 1,
+            "preset": 0,
+            "rows_bits": null,
+            "own_wallet": null,
+            "n": 2,
+            "mapping": [
+              0,
+              2
+            ]
+          }
+        ]
+      },
+      "shapes": [
+        {
+          "p_bits": 190,
+          "p_hex": "081080060982899a5dc0000cd500bc22a1a517d6cceb60fc"
+        },
+        {
+          "p_bits": 190,
+          "p_hex": "081080060982899a5dc000010e00bc22a1a517d443dddc6c"
+        }
+      ],
+      "out": {
+        "header_bits": "000010000101000010001000100001000010000000010001011111000001000010000000000001000000001000010000100110010111101010111101100110010000",
+        "set_id": "d1ecbc591b296475",
+        "digest": "f5d7b64d34779f05",
+        "display_ids": [
+          "750b0e8c",
+          "cfcd48e4"
+        ],
+        "chains": [
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            1,
+            0,
+            0,
+            2
+          ]
+        ]
+      }
+    },
+    {
+      "name": "j3",
+      "plan": "(5) J3's (K = 3)",
+      "source": "J3's three shapes (journeys B6 §5): shape 0 wsh(or_d(multi(2,@0,@1,@2),and_v(v:pkh(@3),older(52560)))); shape 1 the 3-of-5 over card seats 0, 1, 2, 4, 5 and heir seat 6; shape 2 the 2-of-2 over card seats 4, 5 and heir seat 3; keyless, the Fingerprints TLV of seeds B, C, E, D, F, H, G of tag fi1 (--seat-map B,C,E,D,F,H,G); room 16; testnet",
+      "network": "testnet",
+      "header": {
+        "horizon": null,
+        "room": 16,
+        "seat_map": [
+          1,
+          2,
+          4,
+          3,
+          5,
+          7,
+          6
+        ],
+        "bundle": null,
+        "convention": true,
+        "rounds": null,
+        "shapes": [
+          {
+            "delta_blocks": null,
+            "delta_seconds": null,
+            "anchor_height": null,
+            "anchor_time": null,
+            "units": 2,
+            "slots": 1,
+            "preset": 0,
+            "rows_bits": null,
+            "own_wallet": null
+          },
+          {
+            "delta_blocks": null,
+            "delta_seconds": null,
+            "anchor_height": null,
+            "anchor_time": null,
+            "units": 2,
+            "slots": 1,
+            "preset": 0,
+            "rows_bits": null,
+            "own_wallet": null,
+            "n": 6,
+            "mapping": [
+              0,
+              1,
+              2,
+              4,
+              5,
+              6
+            ]
+          },
+          {
+            "delta_blocks": null,
+            "delta_seconds": null,
+            "anchor_height": null,
+            "anchor_time": null,
+            "units": 2,
+            "slots": 1,
+            "preset": 0,
+            "rows_bits": null,
+            "own_wallet": null,
+            "n": 3,
+            "mapping": [
+              4,
+              5,
+              3
+            ]
+          }
+        ]
+      },
+      "shapes": [
+        {
+          "p_bits": 277,
+          "p_hex": "08308006098182219334bdc0000cd500c440a86945f4f198275c584782463d99d6c1f8"
+        },
+        {
+          "p_bits": 361,
+          "p_hex": "085080060981844053899a5d700003354031a4150d28be8f198275c2c23c123162913e2e32fda1b4c68335b32500"
+        },
+        {
+          "p_bits": 240,
+          "p_hex": "08208006098182114cd2e70000335402f981489f1716fda1b4c6b33ad83f"
+        }
+      ],
+      "out": {
+        "header_bits": "0000100001010001000010010000010000100000000100110001010100001000010000000000101000000000100010001000010100110100110110100100001000010000000000010001000010100011001100001001001000011010101110110111101010111101100110010000",
+        "set_id": "48f151c609e8befc",
+        "digest": "a95823b77b7225b7",
+        "display_ids": [
+          "88c54622",
+          "9601e769",
+          "8b1e5a96"
+        ],
+        "chains": [
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            1,
+            0,
+            0,
+            2
+          ],
+          [
+            2,
+            0,
+            0,
+            4
+          ]
+        ]
+      }
+    },
+    {
+      "name": "m15-owner-heir",
+      "plan": "(6) `m15_offline.rs` `owner-heir` (S = 17, room 16)",
+      "source": "`mr create --template-preset owner-heir --preset classic` of `m15_offline.rs` (the M15 partition's bacon and zebra seeds, letters B and P), signet",
+      "network": "signet",
+      "header": {
+        "horizon": null,
+        "room": 16,
+        "seat_map": [
+          1,
+          15
+        ],
+        "bundle": null,
+        "convention": true,
+        "rounds": null,
+        "shapes": [
+          {
+            "delta_blocks": 65536,
+            "delta_seconds": null,
+            "anchor_height": null,
+            "anchor_time": null,
+            "units": 2,
+            "slots": 17,
+            "preset": 1,
+            "rows_bits": null,
+            "own_wallet": null
+          }
+        ]
+      },
+      "shapes": [
+        {
+          "p_bits": 190,
+          "p_hex": "081080060982899a5db001339e00bc24d3512c0574e20dd8"
+        }
+      ],
+      "out": {
+        "header_bits": "000010000101000000010000010001011110011000000000000001000001010000010000100011111111101010111101100110010000",
+        "set_id": "52f7710efc8c50c5",
+        "digest": "0af3092ecc3e776c",
+        "display_ids": [
+          "41a87051"
+        ],
+        "chains": [
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            1,
+            0,
+            66
+          ]
+        ]
+      }
+    },
+    {
+      "name": "m15-3of5-2heirs",
+      "plan": "(7) `m15_offline.rs` `3of5-2heirs` (S = 18)",
+      "source": "`mr create --template-preset 3of5-2heirs --preset classic --reorder-slot` of `m15_offline.rs` (the partition's seven seeds, letters B, F, G, M, N, O, P), signet",
+      "network": "signet",
+      "header": {
+        "horizon": null,
+        "room": 16,
+        "seat_map": [
+          1,
+          5,
+          6,
+          12,
+          13,
+          14,
+          15
+        ],
+        "bundle": null,
+        "convention": true,
+        "rounds": null,
+        "shapes": [
+          {
+            "delta_blocks": 65536,
+            "delta_seconds": null,
+            "anchor_height": null,
+            "anchor_time": null,
+            "units": 3,
+            "slots": 18,
+            "preset": 1,
+            "rows_bits": null,
+            "own_wallet": null
+          }
+        ]
+      },
+      "shapes": [
+        {
+          "p_bits": 515,
+          "p_hex": "086080060986844281c5138a4714ce2a3299a5d700003fffd334bcd80099cf0063d44d3512c018c7e250040b0d639cd44c26f366797041ed03791ad1cba7106ec0"
+        }
+      ],
+      "out": {
+        "header_bits": "00001000010100000001000011000101111001100000000000000100000111000101001100001010101101100110111101111111101010111101100110010000",
+        "set_id": "29a4cdf64d675d8c",
+        "digest": "6c8c21ccde824ceb",
+        "display_ids": [
+          "0075622f"
+        ],
+        "chains": [
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            1,
+            0,
+            68
+          ]
+        ]
+      }
+    }
+  ]
+}

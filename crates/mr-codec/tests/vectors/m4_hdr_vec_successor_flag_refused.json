@@ -1,0 +1,14 @@
+{
+  "decode": {
+    "ok": false,
+    "refusal": "malformed: a successor card without the path convention"
+  },
+  "header_bits": "00001001000001000010000010000000",
+  "lh": 32,
+  "name": "m4_hdr_vec_successor_flag_refused",
+  "note": "a successor-flagged card without the path convention (fold J, slice J1)",
+  "symbols": "pyzzpqq",
+  "trace_rows": [
+    "m4_hdr_reserved_successor_flag"
+  ]
+}

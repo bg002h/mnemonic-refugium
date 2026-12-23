@@ -1,0 +1,8 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc 1f9f92f25b9272ed6aea2844ed35bc924ee21cc557f31c9b202d6f8b8f5e022b # shrinks to preset = 0, ops = [Keep, Keep, Keep], e = 0
+cc 2545e45ab04d938f39ecca0062e214890dbd44c04810ff20d7c7ce77193b06af # shrinks to (4, [Keep, AddDeadlineTime(0), AddWait(1)], 12)

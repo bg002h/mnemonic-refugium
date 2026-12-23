@@ -1,0 +1,50 @@
+{
+  "decode": {
+    "header": {
+      "anchor_height": null,
+      "anchor_time": null,
+      "bundle": null,
+      "delta_blocks": 52560,
+      "delta_seconds": null,
+      "horizon": null,
+      "own_wallet": null,
+      "path_convention": false,
+      "purpose_number": null,
+      "rounds": null,
+      "seat_map": "identity",
+      "slots": 2,
+      "table": {
+        "rows": [
+          "shift:+1 keep"
+        ]
+      },
+      "units": 2
+    },
+    "ok": true,
+    "symbols_used": 14
+  },
+  "header_bits": "000010000000011000001111001000110101010000110001000001100100001010",
+  "lh": 66,
+  "name": "m5_row_vec_shift_no_after_refused",
+  "note": "shift on a unit with no after()",
+  "row_bits": [
+    {
+      "bits": "100100001010",
+      "len": 12,
+      "row": "shift:+1 keep"
+    }
+  ],
+  "symbols": "pqrq7g65xyry9q",
+  "table": {
+    "ok": false,
+    "refusal": "slot 1, unit 0: shift:+1: shift on a unit with no after()"
+  },
+  "template": "wsh(or_d(pk(@0),and_v(v:pkh(@1),after(1260000))))",
+  "trace_rows": [
+    "m5_row_missing_target_refused"
+  ],
+  "units": [
+    "pk(@0)",
+    "and_v(v:pkh(@1),after(1260000))"
+  ]
+}

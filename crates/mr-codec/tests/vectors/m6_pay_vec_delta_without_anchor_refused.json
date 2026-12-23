@@ -1,0 +1,18 @@
+{
+  "card": "mr1pqtz7g65xzq027ejqpqsgqpsgvzyxfpjzvcjplujmj",
+  "decode": {
+    "main": {
+      "ok": false,
+      "refusal": "the height delta is present with neither an anchor nor a template after() of its kind"
+    },
+    "signet": {
+      "ok": false,
+      "refusal": "the height delta is present with neither an anchor nor a template after() of its kind"
+    }
+  },
+  "name": "m6_pay_vec_delta_without_anchor_refused",
+  "note": "delta_blocks with neither anchor_height nor a template height after(): refused",
+  "trace_rows": [
+    "m6_pay_delta_without_anchor_refused"
+  ]
+}

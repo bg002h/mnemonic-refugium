@@ -1,0 +1,6 @@
+set id: 7422513ec68f5a53
+card digest: 75a70df0fb83cc7c
+(0, 0) policy id: e36be873e5bdeeb78f5079b2a86378c0
+horizon: 10 years (the default: the card has no horizon field)
+own wallet: row 1 (open-consent bit set), row 2 (open-consent bit set), row 3 (open-consent bit clear)
+verify: passed

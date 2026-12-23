@@ -1,0 +1,19 @@
+{
+  "decode": {
+    "ok": false,
+    "refusal": "preset none has S = 1; the card says S = 2"
+  },
+  "header_bits": "00001000000001000010000100000100",
+  "lh": 32,
+  "name": "m5_row_vec_none_s_mismatch_refused",
+  "note": "preset none with S = 2: none's own S is 1, refused at the header as the preset id is read (the writer cannot produce it)",
+  "symbols": "pqzzzpq",
+  "template": "wsh(or_d(pk(@0),and_v(v:pkh(@1),after(1260000))))",
+  "trace_rows": [
+    "m5_row_preset_s_mismatch_refused"
+  ],
+  "units": [
+    "pk(@0)",
+    "and_v(v:pkh(@1),after(1260000))"
+  ]
+}

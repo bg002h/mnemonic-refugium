@@ -1,0 +1,76 @@
+{
+  "axis": {
+    "anchor_height": 900000,
+    "anchor_time": null,
+    "delta_blocks": 52560,
+    "delta_seconds": null
+  },
+  "deadline_height_e0": 900000,
+  "deadline_time_e0": null,
+  "last_existing_epoch": 9495,
+  "last_valid_epoch": [
+    9495,
+    9495
+  ],
+  "lexer": {
+    "stored": "wsh(or_d(pk(@0/<0;1>/*),and_v(v:pk(@1/<0;1>/*),older(52560))))",
+    "typed_to_stored": [
+      "@0->@0",
+      "@1->@1"
+    ]
+  },
+  "members": [
+    {
+      "chain": 6,
+      "epoch": 1,
+      "locks": [
+        {
+          "clamped": false,
+          "in_range": true,
+          "kind": "height",
+          "unclamped": 794880,
+          "value": 794880
+        }
+      ],
+      "locks_in_range": true,
+      "removed_units": [],
+      "row": "keep to-deadline:-3",
+      "row_check": "deferred-M9",
+      "sanity_error": null,
+      "script": "wsh(or_d(pk(@0),and_v(v:pk(@1),after(794880))))",
+      "slot": 1,
+      "type_error": null
+    }
+  ],
+  "name": "m3_eval_vec_to_deadline_neg_j",
+  "network": "testnet",
+  "slots": 2,
+  "template": "wsh(or_d(pk(@0),and_v(v:pk(@1),older(52560))))",
+  "template_analysis": {
+    "sanity_error": null,
+    "type_error": null
+  },
+  "trace_rows": [
+    "m3_eval_vec_eval_family"
+  ],
+  "units": [
+    {
+      "afters": [],
+      "constant": false,
+      "index": 0,
+      "kind": "branch",
+      "olders": 0,
+      "sorted": false,
+      "text": "pk(@0)"
+    },
+    {
+      "afters": [],
+      "constant": false,
+      "index": 1,
+      "kind": "branch",
+      "olders": 1,
+      "sorted": false,
+      "text": "and_v(v:pk(@1),older(52560))"
+    }
+  ]
+}

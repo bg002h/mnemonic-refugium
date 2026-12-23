@@ -1,0 +1,210 @@
+{
+  "cases": [
+    {
+      "case": {
+        "child": null,
+        "fingerprints": true,
+        "hot": null,
+        "keyed": [
+          0
+        ],
+        "keys": [],
+        "letters": null,
+        "owners": [
+          "A/a",
+          "B/b",
+          "C/c"
+        ],
+        "seeds": [
+          "B/b",
+          "C/c"
+        ],
+        "template": "wsh(multi(2,@0,@1,@2))",
+        "verb": "verify"
+      },
+      "confirmations": [
+        "seat @0: confirmed by the Pubkeys TLV",
+        "seat @1: confirmed by the Fingerprints TLV",
+        "seat @2: confirmed by the Fingerprints TLV"
+      ],
+      "fillers": [
+        "the card's xpub",
+        "seed 1",
+        "seed 2"
+      ],
+      "label": "fingerprints; verify --seeds B,C",
+      "outcome": "pass",
+      "set_aside": []
+    },
+    {
+      "case": {
+        "child": null,
+        "fingerprints": false,
+        "hot": null,
+        "keyed": [
+          0
+        ],
+        "keys": [],
+        "letters": null,
+        "owners": [
+          "A/a",
+          "B/b",
+          "C/c"
+        ],
+        "seeds": [
+          "A/a-prime",
+          "B/b",
+          "C/c"
+        ],
+        "template": "wsh(multi(2,@0,@1,@2))",
+        "verb": "verify"
+      },
+      "label": "no fingerprints; verify --seeds A',B,C",
+      "outcome": "refused",
+      "refusal": "seat 0: the card carries its xpub and seed 1 derives another: a wrong plate, a wrong seed or a wrong passphrase (drop it or fix it), or the card's key at this seat is not seed 1's (the card is wrong: deposit nothing to it)"
+    },
+    {
+      "case": {
+        "child": null,
+        "fingerprints": false,
+        "hot": null,
+        "keyed": [
+          0
+        ],
+        "keys": [],
+        "letters": null,
+        "owners": [
+          "A/a",
+          "B/b",
+          "C/c"
+        ],
+        "seeds": [
+          "A/a-prime",
+          "B/b",
+          "C/c"
+        ],
+        "template": "wsh(multi(2,@0,@1,@2))",
+        "verb": "export"
+      },
+      "confirmations": [
+        "seat @0: confirmed by the Pubkeys TLV",
+        "seat @1: unconfirmed",
+        "seat @2: unconfirmed"
+      ],
+      "fillers": [
+        "the card's xpub",
+        "seed 2",
+        "seed 3"
+      ],
+      "label": "no fingerprints; export --seeds A',B,C",
+      "outcome": "pass",
+      "set_aside": [
+        "seat 0: the card carries its xpub and seed 1 derives another: set aside, not seated"
+      ]
+    },
+    {
+      "case": {
+        "child": null,
+        "fingerprints": true,
+        "hot": null,
+        "keyed": [
+          0
+        ],
+        "keys": [],
+        "letters": null,
+        "owners": [
+          "A/a",
+          "B/b",
+          "C/c"
+        ],
+        "seeds": [
+          "A/a-prime",
+          "B/b",
+          "C/c"
+        ],
+        "template": "wsh(multi(2,@0,@1,@2))",
+        "verb": "verify"
+      },
+      "label": "fingerprints; verify --seeds A',B,C",
+      "outcome": "refused",
+      "refusal": "seat @0, letter A: no given seed has its fingerprint; seed 1 has this letter but fp a6d0f3e7, not the card's d4f2f9fd: a wrong seed or a wrong passphrase? check the seed words and its passphrase (no passphrase was given), or give seat @0's mk1 plate with `--keys` (kits that do not hold seat @0's seed hold its mk1 plate; a set made without kits has an extra mk1 plate for seat @0, stored with another seed's ms1 plate (§1a): ask for a copy (an executor-mode heir's kit holds none: its executor's kit does)), or, once its seat check matches the seat holder's (a plate minted from a record is only filled: nothing on this card ties its key to this wallet), mint it: `mk encode --xpub tpubDC2Q4xK4XH72HQggpkoCPEo8QH3zgt8kfHSBh7XJKivTP75wujPHC8kCnDWqrPxgwyTJXanXc6LsRbW5pCkFDLYnXBpnRhptDuUTiiygp7c --origin-fingerprint d4f2f9fd --origin-path \"m/270028'/1'/0'\" --policy-id-stub beea2900`"
+    },
+    {
+      "case": {
+        "child": null,
+        "fingerprints": true,
+        "hot": null,
+        "keyed": [
+          0
+        ],
+        "keys": [],
+        "letters": null,
+        "owners": [
+          "A/a",
+          "B/b",
+          "C/c"
+        ],
+        "seeds": [
+          "A/a",
+          "B/b",
+          "C/c"
+        ],
+        "template": "wsh(multi(2,@0,@1,@2))",
+        "verb": "verify"
+      },
+      "confirmations": [
+        "seat @0: confirmed by the Pubkeys TLV, the Fingerprints TLV",
+        "seat @1: confirmed by the Fingerprints TLV",
+        "seat @2: confirmed by the Fingerprints TLV"
+      ],
+      "fillers": [
+        "the card's xpub",
+        "seed 2",
+        "seed 3"
+      ],
+      "label": "fingerprints; verify --seeds A,B,C",
+      "outcome": "pass",
+      "set_aside": []
+    },
+    {
+      "case": {
+        "child": null,
+        "fingerprints": true,
+        "hot": null,
+        "keyed": [
+          0
+        ],
+        "keys": [],
+        "letters": null,
+        "owners": [
+          "A/a",
+          "B/b",
+          "C/c"
+        ],
+        "seeds": [
+          "A/a",
+          "B/b"
+        ],
+        "template": "wsh(multi(2,@0,@1,@2))",
+        "verb": "for-spend"
+      },
+      "confirmations": [
+        "seat @0: confirmed by the Pubkeys TLV, the Fingerprints TLV",
+        "seat @1: confirmed by the Fingerprints TLV",
+        "seat @2: missing"
+      ],
+      "fillers": [
+        "the card's xpub",
+        "seed 2",
+        "-"
+      ],
+      "label": "fingerprints; member --for-spend --seeds A,B",
+      "outcome": "pass",
+      "set_aside": []
+    }
+  ],
+  "name": "m10a_seat_vec_a0_keyed_card",
+  "trace_rows": [
+    "m10a_seat_vec_a0_keyed_card"
+  ]
+}

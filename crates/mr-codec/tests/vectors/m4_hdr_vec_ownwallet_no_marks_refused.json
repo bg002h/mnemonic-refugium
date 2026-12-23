@@ -1,0 +1,14 @@
+{
+  "decode": {
+    "ok": false,
+    "refusal": "the own-wallet field marks no row; absent means all clear"
+  },
+  "header_bits": "0000100000000100001100001000100100",
+  "lh": 34,
+  "name": "m4_hdr_vec_ownwallet_no_marks_refused",
+  "note": "the own-wallet flag with S = 3 and both marks clear",
+  "symbols": "pqzrpzg",
+  "trace_rows": [
+    "m4_hdr_ownwallet_no_marks_refused"
+  ]
+}

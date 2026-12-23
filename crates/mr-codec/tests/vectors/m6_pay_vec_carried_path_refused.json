@@ -1,0 +1,18 @@
+{
+  "card": "mr1pq2zpq840veqpgjtvywz2fds3cu5jmprj54qqxppcgscaf7x60ut75276",
+  "decode": {
+    "main": {
+      "ok": false,
+      "refusal": "a card with the path convention carries no origin path, and this one carries a path declaration (spec §3)"
+    },
+    "signet": {
+      "ok": false,
+      "refusal": "a card with the path convention carries no origin path, and this one carries a path declaration (spec §3)"
+    }
+  },
+  "name": "m6_pay_vec_carried_path_refused",
+  "note": "a convention card carrying explicit paths: refused",
+  "trace_rows": [
+    "m6_pay_carried_path_under_flag_refused"
+  ]
+}

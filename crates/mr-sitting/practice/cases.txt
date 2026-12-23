@@ -1,0 +1,7 @@
+full-1 every kind of seed; passphrases on root 1, seeds B and C and erin's; two passphrases typed differently; a wrong passphrase at root 1's plate check; phone wallet from seed B
+full-2 every kind of seed; passphrases on seed E and dave's; a passphrase typed differently; a wrong passphrase at seed C's plate check; phone wallet from seed B, no plate
+full-3 every kind of seed; passphrases on root 1, seeds E and C and erin's; passphrases typed differently twice; phone wallet from seed C
+full-4 every kind of seed; passphrases on seed B and dave's; passphrases typed differently twice; phone wallet from seed C, no plate
+brought-phone-1 a brought seed with a passphrase and its phone wallet
+brought-phone-2 a brought seed with no passphrase and its phone wallet, no plate
+one-seed one drawn seed, no phone wallet

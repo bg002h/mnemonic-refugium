@@ -1,0 +1,26 @@
+{
+  "case": {
+    "accept_typed": [],
+    "fingerprints": true,
+    "key_fingerprints": true,
+    "owners": [
+      "A/a",
+      "A/a",
+      "C/c"
+    ],
+    "seat_map": [
+      "A",
+      "B",
+      "C"
+    ],
+    "seeds": [],
+    "upgrade": false,
+    "word1": []
+  },
+  "kind": "letters",
+  "name": "m10a_refuse_letter_fingerprint_disagree",
+  "refusal": "seats @0 and @1: equal master fingerprints need one letter, not A and B",
+  "trace_rows": [
+    "m10a_letter_fp_disagree_refused"
+  ]
+}

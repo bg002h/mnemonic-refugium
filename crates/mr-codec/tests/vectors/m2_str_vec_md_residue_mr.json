@@ -1,0 +1,15 @@
+{
+  "input": "mr1pqqqqqqqqqqqqqqqkgy93kk4mxq7f",
+  "name": "m2_str_vec_md_residue_mr",
+  "repair": {
+    "exit": 2,
+    "refusal": "string 0: more than 4 substitutions, or a character left out or added (which `mr repair` does not correct); the string cannot be corrected: count its characters and check each against the engraving"
+  },
+  "trace_rows": [
+    "m2_str_vec_md_residue_mr"
+  ],
+  "verify": {
+    "ok": false,
+    "refusal": "the mr1 checksum does not verify (mr repair corrects up to 4 substituted characters)"
+  }
+}

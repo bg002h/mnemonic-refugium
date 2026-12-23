@@ -1,0 +1,64 @@
+refugium-handback 1
+network signet
+plan-id 70000004
+plan-sha256 6a75ec772ce3b644322e73bef5d621fc39e300a46a7d980f700835642bddafdf
+made-by mr-sitting 0.0.0 (00000000)
+networked no
+practice yes
+
+root 1
+letters B,D,E
+child B 274153 9cb6c5e9
+child D 274128 22290953
+child E 274145 6274fa4e
+verified no
+
+key B
+person alice
+role creator
+fingerprint 9cb6c5e9
+record @0=[9cb6c5e9/270028h/1h/0h]tpubDCkMDuTuyVuLaixaFasx2hy1WJPAUHf1KGWzUK9Terx4UKoSPZ2h662UypLZrTCEn8ZzYirRzpjYpPxEmsZaUBKusv1gHgF6VFpHvz5jqCZ
+record @3=[9cb6c5e9/270028h/1h/3h]tpubDCkMDuTuyVuLh4fpfqqoCiEJGhCXNyBZpTufWzy3DWRZWwGHMR7pLbxJTxa1CeW1m2f5gpeF8VxT8b2cKapm2rPkYrzYokUE6o25ysRe71z
+verified no
+
+key D
+person carol
+role heir
+fingerprint 22290953
+record @2=[22290953/270028h/1h/2h]tpubDDhSADuSdMW2gXqPDmTMvRy1eZGpD5RqUqAPDaj37FcLwXqokVgWE7S6AgYXdFdLe2VYnp5Zgz2mrUgj6zFacxzmkaMeKVGgNE3GpA8g5vV
+verified no
+
+key E
+person alice-emergency
+role creator
+fingerprint 6274fa4e
+record @5=[6274fa4e/270028h/1h/5h]tpubDCdTAFxEWUsaqvo3H1mL9HpjAKyJKGY2P6b8qyE5YqqRepka7LeGfvCwCGb5UK9VqD79SpRM45aTvvREBwKqQRz7RFetPZphYKAtVumi2Nk
+verified no
+
+key C
+person bob
+role cosigner
+fingerprint e11652ae
+record @1=[e11652ae/270028h/1h/1h]tpubDCFcgKartV37zygrqekyQmDvP1CWQyqL7PDgLaeXWU2KQ7SHNCesMSYSofdao4e7qsKfwqJ6E4e9Bv4pTKnKoQSDjoTussAMcmqSBHPRFBR
+verified no
+
+key K
+person dave
+role heir
+fingerprint e790ae0e
+record @4=[e790ae0e/270028h/1h/4h]tpubDDFJc59SC28bYqzHFJjjGN6oSmBWmy5YRyPDSTmJtZsbwX7cA8g94aVDd9Les6mD2Btz1sDwmeCed6WG8XmFYXYvgAP1JhnYujL5oewABFv
+verified no
+
+key M
+person erin
+role heir
+fingerprint 2903ded3
+record @6=[2903ded3/270028h/1h/6h]tpubDCRKnnifwBNXrVtQjN8qmwHrKfscp5sShs2t9bPjnpPa6GzunPABTuaY1HmZ7J4EDUQgNSF9E97fYN2xowxcCoo73UWyk1H5g9rh3ZApshy
+verified no
+
+hot C 24 0 F
+hot-parent-passphrase no
+hot-key [63d03d5e/86h/1h/0h]tpubDCWQWb6hKyq5BrujqDtK7StCM2rwX9KQdzLRr88wLX4ZnNMrRyDQ1FhPRTVjkCbqYE4KdV3111F9GjEKAxSc5d9fcTWojeA4Kr6szJk1ygo
+hot-key [63d03d5e/84h/1h/0h]tpubDC7EFWxvk3CuCzLnLDXjRxwmG5BBUrXGZ3GtvR1gpvPNXZ7qth5RBLbErMTuFPcqHYamTs1D9EhapMiz1ineBf5ef7yt9ech4AmuhoYwHZG
+hot-key [63d03d5e/49h/1h/0h]tpubDCG4KzTLnEEkZJV6z9PshT3mweivpJbiaEJMwvB8AGWMQsKLbm2X4iHpm9ny9KYn3ca6We7Ctopz7rqthMGkZNqULiJEkneb7AnGkbaf3wk
+hot-key [63d03d5e/44h/1h/0h]tpubDCQmvSfqik2BsdB5EFiam9scoYaDPkEi1XyNmoTCbefifQFgYvL5iE5CDExgKEnXU79jKVuW6hKovsNLMAhP7kbvQUqFPLT8e1fvoHQvZGT

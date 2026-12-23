@@ -1,0 +1,29 @@
+{
+  "cases": [
+    {
+      "case": {
+        "delta_height": null,
+        "delta_time": null,
+        "hot_seat": null,
+        "lead_blocks": 4320,
+        "lead_seconds": 2592000,
+        "letters": [
+          0,
+          1
+        ],
+        "template": "wsh(multi(1,@0,@1))",
+        "tip_height": 900000,
+        "tip_time": 1700000000
+      },
+      "label": "seeds A on @0, B on @1",
+      "outcome": {
+        "pass": []
+      }
+    }
+  ],
+  "kind": "hot_cold_decision",
+  "name": "m10a_hotcold_vec_multi1_passes",
+  "trace_rows": [
+    "m10a_hotcold_vec_multi1_passes"
+  ]
+}

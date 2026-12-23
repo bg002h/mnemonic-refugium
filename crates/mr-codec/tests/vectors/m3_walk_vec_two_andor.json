@@ -1,0 +1,116 @@
+{
+  "axis": {
+    "anchor_height": null,
+    "anchor_time": null,
+    "delta_blocks": null,
+    "delta_seconds": null
+  },
+  "lexer": {
+    "stored": "wsh(and_v(v:andor(pk(@0/<0;1>/*),older(5),and_v(v:pk(@1/<0;1>/*),older(10))),andor(pk(@2/<0;1>/*),older(50),and_v(v:pk(@3/<0;1>/*),older(90)))))",
+    "typed_to_stored": [
+      "@0->@0",
+      "@1->@1",
+      "@2->@2",
+      "@3->@3"
+    ]
+  },
+  "name": "m3_walk_vec_two_andor",
+  "network": "testnet",
+  "rows": [
+    {
+      "chain": 2,
+      "epoch": 0,
+      "locks": [],
+      "locks_in_range": true,
+      "removed_units": [
+        0
+      ],
+      "row": "off keep keep keep",
+      "row_check": "deferred-M9",
+      "sanity_error": null,
+      "script": "wsh(and_v(v:and_v(v:pk(@1),older(10)),andor(pk(@2),older(50),and_v(v:pk(@3),older(90)))))",
+      "slot": 1,
+      "type_error": null
+    },
+    {
+      "chain": 2,
+      "epoch": 0,
+      "locks": [],
+      "locks_in_range": true,
+      "removed_units": [
+        1,
+        3
+      ],
+      "row": "keep off keep off",
+      "row_check": "deferred-M9",
+      "sanity_error": null,
+      "script": "wsh(and_v(v:and_n(pk(@0),older(5)),and_n(pk(@2),older(50))))",
+      "slot": 1,
+      "type_error": null
+    },
+    {
+      "chain": 2,
+      "epoch": 0,
+      "locks": [],
+      "locks_in_range": true,
+      "removed_units": [],
+      "row": "open keep keep keep",
+      "row_check": "deferred-M9",
+      "sanity_error": null,
+      "script": "wsh(and_v(v:andor(pk(@0),older(1),and_v(v:pk(@1),older(10))),andor(pk(@2),older(50),and_v(v:pk(@3),older(90)))))",
+      "slot": 1,
+      "type_error": null
+    },
+    {
+      "refusal": "slot 1: the row leaves no spending path",
+      "row": "off off keep keep"
+    }
+  ],
+  "template": "wsh(and_v(v:andor(pk(@0),older(5),and_v(v:pk(@1),older(10))),andor(pk(@2),older(50),and_v(v:pk(@3),older(90)))))",
+  "template_analysis": {
+    "sanity_error": null,
+    "type_error": null
+  },
+  "trace_rows": [
+    "m3_walk_vec_two_andor",
+    "m3_walk_vec_corpus"
+  ],
+  "units": [
+    {
+      "afters": [],
+      "constant": false,
+      "index": 0,
+      "kind": "branch",
+      "olders": 1,
+      "sorted": false,
+      "text": "pk(@0),older(5)"
+    },
+    {
+      "afters": [],
+      "constant": false,
+      "index": 1,
+      "kind": "branch",
+      "olders": 1,
+      "sorted": false,
+      "text": "and_v(v:pk(@1),older(10))"
+    },
+    {
+      "afters": [],
+      "constant": false,
+      "index": 2,
+      "kind": "branch",
+      "olders": 1,
+      "sorted": false,
+      "text": "pk(@2),older(50)"
+    },
+    {
+      "afters": [],
+      "constant": false,
+      "index": 3,
+      "kind": "branch",
+      "olders": 1,
+      "sorted": false,
+      "text": "and_v(v:pk(@3),older(90))"
+    }
+  ]
+}

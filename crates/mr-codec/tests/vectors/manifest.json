@@ -1,0 +1,3120 @@
+{
+  "format": "mr-vectors/1",
+  "final": false,
+  "vectors": [
+    {
+      "name": "m2_str_vec_valid16",
+      "trace_rows": [
+        "m2_str_vec_valid16"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m2_str_vec_md_residue_mr",
+      "trace_rows": [
+        "m2_str_vec_md_residue_mr"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m2_str_vec_md_residue_md",
+      "trace_rows": [
+        "m2_str_vec_md_residue_md"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m2_repair_vec_pos2",
+      "trace_rows": [
+        "m2_repair_vec_pos2"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m2_str_vec_mixed_case",
+      "trace_rows": [
+        "m2_str_vec_mixed_case_81_symbols"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m2_str_vec_81_data_symbols",
+      "trace_rows": [
+        "m2_str_vec_mixed_case_81_symbols"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m3_walk_vec_preset_owner_heir",
+      "trace_rows": [
+        "m3_walk_branch_order"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m3_walk_vec_preset_owner_heir_tr",
+      "trace_rows": [
+        "m3_walk_branch_order"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m3_walk_vec_preset_2of3_heir",
+      "trace_rows": [
+        "m3_walk_branch_order"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m3_walk_vec_preset_2of3_heir_tr",
+      "trace_rows": [
+        "m3_walk_branch_order"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m3_walk_vec_preset_3of5_2heirs",
+      "trace_rows": [
+        "m3_walk_branch_order"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m3_walk_vec_preset_3of5_2heirs_tr",
+      "trace_rows": [
+        "m3_walk_branch_order"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m3_walk_vec_two_andor",
+      "trace_rows": [
+        "m3_walk_vec_two_andor",
+        "m3_walk_vec_corpus"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m3_walk_vec_thresh_disjunction",
+      "trace_rows": [
+        "m3_walk_vec_corpus"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m3_walk_vec_l_wrapper",
+      "trace_rows": [
+        "m3_walk_vec_corpus"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m3_walk_vec_u_wrapper",
+      "trace_rows": [
+        "m3_walk_vec_corpus"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m3_walk_vec_and_n_zero",
+      "trace_rows": [
+        "m3_walk_vec_corpus"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m3_walk_vec_tr_nested_right",
+      "trace_rows": [
+        "m3_walk_vec_corpus"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m3_walk_vec_tr_nested_left",
+      "trace_rows": [
+        "m3_walk_vec_corpus"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m3_walk_vec_one_leaf_real",
+      "trace_rows": [
+        "m3_walk_vec_corpus"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m3_walk_vec_one_leaf_nums",
+      "trace_rows": [
+        "m3_walk_vec_corpus"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m3_walk_vec_leaf_or_d",
+      "trace_rows": [
+        "m3_walk_vec_corpus"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m3_walk_vec_remove_or_b",
+      "trace_rows": [
+        "m3_walk_vec_corpus"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m3_walk_vec_remove_or_c",
+      "trace_rows": [
+        "m3_walk_vec_corpus"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m3_walk_vec_remove_or_d",
+      "trace_rows": [
+        "m3_walk_vec_corpus"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m3_walk_vec_remove_or_i",
+      "trace_rows": [
+        "m3_walk_vec_corpus"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m3_walk_vec_remove_andor",
+      "trace_rows": [
+        "m3_walk_vec_corpus"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m3_walk_vec_remove_andor_v",
+      "trace_rows": [
+        "m3_walk_vec_corpus"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m3_walk_vec_remove_in_or_d_x",
+      "trace_rows": [
+        "m3_walk_vec_corpus"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m3_walk_vec_remove_andor_z_in_or_d_x",
+      "trace_rows": [
+        "m3_walk_vec_remove_andor_z_in_or_d_x"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m3_walk_vec_remove_or_i_in_or_d_x_refused",
+      "trace_rows": [
+        "m3_walk_vec_remove_or_i_in_or_d_x_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m3_walk_vec_c_andor_x",
+      "trace_rows": [
+        "m3_walk_vec_corpus"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m3_walk_vec_nested_empty",
+      "trace_rows": [
+        "m3_walk_vec_corpus"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m3_walk_vec_addwait_c",
+      "trace_rows": [
+        "m3_walk_vec_corpus"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m3_walk_vec_addwait_vc",
+      "trace_rows": [
+        "m3_walk_vec_corpus"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m3_walk_vec_addwait_j",
+      "trace_rows": [
+        "m3_walk_vec_corpus"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m3_walk_vec_addwait_andor_pair",
+      "trace_rows": [
+        "m3_walk_vec_corpus"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m3_walk_vec_addwait_or_d_x",
+      "trace_rows": [
+        "m3_walk_vec_corpus"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m3_walk_vec_addwait_n_or_d_x",
+      "trace_rows": [
+        "m3_walk_vec_corpus"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m3_walk_vec_addwait_or_b",
+      "trace_rows": [
+        "m3_walk_vec_corpus"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m3_walk_vec_addwait_or_i_in_or_d_x",
+      "trace_rows": [
+        "m3_walk_vec_corpus"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m3_walk_vec_addwait_or_d_z_in_or_d_x",
+      "trace_rows": [
+        "m3_walk_vec_corpus"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m3_walk_vec_addwait_d_non_e_thresh",
+      "trace_rows": [
+        "m3_walk_vec_corpus"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m3_walk_vec_addwait_e_non_u_a1",
+      "trace_rows": [
+        "m3_walk_vec_corpus"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m3_walk_vec_addwait_n1_tap",
+      "trace_rows": [
+        "m3_walk_vec_corpus"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m3_walk_vec_liana_leaf_removed",
+      "trace_rows": [
+        "m3_walk_vec_corpus"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m3_walk_vec_to_deadline_header_anchor",
+      "trace_rows": [
+        "m3_walk_vec_corpus"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m3_walk_vec_bare_multi",
+      "trace_rows": [
+        "m3_walk_vec_corpus"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m3_walk_vec_bare_pk",
+      "trace_rows": [
+        "m3_walk_vec_corpus"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m3_walk_vec_bare_thresh_keys",
+      "trace_rows": [
+        "m3_walk_vec_corpus"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m3_walk_vec_bare_thresh_older",
+      "trace_rows": [
+        "m3_walk_vec_corpus"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m3_walk_vec_bare_thresh_after",
+      "trace_rows": [
+        "m3_walk_vec_corpus"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m3_walk_vec_bare_sortedmulti",
+      "trace_rows": [
+        "m3_walk_vec_corpus"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m3_walk_vec_tap_sortedmulti_a",
+      "trace_rows": [
+        "m3_walk_vec_corpus"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m3_walk_vec_scriptless_tr",
+      "trace_rows": [
+        "m3_walk_vec_corpus"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m3_walk_vec_scriptless_wpkh",
+      "trace_rows": [
+        "m3_walk_vec_corpus"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m3_walk_vec_add_deadline_or_d_x",
+      "trace_rows": [
+        "m3_walk_vec_corpus"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m3_walk_vec_add_deadline_or_c_x",
+      "trace_rows": [
+        "m3_walk_vec_corpus"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m3_walk_vec_add_deadline_mixing",
+      "trace_rows": [
+        "m3_walk_vec_corpus"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m3_walk_vec_root_locks",
+      "trace_rows": [
+        "m3_walk_root_unit_cases",
+        "m3_walk_branch_def",
+        "m3_walk_vec_corpus"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m3_eval_vec_clamp_shift",
+      "trace_rows": [
+        "m3_eval_vec_eval_family"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m3_eval_vec_to_deadline_neg_j",
+      "trace_rows": [
+        "m3_eval_vec_eval_family"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m3_eval_vec_time_below_threshold",
+      "trace_rows": [
+        "m3_eval_vec_eval_family"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m3_eval_vec_open_e5",
+      "trace_rows": [
+        "m3_eval_vec_eval_family"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m3_eval_vec_addwait_or_d_off_z",
+      "trace_rows": [
+        "m3_eval_vec_eval_family"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m3_eval_vec_addwait_or_c_off_z",
+      "trace_rows": [
+        "m3_eval_vec_eval_family"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m3_eval_vec_add_deadline_neg_j",
+      "trace_rows": [
+        "m3_eval_vec_eval_family"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m3_eval_vec_root_addwait_multi",
+      "trace_rows": [
+        "m3_eval_vec_root_addwait_multi"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m3_eval_vec_include_every_path_keep_off",
+      "trace_rows": [
+        "m3_eval_vec_include_every_path_keep_off"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m3_eval_vec_time_epochs_0_11",
+      "trace_rows": [
+        "m3_eval_vec_time_epochs_0_11"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m3_eval_vec_height_epochs_9495",
+      "trace_rows": [
+        "m3_eval_vec_height_epochs_9495"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m3_eval_vec_index_limit",
+      "trace_rows": [
+        "m3_eval_vec_index_limit"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m3_eval_vec_index_limit_s1",
+      "trace_rows": [
+        "m3_eval_vec_index_limit"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m3_eval_vec_epoch21_member_invalid",
+      "trace_rows": [
+        "m3_eval_vec_epoch21_member_invalid",
+        "m3_eval_step3_clamp"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m3_eval_vec_liana_00_64_65",
+      "trace_rows": [
+        "m3_eval_vec_liana_00_64_65"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m3_render_vec_liana_c_ge2",
+      "trace_rows": [
+        "m3_render_liana_c_ge2"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m3_render_vec_dropped_key",
+      "trace_rows": [
+        "m3_eval_dropped_key_renumber"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m3_render_vec_invalid_member",
+      "trace_rows": [
+        "m3_render_invalid_member_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m3_render_vec_keypath_only_unspendable",
+      "trace_rows": [
+        "m3_render_keypath_only_unspendable_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m3_render_seat_check_vec_bip32_tv1",
+      "trace_rows": [
+        "m3_render_seat_check_vec_bip32_tv1",
+        "m3_render_seat_check",
+        "jf7_r72_seat_check_spec_vectors"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m4_hdr_vec_minimal",
+      "trace_rows": [
+        "m4_hdr_field_order",
+        "m4_hdr_pad_to_symbol_boundary"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m4_hdr_vec_all_fields",
+      "trace_rows": [
+        "m4_hdr_field_order",
+        "m4_hdr_flag_bit11_position"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m4_hdr_vec_seatflag_identity_abcd",
+      "trace_rows": [
+        "m4_hdr_vec_seatflag_saving",
+        "m4_hdr_writer_identity_flag"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m4_hdr_vec_seatflag_written_acbd",
+      "trace_rows": [
+        "m4_hdr_vec_seatflag_saving",
+        "m4_hdr_seatmap_layout"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m4_hdr_vec_written_identity_refused",
+      "trace_rows": [
+        "m4_hdr_written_identity_map_refused",
+        "m4_hdr_vec_seatflag_saving"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m4_hdr_vec_successor_flag_refused",
+      "trace_rows": [
+        "m4_hdr_reserved_successor_flag"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m4_hdr_vec_horizon_52_high_bit",
+      "trace_rows": [
+        "m4_hdr_reserved_floor_flag",
+        "w14s1_hdr_horizon_vectors"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m4_hdr_vec_horizon_42_high_bit",
+      "trace_rows": [
+        "w14s1_hdr_horizon_vectors"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m4_hdr_vec_horizon_63",
+      "trace_rows": [
+        "w14s1_hdr_horizon_vectors"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m4_hdr_vec_horizon_10_refused",
+      "trace_rows": [
+        "m4_hdr_horizon_le10_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m4_hdr_vec_unknown_version_refused",
+      "trace_rows": [
+        "m4_hdr_unknown_version_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m4_hdr_vec_delta_zero_refused",
+      "trace_rows": [
+        "m4_hdr_delta_zero_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m4_hdr_vec_time_anchor_100_refused",
+      "trace_rows": [
+        "m4_hdr_anchor_time_range_refused",
+        "m4_hdr_anchor_height_range_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m4_hdr_vec_bundle_two_cards_hot",
+      "trace_rows": [
+        "m4_hdr_vec_bundle_sizes"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m4_hdr_vec_bundle_one_card_hot",
+      "trace_rows": [
+        "m4_hdr_vec_bundle_sizes"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m4_hdr_vec_bundle_two_cards_lettered",
+      "trace_rows": [
+        "m4_hdr_vec_bundle_sizes",
+        "m4_hdr_bundle_seatless_letter_ok"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m4_hdr_vec_bundle_one_card_lettered",
+      "trace_rows": [
+        "m4_hdr_vec_bundle_sizes"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m4_hdr_vec_bundle_two_children_refused",
+      "trace_rows": [
+        "m4_hdr_bundle_two_child_entries_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m4_hdr_vec_rounds_one_seat",
+      "trace_rows": [
+        "m4_hdr_vec_rounds_sizes",
+        "m4_hdr_rounds_layout"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m4_hdr_vec_rounds_three_seats",
+      "trace_rows": [
+        "m4_hdr_vec_rounds_sizes",
+        "m4_hdr_rounds_layout"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m4_hdr_vec_rounds_without_convention_refused",
+      "trace_rows": [
+        "m4_hdr_rounds_without_convention_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m4_hdr_vec_round_zero_refused",
+      "trace_rows": [
+        "m4_hdr_rounds_zero_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m4_hdr_vec_rounds_unsorted_refused",
+      "trace_rows": [
+        "m4_hdr_rounds_unsorted_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m4_hdr_vec_bundle_kind3_refused",
+      "trace_rows": [
+        "m4_hdr_bundle_kind3_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m4_hdr_vec_bundle_repeat_refused",
+      "trace_rows": [
+        "m4_hdr_bundle_repeat_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m4_hdr_vec_bundle_child_eq_parent_refused",
+      "trace_rows": [
+        "m4_hdr_bundle_child_eq_parent_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m4_hdr_vec_nonminimal_varint_refused",
+      "trace_rows": [
+        "m4_hdr_nonminimal_varint_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m4_hdr_vec_nonzero_pad_refused",
+      "trace_rows": [
+        "m4_hdr_nonzero_pad_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m4_hdr_vec_ownwallet_s1_refused",
+      "trace_rows": [
+        "m4_hdr_ownwallet_s1_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m4_hdr_vec_ownwallet_no_marks_refused",
+      "trace_rows": [
+        "m4_hdr_ownwallet_no_marks_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m4_hdr_vec_anchor_height_refused",
+      "trace_rows": [
+        "m4_hdr_anchor_height_range_refused",
+        "m4_hdr_anchor_range"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m4_hdr_vec_units_17_refused",
+      "trace_rows": [
+        "m4_hdr_u_field"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m4_hdr_vec_u_raw_16",
+      "trace_rows": [
+        "m4_hdr_vec_u_raw_16_0_17"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m4_hdr_vec_u_raw_0_refused",
+      "trace_rows": [
+        "m4_hdr_vec_u_raw_16_0_17"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m4_hdr_vec_u_raw_17_refused",
+      "trace_rows": [
+        "m4_hdr_vec_u_raw_16_0_17"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m4_hdr_vec_bundle_order_refused",
+      "trace_rows": [
+        "m4_hdr_bundle_entries_ascending_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m4_hdr_vec_unknown_preset_refused",
+      "trace_rows": [
+        "m4_hdr_field_order"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m4_hdr_vec_truncated_refused",
+      "trace_rows": [
+        "m4_hdr_field_order"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m4_hdr_vec_round_overflow_refused",
+      "trace_rows": [
+        "m4_hdr_rounds_overflow_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m4_hdr_vec_version7_single_refused",
+      "trace_rows": [
+        "m4_hdr_vec_version7_single_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m5_row_vec_owner_heir_rows",
+      "trace_rows": [
+        "m5_row_mask_encoding",
+        "m5_row_slot0_implicit"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m5_row_vec_every_opcode",
+      "trace_rows": [
+        "m5_row_opcode_numbering",
+        "m5_row_zigzag_varint"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m5_row_vec_sizes",
+      "trace_rows": [
+        "m5_row_vec_sizes"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m5_row_vec_preset_none",
+      "trace_rows": [
+        "m5_row_preset_none",
+        "m5_row_writer_none"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m5_row_vec_preset_classic_owner_heir",
+      "trace_rows": [
+        "m5_row_preset_classic"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m5_row_vec_preset_classic_3of5",
+      "trace_rows": [
+        "m5_row_preset_classic"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m5_row_vec_sortedmulti_a_leaf_off",
+      "trace_rows": [
+        "m5_row_vec_sorted_refusals",
+        "m5_row_addwait_sortedmulti_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m5_row_vec_rows_form_s1_refused",
+      "trace_rows": [
+        "m5_row_rows_form_s1_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m5_row_vec_opcode_10_refused",
+      "trace_rows": [
+        "m5_row_opcode_10_15_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m5_row_vec_opcode_15_refused",
+      "trace_rows": [
+        "m5_row_opcode_10_15_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m5_row_vec_truncated_refused",
+      "trace_rows": [
+        "m5_row_mask_encoding"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m5_row_vec_arg_nonminimal_refused",
+      "trace_rows": [
+        "m5_row_zigzag_varint"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m5_row_vec_arg_scale_zero_refused",
+      "trace_rows": [
+        "m5_row_arg_range_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m5_row_vec_arg_scale_16_refused",
+      "trace_rows": [
+        "m5_row_arg_range_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m5_row_vec_arg_wait_zero_refused",
+      "trace_rows": [
+        "m5_row_arg_range_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m5_row_vec_arg_wait_65536_refused",
+      "trace_rows": [
+        "m5_row_arg_range_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m5_row_vec_arg_shift_zero_refused",
+      "trace_rows": [
+        "m5_row_arg_range_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m5_row_vec_arg_deadline_65536_refused",
+      "trace_rows": [
+        "m5_row_arg_range_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m5_row_vec_none_s_mismatch_refused",
+      "trace_rows": [
+        "m5_row_preset_s_mismatch_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m5_row_vec_classic_s_mismatch_refused",
+      "trace_rows": [
+        "m5_row_preset_s_mismatch_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m5_row_vec_rows_equal_classic_refused",
+      "trace_rows": [
+        "m5_row_equal_preset_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m5_row_vec_open_no_lock_refused",
+      "trace_rows": [
+        "m5_row_missing_target_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m5_row_vec_scale_no_older_refused",
+      "trace_rows": [
+        "m5_row_missing_target_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m5_row_vec_set_wait_no_older_refused",
+      "trace_rows": [
+        "m5_row_missing_target_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m5_row_vec_to_deadline_no_older_refused",
+      "trace_rows": [
+        "m5_row_missing_target_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m5_row_vec_shift_no_after_refused",
+      "trace_rows": [
+        "m5_row_missing_target_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m5_row_vec_to_wait_no_after_refused",
+      "trace_rows": [
+        "m5_row_missing_target_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m5_row_vec_addwait_on_older_refused",
+      "trace_rows": [
+        "m5_row_missing_target_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m5_row_vec_add_deadline_on_after_refused",
+      "trace_rows": [
+        "m5_row_add_deadline_on_after_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m5_row_vec_const_unit_nonkeep_refused",
+      "trace_rows": [
+        "m5_row_const_unit_nonkeep_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m5_row_vec_off_root_refused",
+      "trace_rows": [
+        "m5_row_off_root_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m5_row_vec_addwait_partial_root_refused",
+      "trace_rows": [
+        "m5_row_addwait_partial_root_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m5_row_vec_add_deadline_partial_root_refused",
+      "trace_rows": [
+        "m5_row_addwait_partial_root_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m5_row_vec_sortedmulti_addwait_refused",
+      "trace_rows": [
+        "m5_row_vec_sorted_refusals",
+        "m5_row_addwait_sortedmulti_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m5_row_vec_sortedmulti_add_deadline_refused",
+      "trace_rows": [
+        "m5_row_vec_sorted_refusals",
+        "m5_row_addwait_sortedmulti_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m5_row_vec_sortedmulti_a_leaf_add_deadline_refused",
+      "trace_rows": [
+        "m5_row_vec_sorted_refusals",
+        "m5_row_addwait_sortedmulti_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m5_row_vec_sortedmulti_a_leaf_addwait_refused",
+      "trace_rows": [
+        "m5_row_vec_sorted_refusals",
+        "m5_row_addwait_sortedmulti_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m5_row_vec_scriptless_wpkh_refused",
+      "trace_rows": [
+        "m5_row_vec_scriptless_root",
+        "m5_row_scriptless_root_nonkeep_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m5_row_vec_scriptless_tr_refused",
+      "trace_rows": [
+        "m5_row_vec_scriptless_root",
+        "m5_row_scriptless_root_nonkeep_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m5_row_vec_towait_mixed_refused",
+      "trace_rows": [
+        "m5_row_towait_mixed_kinds_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m5_row_vec_writer_none",
+      "trace_rows": [
+        "m5_row_writer_none"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m5_row_vec_writer_classic",
+      "trace_rows": [
+        "m5_row_preset_classic",
+        "m5_row_equal_preset_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m5_row_vec_writer_scriptless_all_keep_refused",
+      "trace_rows": [
+        "m5_row_scriptless_s1_only",
+        "m5_row_vec_scriptless_root"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m5_row_vec_writer_classic_no_lock_refused",
+      "trace_rows": [
+        "m5_row_scriptless_s1_only"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m5_row_vec_writer_no_path_refused",
+      "trace_rows": [
+        "m5_row_no_spending_path_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m6_pay_vec_purpose_number",
+      "trace_rows": [
+        "pr35_vec_purpose_number_card",
+        "pr35_pplus_rebuilt_at_270028"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m6_pay_vec_purpose_499_refused",
+      "trace_rows": [
+        "pr35_vec_purpose_number_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m6_pay_vec_purpose_0_refused",
+      "trace_rows": [
+        "pr35_vec_purpose_number_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m6_pay_vec_purpose_non_minimal_refused",
+      "trace_rows": [
+        "pr35_vec_purpose_number_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m6_pay_vec_purpose_truncated_refused",
+      "trace_rows": [
+        "pr35_vec_purpose_number_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m6_pay_vec_sortedmulti_bip48_vs_pr",
+      "trace_rows": [
+        "m6_pay_vec_sortedmulti_bip48_vs_pr",
+        "m6_pay_carried_run_not_md1",
+        "m6_pay_carried_equals_pplus_emptied",
+        "m6_pay_pplus_rebuild",
+        "m6_pay_path_formula"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m6_pay_vec_sortedmulti_round2",
+      "trace_rows": [
+        "m6_pay_pplus_rebuild",
+        "m6_pay_path_formula"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m6_pay_vec_single_key",
+      "trace_rows": [
+        "m6_pay_vec_single_key",
+        "m6_pay_pplus_rebuild"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m6_pay_vec_card_string_single",
+      "trace_rows": [
+        "m6_pay_vec_card_string_single"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m6_pay_vec_f217_decode",
+      "trace_rows": [
+        "m6_pay_vec_f217_decode",
+        "m6_pay_no_admission_dependency",
+        "m6_pay_never_admitting_encoder",
+        "m6_pay_distinct_origin_paths"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m6_pay_vec_identity_map_abcd",
+      "trace_rows": [
+        "m6_pay_vec_identity_map_family",
+        "m6_pay_implied_identity_map"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m6_pay_vec_identity_map_acbd",
+      "trace_rows": [
+        "m6_pay_vec_identity_map_family"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m6_pay_vec_identity_map_written_refused",
+      "trace_rows": [
+        "m6_pay_vec_identity_map_family"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m6_pay_vec_identity_map_n17_refused",
+      "trace_rows": [
+        "m6_pay_vec_identity_map_family",
+        "m6_pay_seatflag_n_gt16_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m6_pay_vec_tlv_closed_set",
+      "trace_rows": [
+        "m6_pay_tlv_closed_set"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m6_pay_vec_no_path_slot",
+      "trace_rows": [
+        "m6_pay_no_path_slot_card_decodes"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m6_pay_vec_unused_delta",
+      "trace_rows": [
+        "m6_pay_unused_delta_admitted",
+        "m6_hdr_delta_blocks_presence",
+        "m6_hdr_anchor_presence"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m6_pay_vec_no_epoch_axis",
+      "trace_rows": [
+        "m6_pay_no_epoch_axis"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m6_pay_vec_extra_zero_symbol_refused",
+      "trace_rows": [
+        "m6_pay_vec_extra_zero_symbol_refused",
+        "m6_pay_single_pad_0to4"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m6_pay_vec_nonminimal_varint_refused",
+      "trace_rows": [
+        "m6_pay_nonminimal_varint_refused",
+        "m6_pay_bits_equal_p"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m6_pay_vec_unknown_md1_version_refused",
+      "trace_rows": [
+        "m6_pay_unknown_md1_version_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m6_pay_vec_payload_garbage_refused",
+      "trace_rows": [
+        "m6_pay_missing_origin_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m6_pay_vec_missing_origin_refused",
+      "trace_rows": [
+        "m6_pay_missing_origin_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m6_pay_vec_legacy_check_admitted",
+      "trace_rows": [
+        "m6_pay_bits_equal_p"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m6_pay_vec_total_bits_cap_refused",
+      "trace_rows": [
+        "m6_pay_total_bits_cap"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m6_pay_vec_tlv_unknown_refused",
+      "trace_rows": [
+        "m6_pay_tlv_unknown_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m6_pay_vec_tlv_0x00_refused",
+      "trace_rows": [
+        "m6_pay_tlv_0x00_refused",
+        "m6_pay_usesite_not_01_refused",
+        "m6_pay_same_xpub_multipath_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m6_pay_vec_tlv_0x03_convention_refused",
+      "trace_rows": [
+        "m6_pay_tlv_0x03_convention_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m6_pay_vec_usesite_hardened_refused",
+      "trace_rows": [
+        "m6_pay_usesite_not_01_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m6_pay_vec_carried_path_refused",
+      "trace_rows": [
+        "m6_pay_carried_path_under_flag_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m6_pay_vec_convention_written_out_refused",
+      "trace_rows": [
+        "m6_pay_convention_written_out_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m6_pay_vec_rounds_seat_ge_n_refused",
+      "trace_rows": [
+        "m6_pay_rounds_seat_ge_n_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m6_pay_vec_same_letter_paths_refused",
+      "trace_rows": [
+        "m6_pay_same_letter_paths_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m6_pay_vec_m_mismatch_refused",
+      "trace_rows": [
+        "m6_pay_m_mismatch_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m6_pay_vec_bundle_child_two_seats_refused",
+      "trace_rows": [
+        "m6_pay_bundle_child_two_seats_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m6_pay_vec_u_mismatch_refused",
+      "trace_rows": [
+        "m6_pay_u_mismatch_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m6_pay_vec_units_gt16_refused",
+      "trace_rows": [
+        "m6_pay_units_gt16_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m6_pay_vec_older_bits_refused",
+      "trace_rows": [
+        "m6_pay_older_bits_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m6_pay_vec_timelock_mixing_refused",
+      "trace_rows": [
+        "m6_pay_timelock_mixing_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m6_pay_vec_horizon_no_axis_refused",
+      "trace_rows": [
+        "m6_pay_horizon_no_epoch_axis_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m6_pay_vec_anchor_without_delta_refused",
+      "trace_rows": [
+        "m6_pay_anchor_misplaced_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m6_pay_vec_anchor_beside_after_refused",
+      "trace_rows": [
+        "m6_pay_anchor_misplaced_refused",
+        "m6_hdr_anchor_presence"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m6_pay_vec_delta_without_anchor_refused",
+      "trace_rows": [
+        "m6_pay_delta_without_anchor_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m6_pay_vec_delta_absent_refused",
+      "trace_rows": [
+        "m6_pay_delta_absent_needed_refused",
+        "m6_hdr_delta_blocks_presence"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m6_pay_vec_add_deadline_no_delta_refused",
+      "trace_rows": [
+        "m6_pay_add_deadline_kind_no_delta_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m6_pay_vec_epoch0_invalid_refused",
+      "trace_rows": [
+        "m6_pay_epoch0_invalid_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m6_pay_vec_epoch0_time_above_bound_refused",
+      "trace_rows": [
+        "m6_pay_epoch0_time_above_bound_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m6_pay_vec_valid16_refused",
+      "trace_rows": [
+        "m6_pay_vec_valid16_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m6_pay_vec_refusal_order_header",
+      "trace_rows": [
+        "m6_pay_vec_refusal_order"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m6_pay_vec_refusal_order_payload",
+      "trace_rows": [
+        "m6_pay_vec_refusal_order"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m6_pay_vec_refusal_order_u",
+      "trace_rows": [
+        "m6_pay_vec_refusal_order"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m6_pay_vec_refusal_order_resolve",
+      "trace_rows": [
+        "m6_pay_vec_refusal_order"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m6_pay_vec_refusal_order_evaluator",
+      "trace_rows": [
+        "m6_pay_vec_refusal_order"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m6_pay_vec_refusal_order_seats",
+      "trace_rows": [
+        "m6_pay_vec_refusal_order"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m6_pay_vec_pkh_bip44_vs_pr",
+      "trace_rows": [
+        "m6_pay_vec_pkh_shwpkh_bip44_49_vs_pr"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m6_pay_vec_shwpkh_bip49_vs_pr",
+      "trace_rows": [
+        "m6_pay_vec_pkh_shwpkh_bip44_49_vs_pr"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m6_pay_vec_md1_version12_refused",
+      "trace_rows": [
+        "m6_pay_vec_md1_version12_refused",
+        "m6_pay_unknown_md1_version_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m6_pay_vec_f217_md1_chunked",
+      "trace_rows": [
+        "m6_pay_vec_f217_md1_chunked",
+        "m6_pay_md1_card_form"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m6_pay_vec_repeated_placeholder_refused",
+      "trace_rows": [
+        "m6_pay_repeated_placeholder_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m6_pay_vec_hash_fragment_warn",
+      "trace_rows": [
+        "m6_pay_hash_fragment_warn"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m7_id_vec_three_seat_round0",
+      "trace_rows": [
+        "m7_id_vec_three_seat_rounds",
+        "m7_id_network_independent",
+        "m7_id_setid_preimage",
+        "m7_id_msb_first_packing",
+        "m7_id_digest"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m7_id_vec_three_seat_round2",
+      "trace_rows": [
+        "m7_id_vec_three_seat_rounds",
+        "m7_id_network_independent",
+        "m7_id_rounds_in_setid"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m7_id_vec_digest_lh_mod5",
+      "trace_rows": [
+        "m7_id_vec_digest_lh_mod5",
+        "m7_id_digest"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m7_id_vec_digest_pad_empty",
+      "trace_rows": [
+        "m7_id_vec_digest_pad_empty",
+        "m7_id_digest"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m7_id_vec_setid_excludes_fields",
+      "trace_rows": [
+        "m7_id_setid_excludes_fields",
+        "m7_id_setid_preimage"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m7_id_vec_flag_clear",
+      "trace_rows": [
+        "m7_id_network_independent",
+        "m7_id_setid_preimage"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m7_id_vec_mutual_a",
+      "trace_rows": [
+        "m7_id_setid_preimage",
+        "m7_id_bundle_self_ref_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m7_id_vec_mutual_b",
+      "trace_rows": [
+        "m7_id_setid_preimage",
+        "m7_id_bundle_self_ref_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m7_id_vec_bundle_self_ref_refused",
+      "trace_rows": [
+        "m7_id_bundle_self_ref_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m7_id_vec_bundle_self_ref_order_payload",
+      "trace_rows": [
+        "m7_id_bundle_self_ref_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m7_id_vec_bundle_self_ref_order_u",
+      "trace_rows": [
+        "m7_id_bundle_self_ref_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m7_id_vec_bundle_self_ref_order_seat_paths",
+      "trace_rows": [
+        "m7_id_bundle_self_ref_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m7_id_vec_chunked_form",
+      "trace_rows": [
+        "m7_id_digest"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m8_chunk_vec_chunked_card",
+      "trace_rows": [
+        "m8_chunk_vec_chunked_card",
+        "m8_chunk_over_80_symbols",
+        "m8_chunk_split_reassemble",
+        "m8_chunk_header_layout"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m8_chunk_vec_digest_single_eq_chunked",
+      "trace_rows": [
+        "m8_chunk_vec_digest_single_eq_chunked"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m8_chunk_vec_pad7",
+      "trace_rows": [
+        "m8_chunk_pad_le7"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m8_chunk_vec_pad_extra_byte_refused",
+      "trace_rows": [
+        "m8_chunk_pad_le7"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m8_chunk_vec_one_string_refused",
+      "trace_rows": [
+        "m8_chunk_split_reassemble"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m8_chunk_vec_too_short_refused",
+      "trace_rows": [
+        "m8_chunk_header_layout"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m8_chunk_vec_version_refused",
+      "trace_rows": [
+        "m8_chunk_header_layout"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m8_chunk_vec_flag_clear_refused",
+      "trace_rows": [
+        "m8_chunk_header_layout"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m8_chunk_vec_count_one_refused",
+      "trace_rows": [
+        "m8_chunk_header_layout"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m8_chunk_vec_index_out_of_range_refused",
+      "trace_rows": [
+        "m8_chunk_header_layout"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m8_chunk_vec_chunk_padding_refused",
+      "trace_rows": [
+        "m8_chunk_header_layout"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m8_chunk_vec_md_hrp_refused",
+      "trace_rows": [
+        "m8_chunk_split_reassemble"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m8_chunk_vec_set_id_mismatch_refused",
+      "trace_rows": [
+        "m8_chunk_repair_set_id_mismatch"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m8_chunk_vec_set_id_content_refused",
+      "trace_rows": [
+        "m8_chunk_repair_set_id_mismatch"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m8_chunk_vec_mixed_sets_refused",
+      "trace_rows": [
+        "m8_chunk_repair_set_id_mismatch"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m8_chunk_vec_count_mismatch_refused",
+      "trace_rows": [
+        "m8_chunk_repair_count_mismatch"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m8_chunk_vec_too_many_refused",
+      "trace_rows": [
+        "m8_chunk_split_reassemble"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m8_chunk_vec_duplicate_refused",
+      "trace_rows": [
+        "m8_chunk_repair_index_gap"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m8_chunk_vec_index_gap_refused",
+      "trace_rows": [
+        "m8_chunk_repair_index_gap"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m8_chunk_vec_missing_last_refused",
+      "trace_rows": [
+        "m8_chunk_repair_index_gap"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m8_chunk_vec_sizes_refused",
+      "trace_rows": [
+        "m8_chunk_split_reassemble"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m8_chunk_vec_count_noncanonical_refused",
+      "trace_rows": [
+        "m8_chunk_count_canonical_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m8_chunk_vec_repair_corrected",
+      "trace_rows": [
+        "m8_chunk_repair_atomic"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m8_chunk_vec_repair_uncorrectable_refused",
+      "trace_rows": [
+        "m8_chunk_repair_atomic"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m8_chunk_vec_repair_count_mismatch_refused",
+      "trace_rows": [
+        "m8_chunk_repair_count_mismatch"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m8_chunk_vec_repair_index_gap_refused",
+      "trace_rows": [
+        "m8_chunk_repair_index_gap"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m8_chunk_vec_repair_set_id_mismatch_refused",
+      "trace_rows": [
+        "m8_chunk_repair_set_id_mismatch"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m8_chunk_vec_frame_over_64_refused",
+      "trace_rows": [
+        "m8_chunk_split_reassemble"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m8_chunk_vec_frame_count_unusable_refused",
+      "trace_rows": [
+        "m8_chunk_split_reassemble"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m8_chunk_vec_mixed_case_refused",
+      "trace_rows": [
+        "m8_chunk_split_reassemble"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m8_chunk_vec_upper_chunk_accepted",
+      "trace_rows": [
+        "m8_chunk_split_reassemble"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m8_chunk_vec_lone_chunk_refused",
+      "trace_rows": [
+        "m8_chunk_split_reassemble"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m8_chunk_vec_version0_refused",
+      "trace_rows": [
+        "m8_chunk_vec_version0_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m8_chunk_vec_flag_clear_v15_refused",
+      "trace_rows": [
+        "m8_chunk_vec_flag_clear_v15_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m8_chunk_vec_pad_extra_symbol_refused",
+      "trace_rows": [
+        "m8_chunk_vec_pad_extra_symbol_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m8_chunk_vec_pad34_extra_byte_refused",
+      "trace_rows": [
+        "m8_chunk_vec_pad34_extra_byte_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m8_chunk_vec_pad_nonzero_bit_refused",
+      "trace_rows": [
+        "m8_chunk_vec_pad_nonzero_bit_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m8_chunk_vec_reassembled_version7_unknown",
+      "trace_rows": [
+        "m8_chunk_vec_reassembled_version7_unknown"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m8_chunk_vec_step0_string_layer_first",
+      "trace_rows": [
+        "m8_chunk_decode_step0_order"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m8_chunk_vec_step0_index_at_set_rule",
+      "trace_rows": [
+        "m8_chunk_decode_step0_order"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m8_chunk_vec_set_order_count_before_id",
+      "trace_rows": [
+        "m8_chunk_set_rule_order"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m8_chunk_vec_two_empty_chunks_refused",
+      "trace_rows": [
+        "m8_chunk_vec_two_empty_chunks_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m8_chunk_vec_one_byte_pair_refused",
+      "trace_rows": [
+        "m8_chunk_vec_one_byte_pair_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m8_chunk_vec_separate_cards_refused",
+      "trace_rows": [
+        "m8_chunk_split_reassemble"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m9_guard_vec_thresh_paths",
+      "trace_rows": [
+        "m9_guard_thresh_path_enum"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m9_guard_vec_ownwallet_exact_decision",
+      "trace_rows": [
+        "m9_guard_ownwallet_exact_decision"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m9_guard_vec_ownwallet_narrow_interval",
+      "trace_rows": [
+        "m9_guard_vec_ownwallet_narrow_interval"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m9_guard_vec_template_older_tie",
+      "trace_rows": [
+        "m9_guard_vec_template_older_tie"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m9_paths_vec_counting_hash_fragment",
+      "trace_rows": [
+        "m9_paths_counting_hash_infinite"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m9_paths_vec_counting_multi_a_15_of_31",
+      "trace_rows": [
+        "m9_paths_counting_multi_not_enumerated"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m9_guard_vec_open_interior_rho",
+      "trace_rows": [
+        "m9_guard_vec_open_interior_rho"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m9_guard_vec_open_one_rho_not_open",
+      "trace_rows": [
+        "m9_guard_vec_open_one_rho_not_open"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m9_guard_vec_r36_reorder_centroid",
+      "trace_rows": [
+        "m9_guard_vec_r36_reorder_centroid",
+        "m9_guard_reorder_exact"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m9_guard_vec_open_block_cancel",
+      "trace_rows": [
+        "m9_guard_vec_open_block_cancel"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m9_guard_vec_deadline_at_tip_lead0",
+      "trace_rows": [
+        "m9_guard_deadline_lock_at_tip"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m9_guard_vec_deadline_before_tip",
+      "trace_rows": [
+        "m9_guard_deadline_lock_at_tip"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m9_guard_vec_deadline_at_tip_lead30",
+      "trace_rows": [
+        "m9_guard_deadline_lock_at_tip"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m9_guard_vec_separator_fixtures",
+      "trace_rows": [
+        "m9_guard_readings_thousands_separators"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m9_guard_vec_transposed_units",
+      "trace_rows": [
+        "m9_guard_vec_transposed_units"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m9_guard_vec_long_sleep_shift_reorder",
+      "trace_rows": [
+        "m9_guard_vec_long_sleep_shift_reorder"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m9_cost_vec_b5",
+      "trace_rows": [
+        "m9_cost_vec_b5"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m9_cost_vec_tiers",
+      "trace_rows": [
+        "m9_cost_vec_tiers",
+        "m9_guard_min_deposit"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m9_cost_vec_thresh",
+      "trace_rows": [
+        "m9_cost_spending_cost",
+        "m9_cost_weight_selfcheck"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m9_ehi_vec_horizon_blocks",
+      "trace_rows": [
+        "m9_ehi_vec_horizon_blocks"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m9_ehi_vec_952560",
+      "trace_rows": [
+        "m9_ehi_vec_952560"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_seeds_vec_0x02_japanese_spanish",
+      "trace_rows": [
+        "m10a_seeds_vec_0x02_japanese_spanish"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_letter_vec_block_table",
+      "trace_rows": [
+        "m10a_letter_vec_block_table"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_words_vec_spanish_accentless_prefix",
+      "trace_rows": [
+        "m10a_words_vec_spanish_accentless_prefix"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_refuse_ms1_master_seed",
+      "trace_rows": [
+        "m10a_seeds_ms1_bip93_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_refuse_ms1_preimage",
+      "trace_rows": [
+        "m10a_seeds_ms1_preimage_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_refuse_ms1_share",
+      "trace_rows": [
+        "m10a_seeds_ms1_share_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_refuse_ms1_secret_share",
+      "trace_rows": [
+        "m10a_seeds_ms1_secret_share_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_refuse_words_invalid",
+      "trace_rows": [
+        "m10a_words_invalid_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_refuse_words_ambiguous",
+      "trace_rows": [
+        "m10a_words_multi_list_ambiguous_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_refuse_words_not_in_language",
+      "trace_rows": [
+        "m10a_words_language_match"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_refuse_language_consent",
+      "trace_rows": [
+        "m10a_seeds_non_english_needs_consent"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_refuse_seed_language_on_mnem_plate",
+      "trace_rows": [
+        "m10a_seeds_0x00_seed_language"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_refuse_plate_not_english",
+      "trace_rows": [
+        "m10a_seeds_0x00_seed_language"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_refuse_12_word",
+      "trace_rows": [
+        "m10a_seeds_12word_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_refuse_seed_count",
+      "trace_rows": [
+        "m10a_seat_gt16_seeds_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_refuse_flag_position",
+      "trace_rows": [
+        "m10a_seat_passphrase_by_position"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_refuse_passphrase_letter",
+      "trace_rows": [
+        "m10a_seat_passphrase_by_position"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_refuse_ms1_corrupted",
+      "trace_rows": [
+        "m10a_secrets_never_printed"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_refuse_words_letter_ambiguous",
+      "trace_rows": [
+        "m10a_words_one_sentence_letters_differ_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_refuse_seeds_merge_letters",
+      "trace_rows": [
+        "m10a_seeds_merge_letters_differ_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_refuse_passphrase_twice",
+      "trace_rows": [
+        "m10a_seat_passphrase_by_position"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_refuse_seed_language_unknown",
+      "trace_rows": [
+        "m10a_seeds_0x00_seed_language"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_refuse_word1_not_in_list",
+      "trace_rows": [
+        "m10a_word1_not_in_list_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_refuse_word1_vs_seat_map",
+      "trace_rows": [
+        "m10a_word1_vs_seatmap_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_refuse_word1_vs_seed",
+      "trace_rows": [
+        "m10a_word1_vs_seed_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_refuse_bip85_no_free_letter",
+      "trace_rows": [
+        "m10a_bip85_child_ge16_all_taken_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_refuse_bip85_path",
+      "trace_rows": [
+        "m10a_bip85_path_convention"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_hot_test_vec_accept",
+      "trace_rows": [
+        "m10a_hot_test_vec_accept"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_hot_test_vec_refuse",
+      "trace_rows": [
+        "m10a_hot_test_vec_refuse"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_hot_vec_r20i1_index_search",
+      "trace_rows": [
+        "m10a_hot_vec_r20i1_index_search"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_guard_vec_hot_child_in_2of3",
+      "trace_rows": [
+        "m10a_guard_vec_hot_child_in_2of3"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_refuse_hot_seat_rule4",
+      "trace_rows": [
+        "m10a_hot_test_rules"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_refuse_hot_seat_rule3",
+      "trace_rows": [
+        "m10a_hot_test_rules"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_refuse_hot_seat_rule2",
+      "trace_rows": [
+        "m10a_hot_test_rules"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_refuse_hot_seat_rule3_thresh",
+      "trace_rows": [
+        "m10a_hot_test_rules"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_refuse_hot_seat_rule1",
+      "trace_rows": [
+        "m10a_hot_test_rules"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_refuse_bundle_child_seat_not_hot",
+      "trace_rows": [
+        "m10a_hot_bundle_child_seat_fails_test_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_refuse_hot_child_exhausted",
+      "trace_rows": [
+        "m10a_hotchild_exhausted_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_refuse_same_seed_multi",
+      "trace_rows": [
+        "m10a_guard_same_seed"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_refuse_hot_letter_other_seat",
+      "trace_rows": [
+        "m10a_hotcold_hot_letter_other_seat_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_refuse_hot_internal_key",
+      "trace_rows": [
+        "m10a_hotcold_hot_internal_key_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_refuse_hot_cold_seed",
+      "trace_rows": [
+        "m10a_hotcold_one_template_test"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_refuse_hot_child_parent_missing",
+      "trace_rows": [
+        "m10a_hotchild_parent_in_seeds"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_refuse_hot_parent_is_child",
+      "trace_rows": [
+        "m10a_hot_parent_cold_seed"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_refuse_hot_parent_shared_letter",
+      "trace_rows": [
+        "m10a_hot_parent_shared_letter_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_refuse_child_on_cold_seat",
+      "trace_rows": [
+        "m10a_guard_child_on_cold_seat_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_refuse_hot_needs_hot_child",
+      "trace_rows": [
+        "m10a_hot_flag_requires_hot_child"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_refuse_hot_flag_seat_fails_test",
+      "trace_rows": [
+        "m10a_hot_flag_requires_hot_child"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_refuse_hot_placeholder_unknown",
+      "trace_rows": [
+        "m10a_hot_flag_requires_hot_child"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_hotcold_vec_time_older2400_passes",
+      "trace_rows": [
+        "m10a_hotcold_vec_time_older2400_passes"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_hotcold_vec_time_older2016_tie_refused",
+      "trace_rows": [
+        "m10a_hotcold_vec_time_older2016_tie_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_hotcold_vec_multi1_passes",
+      "trace_rows": [
+        "m10a_hotcold_vec_multi1_passes"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_hotcold_vec_or_d_pkh_older144_refused",
+      "trace_rows": [
+        "m10a_hotcold_vec_or_d_pkh_older144_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_hotcold_vec_dominated_path_passes",
+      "trace_rows": [
+        "m10a_hotcold_vec_dominated_path_passes"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_hotcold_vec_sigma_in_both_refused",
+      "trace_rows": [
+        "m10a_hotcold_vec_sigma_in_both_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_hotcold_vec_thresh_same_seed_refused",
+      "trace_rows": [
+        "m10a_hotcold_vec_thresh_same_seed_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_seat_vec_a0_keyed_card",
+      "trace_rows": [
+        "m10a_seat_vec_a0_keyed_card"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_seat_vec_a0_shared_path",
+      "trace_rows": [
+        "m10a_seat_a0_shared_path_plates"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_seat_vec_plate_fingerprint_differs",
+      "trace_rows": [
+        "m10a_seat_vec_plate_fingerprint_differs_replay"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_refuse_seat_keyed_mismatch",
+      "trace_rows": [
+        "m10a_seat_a0_mismatch_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_refuse_seat_keyed_needs_fingerprint",
+      "trace_rows": [
+        "m10a_seat_a0_keyed_needs_fingerprint"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_refuse_seat_missing",
+      "trace_rows": [
+        "m10a_seat_on_card_as_written"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_refuse_seat_candidates",
+      "trace_rows": [
+        "m10a_seat_candidates_refused_text"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_refuse_seat_shared_letter_no_fingerprints",
+      "trace_rows": [
+        "m10a_seat_shared_letter_no_tlv_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_refuse_seat_fingerprint_over_letter",
+      "trace_rows": [
+        "m10a_seat_prec_e_refused_hand_out"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_refuse_seat_no_fingerprint_match",
+      "trace_rows": [
+        "m10a_seat_no_fp_match_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_refuse_seat_seed_plate_disagree",
+      "trace_rows": [
+        "m10a_seat_seed_plate_once"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_refuse_seat_unconfirmed",
+      "trace_rows": [
+        "m10a_seat_member_address_all_confirmed"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_refuse_stub_mismatch",
+      "trace_rows": [
+        "m10a_stub_mismatch_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_refuse_seating_rule_surplus",
+      "trace_rows": [
+        "m10a_seat_rule_failure_named"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_refuse_record_in_export",
+      "trace_rows": [
+        "m10a_record_keys_only_create_upgrade_decode_verify"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_refuse_record_supplies_no_key",
+      "trace_rows": [
+        "m10a_record_confirms_only_in_member_address"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_refuse_duplicate_key",
+      "trace_rows": [
+        "m10a_seat_duplicate_keys_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_refuse_letter_no_seed",
+      "trace_rows": [
+        "m10a_letter_from_seeds_at_path"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_refuse_letter_two_seeds",
+      "trace_rows": [
+        "m10a_letter_two_seeds_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_refuse_letter_fingerprint_disagree",
+      "trace_rows": [
+        "m10a_letter_fp_disagree_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_refuse_letter_typed_unconfirmed",
+      "trace_rows": [
+        "m10a_letter_typed_nofp_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_refuse_upgrade_shared_letter_no_fingerprints",
+      "trace_rows": [
+        "m10a_upgrade_shared_letter_by_fp"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_refuse_seat_fingerprint_unknown",
+      "trace_rows": [
+        "m10a_seat_unknown_fp_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_refuse_seat_map_disagrees_seed",
+      "trace_rows": [
+        "m10a_letter_from_seeds_at_path"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_refuse_binding_differs",
+      "trace_rows": [
+        "m10a_seat_binding_differs_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_refuse_rule_seats_differently",
+      "trace_rows": [
+        "m10a_seat_create_rule_differs_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_refuse_binding_not_satisfying",
+      "trace_rows": [
+        "m10a_seat_binding_differs_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_refuse_seating_rule_missing",
+      "trace_rows": [
+        "m10a_seat_rule_failure_named"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_refuse_seating_rule_conflict",
+      "trace_rows": [
+        "m10a_seat_rule_failure_named"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_refuse_binding_refused",
+      "trace_rows": [
+        "m10a_bindings_invalid_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_refuse_try_seatings_bound",
+      "trace_rows": [
+        "m10a_seat_recovery_fp_mismatch_warn"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_refuse_key_input",
+      "trace_rows": [
+        "m10a_record_keys_only_create_upgrade_decode_verify"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_seat_policy_vec_fully_keyed_2of3",
+      "trace_rows": [
+        "m10a_seat_policy_vec_fully_keyed_2of3"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_seat_policy_vec_signet_tpub",
+      "trace_rows": [
+        "m10a_seat_policy_vec_signet_tpub"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_seat_policy_vec_dropped_seat_refused",
+      "trace_rows": [
+        "m10a_seat_policy_vec_dropped_seat_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_kit_vec_roles_basic",
+      "trace_rows": [
+        "m10a_kit_vec_roles_basic"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_kit_vec_card_length",
+      "trace_rows": [
+        "m10a_kit_vec_card_length"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_c1_vec_creator_ABH",
+      "trace_rows": [
+        "m10a_c1_vec_creator_ABH"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_c1_vec_creator_only_2of3",
+      "trace_rows": [
+        "m10a_c1_vec_creator_only_2of3"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_c1_vec_same_seed_multi2_not_survivable",
+      "trace_rows": [
+        "m10a_c1_vec_same_seed_multi2_not_survivable"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_c1_vec_partial_keyed",
+      "trace_rows": [
+        "m10a_c1_vec_partial_keyed"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_kit_vec_heir_lists_hot_parent_refused",
+      "trace_rows": [
+        "m10a_kit_vec_heir_lists_hot_parent_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_kit_vec_r21i3_hot_kit",
+      "trace_rows": [
+        "m10a_kit_vec_r21i3_hot_kit"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_kit_vec_heir_older2400_passes",
+      "trace_rows": [
+        "m10a_kit_vec_heir_older2400_passes"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_kit_vec_heir_older2000_refused",
+      "trace_rows": [
+        "m10a_kit_vec_heir_older2000_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_kit_vec_hot_branch_after1300000",
+      "trace_rows": [
+        "m10a_kit_vec_hot_branch_after1300000"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_kit_vec_owner_heir_hot_every_seat",
+      "trace_rows": [
+        "m10a_kit_vec_owner_heir_hot_every_seat"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_kit_vec_or_i_older5000",
+      "trace_rows": [
+        "m10a_kit_vec_or_i_older5000"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_hot_vec_no_cold_owner_key",
+      "trace_rows": [
+        "m10a_hot_vec_no_cold_owner_key"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_hot_vec_parent_own_letter",
+      "trace_rows": [
+        "m10a_hot_vec_parent_own_letter"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_refuse_role_grammar",
+      "trace_rows": [
+        "m10a_kit_role_grammar"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_refuse_role_duplicate",
+      "trace_rows": [
+        "m10a_kit_role_grammar"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_refuse_role_letters_mandatory",
+      "trace_rows": [
+        "m10a_kit_creator_letters_mandatory"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_refuse_cosigner_letters_mandatory",
+      "trace_rows": [
+        "m10a_kit_cosigner_letters_mandatory"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_refuse_helper_letters",
+      "trace_rows": [
+        "m10a_kit_helper_all_mk1"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_refuse_role_child_letter",
+      "trace_rows": [
+        "m10a_kit_child_letter_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_refuse_role_shared_letter_bare",
+      "trace_rows": [
+        "m10a_kit_shared_letter_needs_fp"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_refuse_listed_letter_unused",
+      "trace_rows": [
+        "m10a_kit_listed_letter_unused_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_refuse_listed_fingerprint_no_seat",
+      "trace_rows": [
+        "fj1_kits_fp_spelling_bundle_letter_fp_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_refuse_seat_unlisted",
+      "trace_rows": [
+        "m10a_kit_seat_unlisted_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_refuse_seat_unlisted_shared",
+      "trace_rows": [
+        "m10a_kit_seat_unlisted_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_refuse_hot_parent_unlisted",
+      "trace_rows": [
+        "m10a_kit_hot_parent_unlisted_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_refuse_no_creator",
+      "trace_rows": [
+        "m10a_kit_no_creator_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_refuse_heir_every_seat",
+      "trace_rows": [
+        "m10a_kit_heir_every_seat_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_refuse_heir_spends_today",
+      "trace_rows": [
+        "m10a_kit_heir_spends_today_refused"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_refuse_heir_spends_today_minimal_set",
+      "trace_rows": [
+        "m10a_kit_spends_today_minimal_set_order"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_refuse_hot_parent_heir",
+      "trace_rows": [
+        "m10a_hot_parent_heir_listed_refused_reason"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10a_refuse_hot_parent_heir_no_hot_seat",
+      "trace_rows": [
+        "m10a_hot_parent_heir_listed_refused_reason"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10b_floor_vec_two_thefts",
+      "trace_rows": [
+        "m10b_floor_vec_two_thefts"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10b_floor_vec_r28i1",
+      "trace_rows": [
+        "m10b_floor_vec_r28i1"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10b_floor_vec_r27i2",
+      "trace_rows": [
+        "m10b_floor_vec_r27i2"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10b_floor_vec_length_switch",
+      "trace_rows": [
+        "m10b_floor_vec_length_switch"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10b_floor_vec_r29i1_stale",
+      "trace_rows": [
+        "m10b_floor_vec_r29i1_stale"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10b_floor_vec_r30m2_cheap_only",
+      "trace_rows": [
+        "m10b_floor_vec_r30m2_cheap_only"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10b_hotcold_vec_reverse",
+      "trace_rows": [
+        "m10b_hotcold_vec_reverse"
+      ],
+      "provisional": []
+    },
+    {
+      "name": "m10b_floor_vec_r29m3_first_ceremony",
+      "trace_rows": [
+        "m10b_floor_vec_r29m3_first_ceremony"
+      ],
+      "provisional": []
+    }
+  ]
+}

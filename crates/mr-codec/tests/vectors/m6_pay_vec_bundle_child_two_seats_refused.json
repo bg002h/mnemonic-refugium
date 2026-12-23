@@ -1,0 +1,18 @@
+{
+  "card": "mr1pqczpqqs25zqc2c027ejqpqsgqpsgwzyxsz6l3a9r6hq4h",
+  "decode": {
+    "main": {
+      "ok": false,
+      "refusal": "the bundle child letter K is the letter of two seats; the hot child fills one seat"
+    },
+    "signet": {
+      "ok": false,
+      "refusal": "the bundle child letter K is the letter of two seats; the hot child fills one seat"
+    }
+  },
+  "name": "m6_pay_vec_bundle_child_two_seats_refused",
+  "note": "a child entry whose child letter K is the letter of seats 1 and 2: refused",
+  "trace_rows": [
+    "m6_pay_bundle_child_two_seats_refused"
+  ]
+}

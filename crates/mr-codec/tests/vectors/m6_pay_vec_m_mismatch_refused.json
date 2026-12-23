@@ -1,0 +1,18 @@
+{
+  "card": "mr1pqgzpqqcsy06hkvspqsgqpsgwzyxqay8skxy6a80f",
+  "decode": {
+    "main": {
+      "ok": false,
+      "refusal": "the seat map has 4 seats, but the payload has 3 keys"
+    },
+    "signet": {
+      "ok": false,
+      "refusal": "the seat map has 4 seats, but the payload has 3 keys"
+    }
+  },
+  "name": "m6_pay_vec_m_mismatch_refused",
+  "note": "a written seat map of 4 letters (B, A, C, D) on a 3-key card: refused",
+  "trace_rows": [
+    "m6_pay_m_mismatch_refused"
+  ]
+}

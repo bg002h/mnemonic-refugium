@@ -1,0 +1,37 @@
+---
+source: crates/mr-cli/tests/m11_golden.rs
+expression: "run_text(&hot_run(\"member\", &h, 0, &[]))"
+---
+exit: 0
+--- stdout
+tip = 1,000,000, ≈ 2030-03-17; this must be the current tip
+set id: 1551e6ee5191b203
+card digest: 0a762a182110d4c5
+network: testnet, coin type 1
+member (0, 0): chain 0, keys at /0/* (receive) and /1/* (change); shape 0 (id 74b653ea)
+slot 0: keep keep keep (the template as written)
+script: wsh(or_d(pk(@0),or_i(and_v(v:pkh(@1),after(1260000)),and_v(v:pkh(@2),older(144)))))
+locks: after(1260000), older(144)
+removes: nothing
+drops: nothing
+member @0 = card @0
+member @1 = card @1
+member @2 = card @2
+slot 0 at epoch 0: deadline height 1,260,000 (estimated between 2034-11-27 and 2035-05-26)
+slot 0 at epoch 0: the @2 path: deadline = each UTXO's confirmation + 144 blocks (21 to 27 hours)
+the @0 path: 84.75 vB; fee at 5 / 20 / 100 sat/vB: 424 / 1,695 / 8,475 sat; sweep of 1 / 5 / 20 UTXOs: 138.25 / 477.25 / 1,748.5 vB
+the @1 path: 94.0 vB; fee at 5 / 20 / 100 sat/vB: 470 / 1,880 / 9,400 sat; sweep of 1 / 5 / 20 UTXOs: 147.5 / 523.5 / 1,933.5 vB
+the @2 path: 93.75 vB; fee at 5 / 20 / 100 sat/vB: 469 / 1,875 / 9,375 sat; sweep of 1 / 5 / 20 UTXOs: 147.25 / 522.25 / 1,928.5 vB
+minimum sensible deposit ≈ 94,000 sat
+seat @0: confirmed by the Fingerprints TLV
+seat @1: confirmed by the Fingerprints TLV
+seat @2: confirmed by the Fingerprints TLV
+receive: wsh(or_d(pk([9024692e/270028h/1h/0h]tpubDC2Q4xK4XH72GH7StmD1jpTVUQVy9pb9MJYTfzt1ih7eX5X651h33r67BicKeajhK2YvWYS585TrhisGsUFrZN6xNWDL9bGfffXffP4s6va/0/*),or_i(and_v(v:pkh([59ead534/270028h/1h/1h]tpubDC2Q4xK4XH72K4mryqhcHEjaAraykh2zsUBM1cK8aarWf5rcuQgHj7Z99QDaVjhcbQovxJwp3icCA6bi8MCyN81drduRqfJJ7dQDFY687a6/0/*),after(1260000)),and_v(v:pkh([affa51ab/270028h/1h/2h]tpubDC2Q4xK4XH72N1QkZnbyVwXqggKh8PXhV7V6iwviZdX7dxfw1m3XSjRYaTQUJnMpUTB6ohr4iuQRKAFyu75QEyGhXZsVWxGWPYEAHjLkM9X/0/*),older(144)))))#p786aulr
+change: wsh(or_d(pk([9024692e/270028h/1h/0h]tpubDC2Q4xK4XH72GH7StmD1jpTVUQVy9pb9MJYTfzt1ih7eX5X651h33r67BicKeajhK2YvWYS585TrhisGsUFrZN6xNWDL9bGfffXffP4s6va/1/*),or_i(and_v(v:pkh([59ead534/270028h/1h/1h]tpubDC2Q4xK4XH72K4mryqhcHEjaAraykh2zsUBM1cK8aarWf5rcuQgHj7Z99QDaVjhcbQovxJwp3icCA6bi8MCyN81drduRqfJJ7dQDFY687a6/1/*),after(1260000)),and_v(v:pkh([affa51ab/270028h/1h/2h]tpubDC2Q4xK4XH72N1QkZnbyVwXqggKh8PXhV7V6iwviZdX7dxfw1m3XSjRYaTQUJnMpUTB6ohr4iuQRKAFyu75QEyGhXZsVWxGWPYEAHjLkM9X/1/*),older(144)))))#yydmrr08
+--- stderr
+the descriptor's xpub text is the card's form (depth and parent fingerprint of no device's key): it will not match a device's or an mk1 plate's xpub text; compare seat checks: @0 sc:c70e-288f-f910-faed-16e3-948c-26ce-2d45, @1 sc:7450-1db5-2965-1f90-ac33-9e76-f563-8bd4, @2 sc:da0e-c65c-b700-ba2d-7693-65bd-837e-20d1
+warning: key @0 alone spends now
+warning: key @2 alone spends after 144 blocks (21 to 27 hours)
+a Coldcard signs as the first registered wallet with the same keys unless you start from the member's own wallet (Settings > Multisig/Miniscript > <wallet> > Sign PSBT, then load the PSBT from microSD, Virtual Disk, NFC or QR) or a host sends that wallet's name over USB; if it refuses ('spk mismatch') or shows another member's name, sign that way; one member per PSBT
+hot child 24/0 of seed A: if its device was ever lost, rerun with `--compromised` (§7a)
+this output carries your seeds' keys: never keep it beside your seeds, since with them it tests the passphrase

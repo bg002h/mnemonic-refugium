@@ -1,0 +1,14 @@
+{
+  "decode": {
+    "ok": false,
+    "refusal": "rounds seat 1 is not above the seat before it; seats are strictly ascending"
+  },
+  "header_bits": "000010000001110000100000100000001111010101111011001100100000000100010000110000100011",
+  "lh": 84,
+  "name": "m4_hdr_vec_rounds_unsorted_refused",
+  "note": "rounds seats 2 then 1",
+  "symbols": "pqwzpq840veqzyxzx",
+  "trace_rows": [
+    "m4_hdr_rounds_unsorted_refused"
+  ]
+}

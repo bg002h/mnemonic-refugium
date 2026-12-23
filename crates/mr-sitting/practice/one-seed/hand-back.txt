@@ -1,0 +1,15 @@
+refugium-handback 1
+network signet
+plan-id 70000007
+plan-sha256 cc04c2ae104d07419747a7d3451606d0fa1435f312adb7ef88710bf0ebc92082
+made-by mr-sitting 0.0.0 (00000000)
+networked no
+practice yes
+
+key C
+person bob
+role creator
+fingerprint eeec8ee3
+record @0=[eeec8ee3/270028h/1h/0h]tpubDCNzCufuwVvjPmdm2SSFRV13GGkL7m92rdPEnAGhMNRCcAWeRmzpdw1nSue3T5YtZEShdJNQtQEBP3QFVabnkTA6mH9fpDRvpAiCcCXh7rk
+record @1=[eeec8ee3/270028h/1h/1h]tpubDCNzCufuwVvjTnM8PVynPoAcikg3FNwJux2yPozDwXzSk6fsFLM3S2dHcf1EyFUvjaRpPecZoUv6KJcJmkwdokhPmk2NVdZTaXQYsLY9caL
+verified no

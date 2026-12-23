@@ -1,0 +1,57 @@
+# W2 hot-wallet test vectors (signet test seeds only; never fund them on mainnet).
+# Source: mnemonic-refugium crates/mr-codec/examples/probe.rs (architect w2-fold-stops, mr 5c4f5966; not committed
+# there): SEED B = entropy 0x1a then 31 x 0x5a, SEED P = 0xfc then 31 x 0x3c, SEED Z = 0x97 then 31 x 0x77, no passphrase.
+# CHILD lines: BIP-85 BIP39 children m/83696968'/39'/0'/<len>'/<i>' of seed B (letter = mr's letter of the child).
+# C1WORDS (child 24/1) was derived by the W2 r2 architect with an independent BIP-32/BIP-85 implementation, which
+# reproduced seed B, every CHILD word1 below and C5WORDS exactly. HOTKEY: [fp/path]tpub at the four hot paths.
+# Used by: SPEC_w2_mr_gui_sitting.md row w2_hot_mint_real; §W2-23 item 18.6 (W1 rows, copied into mr's own fixtures).
+SEED B letter=B fp=863fd901 words=bottom spot notable regret pizza coffee harvest ensure fog spot notable regret pizza coffee harvest ensure fog spot notable regret pizza coffee harvest dolphin
+SEED P letter=P fp=02a5d8bf words=wire tiger audit journey sense bulk valley maple destroy tiger audit journey sense bulk valley maple destroy tiger audit journey sense bulk valley mother
+SEED Z letter=J fp=377ec47c words=number roof tape upon jazz roof tape upon jazz roof tape upon jazz roof tape upon jazz roof tape upon jazz roof tape title
+REC0 @0=[863fd901/270028h/1h/0h]tpubDDdi2r5yUWu5vCM9JqCGnynmaiofgwwU3p2B3ohankCUcxesyaoqZw5RgKgrgBdQVoB3XQHkytuAZHHNQkbBVTU9dgNzHFBM3bLoKpDD3YH
+REC1 @1=[02a5d8bf/270028h/1h/1h]tpubDDJoREngkZpnsRhv2Gze7YnH78k7ERn9J1bCL8ukThGob5KUpGVQzSsVu7ieQvsRp5WAvdNYPbis1WBWro4ktVzgpgwoCm1o4gavs7c6e8S
+CHILD B/12/0 letter=E word1=educate fp=e5de3403
+CHILD B/12/1 letter=D word1=damage fp=1a730a1e
+CHILD B/12/2 letter=J word1=noodle fp=96e68a51
+CHILD B/12/3 letter=O word1=tree fp=7e104f7f
+CHILD B/12/4 letter=D word1=cradle fp=502d7381
+CHILD B/12/5 letter=G word1=gaze fp=8854a70a
+CHILD B/12/6 letter=I word1=mom fp=fc2b193a
+CHILD B/12/7 letter=A word1=alter fp=58384a0a
+CHILD B/12/8 letter=G word1=gesture fp=a05613d3
+CHILD B/12/9 letter=N word1=special fp=92fc97c9
+CHILD B/12/10 letter=M word1=science fp=7f072bf9
+CHILD B/12/11 letter=M word1=scare fp=003ad0af
+CHILD B/12/12 letter=P word1=wedding fp=07997194
+CHILD B/12/13 letter=J word1=nephew fp=65735af8
+CHILD B/12/14 letter=F word1=fish fp=6410bc43
+CHILD B/12/15 letter=L word1=remove fp=97babc0e
+CHILD B/24/0 letter=N word1=super fp=a431d860
+CHILD B/24/1 letter=B word1=bubble fp=af40e223
+CHILD B/24/2 letter=B word1=banner fp=b5db8e07
+CHILD B/24/3 letter=L word1=satoshi fp=81ae34b5
+CHILD B/24/4 letter=L word1=rug fp=42cedc13
+CHILD B/24/5 letter=D word1=crash fp=7fc514ac
+CHILD B/24/6 letter=P word1=wasp fp=dff7dd17
+CHILD B/24/7 letter=A word1=allow fp=7175f26a
+CHILD B/24/8 letter=A word1=alley fp=bc7b0913
+CHILD B/24/9 letter=P word1=word fp=61145e47
+CHILD B/24/10 letter=O word1=undo fp=d7e80740
+CHILD B/24/11 letter=K word1=pond fp=7a8950eb
+CHILD B/24/12 letter=E word1=execute fp=a18f5773
+CHILD B/24/13 letter=L word1=rail fp=6e61a2f0
+CHILD B/24/14 letter=F word1=foil fp=1215edee
+CHILD B/24/15 letter=G word1=gospel fp=3a72dba4
+C5WORDS crash couch drum escape occur tenant salon talk tired pear solve fence list fix visa forward debate two mouse blind ramp middle dash zone
+C1WORDS bubble dentist north this carbon dutch list rabbit hole remind wonder mix paper scan canal penalty settle wrap wide diesel side clarify crystal exhaust
+HOTKEY C5 [7fc514ac/86h/1h/0h]tpubDDGBaz5h4AZkrcUF5YBYqmTxvKDdZV3bqCgW59fmgdbcKLRA1rkCsWg26WawgoBYDXeoNu3NDaLxbbxKoDr5B9NZdqaALfsPRUyn5cqLDg1
+HOTKEY C5 [7fc514ac/84h/1h/0h]tpubDCvoHhSAPYRVn5ozh4NB9Ak1PHa2XnRuBSYAkPykEskARouivBtAbT5SC5UTsUKhhom3C6sJPxAxiJtBgwo3RuHCk5tUZowWVWdQTvVbTjY
+HOTKEY C5 [7fc514ac/49h/1h/0h]tpubDD1gJWZgci2NPHGNCZdpz8uJJos2K2hSyuLNkkbxm25zGTeKJvCCipPVHMyQXVA81Mknmsgm8XnywXY7iUxZMjfEHJyLpPU3hYCLVqCP863
+HOTKEY C5 [7fc514ac/44h/1h/0h]tpubDC6xBU757D6K21qHLnYvDSCszvFcjTXfiBQCVTCuid8WJbss6YoBMhoHUBEB9vMy64eBeP812tTX6rqqAmgusmEbGw6pQHskLUsQbMvWoZk
+ZWORD1 number
+HOTKEY Z [377ec47c/86h/1h/0h]tpubDCEsuy7bR1tn6GypAGHZ2C68a6CLYcpNMzhiQ2Wv9tDVB6gVbnTE8YsWrQH17PY1tJ8vtHQKRsiw1MWENefFNL5dpqNwJEmQAD13MECQSZL
+HOTKEY Z [377ec47c/84h/1h/0h]tpubDCWMMaceBxTQoZUsxeHmi9hkA9PiywgfSBkeiBQ39uwHiJXsbB7fBKAki8pRyRvPZJx1QsHMyb67WRUUvDPGa83mueVm4TP12Mnq5byozur
+HOTKEY Z [377ec47c/49h/1h/0h]tpubDCeeyYtFZjCTqXc1A2SgZ2enMfAbBP6f5Mnkd6u8YW7L42qYsPNiKfkPCFcwnG5Qt3x6ghQheECBjJQXPVEPoiwJbDXLasgQQaDcEaTkz8B
+HOTKEY Z [377ec47c/44h/1h/0h]tpubDDMVb2aCQZB7SoSchMnDXhoK5gA5dSs7Rs9SCoTxoo8zZy9Hq3BSaJNbjdXAPCebSDkCW5d5cBpmhiUWhhGpsKLDBhbFPdWMaQQ4hiagAzj
+B-with-passphrase fp=22cd8186 child24/5 letter=F word1=frequent
+C5 with own passphrase fp=64d25c90 (no passphrase fp=7fc514ac)

@@ -1,0 +1,29 @@
+name: TRACE quotes
+
+# Every TRACE row's spec quote must still be in the spec (scripts/trace-quote-check.py), and every
+# printed-command row must run what it prints (scripts/trace-runs-check.py). GitHub's own machines only.
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  trace-quotes:
+    name: TRACE quote check
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Checker tests
+        run: python3 scripts/test_trace_quote_check.py
+      - name: TRACE quotes against the spec
+        run: python3 scripts/trace-quote-check.py
+      - name: Runs-checker tests
+        run: python3 scripts/test_trace_runs_check.py
+      - name: Printed-command rows run what they print
+        run: python3 scripts/trace-runs-check.py

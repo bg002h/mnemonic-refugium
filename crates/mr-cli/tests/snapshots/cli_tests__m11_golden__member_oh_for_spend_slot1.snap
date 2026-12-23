@@ -1,0 +1,77 @@
+---
+source: crates/mr-cli/tests/m11_golden.rs
+expression: "run_text(&handout_run(\"member\", &fx, 0, 1, &[\"--for-spend\"]))"
+---
+exit: 0
+--- stdout
+[
+  {
+    "active": false,
+    "desc": "wsh(or_d(pk([5bd0c5f2/270028h/1h/0h]tpubDC2Q4xK4XH72HHchzb5sUgMbsz86dc3pC8VzDfy14uvCdczYVQHd8is2kAnXF1tLzd4WFfVKzmbQ993A4vzgFvEHjp469mvrX5wP3hC8Muc/2/*),and_v(v:pkh([59ead534/270028h/1h/1h]tpubDC2Q4xK4XH72K4mryqhcHEjaAraykh2zsUBM1cK8aarWf5rcuQgHj7Z99QDaVjhcbQovxJwp3icCA6bi8MCyN81drduRqfJJ7dQDFY687a6/2/*),after(1312560))))#7ez3f7s2",
+    "internal": false,
+    "range": [
+      0,
+      999
+    ],
+    "timestamp": 0
+  },
+  {
+    "active": false,
+    "desc": "wsh(or_d(pk([5bd0c5f2/270028h/1h/0h]tpubDC2Q4xK4XH72HHchzb5sUgMbsz86dc3pC8VzDfy14uvCdczYVQHd8is2kAnXF1tLzd4WFfVKzmbQ993A4vzgFvEHjp469mvrX5wP3hC8Muc/3/*),and_v(v:pkh([59ead534/270028h/1h/1h]tpubDC2Q4xK4XH72K4mryqhcHEjaAraykh2zsUBM1cK8aarWf5rcuQgHj7Z99QDaVjhcbQovxJwp3icCA6bi8MCyN81drduRqfJJ7dQDFY687a6/3/*),after(1312560))))#urs5u0lw",
+    "internal": true,
+    "range": [
+      0,
+      999
+    ],
+    "timestamp": 0
+  }
+]
+--- stderr
+not for receiving: this member is printed to spend from; Core imports it inactive, but other coordinators hand out its addresses, so never derive a destination from it (§7a)
+shape 0 (id 388b0980)
+tip = 1,000,000, ≈ 2030-03-17; this must be the current tip
+set id: 70efd0331311d0bf
+card digest: 36f5f894310ca23d
+network: testnet, coin type 1
+member (0, 1): chain 2, keys at /2/* (receive) and /3/* (change); shape 0 (id 388b0980)
+slot 1: keep shift:+1
+  unit 1 shift:+1: every after() moves +1 epoch
+script: wsh(or_d(pk(@0),and_v(v:pkh(@1),after(1312560))))
+locks: after(1312560)
+removes: nothing
+drops: nothing
+member @0 = card @0
+member @1 = card @1
+slot 1 at epoch 0: deadline height 1,312,560 (estimated between 2035-11-08 and 2036-06-12)
+@1 path is estimated to open between 2035-11-08 and 2036-06-12 (block 1,312,560, 312,560 blocks (1,953 to 2,388 days))
+the @0 path: 76.75 vB; fee at 5 / 20 / 100 sat/vB: 384 / 1,535 / 7,675 sat; sweep of 1 / 5 / 20 UTXOs: 130.25 / 437.25 / 1,588.5 vB
+the @1 path: 85.5 vB; fee at 5 / 20 / 100 sat/vB: 428 / 1,710 / 8,550 sat; sweep of 1 / 5 / 20 UTXOs: 139.0 / 481.0 / 1,763.5 vB
+minimum sensible deposit ≈ 85,500 sat
+seat @0: confirmed by the Fingerprints TLV
+seat @1: confirmed by the Fingerprints TLV
+the paths of member (0, 1), by what you gave (seats in the card's numbering; dates for the tip):
+  path @0: your seeds sign it; open now
+  path @1: your seeds sign it; is estimated to open between 2035-11-08 and 2036-06-12 (block 1,312,560, 312,560 blocks (1,953 to 2,388 days))
+sweep on stock Core (§7a):
+network testnet: each `bitcoin-cli` call here carries `-testnet`, testnet3's option; on a testnet4 node write `-testnet4` in its place (Core v28 or later), unless your bitcoin.conf selects the network (next line)
+bitcoin.conf: if yours selects testnet or testnet4 (a `chain=test` or `chain=testnet4` line, or `testnet4=1`), Core refuses a second choice: "Invalid combination of -regtest, -signet, -testnet, -testnet4 and -chain. Can use at most one."
+bitcoin.conf: then drop `-testnet` from each call here, and the file's choice applies
+bitcoin.conf: if yours selects another network (another `chain=` line, or a line such as `signet=1`), do not drop `-testnet`: that node is on another network than this run, and a scan there would read the wrong chain
+(1) make a watch-only descriptor wallet (Core v25 or later), named for WALLET_NAME in every call below, and import the JSON with `importdescriptors`: its "timestamp": 0 rescans from genesis and needs an unpruned node, so import every member to be swept in one call: each run of the command below prints one member's two descriptors as a JSON array, so for several members join their entries into one array, one `[` and one `]` around all of them, before the call
+  `bitcoin-cli -testnet -named createwallet wallet_name=WALLET_NAME disable_private_keys=true blank=true descriptors=true`
+  save the JSON (stdout of this run): `mr member mr1pqtq7g65xyz59027ejqpqggqpsfs2ye5hdsqyeeuq9uyt0gvtu4v744f5p3xd975lrd0ma --network testnet --epoch 0 --slot 1 --for-spend --as descriptor --height 1000000 --time 1900000000 --seeds - > import.json` (at its seeds prompt, GIVEN_SEED_1,GIVEN_SEED_2)
+  `tr -d '\n' < import.json | bitcoin-cli -testnet -rpcwallet=WALLET_NAME -stdin importdescriptors` (`-stdin` takes one argument per line, so `tr` joins the JSON to one line; read each entry's `success`)
+(2) list the UTXOs, receive and change chains both, and note the `txid` and `vout` of the member to be swept (the wallet holds every member imported in (1)): `bitcoin-cli -testnet -rpcwallet=WALLET_NAME listunspent`
+(3) sweep with `sendall`, the simpler no-change sweep: one command per path below, under that path's lock fields (DESTINATION is the address `mr address` gave; the wallet only watches, so `psbt` makes it return a PSBT to sign; FEE_RATE is the fee rate in sat/vB, which `sendall` needs on a node with no fee estimates). In `sendall`, write in `inputs` one object per UTXO of the member (step (2)'s `txid` and `vout`, the `sequence` as printed): without `inputs`, `sendall` sweeps every UTXO of the wallet, other members' too. Or build the spend by hand with `walletcreatefundedpsbt`, every UTXO of the member an input ("add_inputs": false) and one output with "subtractFeeFromOutputs": [0], so there is no change, with a "fee_rate" in sat/vB (a node with no fee estimates refuses the call without one), passing the chosen path's lock fields explicitly (Core defaults `locktime` to 0, which fails every after() path):
+  the @0 path: no lock: the defaults work
+    bitcoin-cli -testnet -rpcwallet=WALLET_NAME -named sendall recipients='["DESTINATION"]' options='{"inputs":[{"txid":"TXID","vout":VOUT}],"psbt":true,"fee_rate":FEE_RATE}'
+  the @1 path: `locktime` 1312560 (final at the next block once the tip's height is at least it), every input's `sequence` below 0xffffffff
+    bitcoin-cli -testnet -rpcwallet=WALLET_NAME -named sendall recipients='["DESTINATION"]' options='{"inputs":[{"txid":"TXID","vout":VOUT}],"locktime":1312560,"psbt":true,"fee_rate":FEE_RATE}'
+(4) sign on the signers that registered the member's policy: run `mr member mr1pqtq7g65xyz59027ejqpqggqpsfs2ye5hdsqyeeuq9uyt0gvtu4v744f5p3xd975lrd0ma --network testnet --epoch 0 --slot 1 --for-spend --as policy --height 1000000 --time 1900000000 --seeds -` (at its seeds prompt, GIVEN_SEED_1,GIVEN_SEED_2), and check each key the device shows against the xpub text that run printed for it; between participants, and against a seat's mk1 plate, compare each seat's seat check, never the xpub text, which differs by design for a seat filled only from the card; a seat check that differs is a different key: stop; for a seed held as an ms1 plate, restore it on the signer from its words: on the offline computer, in a shell started with history off, `ms decode -`, type the plate's string and end with Ctrl-D, never the string on the command line; never a root plate (labelled 'may hold funds at nonstandard derivation paths; keep it; never load it on a signer or online device', or 'root <n>, letter A'): on the offline computer, `mr child`, the plate typed at its prompt, prints the words of the seeds it made, register the policy that `--as policy` prints, and sign
+  seat @0: sc:c596-e022-1365-2700-0e18-67d1-16ca-2e13
+  seat @1: sc:6b63-86cb-dbdd-7563-45dd-550b-4f4b-db8f
+(5) `finalizepsbt`, then `sendrawtransaction`
+migrate on spend: when you spend from an older epoch anyway, send the change and this member's other UTXOs to the current epoch at the same slot (slot 0 when `mr address` refuses that slot as open, §7a) in the same transaction; migrate in a low-fee period after the new epoch opens, not at the deadline; a consolidating sweep links this member's UTXOs on chain and, in `wsh`, reveals the heir key and deadline
+warning: key @0 alone spends now
+a Coldcard signs as the first registered wallet with the same keys unless you start from the member's own wallet (Settings > Multisig/Miniscript > <wallet> > Sign PSBT, then load the PSBT from microSD, Virtual Disk, NFC or QR) or a host sends that wallet's name over USB; if it refuses ('spk mismatch') or shows another member's name, sign that way; one member per PSBT
+this output carries your seeds' keys: never keep it beside your seeds, since with them it tests the passphrase

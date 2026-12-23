@@ -1,0 +1,63 @@
+{
+  "chunk_headers": [
+    {
+      "chunk_set_id": "2ab3a",
+      "content_bytes": 42,
+      "count": 4,
+      "index": 0,
+      "ok": true,
+      "version": 1
+    },
+    {
+      "ok": false,
+      "refusal": "mr1 version 2 is not one this release reads (it reads 1)"
+    },
+    {
+      "ok": false,
+      "refusal": "the mr1 checksum does not verify (mr repair corrects up to 4 substituted characters)"
+    },
+    {
+      "chunk_set_id": "2ab3a",
+      "content_bytes": 42,
+      "count": 4,
+      "index": 3,
+      "ok": true,
+      "version": 1
+    }
+  ],
+  "chunks": [
+    "mr1pj4vaqcqypvter2sc5ratmxgqyppqqxpxpgnxjakqqn88sqhs396gdsrcmlymxs2uzf9guswqpjf7ndwa70tqupl",
+    "mr1zj4vaqcxee2gq06nwep3s8tpk0tl2fxy6nz56stc9hqx5n0wjkqq5s9u93v9fg9jn6pw7vjcm9vj84h6wx7pma72",
+    "mr1pj4vaqcf3hqzqcn7hpj44uh0gyegac5wxz6z0l0syph3pk6v3p4yhmv4vk0u9hfkxjsnkw6k7x5rtqgaxhxcvua4",
+    "mr1pj4vaqcd8u95674pvrptyp32qlmm365heu9tpx8pnpdluwa44t5hgxcr0uqdvl4w4h4tgcc6lsq06t0gfv4dx0gw"
+  ],
+  "decode": {
+    "testnet": {
+      "ok": false,
+      "refusal": "string 2: the mr1 checksum does not verify (mr repair corrects up to 4 substituted characters)"
+    }
+  },
+  "name": "m8_chunk_vec_step0_string_layer_first",
+  "note": "chunk 1 at version 2 and a substitution in chunk 2: every string's string layer runs first, so refused at string 2's checksum",
+  "repair": {
+    "corrections": [
+      {
+        "now": "k",
+        "position": 20,
+        "string_index": 2,
+        "was": "4"
+      }
+    ],
+    "exit": 22,
+    "report": "# Repair report\n#   mr1 string 2: 1 correction at position 20: '4' -> 'k'\nmr1pj4vaqcqypvter2sc5ratmxgqyppqqxpxpgnxjakqqn88sqhs396gdsrcmlymxs2uzf9guswqpjf7ndwa70tqupl\nmr1zj4vaqcxee2gq06nwep3s8tpk0tl2fxy6nz56stc9hqx5n0wjkqq5s9u93v9fg9jn6pw7vjcm9vj84h6wx7pma72\nmr1pj4vaqcf3hqzqcn7hpj4kuh0gyegac5wxz6z0l0syph3pk6v3p4yhmv4vk0u9hfkxjsnkw6k7x5rtqgaxhxcvua4\nmr1pj4vaqcd8u95674pvrptyp32qlmm365heu9tpx8pnpdluwa44t5hgxcr0uqdvl4w4h4tgcc6lsq06t0gfv4dx0gw\n",
+    "strings": [
+      "mr1pj4vaqcqypvter2sc5ratmxgqyppqqxpxpgnxjakqqn88sqhs396gdsrcmlymxs2uzf9guswqpjf7ndwa70tqupl",
+      "mr1zj4vaqcxee2gq06nwep3s8tpk0tl2fxy6nz56stc9hqx5n0wjkqq5s9u93v9fg9jn6pw7vjcm9vj84h6wx7pma72",
+      "mr1pj4vaqcf3hqzqcn7hpj4kuh0gyegac5wxz6z0l0syph3pk6v3p4yhmv4vk0u9hfkxjsnkw6k7x5rtqgaxhxcvua4",
+      "mr1pj4vaqcd8u95674pvrptyp32qlmm365heu9tpx8pnpdluwa44t5hgxcr0uqdvl4w4h4tgcc6lsq06t0gfv4dx0gw"
+    ]
+  },
+  "trace_rows": [
+    "m8_chunk_decode_step0_order"
+  ]
+}

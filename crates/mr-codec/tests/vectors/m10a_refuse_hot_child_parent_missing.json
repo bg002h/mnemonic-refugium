@@ -1,0 +1,16 @@
+{
+  "case": {
+    "letter": 0,
+    "seeds": [
+      "B/b",
+      "H/h"
+    ],
+    "words": 24
+  },
+  "kind": "hot_child_parent",
+  "name": "m10a_refuse_hot_child_parent_missing",
+  "refusal": "`--hot-child A:24` derives the hot seed from the cold seed with letter A, which must be given in `--seeds`",
+  "trace_rows": [
+    "m10a_hotchild_parent_in_seeds"
+  ]
+}

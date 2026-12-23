@@ -1,0 +1,29 @@
+{
+  "case": {
+    "child": null,
+    "fingerprints": false,
+    "hot": null,
+    "keyed": [],
+    "keys": [],
+    "letters": null,
+    "owners": [
+      "A/a",
+      "B/b",
+      "C/c"
+    ],
+    "seeds": [
+      "A/a",
+      "B/b",
+      "C/c",
+      "C/c-prime"
+    ],
+    "template": "wsh(multi(2,@0,@1,@2))",
+    "verb": "address"
+  },
+  "kind": "seating",
+  "name": "m10a_refuse_seat_shared_letter_no_fingerprints",
+  "refusal": "seeds 3 and 4 both carry letter C (word 1 in C's block of 128); on this card the seats of letter C are filled by one seed. The owner made two seeds with one letter, or one of these belongs to another card or wallet. Run again with one of them",
+  "trace_rows": [
+    "m10a_seat_shared_letter_no_tlv_refused"
+  ]
+}

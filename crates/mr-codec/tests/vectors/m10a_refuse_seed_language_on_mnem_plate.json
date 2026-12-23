@@ -1,0 +1,25 @@
+{
+  "case": {
+    "accept_12_word": [],
+    "accept_seed_language": [
+      1
+    ],
+    "inputs": [
+      "ms10entrsqgpltpwprtk9yrd40hf483542jep4zdjp7cx2ztxlg9f6mm5lkvfmrc0vynwpe894u64"
+    ],
+    "mode": "recovery",
+    "passphrases": [],
+    "seed_language": [
+      [
+        1,
+        "french"
+      ]
+    ]
+  },
+  "kind": "seeds",
+  "name": "m10a_refuse_seed_language_on_mnem_plate",
+  "refusal": "seed 1: this `0x02` ms1 plate names its language (spanish): drop `--seed-language 1`",
+  "trace_rows": [
+    "m10a_seeds_0x00_seed_language"
+  ]
+}

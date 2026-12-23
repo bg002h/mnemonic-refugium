@@ -1,0 +1,12 @@
+{
+  "case": {
+    "index": 2147483648,
+    "words": 24
+  },
+  "kind": "bip85_path",
+  "name": "m10a_refuse_bip85_path",
+  "refusal": "BIP-85: index 2147483648 cannot be hardened",
+  "trace_rows": [
+    "m10a_bip85_path_convention"
+  ]
+}

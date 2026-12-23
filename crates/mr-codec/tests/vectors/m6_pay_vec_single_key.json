@@ -1,0 +1,105 @@
+{
+  "card": "mr1pq2zpq840veqpqqgqpsqm7x0he9etgd2d",
+  "decode": {
+    "main": {
+      "header": {
+        "anchor_height": null,
+        "anchor_time": null,
+        "bundle": null,
+        "delta_blocks": null,
+        "delta_seconds": null,
+        "horizon": null,
+        "own_wallet": null,
+        "path_convention": true,
+        "purpose_number": 270028,
+        "rounds": null,
+        "seat_map": "identity",
+        "slots": 1,
+        "table": {
+          "preset": 0
+        },
+        "units": 1
+      },
+      "lh": 59,
+      "md1_00": {
+        "strings": [
+          "md1pqpl40vepppqqxqqgs3cqax6u2tzy"
+        ],
+        "warning": null
+      },
+      "n": 1,
+      "ok": true,
+      "p_bits": "00001000000000001000000000000110000000",
+      "p_plus_bits": "0000100000000011111110101011110110011001000010000100001000000000000110000000",
+      "p_plus_total_bits": 76,
+      "p_total_bits": 38,
+      "pad_bits": 2,
+      "paths": [
+        "m/270028'/0'/0'"
+      ],
+      "policy_id_00": "653da5879e213921c1a24c3a3d92daa3",
+      "seat_letters": [
+        "A"
+      ],
+      "slot_refusals": [],
+      "slots": 1,
+      "units": [
+        "wpkh(@0)"
+      ],
+      "warnings": []
+    },
+    "signet": {
+      "header": {
+        "anchor_height": null,
+        "anchor_time": null,
+        "bundle": null,
+        "delta_blocks": null,
+        "delta_seconds": null,
+        "horizon": null,
+        "own_wallet": null,
+        "path_convention": true,
+        "purpose_number": 270028,
+        "rounds": null,
+        "seat_map": "identity",
+        "slots": 1,
+        "table": {
+          "preset": 0
+        },
+        "units": 1
+      },
+      "lh": 59,
+      "md1_00": {
+        "strings": [
+          "md1pqpl40veprssqrqqqu8ukx26536y2"
+        ],
+        "warning": null
+      },
+      "n": 1,
+      "ok": true,
+      "p_bits": "00001000000000001000000000000110000000",
+      "p_plus_bits": "00001000000000111111101010111101100110010000100011100001000000000000110000000",
+      "p_plus_total_bits": 77,
+      "p_total_bits": 38,
+      "pad_bits": 2,
+      "paths": [
+        "m/270028'/1'/0'"
+      ],
+      "policy_id_00": "66a2c8f3812ca944b257b0ae59760f67",
+      "seat_letters": [
+        "A"
+      ],
+      "slot_refusals": [],
+      "slots": 1,
+      "units": [
+        "wpkh(@0)"
+      ],
+      "warnings": []
+    }
+  },
+  "name": "m6_pay_vec_single_key",
+  "note": "a single-key card (n = 1): P⁺ carries one shared rebuilt path and the divergent bit clear",
+  "trace_rows": [
+    "m6_pay_vec_single_key",
+    "m6_pay_pplus_rebuild"
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "card": "mr1pqzzpqqpgjtkz8p9ykcguw2fds3e22sqrqsuygvqsq336epyxt3q",
+  "decode": {
+    "testnet": {
+      "ok": false,
+      "refusal": "the embedded md1 payload is not its canonical form P (md-codec's unadmitted re-serialisation of it); no release writes it"
+    }
+  },
+  "name": "m6_pay_vec_nonminimal_varint_refused",
+  "note": "a path component written as a non-minimal varint (md-codec reads it): refused",
+  "trace_rows": [
+    "m6_pay_nonminimal_varint_refused",
+    "m6_pay_bits_equal_p"
+  ]
+}

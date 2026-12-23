@@ -1,0 +1,124 @@
+{
+  "axis": {
+    "anchor_height": 900000,
+    "anchor_time": 1800000000,
+    "delta_blocks": 52560,
+    "delta_seconds": 31536000
+  },
+  "deadline_height_e0": 499990000,
+  "deadline_time_e0": 1800000000,
+  "last_existing_epoch": 11,
+  "last_valid_epoch": [
+    0
+  ],
+  "lexer": {
+    "stored": "wsh(or_d(pk(@0/<0;1>/*),and_v(v:pk(@1/<0;1>/*),after(499990000))))",
+    "typed_to_stored": [
+      "@0->@0",
+      "@1->@1"
+    ]
+  },
+  "liana_xpub": null,
+  "members": [
+    {
+      "chain": 0,
+      "epoch": 0,
+      "locks": [
+        {
+          "clamped": false,
+          "in_range": true,
+          "kind": "height",
+          "unclamped": 499990000,
+          "value": 499990000
+        }
+      ],
+      "locks_in_range": true,
+      "md1": "1335 bits: 0a13fabd9908e07f57b3211c7000c13051334ab63b9a7be017844ba43603c6fe4d9a0ae09254720e0066ce54803f537643181d61b3d7f524c4d4c54d41782dc06a4dee95800a40bc2c5854a0b29e82ef3258d9598dc020627eb8655b72ef41328ee28e30b427fdf0206f10db4c886a4bed95659fc2dd3634a13b3b56f1a93f0b4d7aa160c2b2062a07f7b8ea97cf0ab098e1985bfe3bb5aae9741b037f00d67eaeadeab4631afc",
+      "policy": {
+        "keys": [
+          "[4ba43603/270028'/1'/0']tpubDCX5QMn8JjFNS2h1ehxpmvSv6L5whNNKxjNcborF5SqNfmppa8rF6RWta2v5woWw4EC45pHV6Ak6WMGpSvY2L62UdVwFiQyi18MQYAjt3o4",
+          "[8dfc9b34/270028'/1'/1']tpubDDkrVKw3EAxVEBesNLF1rFqCrWoi2zosYJ1ahiTSRrwPKCVCACnDrohNBZmoZ5xH8xuJt6kANdeucez8LQVURKxufrJhPUzoJeEyxTjVTX5"
+        ],
+        "map": "member @0 = card @0\nmember @1 = card @1",
+        "registrable": true,
+        "template": "wsh(or_d(pk(@0/<0;1>/*),and_v(v:pk(@1/<0;1>/*),after(499990000))))"
+      },
+      "removed_units": [],
+      "render": {
+        "address_change_0": "tb1q0dkwak4kng2mtzxdh925e3ff3hy0jhuqktdnrh4q2yjy77jj6c6qpvh0hu",
+        "address_receive_0": "tb1q4lg5d03274elpte5zw78de5v2szj3ejgdmrdxnlnpu8xgpgfne2shrcjeq",
+        "change": "wsh(or_d(pk([4ba43603/270028'/1'/0']tpubDC2Q4xK4XH72HQuDPPcb8a2U6t9h9po3xCk4w2ibSHuy6NCwViq9Yueprq8cjwK8rxNtu62NF3iHXxbDdpRSKFxStLNDxhU3hduNvfkaTXs/1/*),and_v(v:pk([8dfc9b34/270028'/1'/1']tpubDC2Q4xK4XH72M1rahHWPTL2bj4TrgacY1M3PboLi39w8hkSjLUJhF5VR5janyPAQdqrPeojYGjE8SZGuiBiG1Lzg7DQmDPwJLMARNGEoptN/1/*),after(499990000))))#hfpy2a7y",
+        "receive": "wsh(or_d(pk([4ba43603/270028'/1'/0']tpubDC2Q4xK4XH72HQuDPPcb8a2U6t9h9po3xCk4w2ibSHuy6NCwViq9Yueprq8cjwK8rxNtu62NF3iHXxbDdpRSKFxStLNDxhU3hduNvfkaTXs/0/*),and_v(v:pk([8dfc9b34/270028'/1'/1']tpubDC2Q4xK4XH72M1rahHWPTL2bj4TrgacY1M3PboLi39w8hkSjLUJhF5VR5janyPAQdqrPeojYGjE8SZGuiBiG1Lzg7DQmDPwJLMARNGEoptN/0/*),after(499990000))))#fk275j6p"
+      },
+      "row": "keep keep",
+      "row_check": "deferred-M9",
+      "sanity_error": null,
+      "script": "wsh(or_d(pk(@0),and_v(v:pk(@1),after(499990000))))",
+      "slot": 0,
+      "type_error": null
+    },
+    {
+      "chain": 2,
+      "epoch": 1,
+      "locks": [
+        {
+          "clamped": false,
+          "in_range": false,
+          "kind": "height",
+          "unclamped": 500042560,
+          "value": 500042560
+        }
+      ],
+      "locks_in_range": false,
+      "md1": {
+        "refusal": "member (1, 0) is invalid: a lock is outside its kind's range, so it has no script (spec §5)"
+      },
+      "policy": {
+        "refusal": "member (1, 0) is invalid: a lock is outside its kind's range, so it has no script (spec §5)"
+      },
+      "removed_units": [],
+      "render": {
+        "refusal": "member (1, 0) is invalid: a lock is outside its kind's range, so it has no script (spec §5)"
+      },
+      "row": "keep keep",
+      "row_check": "deferred-M9",
+      "sanity_error": null,
+      "script": "wsh(or_d(pk(@0),and_v(v:pk(@1),after(<out of range: height 500042560>))))",
+      "slot": 0,
+      "type_error": null
+    }
+  ],
+  "name": "m3_render_vec_invalid_member",
+  "network": "testnet",
+  "slots": 1,
+  "template": "wsh(or_d(pk(@0),and_v(v:pk(@1),after(499990000))))",
+  "template_analysis": {
+    "sanity_error": null,
+    "type_error": null
+  },
+  "trace_rows": [
+    "m3_render_invalid_member_refused"
+  ],
+  "units": [
+    {
+      "afters": [],
+      "constant": false,
+      "index": 0,
+      "kind": "branch",
+      "olders": 0,
+      "sorted": false,
+      "text": "pk(@0)"
+    },
+    {
+      "afters": [
+        "height"
+      ],
+      "constant": false,
+      "index": 1,
+      "kind": "branch",
+      "olders": 0,
+      "sorted": false,
+      "text": "and_v(v:pk(@1),after(499990000))"
+    }
+  ]
+}

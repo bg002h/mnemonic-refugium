@@ -1,0 +1,43 @@
+{
+  "axis": "time",
+  "deposits": [
+    1700000000,
+    1700000000
+  ],
+  "earlier": null,
+  "member": [
+    [
+      0,
+      0,
+      1701250000
+    ],
+    [
+      1,
+      0,
+      0
+    ]
+  ],
+  "name": "m9_guard_vec_open_one_rho_not_open",
+  "open": false,
+  "short": null,
+  "slot0": [
+    [
+      0,
+      0,
+      1701200000
+    ],
+    [
+      1,
+      0,
+      0
+    ]
+  ],
+  "threshold": [
+    0,
+    2016,
+    0
+  ],
+  "trace_rows": [
+    "m9_guard_vec_open_one_rho_not_open"
+  ]
+}

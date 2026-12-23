@@ -1,0 +1,63 @@
+exit Some(0)
+--- stdout
+unit 0 (branch): `and_v(v:pk(@0),older(1000))`; keys @0; locks older(1000)
+  off: available
+  add-wait: unavailable (add-wait on a unit that has an older())
+  add-deadline-height: available
+  add-deadline-time: available
+unit 1 (branch): `and_v(v:pk(@1),older(1001))`; keys @1; locks older(1001)
+  off: available
+  add-wait: unavailable (add-wait on a unit that has an older())
+  add-deadline-height: available
+  add-deadline-time: available
+unit 2 (branch): `and_v(v:pk(@2),older(1002))`; keys @2; locks older(1002)
+  off: available
+  add-wait: unavailable (add-wait on a unit that has an older())
+  add-deadline-height: available
+  add-deadline-time: available
+unit 3 (branch): `and_v(v:pk(@3),older(1003))`; keys @3; locks older(1003)
+  off: available
+  add-wait: unavailable (add-wait on a unit that has an older())
+  add-deadline-height: available
+  add-deadline-time: available
+unit 4 (branch): `and_v(v:pk(@4),older(1004))`; keys @4; locks older(1004)
+  off: available
+  add-wait: unavailable (add-wait on a unit that has an older())
+  add-deadline-height: available
+  add-deadline-time: available
+unit 5 (branch): `and_v(v:pk(@5),older(1005))`; keys @5; locks older(1005)
+  off: available
+  add-wait: unavailable (add-wait on a unit that has an older())
+  add-deadline-height: available
+  add-deadline-time: available
+unit 6 (branch): `and_v(v:pk(@6),older(1006))`; keys @6; locks older(1006)
+  off: available
+  add-wait: unavailable (add-wait on a unit that has an older())
+  add-deadline-height: available
+  add-deadline-time: available
+unit 7 (branch): `and_v(v:pk(@7),older(1007))`; keys @7; locks older(1007)
+  off: available
+  add-wait: unavailable (add-wait on a unit that has an older())
+  add-deadline-height: available
+  add-deadline-time: available
+unit 8 (branch): `and_v(v:pk(@8),older(1008))`; keys @8; locks older(1008)
+  off: available
+  add-wait: unavailable (add-wait on a unit that has an older())
+  add-deadline-height: available
+  add-deadline-time: available
+unit 9 (branch): `and_v(v:pk(@9),older(1009))`; keys @9; locks older(1009)
+  off: available
+  add-wait: unavailable (add-wait on a unit that has an older())
+  add-deadline-height: available
+  add-deadline-time: available
+unit 10 (branch): `and_v(v:pk(@10),older(1010))`; keys @10; locks older(1010)
+  off: available
+  add-wait: unavailable (add-wait on a unit that has an older())
+  add-deadline-height: available
+  add-deadline-time: available
+unit 11 (branch): `and_v(v:pk(@11),older(1011))`; keys @11; locks older(1011)
+  off: available
+  add-wait: unavailable (add-wait on a unit that has an older())
+  add-deadline-height: available
+  add-deadline-time: available
+--- stderr

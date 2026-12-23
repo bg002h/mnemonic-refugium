@@ -1,0 +1,25 @@
+{
+  "axis": {
+    "anchor_height": null,
+    "anchor_time": null,
+    "delta_blocks": null,
+    "delta_seconds": null
+  },
+  "name": "m5_row_vec_writer_scriptless_all_keep_refused",
+  "note": "wpkh(@0): the only row its root unit admits is all keep, which is refused, so S = 1 only",
+  "rows_given": [
+    "keep"
+  ],
+  "template": "wpkh(@0)",
+  "trace_rows": [
+    "m5_row_scriptless_s1_only",
+    "m5_row_vec_scriptless_root"
+  ],
+  "units": [
+    "wpkh(@0)"
+  ],
+  "writer": {
+    "ok": false,
+    "refusal": "slot 1: the row is all keep, so its members are slot 0's at every epoch and the heir would scan it for nothing: drop the row, or give it an operation (`mr units` lists them)"
+  }
+}

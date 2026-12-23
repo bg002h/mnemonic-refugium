@@ -1,0 +1,33 @@
+{
+  "case": {
+    "bundle": [],
+    "card_fingerprints": true,
+    "digest": "9c41aa00bb11cc22",
+    "fingerprints": [
+      "aa000001",
+      "cc000001",
+      "cc000002"
+    ],
+    "hot": null,
+    "keyed": [],
+    "letters": [
+      "A",
+      "C",
+      "C"
+    ],
+    "roles": [
+      "alice=creator:A,C"
+    ],
+    "rows": [],
+    "set_id": "5e7a1d0c0ffee000",
+    "template": "wsh(multi(2,@0,@1,@2))",
+    "tip_height": 900000,
+    "verb": "upgrade"
+  },
+  "kind": "kits",
+  "name": "m10a_refuse_role_shared_letter_bare",
+  "refusal": "role alice lists letter C, which seats @1, @2 share with different fingerprints: write it `C#FINGERPRINT`",
+  "trace_rows": [
+    "m10a_kit_shared_letter_needs_fp"
+  ]
+}

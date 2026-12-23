@@ -1,0 +1,13 @@
+exit Some(0)
+--- stdout
+unit 0 (branch): `pk(@0)`; keys @0; no lock
+  off: available
+  add-wait: available
+  add-deadline-height: available
+  add-deadline-time: available
+unit 1 (branch): `and_v(v:pk(@1),older(52560))`; keys @1; locks older(52560)
+  off: available
+  add-wait: unavailable (add-wait on a unit that has an older())
+  add-deadline-height: available
+  add-deadline-time: available
+--- stderr

@@ -1,0 +1,78 @@
+{
+  "axis": {
+    "anchor_height": null,
+    "anchor_time": null,
+    "delta_blocks": null,
+    "delta_seconds": null
+  },
+  "lexer": {
+    "stored": "wsh(and_v(or_c(pk(@0/<0;1>/*),v:pk(@1/<0;1>/*)),pk(@2/<0;1>/*)))",
+    "typed_to_stored": [
+      "@0->@0",
+      "@1->@1",
+      "@2->@2"
+    ]
+  },
+  "name": "m3_walk_vec_addwait_vc",
+  "network": "testnet",
+  "rows": [
+    {
+      "chain": 2,
+      "checked_script": "wsh(and_v(or_c(pk(@0),v:and_v(v:older(144),pk(@1))),pk(@2)))",
+      "epoch": 0,
+      "locks": [],
+      "locks_in_range": true,
+      "removed_units": [],
+      "row": "keep add-wait:144",
+      "row_check": "deferred-M9",
+      "sanity_error": null,
+      "script": "wsh(and_v(or_c(pk(@0),v:and_v(v:pk(@1),older(144))),pk(@2)))",
+      "slot": 1,
+      "type_error": null
+    },
+    {
+      "chain": 2,
+      "checked_script": "wsh(and_v(v:and_v(v:older(144),pk(@1)),pk(@2)))",
+      "epoch": 0,
+      "locks": [],
+      "locks_in_range": true,
+      "removed_units": [
+        0
+      ],
+      "row": "off add-wait:144",
+      "row_check": "deferred-M9",
+      "sanity_error": null,
+      "script": "wsh(and_v(v:and_v(v:pk(@1),older(144)),pk(@2)))",
+      "slot": 1,
+      "type_error": null
+    }
+  ],
+  "template": "wsh(and_v(or_c(pk(@0),v:pk(@1)),pk(@2)))",
+  "template_analysis": {
+    "sanity_error": null,
+    "type_error": null
+  },
+  "trace_rows": [
+    "m3_walk_vec_corpus"
+  ],
+  "units": [
+    {
+      "afters": [],
+      "constant": false,
+      "index": 0,
+      "kind": "branch",
+      "olders": 0,
+      "sorted": false,
+      "text": "pk(@0)"
+    },
+    {
+      "afters": [],
+      "constant": false,
+      "index": 1,
+      "kind": "branch",
+      "olders": 0,
+      "sorted": false,
+      "text": "v:pk(@1)"
+    }
+  ]
+}

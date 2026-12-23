@@ -1,0 +1,14 @@
+{
+  "card": "mr1pqqzpqqsqzpgjtvywz2tds3cfgw5kcgu49gqpsgwzyxu0xpuwll54aze",
+  "decode": {
+    "testnet": {
+      "ok": false,
+      "refusal": "@0 and @1 have the same letter A and origin paths of which one is the other followed only by unhardened steps: the same key, or one derivable from the other (spec §5c)"
+    }
+  },
+  "name": "m6_pay_vec_same_letter_paths_refused",
+  "note": "seats 0 and 1 share letter A, and seat 1's path is seat 0's followed by /5: refused",
+  "trace_rows": [
+    "m6_pay_same_letter_paths_refused"
+  ]
+}

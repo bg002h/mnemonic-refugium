@@ -1,0 +1,14 @@
+{
+  "decode": {
+    "ok": false,
+    "refusal": "the own-wallet field is refused on a card with one slot"
+  },
+  "header_bits": "00001000000001000011000010000000",
+  "lh": 32,
+  "name": "m4_hdr_vec_ownwallet_s1_refused",
+  "note": "the own-wallet flag with S = 1",
+  "symbols": "pqzrpqq",
+  "trace_rows": [
+    "m4_hdr_ownwallet_s1_refused"
+  ]
+}

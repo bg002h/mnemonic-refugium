@@ -1,0 +1,258 @@
+{
+  "kind": "history",
+  "name": "m10b_floor_vec_two_thefts",
+  "parent_tag": "A13",
+  "steps": [
+    {
+      "inputs": {
+        "cold_letters": [
+          "B",
+          "C"
+        ],
+        "device": "phone P",
+        "first_hot_child": "A",
+        "hot_child": "A:24",
+        "hot_seat": true
+      },
+      "label": "S1: --first-hot-child A",
+      "outcome": {
+        "child": "A/24/0",
+        "child_letter": "K",
+        "creator_notes": [
+          "device phone P: child 24/0 of seed A; sets S1",
+          "seed A's first hot child, 24/0, went to set S1: from now on give set S1, or your newest card with a child of seed A, to every `create` with `--hot-child A`; never pass `--first-hot-child A` again, except to re-mint set S1 from its re-mint note",
+          "newest hot child of seed A known to this create: 24/0, set S1: give set S1 to every later `create` with `--hot-child A`, or, if that card is lost, `--retire-child A/24/0`; seed A's newest hot child is the one with the highest index among these lines, not the line written last"
+        ],
+        "floor": null,
+        "from_search": true,
+        "guard": [],
+        "history_floor": null,
+        "prints": [],
+        "screen": [
+          "device phone P: if an earlier line names this device, copy its children and sets into this one"
+        ]
+      },
+      "set": "S1"
+    },
+    {
+      "inputs": {
+        "cold_letters": [
+          "B",
+          "C"
+        ],
+        "compromised": [
+          "S1"
+        ],
+        "device": "phone Q",
+        "given": [
+          "S1"
+        ],
+        "hot_child": "A:24",
+        "hot_seat": true
+      },
+      "label": "S2 (S1's device stolen): --sibling S1 --compromised S1",
+      "outcome": {
+        "child": "A/24/1",
+        "child_letter": "D",
+        "creator_notes": [
+          "device phone Q: child 24/1 of seed A; sets S2",
+          "newest hot child of seed A known to this create: 24/1, set S2: give set S2 to every later `create` with `--hot-child A`, or, if that card is lost, `--retire-child A/24/1`; seed A's newest hot child is the one with the highest index among these lines, not the line written last",
+          "set S1 is compromised: never pass `--hot-on S1`"
+        ],
+        "floor": 0,
+        "from_search": true,
+        "guard": [],
+        "history_floor": 0,
+        "prints": [
+          "indexes ≤ 0 of seed A's children, both lengths, skipped: at or below the hot child 24/0 of compromised set S1 (if the lost child filled only a cold seat there, this one may be live)"
+        ],
+        "screen": [
+          "device phone Q: if an earlier line names this device, copy its children and sets into this one"
+        ]
+      },
+      "set": "S2"
+    },
+    {
+      "inputs": {
+        "cold_letters": [
+          "B",
+          "C"
+        ],
+        "compromised": [
+          "S1"
+        ],
+        "device": "phone P",
+        "given": [
+          "S1"
+        ],
+        "hot_child": "A:24",
+        "hot_on": [
+          "S1"
+        ],
+        "hot_seat": true
+      },
+      "label": "S2 with --hot-on S1: refused",
+      "outcome": {
+        "refusal": "set S1 is compromised: its hot child is the thief's key; never pass `--hot-on S1`"
+      },
+      "set": null
+    },
+    {
+      "inputs": {
+        "cold_letters": [
+          "B",
+          "C"
+        ],
+        "compromised": [
+          "S2",
+          "S1"
+        ],
+        "device": "phone R",
+        "given": [
+          "S2",
+          "S1"
+        ],
+        "hot_child": "A:24",
+        "hot_seat": true
+      },
+      "label": "S3 (S2's device stolen): --sibling S2 --compromised S2 --sibling S1 --compromised S1",
+      "outcome": {
+        "child": "A/24/2",
+        "child_letter": "E",
+        "creator_notes": [
+          "device phone R: child 24/2 of seed A; sets S3",
+          "newest hot child of seed A known to this create: 24/2, set S3: give set S3 to every later `create` with `--hot-child A`, or, if that card is lost, `--retire-child A/24/2`; seed A's newest hot child is the one with the highest index among these lines, not the line written last",
+          "set S2 is compromised: never pass `--hot-on S2`",
+          "set S1 is compromised: never pass `--hot-on S1`"
+        ],
+        "floor": 1,
+        "from_search": true,
+        "guard": [],
+        "history_floor": 1,
+        "prints": [
+          "indexes ≤ 1 of seed A's children, both lengths, skipped: at or below the hot child 24/1 of compromised set S2 (if the lost child filled only a cold seat there, this one may be live)"
+        ],
+        "screen": [
+          "device phone R: if an earlier line names this device, copy its children and sets into this one"
+        ]
+      },
+      "set": "S3"
+    },
+    {
+      "inputs": {
+        "cold_letters": [
+          "B",
+          "C"
+        ],
+        "compromised": [
+          "S2",
+          "S1"
+        ],
+        "device": "phone P",
+        "given": [
+          "S2",
+          "S1"
+        ],
+        "hot_child": "A:24",
+        "hot_on": [
+          "S2"
+        ],
+        "hot_seat": true
+      },
+      "label": "S3 with --hot-on S2: refused",
+      "outcome": {
+        "refusal": "set S2 is compromised: its hot child is the thief's key; never pass `--hot-on S2`"
+      },
+      "set": null
+    },
+    {
+      "inputs": {
+        "cold_letters": [
+          "B",
+          "C"
+        ],
+        "compromised": [
+          "S2",
+          "S1"
+        ],
+        "device": "phone P",
+        "given": [
+          "S2",
+          "S1"
+        ],
+        "hot_child": "A:24",
+        "hot_on": [
+          "S1"
+        ],
+        "hot_seat": true
+      },
+      "label": "S3 with --hot-on S1: refused",
+      "outcome": {
+        "refusal": "set S1 is compromised: its hot child is the thief's key; never pass `--hot-on S1`"
+      },
+      "set": null
+    },
+    {
+      "inputs": {
+        "cold_letters": [
+          "B",
+          "C"
+        ],
+        "device": "phone P",
+        "given": [
+          "S2",
+          "S1"
+        ],
+        "hot_child": "A:24",
+        "hot_on": [
+          "S1"
+        ],
+        "hot_seat": true
+      },
+      "label": "S3 with --hot-on S1 beside --sibling S2 (S1 not compromised): refused, S2 is newer",
+      "outcome": {
+        "refusal": "set S2's hot child 24/1 is newer than set S1's hot child 24/0: set S1's device is not seed A's newest hot device and cannot serve a new set; let the search take a new child"
+      },
+      "set": null
+    },
+    {
+      "inputs": {
+        "cold_letters": [
+          "B",
+          "C"
+        ],
+        "device": "phone P",
+        "hot_child": "A:24",
+        "hot_seat": true
+      },
+      "label": "S3 with no history input: refused",
+      "outcome": {
+        "refusal": "seed A's hot-child history is missing: give your newest card with a hot child of seed A (`--sibling` or `--bundle-card`), or, if that card is lost, `--retire-child` with the newest child of seed A your kit notes list; if seed A has never issued a hot child, pass `--first-hot-child A`"
+      },
+      "set": null
+    },
+    {
+      "inputs": {
+        "cold_letters": [
+          "B",
+          "C"
+        ],
+        "device": "phone P",
+        "first_hot_child": "A",
+        "given": [
+          "S2"
+        ],
+        "hot_child": "A:24",
+        "hot_seat": true
+      },
+      "label": "S3 with --first-hot-child A beside --sibling S2: refused",
+      "outcome": {
+        "refusal": "`--first-hot-child A` attests that seed A never issued a hot child, but set S2's child entry names A/24/1: drop `--first-hot-child A`"
+      },
+      "set": null
+    }
+  ],
+  "trace_rows": [
+    "m10b_floor_vec_two_thefts"
+  ]
+}

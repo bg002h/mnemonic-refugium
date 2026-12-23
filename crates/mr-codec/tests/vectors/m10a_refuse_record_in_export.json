@@ -1,0 +1,35 @@
+{
+  "case": {
+    "child": null,
+    "fingerprints": true,
+    "hot": null,
+    "keyed": [],
+    "keys": [
+      {
+        "fingerprint": true,
+        "owner": null,
+        "record": true,
+        "seat": 2,
+        "stub": null
+      }
+    ],
+    "letters": null,
+    "owners": [
+      "A/a",
+      "B/b",
+      "C/c"
+    ],
+    "seeds": [
+      "A/a",
+      "B/b"
+    ],
+    "template": "wsh(multi(2,@0,@1,@2))",
+    "verb": "export"
+  },
+  "kind": "seating",
+  "name": "m10a_refuse_record_in_export",
+  "refusal": "record 1: `export` takes mk1 plates as keys; a `[fingerprint/path]xpub` record is a key only in `create`, `upgrade` and `verify`, and confirms a seed in `member` and `address`: give the seat's mk1 plate (`mk encode` mints it from the record, once its seat check matches the seat holder's: a plate minted from a record is only filled, and nothing on this card ties its key to this wallet): `mk encode --xpub tpubDD6Bm4yngMvsaMWufF4fwM8aNxTsDjFtSKJHgQAk1Y14FssRxeD5tHR8HZZvTG5zdL4auNuCNvJ8bJ5Ptuk2Bc3Wnd6rPAmVTPdNUgouBca --origin-fingerprint ebbfa5d2 --origin-path \"m/270028'/1'/2'\" --policy-id-stub 9229657a`",
+  "trace_rows": [
+    "m10a_record_keys_only_create_upgrade_decode_verify"
+  ]
+}

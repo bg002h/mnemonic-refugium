@@ -1,0 +1,388 @@
+[
+  {
+    "name": "PlanId",
+    "targets": [
+      "w14s2_plan_invariants",
+      "w14s2_plan_comparison_basis",
+      "w14s2_plan_invalid"
+    ],
+    "declaration": "#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)] pub struct PlanId(pub u64);"
+  },
+  {
+    "name": "PlanInput",
+    "targets": [
+      "w14s2_plan_partial",
+      "w14s2_plan_comparison_basis"
+    ],
+    "declaration": "#[derive(Debug, Clone, PartialEq, Eq)] pub enum PlanInput<T> { Unentered, Declared(T), }"
+  },
+  {
+    "name": "PlanFact",
+    "targets": [
+      "w14s2_plan_partial",
+      "w14s2_plan_invalid",
+      "w14s2_plan_collaborators",
+      "w14s2_plan_invariant_faults"
+    ],
+    "declaration": "#[derive(Debug, Clone, PartialEq, Eq)] pub enum PlanFact<T> { KnownUnderPlan(T), Incomplete(Vec<PlanIssue>), Invalid(Vec<PlanIssue>), Unavailable(Vec<PlanIssue>), }"
+  },
+  {
+    "name": "PlanContext",
+    "targets": [
+      "w14s2_plan_partial"
+    ],
+    "declaration": "#[derive(Debug, Clone, Copy, PartialEq, Eq)] pub enum PlanContext { FirstCard, Addendum, Successor, Upgrade, }"
+  },
+  {
+    "name": "PlanText",
+    "targets": [
+      "w14s2_plan_mapping",
+      "w14s2_plan_comparison_basis",
+      "w14s2_plan_invalid"
+    ],
+    "declaration": "#[derive(Debug, Clone, PartialEq, Eq)] pub struct PlanText { pub id: PlanId, pub text: String, }"
+  },
+  {
+    "name": "PlanTip",
+    "targets": [
+      "w14s2_plan_timing",
+      "w14s2_plan_no_epoch",
+      "w14s2_plan_partial",
+      "w14s2_plan_invalid"
+    ],
+    "declaration": "#[derive(Debug, Clone, PartialEq, Eq)] pub struct PlanTip { pub id: PlanId, pub height: u32, pub median_time: u32, }"
+  },
+  {
+    "name": "PlanRequest",
+    "targets": [
+      "w14s2_plan_invariants",
+      "w14s2_plan_comparison_basis",
+      "w14s2_plan_partial"
+    ],
+    "declaration": "#[derive(Debug, Clone, PartialEq, Eq)] pub struct PlanRequest { pub id: PlanId, pub context: PlanInput<PlanContext>, pub tip: PlanInput<PlanTip>, pub policy: PlanInput<PlanPolicy>, pub refuges: Vec<PlanRefuge>, pub seats: PlanInput<Vec<PlanSeat>>, pub groups: PlanInput<Vec<PlanGroup>>, pub people: PlanInput<Vec<PlanPerson>>, pub roles: PlanInput<Vec<PlanRole>>, }"
+  },
+  {
+    "name": "PlanPolicy",
+    "targets": [
+      "w14s2_plan_mapping",
+      "w14s2_plan_timing",
+      "w14s2_plan_invalid"
+    ],
+    "declaration": "#[derive(Debug, Clone, PartialEq, Eq)] pub struct PlanPolicy { pub room: Option<u16>, pub horizon: Option<u32>, pub min_lead_days: u32, pub accept_tip: bool, }"
+  },
+  {
+    "name": "PlanCatalogue",
+    "targets": [
+      "w14s2_plan_catalogue"
+    ],
+    "declaration": "#[derive(Debug, Clone, Copy, PartialEq, Eq)] pub enum PlanCatalogue { OwnerHeir, OwnerHeirTr, TwoOfThreeHeir, TwoOfThreeHeirTr, ThreeOfFiveTwoHeirs, ThreeOfFiveTwoHeirsTr, }"
+  },
+  {
+    "name": "PlanTemplate",
+    "targets": [
+      "w14s2_plan_catalogue",
+      "w14s2_plan_mapping",
+      "w14s2_plan_invalid"
+    ],
+    "declaration": "#[derive(Debug, Clone, PartialEq, Eq)] pub enum PlanTemplate { Catalogue(PlanCatalogue), Custom(PlanText), }"
+  },
+  {
+    "name": "PlanSlots",
+    "targets": [
+      "w14s2_plan_mapping",
+      "w14s2_plan_invalid",
+      "w14s2_plan_partial"
+    ],
+    "declaration": "#[derive(Debug, Clone, PartialEq, Eq)] pub enum PlanSlots { None, Classic, Rows(PlanText), }"
+  },
+  {
+    "name": "PlanAxis",
+    "targets": [
+      "w14s2_plan_timing",
+      "w14s2_plan_invalid",
+      "w14s2_plan_catalogue"
+    ],
+    "declaration": "#[derive(Debug, Clone, PartialEq, Eq)] pub struct PlanAxis { pub delta_blocks: Option<u32>, pub delta_seconds: Option<u32>, pub anchor_height: Option<u32>, pub anchor_time: Option<u32>, pub epochs: bool, }"
+  },
+  {
+    "name": "PlanRefuge",
+    "targets": [
+      "w14s2_plan_mapping",
+      "w14s2_plan_comparison_basis",
+      "w14s2_plan_partial"
+    ],
+    "declaration": "#[derive(Debug, Clone, PartialEq, Eq)] pub struct PlanRefuge { pub id: PlanId, pub name: PlanInput<Option<String>>, pub template: PlanInput<PlanTemplate>, pub slots: PlanInput<PlanSlots>, pub axis: PlanInput<PlanAxis>, pub own_wallet: PlanInput<Vec<usize>>, }"
+  },
+  {
+    "name": "PlanSeat",
+    "targets": [
+      "w14s2_plan_mapping",
+      "w14s2_plan_people_groups",
+      "w14s2_plan_invalid"
+    ],
+    "declaration": "#[derive(Debug, Clone, PartialEq, Eq)] pub struct PlanSeat { pub id: PlanId, pub typed: u8, pub group: PlanInput<PlanId>, }"
+  },
+  {
+    "name": "PlanOrigin",
+    "targets": [
+      "w14s2_plan_pending_indices",
+      "w14s2_plan_comparison_basis"
+    ],
+    "declaration": "#[derive(Debug, Clone, Copy, PartialEq, Eq)] pub enum PlanOrigin { Current, Earlier, }"
+  },
+  {
+    "name": "PlanIndex",
+    "targets": [
+      "w14s2_plan_pending_indices",
+      "w14s2_plan_comparison_basis"
+    ],
+    "declaration": "#[derive(Debug, Clone, Copy, PartialEq, Eq)] pub enum PlanIndex { Undetermined, Declared(u32), }"
+  },
+  {
+    "name": "PlanDependency",
+    "targets": [
+      "w14s2_plan_root_hot",
+      "w14s2_plan_partial"
+    ],
+    "declaration": "#[derive(Debug, Clone, Copy, PartialEq, Eq)] pub enum PlanDependency { SeatGrown, Grandchild, OwnRoot, }"
+  },
+  {
+    "name": "PlanSeedOrigin",
+    "targets": [
+      "w14s2_plan_root_hot",
+      "w14s2_plan_pending_indices",
+      "w14s2_plan_people_groups"
+    ],
+    "declaration": "#[derive(Debug, Clone, PartialEq, Eq)] pub enum PlanSeedOrigin { Independent, Root { origin: PlanOrigin, }, RootChild { root: PlanId, origin: PlanOrigin, index: PlanIndex, }, HotChild { parent: PlanId, origin: PlanOrigin, words: u8, index: PlanIndex, }, Unsupported(PlanDependency), }"
+  },
+  {
+    "name": "PlanGroup",
+    "targets": [
+      "w14s2_plan_people_groups",
+      "w14s2_plan_pending_indices",
+      "w14s2_plan_invalid"
+    ],
+    "declaration": "#[derive(Debug, Clone, PartialEq, Eq)] pub struct PlanGroup { pub id: PlanId, pub letter: PlanInput<Option<char>>, pub origin: PlanInput<PlanSeedOrigin>, }"
+  },
+  {
+    "name": "PlanPerson",
+    "targets": [
+      "w14s2_plan_people_groups",
+      "w14s2_plan_invalid"
+    ],
+    "declaration": "#[derive(Debug, Clone, PartialEq, Eq)] pub struct PlanPerson { pub id: PlanId, pub name: String, }"
+  },
+  {
+    "name": "PlanRoleKind",
+    "targets": [
+      "w14s2_plan_people_groups",
+      "w14s2_plan_invalid",
+      "w14s2_plan_holds_not_alone"
+    ],
+    "declaration": "#[derive(Debug, Clone, Copy, PartialEq, Eq)] pub enum PlanRoleKind { Creator, Heir, Cosigner, Executor, Helper, }"
+  },
+  {
+    "name": "PlanRole",
+    "targets": [
+      "w14s2_plan_people_groups",
+      "w14s2_plan_invalid",
+      "w14s2_plan_partial"
+    ],
+    "declaration": "#[derive(Debug, Clone, PartialEq, Eq)] pub struct PlanRole { pub person: PlanId, pub kind: PlanRoleKind, pub held_groups: PlanInput<Vec<PlanId>>, }"
+  },
+  {
+    "name": "PlanValueSource",
+    "targets": [
+      "w14s2_plan_catalogue",
+      "w14s2_plan_mapping",
+      "w14s2_plan_comparison_basis"
+    ],
+    "declaration": "#[derive(Debug, Clone, Copy, PartialEq, Eq)] pub enum PlanValueSource { Explicit, CreateDefault, CatalogueDefault, }"
+  },
+  {
+    "name": "PlanValue",
+    "targets": [
+      "w14s2_plan_catalogue",
+      "w14s2_plan_mapping",
+      "w14s2_plan_comparison_basis"
+    ],
+    "declaration": "#[derive(Debug, Clone, PartialEq, Eq)] pub struct PlanValue<T> { pub value: T, pub source: PlanValueSource, }"
+  },
+  {
+    "name": "PlanMapping",
+    "targets": [
+      "w14s2_plan_mapping",
+      "w14s2_plan_invariants"
+    ],
+    "declaration": "#[derive(Debug, Clone, PartialEq, Eq)] pub struct PlanMapping { pub id: PlanId, pub typed: u8, pub stored: u8, }"
+  },
+  {
+    "name": "PlanLayout",
+    "targets": [
+      "w14s2_plan_mapping",
+      "w14s2_plan_invalid",
+      "w14s2_plan_timing"
+    ],
+    "declaration": "#[derive(Debug, Clone, PartialEq, Eq)] pub struct PlanLayout { pub base: u32, pub room: PlanValue<u16>, pub total_slots: u16, pub horizon: PlanValue<u32>, pub min_lead_days: u32, pub lead_blocks: i64, pub lead_seconds: i64, }"
+  },
+  {
+    "name": "PlanNormalizedRefuge",
+    "targets": [
+      "w14s2_plan_mapping",
+      "w14s2_plan_catalogue",
+      "w14s2_plan_timing",
+      "w14s2_plan_comparison_basis"
+    ],
+    "declaration": "#[derive(Debug, Clone, PartialEq, Eq)] pub struct PlanNormalizedRefuge { pub id: PlanId, pub shape: usize, pub name: Option<String>, pub template: String, pub local_to_stored: Vec<u8>, pub slot_base: u16, pub slot_count: u8, pub rows: Vec<String>, pub delta_blocks: PlanValue<Option<u32>>, pub delta_seconds: Option<u32>, pub anchor_height: Option<u32>, pub anchor_time: Option<u32>, pub epochs: bool, pub own_wallet: Vec<usize>, }"
+  },
+  {
+    "name": "PlanEpoch",
+    "targets": [
+      "w14s2_plan_timing",
+      "w14s2_plan_no_epoch"
+    ],
+    "declaration": "#[derive(Debug, Clone, Copy, PartialEq, Eq)] pub enum PlanEpoch { Selected(u64), NoQualifyingEpoch, }"
+  },
+  {
+    "name": "PlanTiming",
+    "targets": [
+      "w14s2_plan_timing",
+      "w14s2_plan_no_epoch"
+    ],
+    "declaration": "#[derive(Debug, Clone, PartialEq, Eq)] pub struct PlanTiming { pub tip: PlanTip, pub epoch: PlanEpoch, pub delta_blocks_duration: Option<String>, pub delta_seconds_duration: Option<String>, }"
+  },
+  {
+    "name": "PlanCondition",
+    "targets": [
+      "w14s2_plan_timing"
+    ],
+    "declaration": "#[derive(Debug, Clone, PartialEq, Eq)] pub enum PlanCondition { Height { block: u32, reached: bool }, Time { seconds: u32, reached: bool }, WaitBlocks(u32), WaitSeconds(u32), }"
+  },
+  {
+    "name": "PlanPath",
+    "targets": [
+      "w14s2_plan_catalogue",
+      "w14s2_plan_mapping",
+      "w14s2_plan_timing",
+      "w14s2_plan_limits",
+      "w14s2_plan_actual_parity"
+    ],
+    "declaration": "#[derive(Debug, Clone, PartialEq, Eq)] pub struct PlanPath { pub number: usize, pub seats: Vec<PlanId>, pub quorum: usize, pub who: Who, pub conditions: Vec<PlanCondition>, pub opens: Vec<Opens>, }"
+  },
+  {
+    "name": "PlanHolder",
+    "targets": [
+      "w14s2_plan_people_groups",
+      "w14s2_plan_root_hot",
+      "w14s2_plan_actual_parity"
+    ],
+    "declaration": "#[derive(Debug, Clone, PartialEq, Eq)] pub struct PlanHolder { pub person: PlanId, pub role: usize, }"
+  },
+  {
+    "name": "PlanSeatView",
+    "targets": [
+      "w14s2_plan_mapping",
+      "w14s2_plan_people_groups",
+      "w14s2_plan_root_hot",
+      "w14s2_plan_actual_parity"
+    ],
+    "declaration": "#[derive(Debug, Clone, PartialEq, Eq)] pub struct PlanSeatView { pub seat: PlanId, pub stored: u8, pub group: PlanId, pub holders: Vec<PlanHolder>, pub paths: Vec<usize>, }"
+  },
+  {
+    "name": "PlanAloneCell",
+    "targets": [
+      "w14s2_plan_collaborators",
+      "w14s2_plan_holds_not_alone"
+    ],
+    "declaration": "#[derive(Debug, Clone, PartialEq, Eq)] pub enum PlanAloneCell { Alone, With(Vec<PlanId>), Never, }"
+  },
+  {
+    "name": "PlanAloneRow",
+    "targets": [
+      "w14s2_plan_collaborators",
+      "w14s2_plan_actual_parity"
+    ],
+    "declaration": "#[derive(Debug, Clone, PartialEq, Eq)] pub struct PlanAloneRow { pub person: PlanId, pub signs_nothing: bool, pub cells: Vec<PlanFact<PlanAloneCell>>, }"
+  },
+  {
+    "name": "PlanRootLetters",
+    "targets": [
+      "w14s2_plan_regrow",
+      "w14s2_plan_needs",
+      "w14s2_plan_pending_indices"
+    ],
+    "declaration": "#[derive(Debug, Clone, PartialEq, Eq)] pub struct PlanRootLetters { pub root: PlanId, pub letters: Vec<char>, }"
+  },
+  {
+    "name": "PlanNeeds",
+    "targets": [
+      "w14s2_plan_needs",
+      "w14s2_plan_actual_parity",
+      "w14s2_plan_invariant_faults"
+    ],
+    "declaration": "#[derive(Debug, Clone, PartialEq, Eq)] pub struct PlanNeeds { pub path: usize, pub quorum: usize, pub person: PlanId, pub held_groups: Vec<PlanId>, pub from_roots: Vec<PlanRootLetters>, }"
+  },
+  {
+    "name": "PlanCreator",
+    "targets": [
+      "w14s2_plan_holds_not_alone",
+      "w14s2_plan_regrow",
+      "w14s2_plan_actual_parity"
+    ],
+    "declaration": "#[derive(Debug, Clone, PartialEq, Eq)] pub enum PlanCreator { Holds, Regrow { path: usize, roots: Vec<PlanRootLetters>, }, NoHeldSeatOrRegrowPath, }"
+  },
+  {
+    "name": "PlanRefugeAnalysis",
+    "targets": [
+      "w14s2_plan_partial",
+      "w14s2_plan_actual_parity"
+    ],
+    "declaration": "#[derive(Debug, Clone, PartialEq, Eq)] pub struct PlanRefugeAnalysis { pub id: PlanId, pub normalized: PlanFact<PlanNormalizedRefuge>, pub timing: PlanFact<PlanTiming>, pub paths: PlanFact<Vec<PlanPath>>, pub seats: PlanFact<Vec<PlanSeatView>>, pub alone: PlanFact<Vec<PlanAloneRow>>, pub needs: PlanFact<Vec<PlanNeeds>>, pub creator: PlanFact<PlanCreator>, }"
+  },
+  {
+    "name": "PlanCounts",
+    "targets": [
+      "w14s2_plan_people_groups",
+      "w14s2_plan_catalogue",
+      "w14s2_plan_partial"
+    ],
+    "declaration": "#[derive(Debug, Clone, PartialEq, Eq)] pub struct PlanCounts { pub refuges: PlanFact<usize>, pub paths: PlanFact<usize>, pub people: PlanFact<usize>, pub groups: PlanFact<usize>, }"
+  },
+  {
+    "name": "PlanIssue",
+    "targets": [
+      "w14s2_plan_partial",
+      "w14s2_plan_invalid",
+      "w14s2_plan_invariant_faults"
+    ],
+    "declaration": "#[derive(Debug, Clone, PartialEq, Eq)] pub struct PlanIssue { pub code: PlanIssueCode, pub refuge: Option<PlanId>, pub field: String, pub input_index: Option<usize>, pub source: Option<PlanId>, pub line: Option<usize>, pub detail: String, }"
+  },
+  {
+    "name": "PlanIssueCode",
+    "targets": [
+      "w14s2_plan_partial",
+      "w14s2_plan_invalid",
+      "w14s2_plan_root_hot",
+      "w14s2_plan_limits",
+      "w14s2_plan_invariant_faults",
+      "w14s2_plan_collaborator_budget"
+    ],
+    "declaration": "#[derive(Debug, Clone, Copy, PartialEq, Eq)] pub enum PlanIssueCode { Missing, UnsupportedContext, DuplicateId, DuplicateName, InvalidTemplate, InvalidMapping, InvalidRows, InvalidAxis, InvalidPolicy, InvalidTip, InvalidPeople, InvalidGroups, InvalidRoot, InvalidHot, UnsupportedDependency, NoQualifyingEpoch, CollapsedPathLimit, CountingUnavailable, CollaboratorLimit, InternalInvariant, }"
+  },
+  {
+    "name": "PLAN_COLLABORATOR_STEPS",
+    "targets": [
+      "w14s2_plan_collaborator_budget"
+    ],
+    "declaration": "pub const PLAN_COLLABORATOR_STEPS: u32 = 65_536;"
+  },
+  {
+    "name": "PlanAnalysis",
+    "targets": [
+      "w14s2_plan_comparison_basis",
+      "w14s2_plan_partial",
+      "w14s2_plan_invariants"
+    ],
+    "declaration": "#[derive(Debug, Clone, PartialEq, Eq)] pub struct PlanAnalysis { pub basis: PlanRequest, pub network: super::Network, pub context: PlanFact<PlanContext>, pub tip: PlanFact<PlanTip>, pub layout: PlanFact<PlanLayout>, pub mappings: PlanFact<Vec<PlanMapping>>, pub counts: PlanCounts, pub refuges: Vec<PlanRefugeAnalysis>, pub notes: Vec<String>, }"
+  }
+]

@@ -1,0 +1,50 @@
+{
+  "decode": {
+    "header": {
+      "anchor_height": null,
+      "anchor_time": null,
+      "bundle": null,
+      "delta_blocks": 52560,
+      "delta_seconds": 31536000,
+      "horizon": null,
+      "own_wallet": null,
+      "path_convention": false,
+      "purpose_number": null,
+      "rounds": null,
+      "seat_map": "identity",
+      "slots": 2,
+      "table": {
+        "rows": [
+          "keep to-wait:1"
+        ]
+      },
+      "units": 2
+    },
+    "ok": true,
+    "symbols_used": 20
+  },
+  "header_bits": "0000100000000111000011110010001101010100001100000001111000010011001110000000000100000101011000011",
+  "lh": 97,
+  "name": "m5_row_vec_towait_mixed_refused",
+  "note": "to-wait on a unit whose after()s are of both kinds",
+  "row_bits": [
+    {
+      "bits": "01011000011",
+      "len": 11,
+      "row": "keep to-wait:1"
+    }
+  ],
+  "symbols": "pqrs7g65xq0pxwqpq4sc",
+  "table": {
+    "ok": false,
+    "refusal": "slot 1, unit 1: to-wait:1: to-wait on a unit whose after()s are of both kinds"
+  },
+  "template": "wsh(or_d(pk(@0),and_v(v:after(900000),and_v(v:pk(@1),after(1800000000)))))",
+  "trace_rows": [
+    "m5_row_towait_mixed_kinds_refused"
+  ],
+  "units": [
+    "pk(@0)",
+    "and_v(v:after(900000),and_v(v:pk(@1),after(1800000000)))"
+  ]
+}

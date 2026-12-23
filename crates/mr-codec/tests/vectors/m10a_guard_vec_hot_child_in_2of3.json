@@ -1,0 +1,16 @@
+{
+  "children": "pass",
+  "first_hot_child": "A",
+  "hot": 3,
+  "hot_child": "A:24",
+  "hot_cold": "pass",
+  "hot_seat": 3,
+  "name": "m10a_guard_vec_hot_child_in_2of3",
+  "same_seed": "pass",
+  "seat_map": "A,B,C,K",
+  "seeds": "A,B,C",
+  "template": "wsh(or_d(multi(2,@0,@1,@2),and_v(v:pkh(@3),older(144))))",
+  "trace_rows": [
+    "m10a_guard_vec_hot_child_in_2of3"
+  ]
+}

@@ -1,0 +1,340 @@
+{
+  "cases": [
+    {
+      "case": {
+        "bundle": [
+          "A/24/0:86:0"
+        ],
+        "card_fingerprints": true,
+        "delta_height": 65536,
+        "digest": "9c41aa00bb11cc22",
+        "fingerprints": [],
+        "hot": {
+          "child_letter": "K",
+          "index": 0,
+          "parent": "A",
+          "parent_fingerprint": null,
+          "seat": 1
+        },
+        "keyed": [],
+        "letters": [
+          "A",
+          "K",
+          "H"
+        ],
+        "roles": [
+          "alice=creator:A",
+          "bob=heir:H,hot"
+        ],
+        "rows": [],
+        "set_id": "5e7a1d0c0ffee000",
+        "template": "tr(UNSPENDABLE(liana),{pk(@0),{and_v(v:pk(@1),after(1300000)),and_v(v:pk(@2),after(1260000))}})",
+        "tip_height": 1250000,
+        "verb": "create"
+      },
+      "label": "bob=heir:H,hot",
+      "outcome": {
+        "extras": [],
+        "kits": [
+          {
+            "mk1": [
+              2
+            ],
+            "ms1": [
+              "seed A"
+            ],
+            "name": "alice",
+            "notes": [
+              "set id 5e7a1d0c0ffee000",
+              "card digest 9c41aa00bb11cc22: this kit must hold the engraving with this digest",
+              "this kit's card lets a thief of this kit test passphrase guesses offline: use a strong passphrase, never store it with the kit, or keep this kit's card apart from its ms1 plates",
+              "slot 0: a hand-out needs no consent",
+              "whoever holds this kit can see every address and balance of this set, now and in future, as with the heir file",
+              "seat @0 (letter A): origin path m/270028'/1'/0'",
+              "seat @1 (letter K): origin path m/270028'/1'/1'",
+              "seat @2 (letter H): origin path m/270028'/1'/2'",
+              "this card is read by `mr`; its format is the `mr1` specification: keep a copy of both with the kits",
+              "seed A's plate alone spends the hot path (child 24/0): store it at least as safely as the hot device, and treat every member whose hot path is open, at once or once its lock expires, as open to a thief of that plate",
+              "A: abandon … avocado",
+              "B: avoid … cable",
+              "C: cactus … copper",
+              "D: copy … divide",
+              "E: divorce … exit",
+              "F: exotic … garment",
+              "G: gas … husband",
+              "H: hybrid … lend",
+              "I: length … morning",
+              "J: mosquito … paper",
+              "K: parade … quiz",
+              "L: quote … say",
+              "M: scale … soup",
+              "N: source … that",
+              "O: theme … useful",
+              "P: useless … zoo",
+              "this card holds 1 refuge: each refuge is a separate wallet with its own addresses; the spending paths listed under a refuge are alternatives inside that one wallet",
+              "refuge 0 (shape 0): 3 spending paths",
+              "  spending path 1: @0 (alice) alone, any time",
+              "  spending path 2: @1 (alice and bob) alone, estimated to open between 2031-06-06 and 2031-07-11 (block 1,300,000)",
+              "  spending path 3: @2 (bob) alone, estimated to open between 2030-09-15 and 2030-09-22 (block 1,260,000)",
+              "  who holds each key of refuge 0:",
+              "    person | role | seed | @i | spending paths it signs",
+              "    alice | creator | A (own) | @0 | 1",
+              "    alice | creator | hot (seed A's hot child 24/0) | @1 | 2",
+              "    bob | heir | hot (seed A's hot child 24/0) | @1 | 2",
+              "    bob | heir | H (own) | @2 | 3",
+              "  who can spend refuge 0 alone, counting every seed a person holds or can regrow from a plate they hold (epoch 0):",
+              "    person | spending path 1 | spending path 2 | spending path 3",
+              "    alice | alone, any time | alone, estimated to open between 2031-06-06 and 2031-07-11 (block 1,300,000) | never",
+              "    bob | never | alone, estimated to open between 2031-06-06 and 2031-07-11 (block 1,300,000) | alone, estimated to open between 2030-09-15 and 2030-09-22 (block 1,260,000)",
+              "alice's journal is kept with alice's kit notes and a card copy. If something is lost or stolen, read its first page"
+            ],
+            "role": "creator"
+          },
+          {
+            "mk1": [
+              0
+            ],
+            "ms1": [
+              "seed H",
+              "hot child 24/0 of seed A"
+            ],
+            "name": "bob",
+            "notes": [
+              "set id 5e7a1d0c0ffee000",
+              "card digest 9c41aa00bb11cc22: this kit must hold the engraving with this digest",
+              "this kit's card lets a thief of this kit test passphrase guesses offline: use a strong passphrase, never store it with the kit, or keep this kit's card apart from its ms1 plates",
+              "this kit's hot child spends the hot path at slot 0 from block 1,300,000 (estimated between 2031-06-06 and 2031-07-11) for a deposit at tip 1,250,000 (every deposit to this epoch's slot 0 from then), and the cheap hot wallet today",
+              "whoever holds this kit can see every address and balance of this set, now and in future, as with the heir file",
+              "seat @0 (letter A): origin path m/270028'/1'/0'",
+              "seat @1 (letter K): origin path m/270028'/1'/1'",
+              "seat @2 (letter H): origin path m/270028'/1'/2'",
+              "this card is read by `mr`; its format is the `mr1` specification: keep a copy of both with the kits",
+              "A: abandon … avocado",
+              "B: avoid … cable",
+              "C: cactus … copper",
+              "D: copy … divide",
+              "E: divorce … exit",
+              "F: exotic … garment",
+              "G: gas … husband",
+              "H: hybrid … lend",
+              "I: length … morning",
+              "J: mosquito … paper",
+              "K: parade … quiz",
+              "L: quote … say",
+              "M: scale … soup",
+              "N: source … that",
+              "O: theme … useful",
+              "P: useless … zoo",
+              "this card holds 1 refuge: each refuge is a separate wallet with its own addresses; the spending paths listed under a refuge are alternatives inside that one wallet",
+              "refuge 0 (shape 0): 3 spending paths",
+              "  spending path 1: @0 (alice) alone, any time",
+              "  spending path 2: @1 (alice and bob) alone, estimated to open between 2031-06-06 and 2031-07-11 (block 1,300,000)",
+              "  spending path 3: @2 (bob) alone, estimated to open between 2030-09-15 and 2030-09-22 (block 1,260,000)",
+              "  who holds each key of refuge 0:",
+              "    person | role | seed | @i | spending paths it signs",
+              "    alice | creator | A (own) | @0 | 1",
+              "    alice | creator | hot (seed A's hot child 24/0) | @1 | 2",
+              "    bob | heir | hot (seed A's hot child 24/0) | @1 | 2",
+              "    bob | heir | H (own) | @2 | 3",
+              "  who can spend refuge 0 alone, counting every seed a person holds or can regrow from a plate they hold (epoch 0):",
+              "    person | spending path 1 | spending path 2 | spending path 3",
+              "    alice | alone, any time | alone, estimated to open between 2031-06-06 and 2031-07-11 (block 1,300,000) | never",
+              "    bob | never | alone, estimated to open between 2031-06-06 and 2031-07-11 (block 1,300,000) | alone, estimated to open between 2030-09-15 and 2030-09-22 (block 1,260,000)",
+              "alice's journal is kept with alice's kit notes and a card copy. If something is lost or stolen, read its first page"
+            ],
+            "role": "heir"
+          }
+        ],
+        "prints": [
+          "kit alice, ms1 plate of seed A: engrave letter A as a plain label next to this ms1 plate",
+          "kit alice, ms1 plate of seed A: to mint it, run `ms encode --phrase -`, type seed A's words on its standard input and end with Ctrl-D on a line of its own (end of input, not an empty line; they are not printed here)",
+          "kit bob, ms1 plate of seed H: engrave letter H as a plain label next to this ms1 plate",
+          "kit bob, ms1 plate of seed H: to mint it, run `ms encode --phrase -`, type seed H's words on its standard input and end with Ctrl-D on a line of its own (end of input, not an empty line; they are not printed here)",
+          "kit bob, ms1 plate of hot child 24/0 of seed A: engrave letter K as a plain label next to this ms1 plate",
+          "kit bob, ms1 plate of hot child 24/0 of seed A: to mint it, run `ms encode --phrase -`, type the hot child's words (child 24/0 of seed A, letter K) on its standard input and end with Ctrl-D on a line of its own (end of input, not an empty line; they are printed on stderr with the hot-child line, not here)",
+          "kit bob: label the plate \"hot child 24/0 of seed A: also restorable from seed A (with no passphrase, as it was given when this card was made) at that index; the child has no passphrase of its own\"",
+          "kit alice: no ms1 plate for hot seat @1: seed A's plate restores it",
+          "kit bob: child 24/0's own ms1 plate for hot seat @1",
+          "2 kit mk1 plates + 0 extra plates",
+          "never store an mk1 plate with its own seed's ms1 plate: they burn together, and together they give an offline test of that seed's passphrase"
+        ],
+        "total": "2 kit mk1 plates + 0 extra plates",
+        "warnings": [
+          "seed A is a single-sig cold key and a BIP-85 root: §1a advises against it",
+          "heir bob's kit holds hot child 24/0: it can watch and spend the cheap hot wallet"
+        ]
+      }
+    },
+    {
+      "case": {
+        "bundle": [
+          "A/24/0:86:0"
+        ],
+        "card_fingerprints": true,
+        "delta_height": 65536,
+        "digest": "9c41aa00bb11cc22",
+        "fingerprints": [],
+        "heir_holds_hot_path": true,
+        "hot": {
+          "child_letter": "K",
+          "index": 0,
+          "parent": "A",
+          "parent_fingerprint": null,
+          "seat": 1
+        },
+        "keyed": [],
+        "letters": [
+          "A",
+          "K",
+          "H"
+        ],
+        "roles": [
+          "alice=creator:A",
+          "bob=heir:H,hot"
+        ],
+        "rows": [],
+        "set_id": "5e7a1d0c0ffee000",
+        "template": "tr(UNSPENDABLE(liana),{pk(@0),{and_v(v:pk(@1),after(1300000)),and_v(v:pk(@2),after(1260000))}})",
+        "tip_height": 1250000,
+        "verb": "create"
+      },
+      "label": "bob=heir:H,hot --heir-holds-hot-path",
+      "outcome": {
+        "extras": [],
+        "kits": [
+          {
+            "mk1": [
+              2
+            ],
+            "ms1": [
+              "seed A"
+            ],
+            "name": "alice",
+            "notes": [
+              "set id 5e7a1d0c0ffee000",
+              "card digest 9c41aa00bb11cc22: this kit must hold the engraving with this digest",
+              "this kit's card lets a thief of this kit test passphrase guesses offline: use a strong passphrase, never store it with the kit, or keep this kit's card apart from its ms1 plates",
+              "slot 0: a hand-out needs no consent",
+              "whoever holds this kit can see every address and balance of this set, now and in future, as with the heir file",
+              "seat @0 (letter A): origin path m/270028'/1'/0'",
+              "seat @1 (letter K): origin path m/270028'/1'/1'",
+              "seat @2 (letter H): origin path m/270028'/1'/2'",
+              "this card is read by `mr`; its format is the `mr1` specification: keep a copy of both with the kits",
+              "seed A's plate alone spends the hot path (child 24/0): store it at least as safely as the hot device, and treat every member whose hot path is open, at once or once its lock expires, as open to a thief of that plate",
+              "A: abandon … avocado",
+              "B: avoid … cable",
+              "C: cactus … copper",
+              "D: copy … divide",
+              "E: divorce … exit",
+              "F: exotic … garment",
+              "G: gas … husband",
+              "H: hybrid … lend",
+              "I: length … morning",
+              "J: mosquito … paper",
+              "K: parade … quiz",
+              "L: quote … say",
+              "M: scale … soup",
+              "N: source … that",
+              "O: theme … useful",
+              "P: useless … zoo",
+              "this card holds 1 refuge: each refuge is a separate wallet with its own addresses; the spending paths listed under a refuge are alternatives inside that one wallet",
+              "refuge 0 (shape 0): 3 spending paths",
+              "  spending path 1: @0 (alice) alone, any time",
+              "  spending path 2: @1 (alice and bob) alone, estimated to open between 2031-06-06 and 2031-07-11 (block 1,300,000)",
+              "  spending path 3: @2 (bob) alone, estimated to open between 2030-09-15 and 2030-09-22 (block 1,260,000)",
+              "  who holds each key of refuge 0:",
+              "    person | role | seed | @i | spending paths it signs",
+              "    alice | creator | A (own) | @0 | 1",
+              "    alice | creator | hot (seed A's hot child 24/0) | @1 | 2",
+              "    bob | heir | hot (seed A's hot child 24/0) | @1 | 2",
+              "    bob | heir | H (own) | @2 | 3",
+              "  who can spend refuge 0 alone, counting every seed a person holds or can regrow from a plate they hold (epoch 0):",
+              "    person | spending path 1 | spending path 2 | spending path 3",
+              "    alice | alone, any time | alone, estimated to open between 2031-06-06 and 2031-07-11 (block 1,300,000) | never",
+              "    bob | never | alone, estimated to open between 2031-06-06 and 2031-07-11 (block 1,300,000) | alone, estimated to open between 2030-09-15 and 2030-09-22 (block 1,260,000)",
+              "alice's journal is kept with alice's kit notes and a card copy. If something is lost or stolen, read its first page"
+            ],
+            "role": "creator"
+          },
+          {
+            "mk1": [
+              0
+            ],
+            "ms1": [
+              "seed H",
+              "hot child 24/0 of seed A"
+            ],
+            "name": "bob",
+            "notes": [
+              "set id 5e7a1d0c0ffee000",
+              "card digest 9c41aa00bb11cc22: this kit must hold the engraving with this digest",
+              "this kit's card lets a thief of this kit test passphrase guesses offline: use a strong passphrase, never store it with the kit, or keep this kit's card apart from its ms1 plates",
+              "this kit's hot child spends the hot path at slot 0 from block 1,300,000 (estimated between 2031-06-06 and 2031-07-11) for a deposit at tip 1,250,000 (every deposit to this epoch's slot 0 from then), and the cheap hot wallet today",
+              "whoever holds this kit can see every address and balance of this set, now and in future, as with the heir file",
+              "seat @0 (letter A): origin path m/270028'/1'/0'",
+              "seat @1 (letter K): origin path m/270028'/1'/1'",
+              "seat @2 (letter H): origin path m/270028'/1'/2'",
+              "this card is read by `mr`; its format is the `mr1` specification: keep a copy of both with the kits",
+              "A: abandon … avocado",
+              "B: avoid … cable",
+              "C: cactus … copper",
+              "D: copy … divide",
+              "E: divorce … exit",
+              "F: exotic … garment",
+              "G: gas … husband",
+              "H: hybrid … lend",
+              "I: length … morning",
+              "J: mosquito … paper",
+              "K: parade … quiz",
+              "L: quote … say",
+              "M: scale … soup",
+              "N: source … that",
+              "O: theme … useful",
+              "P: useless … zoo",
+              "this card holds 1 refuge: each refuge is a separate wallet with its own addresses; the spending paths listed under a refuge are alternatives inside that one wallet",
+              "refuge 0 (shape 0): 3 spending paths",
+              "  spending path 1: @0 (alice) alone, any time",
+              "  spending path 2: @1 (alice and bob) alone, estimated to open between 2031-06-06 and 2031-07-11 (block 1,300,000)",
+              "  spending path 3: @2 (bob) alone, estimated to open between 2030-09-15 and 2030-09-22 (block 1,260,000)",
+              "  who holds each key of refuge 0:",
+              "    person | role | seed | @i | spending paths it signs",
+              "    alice | creator | A (own) | @0 | 1",
+              "    alice | creator | hot (seed A's hot child 24/0) | @1 | 2",
+              "    bob | heir | hot (seed A's hot child 24/0) | @1 | 2",
+              "    bob | heir | H (own) | @2 | 3",
+              "  who can spend refuge 0 alone, counting every seed a person holds or can regrow from a plate they hold (epoch 0):",
+              "    person | spending path 1 | spending path 2 | spending path 3",
+              "    alice | alone, any time | alone, estimated to open between 2031-06-06 and 2031-07-11 (block 1,300,000) | never",
+              "    bob | never | alone, estimated to open between 2031-06-06 and 2031-07-11 (block 1,300,000) | alone, estimated to open between 2030-09-15 and 2030-09-22 (block 1,260,000)",
+              "alice's journal is kept with alice's kit notes and a card copy. If something is lost or stolen, read its first page"
+            ],
+            "role": "heir"
+          }
+        ],
+        "prints": [
+          "kit alice, ms1 plate of seed A: engrave letter A as a plain label next to this ms1 plate",
+          "kit alice, ms1 plate of seed A: to mint it, run `ms encode --phrase -`, type seed A's words on its standard input and end with Ctrl-D on a line of its own (end of input, not an empty line; they are not printed here)",
+          "kit bob, ms1 plate of seed H: engrave letter H as a plain label next to this ms1 plate",
+          "kit bob, ms1 plate of seed H: to mint it, run `ms encode --phrase -`, type seed H's words on its standard input and end with Ctrl-D on a line of its own (end of input, not an empty line; they are not printed here)",
+          "kit bob, ms1 plate of hot child 24/0 of seed A: engrave letter K as a plain label next to this ms1 plate",
+          "kit bob, ms1 plate of hot child 24/0 of seed A: to mint it, run `ms encode --phrase -`, type the hot child's words (child 24/0 of seed A, letter K) on its standard input and end with Ctrl-D on a line of its own (end of input, not an empty line; they are printed on stderr with the hot-child line, not here)",
+          "kit bob: label the plate \"hot child 24/0 of seed A: also restorable from seed A (with no passphrase, as it was given when this card was made) at that index; the child has no passphrase of its own\"",
+          "kit alice: no ms1 plate for hot seat @1: seed A's plate restores it",
+          "kit bob: child 24/0's own ms1 plate for hot seat @1",
+          "2 kit mk1 plates + 0 extra plates",
+          "never store an mk1 plate with its own seed's ms1 plate: they burn together, and together they give an offline test of that seed's passphrase"
+        ],
+        "total": "2 kit mk1 plates + 0 extra plates",
+        "warnings": [
+          "seed A is a single-sig cold key and a BIP-85 root: §1a advises against it",
+          "heir bob's kit holds hot child 24/0: it can watch and spend the cheap hot wallet"
+        ]
+      }
+    }
+  ],
+  "kind": "kits",
+  "name": "m10a_kit_vec_hot_branch_after1300000",
+  "trace_rows": [
+    "m10a_kit_vec_hot_branch_after1300000"
+  ]
+}

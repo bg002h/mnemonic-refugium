@@ -1,0 +1,18 @@
+{
+  "card": "mr1pgtgpqsr6hkvspqsgqpsgwzyx996ks37xxr4ve0d4",
+  "decode": {
+    "main": {
+      "ok": false,
+      "refusal": "the horizon field is refused on a card with no epoch axis: there is no e_hi to move"
+    },
+    "signet": {
+      "ok": false,
+      "refusal": "the horizon field is refused on a card with no epoch axis: there is no e_hi to move"
+    }
+  },
+  "name": "m6_pay_vec_refusal_order_header",
+  "note": "a horizon with no epoch axis (step 1) and an unknown TLV (step 2): the header's refusal",
+  "trace_rows": [
+    "m6_pay_vec_refusal_order"
+  ]
+}

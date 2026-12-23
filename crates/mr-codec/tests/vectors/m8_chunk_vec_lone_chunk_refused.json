@@ -1,0 +1,26 @@
+{
+  "chunk_headers": [
+    {
+      "chunk_set_id": "2ab3a",
+      "content_bytes": 42,
+      "count": 4,
+      "index": 1,
+      "ok": true,
+      "version": 1
+    }
+  ],
+  "decode_strings": {
+    "testnet": {
+      "ok": false,
+      "refusal": "this string is chunk 1 of a 4-chunk card (chunks are numbered from 0), not a card on its own: chunks 0, 2-3 are missing; give all 4 chunks together"
+    }
+  },
+  "name": "m8_chunk_vec_lone_chunk_refused",
+  "note": "chunk 1 of the keyed owner-heir card given alone to a reader that picks the form by count: not a card, and named as chunk 1 of 4",
+  "strings": [
+    "mr1pj4vaqcxee2gq06nwep3s8tpk0tl2fxy6nz56stc9hqx5n0wjkqq5s9u93v9fg9jn6pw7vjcm9v9z8dlctdga4gu"
+  ],
+  "trace_rows": [
+    "m8_chunk_split_reassemble"
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "input": "mr1PQQQQQQQqqqqqqqqkp84zc4lkrsth",
+  "name": "m2_str_vec_mixed_case",
+  "repair": {
+    "exit": 2,
+    "refusal": "string 0: the string mixes upper and lower case (BIP 173 forbids mixed case): type it again in one case (all lower case, as `mr create` prints it)"
+  },
+  "trace_rows": [
+    "m2_str_vec_mixed_case_81_symbols"
+  ],
+  "verify": {
+    "ok": false,
+    "refusal": "the string mixes upper and lower case (BIP 173 forbids mixed case): type it again in one case (all lower case, as `mr create` prints it)"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "card": "mr1pq2zpqqqpqsgqpsgwzyxsted9mls9zydx",
+  "decode": {
+    "main": {
+      "ok": false,
+      "refusal": "purpose number 0: this version's cards carry 270028; a card a pre-release build minted at the provisional purpose number 499' reads this way, so this card is one of those, or is damaged: re-mint it with this release: `mr create` mints a new wallet on this release's paths, so move any funds with the old build first; `mr upgrade` of its (0, 0) md1 keeps that one wallet's own paths and keys, so coins at its (0, 0) addresses stay; move any coins at the card's other members with the old build first"
+    },
+    "signet": {
+      "ok": false,
+      "refusal": "purpose number 0: this version's cards carry 270028; a card a pre-release build minted at the provisional purpose number 499' reads this way, so this card is one of those, or is damaged: re-mint it with this release: `mr create` mints a new wallet on this release's paths, so move any funds with the old build first; `mr upgrade` of its (0, 0) md1 keeps that one wallet's own paths and keys, so coins at its (0, 0) addresses stay; move any coins at the card's other members with the old build first"
+    }
+  },
+  "name": "m6_pay_vec_purpose_0_refused",
+  "note": "the same content with 0 written in the purpose number: refused",
+  "trace_rows": [
+    "pr35_vec_purpose_number_refused"
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "decode": {
+    "ok": false,
+    "refusal": "row operation to-wait:65536: to-wait takes a wait of 1…65,535"
+  },
+  "header_bits": "0000100000000100000000010000010101101111001100000000000000100",
+  "lh": 61,
+  "name": "m5_row_vec_arg_wait_65536_refused",
+  "note": "to-wait 65,536",
+  "symbols": "pqzqzpt0xqqzq",
+  "template": "wsh(or_d(pk(@0),and_v(v:pkh(@1),after(1260000))))",
+  "trace_rows": [
+    "m5_row_arg_range_refused"
+  ],
+  "units": [
+    "pk(@0)",
+    "and_v(v:pkh(@1),after(1260000))"
+  ]
+}

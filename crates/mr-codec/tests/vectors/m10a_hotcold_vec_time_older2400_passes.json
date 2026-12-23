@@ -1,0 +1,30 @@
+{
+  "cases": [
+    {
+      "case": {
+        "delta_height": 52560,
+        "delta_time": 87000000,
+        "hot_seat": null,
+        "lead_blocks": 4320,
+        "lead_seconds": 0,
+        "letters": [
+          0,
+          0,
+          1
+        ],
+        "template": "wsh(or_i(and_v(v:pk(@0),and_v(v:after(1700000000),older(2400))),and_v(v:multi(2,@1,@2),after(1260000))))",
+        "tip_height": 900000,
+        "tip_time": 1787000000
+      },
+      "label": "time-axis older(2400)",
+      "outcome": {
+        "pass": []
+      }
+    }
+  ],
+  "kind": "hot_cold_decision",
+  "name": "m10a_hotcold_vec_time_older2400_passes",
+  "trace_rows": [
+    "m10a_hotcold_vec_time_older2400_passes"
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "decode": {
+    "header": {
+      "anchor_height": null,
+      "anchor_time": null,
+      "bundle": null,
+      "delta_blocks": null,
+      "delta_seconds": null,
+      "horizon": null,
+      "own_wallet": null,
+      "path_convention": false,
+      "purpose_number": null,
+      "rounds": null,
+      "seat_map": "identity",
+      "slots": 2,
+      "table": {
+        "rows": [
+          "add-wait:144"
+        ]
+      },
+      "units": 1
+    },
+    "ok": true,
+    "symbols_used": 10
+  },
+  "header_bits": "00001000000001000000000010000110011100010010000",
+  "lh": 47,
+  "name": "m5_row_vec_scriptless_wpkh_refused",
+  "note": "add-wait on wpkh(@0)'s script-less root unit",
+  "row_bits": [
+    {
+      "bits": "10011100010010000",
+      "len": 17,
+      "row": "add-wait:144"
+    }
+  ],
+  "symbols": "pqzqppn3yq",
+  "table": {
+    "ok": false,
+    "refusal": "slot 1, unit 0: add-wait:144: a script-less root unit takes only keep"
+  },
+  "template": "wpkh(@0)",
+  "trace_rows": [
+    "m5_row_vec_scriptless_root",
+    "m5_row_scriptless_root_nonkeep_refused"
+  ],
+  "units": [
+    "wpkh(@0)"
+  ]
+}

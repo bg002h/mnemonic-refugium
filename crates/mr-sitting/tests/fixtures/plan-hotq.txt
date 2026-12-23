@@ -1,0 +1,19 @@
+refugium-plan 1
+network signet
+plan-id 0000003a
+
+key ?
+person dave
+role cosigner
+make existing
+seat @4 m/270028h/1h/4h
+
+hot ?
+hot-holder dave
+hot-parent dave cosigner
+hot-taken none
+hot-plate yes
+hot-path m/86h/1h/0h
+hot-path m/84h/1h/0h
+hot-path m/49h/1h/0h
+hot-path m/44h/1h/0h

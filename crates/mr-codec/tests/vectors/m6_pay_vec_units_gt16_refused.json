@@ -1,0 +1,22 @@
+{
+  "chunks": [
+    "mr1peyywqgqypq2qqszg69v7y6hn00q86hkvsqyspqqxpxfgpj2pvjsny75j9ymrrr780w",
+    "mr1peyywqgxsmy5ge9zkfgej28vjjry5je99xffdj2vvjnty5ue98j5qy05sq3j0m23tu"
+  ],
+  "decode": {
+    "main": {
+      "ok": false,
+      "refusal": "the template has 17 units; a card allows at most 16 (spec §5a)"
+    },
+    "signet": {
+      "ok": false,
+      "refusal": "the template has 17 units; a card allows at most 16 (spec §5a)"
+    }
+  },
+  "form": "chunked (spec §3 Chunked form, M8)",
+  "name": "m6_pay_vec_units_gt16_refused",
+  "note": "a template of 17 units (a chunked card): refused",
+  "trace_rows": [
+    "m6_pay_units_gt16_refused"
+  ]
+}

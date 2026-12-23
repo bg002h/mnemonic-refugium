@@ -1,0 +1,9 @@
+refugium-plan 1
+network main
+plan-id 0000000c
+
+key C
+person bob
+role cosigner
+make draws
+seat @1 m/270028h/0h/1h

@@ -1,0 +1,324 @@
+{
+  "file/tests/snapshots/gs__create_height31_out.txt": {
+    "kits": [
+      "alice (creator)"
+    ],
+    "sha256": "14de231f48dfd00ef14dc5896870cf4202b1f223d911b5deb5bbbee8c2291aea"
+  },
+  "file/tests/snapshots/m13a_fold_r5__3of5_create.txt": {
+    "kits": [
+      "alice (creator)"
+    ],
+    "sha256": "0262c343409f0c6e7ad172f8aa5e570bbd5c8e72f711b85db2eb955d84d77dee"
+  },
+  "file/tests/snapshots/m13a_fold_r5__block_table_seeds.txt": {
+    "kits": [
+      "alice (creator)"
+    ],
+    "sha256": "06ee5614bf8482009b61339c97a347a93cf74e93fc9a22a5f63fc70ef1d1b223"
+  },
+  "file/tests/snapshots/m13a_fold_r5__decaying_create.txt": {
+    "kits": [
+      "alice (creator)"
+    ],
+    "sha256": "8ae536fc854e7dba159772dcc889bfe0809ce4a5a36a1e377e4cc78de2accd07"
+  },
+  "file/tests/snapshots/m13a_fold_r5__nums_create.txt": {
+    "kits": [
+      "alice (creator)"
+    ],
+    "sha256": "b3b45c48f4a3f5531f4926ed14c5c0df176b33914fba133498121a0a69e6d3ae"
+  },
+  "file/tests/snapshots/m13a_fold_r5__oh_create.txt": {
+    "kits": [
+      "alice (creator)"
+    ],
+    "sha256": "e0143f00bf8fbfb66811e84aefa9c01b1f15c6fddb13ea3cec1dcb209c255819"
+  },
+  "file/tests/snapshots/m13a_fold_r5__oh_tr_create.txt": {
+    "kits": [
+      "alice (creator)"
+    ],
+    "sha256": "5e2249276d47afd157cf356a5713969334883219ae634a00e573d0525c3ae1b5"
+  },
+  "file/tests/snapshots/m13a_fold_r5__older12_create.txt": {
+    "kits": [
+      "alice (creator)"
+    ],
+    "sha256": "e741895ba2d1c3cda05c0c47ce019cbec5a88c12d8d6d434b43ff5ebb62c6362"
+  },
+  "file/tests/snapshots/m13a_fold_r5__role_vault.txt": {
+    "kits": [
+      "vault (creator)"
+    ],
+    "sha256": "d567604eadc1c7e6be836bf003282463bab339f71e02a7ea6f65a370a5a26ccf"
+  },
+  "file/tests/snapshots/m13a_fold_r5__stress_create.txt": {
+    "kits": [
+      "alice (creator)"
+    ],
+    "sha256": "71c333e51a31c598a8f534856096dc3464d00d5b58da8772d53107dd4cfd7fff"
+  },
+  "file/tests/snapshots/m13a_fold_r5__word1_abandon.txt": {
+    "kits": [
+      "alice (creator)"
+    ],
+    "sha256": "6a3a4d175d0e441d0785d716b0513f4804351bd448c5558c809e7b14d623afc7"
+  },
+  "file/tests/snapshots/pe__create_height8_out.txt": {
+    "kits": [
+      "alice (creator)"
+    ],
+    "sha256": "ba777f8a8cd76c9a3df37af682304500c972b0d5439e2d8d56cbe8dee183ac89"
+  },
+  "run/a": {
+    "kits": [
+      "alice (creator)",
+      "bob (heir)",
+      "carol (co-signer)",
+      "dan (co-signer)"
+    ],
+    "sha256": "3ca41ba2746abaf20338172b806fc42de4de02b450a2f50d34e70e6ff3cdd533"
+  },
+  "run/ah": {
+    "kits": [
+      "alice (creator)",
+      "bob (heir)",
+      "dan (co-signer)"
+    ],
+    "sha256": "cdd6db26f04c6cb4d9474adebeed092e9d5fcb858a33bd2e6d038ed773c00191"
+  },
+  "run/creator_last": {
+    "kits": [
+      "bob (heir)",
+      "carol (co-signer)",
+      "alice (creator)"
+    ],
+    "sha256": "dd81abce329e01305b898616768fd513f161f3bcf62ba0e3ec850f89df4d3b5c"
+  },
+  "run/every": {
+    "kits": [
+      "alice (creator)",
+      "bob (heir)",
+      "carol (co-signer)",
+      "dave (helper)",
+      "erin (heir)",
+      "zed (heir)"
+    ],
+    "sha256": "92792ee1c65fa64f1a3172392e6cb63247e222591bd38d454aab9dbb0d04e86f"
+  },
+  "run/hn": {
+    "kits": [
+      "alice (creator)",
+      "bob (heir)"
+    ],
+    "sha256": "b6e4e1df2bc5f62e0620e8eb843662b13328d877d42f067dd439d8c66becb050"
+  },
+  "run/hn1": {
+    "kits": [
+      "alice (creator)",
+      "bob (heir)"
+    ],
+    "sha256": "a965e10b01f64b8de418f20cd44d5456f4080be38c25a702d61815b4ae8cbfbd"
+  },
+  "run/hs": {
+    "kits": [
+      "alice (creator)",
+      "bob (heir)"
+    ],
+    "sha256": "77021aef901baa6886a29e72321982fe5fb627ac754f09f945c9c625eba3433b"
+  },
+  "run/n": {
+    "kits": [
+      "alice (creator)",
+      "bob (heir)",
+      "carol (co-signer)"
+    ],
+    "sha256": "0175ab12cfc9c8780b30ca9bb3b28c87b2259ef5949b5c06b6626bbb82c435e3"
+  },
+  "run/n0": {
+    "kits": [
+      "alice (creator)",
+      "bob (heir)",
+      "carol (co-signer)"
+    ],
+    "sha256": "7f8dab3f45778f43ca768f0d8ad048feecae86afcce1eec5da8132cb2c19bbde"
+  },
+  "run/no_heir": {
+    "kits": [
+      "alice (creator)",
+      "carol (co-signer)"
+    ],
+    "sha256": "978f61ecc8c4fc4c816f232332800d7c52d48f33f0ffb2bf58cf57e83958019d"
+  },
+  "run/rn": {
+    "kits": [
+      "alice (creator)",
+      "bob (heir)"
+    ],
+    "sha256": "052475af3650d2176abb8e722d97bd47c3b6a3e4d52433b77c910ef1c1ff2493"
+  },
+  "run/rs": {
+    "kits": [
+      "alice (creator)",
+      "bob (heir)"
+    ],
+    "sha256": "bef5c086ff8b95526dcb243188dcd0011e5171a6cf348b809332611ba39f4c6d"
+  },
+  "run/s": {
+    "kits": [
+      "alice (creator)",
+      "bob (heir)",
+      "carol (co-signer)"
+    ],
+    "sha256": "eb59dedc72faf56becbb35836e250f1d90581e57d4401768d27494dbbc29fc3b"
+  },
+  "run/s0": {
+    "kits": [
+      "alice (creator)",
+      "bob (heir)",
+      "carol (co-signer)"
+    ],
+    "sha256": "1b5258a4c8abbd202f601f18b6f4380d837cf796b1a9313bdf0f928ed33d025d"
+  },
+  "run/three_heirs": {
+    "kits": [
+      "alice (creator)",
+      "dave (heir)",
+      "carol (co-signer)",
+      "bob (heir)",
+      "erin (heir)"
+    ],
+    "sha256": "dc599a7176e8125026e115793e120be039d9a17e4b4484a9da942b77eb08396b"
+  },
+  "run/two_heirs": {
+    "kits": [
+      "alice (creator)",
+      "bob (heir)",
+      "carol (co-signer)",
+      "erin (heir)"
+    ],
+    "sha256": "08a0f803e02f41d076ad5ed89305f949e380f40728b9d9055dc218b7344af1eb"
+  },
+  "run/u": {
+    "kits": [
+      "alice (creator)"
+    ],
+    "sha256": "50d3d41cbe36d5e8db510a407d226eb847eb766b3a1af56f7b3d8b8cb7300600"
+  },
+  "run/uk": {
+    "kits": [
+      "alice (creator)",
+      "bob (heir)",
+      "carol (co-signer)"
+    ],
+    "sha256": "d5ea96480583dba817b121eb67b5978b93ed57179170781570fead4e2a58d3b7"
+  },
+  "vector/m10a_c1_vec_creator_ABH.json": {
+    "kits": [
+      "alice (creator)",
+      "bob (heir)"
+    ],
+    "sha256": "92a5c57d49842110ed184ea8c90413f28063bd94736cce049c1eefc0c0a80931"
+  },
+  "vector/m10a_c1_vec_creator_only_2of3.json": {
+    "kits": [
+      "alice (creator)"
+    ],
+    "sha256": "6aa17fef8747b60451a0d818c2004c2b1e834e1358c71d431aae4ef128ac237d"
+  },
+  "vector/m10a_c1_vec_partial_keyed.json": {
+    "kits": [
+      "alice (creator)"
+    ],
+    "sha256": "a15d8edf5cbcaa60cb24a7c912eadfc2cf68599f8cdec41e74b5ee4dec2b3701"
+  },
+  "vector/m10a_c1_vec_same_seed_multi2_not_survivable.json": {
+    "kits": [
+      "alice (creator)"
+    ],
+    "sha256": "f48eb070cabf70b62a5504d8fd6dbe78836166bd3676a38075b4e42d1ccd723a"
+  },
+  "vector/m10a_hot_vec_no_cold_owner_key.json": {
+    "kits": [
+      "alice (creator)",
+      "bob (heir)",
+      "alice (creator)",
+      "carol (cosigner)",
+      "alice (creator)",
+      "carol (cosigner)"
+    ],
+    "sha256": "b427a66b986648e6d1ccee406474ef9d3cabce323ebe0629a3547d09b5c2891e"
+  },
+  "vector/m10a_hot_vec_parent_own_letter.json": {
+    "kits": [
+      "alice (creator)",
+      "bob (heir)"
+    ],
+    "sha256": "79e9e989bb21bc9cfb78cdec2ae40314cf91318a6e3f5ba1f333c588ed72ebfc"
+  },
+  "vector/m10a_kit_vec_card_length.json": {
+    "kits": [
+      "alice (creator)",
+      "bob (heir)",
+      "carol (helper)",
+      "alice (creator)",
+      "bob (heir)",
+      "carol (helper)",
+      "alice (creator)",
+      "bob (heir)",
+      "carol (helper)"
+    ],
+    "sha256": "c2c6bef1ca7cc51460dfaa222085336999c12dc564efb559075651ec5318dab1"
+  },
+  "vector/m10a_kit_vec_heir_older2400_passes.json": {
+    "kits": [
+      "alice (creator)",
+      "bob (heir)"
+    ],
+    "sha256": "65036021c9319f8d604df17703eb65f841cb1b17854602213f8e2373bc1dd185"
+  },
+  "vector/m10a_kit_vec_hot_branch_after1300000.json": {
+    "kits": [
+      "alice (creator)",
+      "bob (heir)",
+      "alice (creator)",
+      "bob (heir)"
+    ],
+    "sha256": "dfc2a535672e7c2cb55b435d85a6beb0e958fcaae6cc0278ebf1103ca4353caf"
+  },
+  "vector/m10a_kit_vec_or_i_older5000.json": {
+    "kits": [
+      "alice (creator)",
+      "bob (heir)"
+    ],
+    "sha256": "ad2c5b2ec22ca6b6333629a01b7821ae218387c1a972da1348bf347913a82b4f"
+  },
+  "vector/m10a_kit_vec_owner_heir_hot_every_seat.json": {
+    "kits": [
+      "alice (creator)",
+      "bob (heir)"
+    ],
+    "sha256": "f97838cc535b2d0fbf19f38d801be11963353d8057fdb9a5e11e6430958b9f2e"
+  },
+  "vector/m10a_kit_vec_r21i3_hot_kit.json": {
+    "kits": [
+      "alice (creator)",
+      "bob (heir)",
+      "alice (creator)",
+      "bob (heir)"
+    ],
+    "sha256": "5c94da5968b5f6c88efc6cdd2537fed6052e484ced4b4393cf6ef78c69eedcb7"
+  },
+  "vector/m10a_kit_vec_roles_basic.json": {
+    "kits": [
+      "alice (creator)",
+      "bob (heir)",
+      "alice (creator)",
+      "bob (heir)",
+      "alice (creator)",
+      "carol (helper)"
+    ],
+    "sha256": "1400de2c09fcc5f570661155777d087d6d21d9c365cf49cf8f49632c596265ea"
+  }
+}

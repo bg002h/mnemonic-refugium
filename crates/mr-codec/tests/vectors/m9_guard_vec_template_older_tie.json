@@ -1,0 +1,33 @@
+{
+  "cases": [
+    {
+      "flag": null,
+      "lines": [
+        "the template's older(2015) is under the short-delay threshold (2,016 blocks): slot 0 carries it as written"
+      ],
+      "on_override": [],
+      "outcome": "warn",
+      "template": "wsh(or_d(pk(@0),and_v(v:pk(@1),older(2015))))"
+    },
+    {
+      "flag": null,
+      "lines": [
+        "the template's older(2016) is under the short-delay threshold (2,016 blocks): slot 0 carries it as written"
+      ],
+      "on_override": [],
+      "outcome": "warn",
+      "template": "wsh(or_d(pk(@0),and_v(v:pk(@1),older(2016))))"
+    },
+    {
+      "flag": null,
+      "lines": [],
+      "on_override": [],
+      "outcome": "pass",
+      "template": "wsh(or_d(pk(@0),and_v(v:pk(@1),older(2017))))"
+    }
+  ],
+  "name": "m9_guard_vec_template_older_tie",
+  "trace_rows": [
+    "m9_guard_vec_template_older_tie"
+  ]
+}

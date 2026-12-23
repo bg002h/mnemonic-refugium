@@ -1,0 +1,99 @@
+{
+  "cases": [
+    {
+      "label": "hot",
+      "lines": [
+        "the @0 path: 57.5 vB; fee at 5 / 20 / 100 sat/vB: 288 / 1,150 / 5,750 sat; sweep of 1 / 5 / 20 UTXOs: 111.0 / 341.0 / 1,203.5 vB"
+      ],
+      "paths": [
+        {
+          "keys": [
+            0
+          ],
+          "vbytes": "57.5",
+          "weight_wu": 230
+        }
+      ],
+      "template": "tr(@0)"
+    },
+    {
+      "label": "spending",
+      "lines": [
+        "the @0, @1, @2 path: 104.5 vB; fee at 5 / 20 / 100 sat/vB: 523 / 2,090 / 10,450 sat; sweep of 1 / 5 / 20 UTXOs: 158.0 / 576.0 / 2,143.5 vB"
+      ],
+      "paths": [
+        {
+          "keys": [
+            0,
+            1,
+            2
+          ],
+          "vbytes": "104.5",
+          "weight_wu": 418
+        }
+      ],
+      "template": "wsh(multi(2,@0,@1,@2))"
+    },
+    {
+      "label": "vault",
+      "lines": [
+        "the @0, @1, @2 path: 116.75 vB; fee at 5 / 20 / 100 sat/vB: 584 / 2,335 / 11,675 sat; sweep of 1 / 5 / 20 UTXOs: 170.25 / 637.25 / 2,388.5 vB",
+        "the @3 path: 84.0 vB; fee at 5 / 20 / 100 sat/vB: 420 / 1,680 / 8,400 sat; sweep of 1 / 5 / 20 UTXOs: 137.5 / 473.5 / 1,733.5 vB"
+      ],
+      "paths": [
+        {
+          "keys": [
+            0,
+            1,
+            2
+          ],
+          "vbytes": "116.75",
+          "weight_wu": 467
+        },
+        {
+          "keys": [
+            3
+          ],
+          "vbytes": "84.0",
+          "weight_wu": 336
+        }
+      ],
+      "template": "tr(UNSPENDABLE(liana),{multi_a(2,@0,@1,@2),and_v(v:pk(@3),after(1260000))})"
+    },
+    {
+      "label": "inheritance",
+      "lines": [
+        "the @0 path: 57.5 vB; fee at 5 / 20 / 100 sat/vB: 288 / 1,150 / 5,750 sat; sweep of 1 / 5 / 20 UTXOs: 111.0 / 341.0 / 1,203.5 vB",
+        "the @1 path: 76.0 vB; fee at 5 / 20 / 100 sat/vB: 380 / 1,520 / 7,600 sat; sweep of 1 / 5 / 20 UTXOs: 129.5 / 433.5 / 1,573.5 vB"
+      ],
+      "paths": [
+        {
+          "keys": [
+            0
+          ],
+          "vbytes": "57.5",
+          "weight_wu": 230
+        },
+        {
+          "keys": [
+            1
+          ],
+          "vbytes": "76.0",
+          "weight_wu": 304
+        }
+      ],
+      "template": "tr(@0,and_v(v:pk(@1),after(1260000)))"
+    }
+  ],
+  "min_deposit": {
+    "largest_wu": 451,
+    "line": "minimum sensible deposit ≈ 112,750 sat",
+    "sat": 112750,
+    "template": "wsh(or_d(multi(2,@0,@1,@2),and_v(v:pkh(@3),after(1260000))))"
+  },
+  "name": "m9_cost_vec_tiers",
+  "trace_rows": [
+    "m9_cost_vec_tiers",
+    "m9_guard_min_deposit"
+  ]
+}

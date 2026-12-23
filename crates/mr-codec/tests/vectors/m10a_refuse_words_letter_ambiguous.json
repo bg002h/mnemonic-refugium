@@ -1,0 +1,18 @@
+{
+  "case": {
+    "accept_12_word": [],
+    "accept_seed_language": [],
+    "inputs": [
+      "phrase minute stable question rival cycle dragon mobile palace nature voyage simple"
+    ],
+    "mode": "recovery",
+    "passphrases": [],
+    "seed_language": []
+  },
+  "kind": "seeds",
+  "name": "m10a_refuse_words_letter_ambiguous",
+  "refusal": "seed 1: these words are valid in English, French: one seed, but letters K and L: add `--seed-language 1=LANGUAGE`",
+  "trace_rows": [
+    "m10a_words_one_sentence_letters_differ_refused"
+  ]
+}

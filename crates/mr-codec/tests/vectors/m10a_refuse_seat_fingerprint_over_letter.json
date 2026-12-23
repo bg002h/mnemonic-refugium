@@ -1,0 +1,56 @@
+{
+  "case": {
+    "child": null,
+    "fingerprints": true,
+    "hot": null,
+    "keyed": [],
+    "keys": [
+      {
+        "fingerprint": true,
+        "owner": null,
+        "record": false,
+        "seat": 0,
+        "stub": null
+      },
+      {
+        "fingerprint": true,
+        "owner": null,
+        "record": false,
+        "seat": 1,
+        "stub": null
+      },
+      {
+        "fingerprint": true,
+        "owner": null,
+        "record": false,
+        "seat": 2,
+        "stub": null
+      }
+    ],
+    "letters": [
+      "A",
+      "B",
+      "C",
+      "M",
+      "I"
+    ],
+    "owners": [
+      "A/a",
+      "B/b",
+      "C/c",
+      "I/i",
+      "I/i2"
+    ],
+    "seeds": [
+      "I/i"
+    ],
+    "template": "wsh(multi(2,@0,@1,@2,@3,@4))",
+    "verb": "member"
+  },
+  "kind": "seating",
+  "name": "m10a_refuse_seat_fingerprint_over_letter",
+  "refusal": "card letter M for seat 3, seed 1 has letter I and this seat's fingerprint: the card's seat map is wrong for this seat; re-engrave the card before any deposit",
+  "trace_rows": [
+    "m10a_seat_prec_e_refused_hand_out"
+  ]
+}

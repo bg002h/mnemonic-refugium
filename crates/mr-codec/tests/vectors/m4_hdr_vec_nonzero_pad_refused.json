@@ -1,0 +1,14 @@
+{
+  "decode": {
+    "ok": false,
+    "refusal": "a padding bit after the card header is not zero; no release writes it"
+  },
+  "header_bits": "000010000000010000100000100000001",
+  "lh": 33,
+  "name": "m4_hdr_vec_nonzero_pad_refused",
+  "note": "the minimal header with its pad bit 1",
+  "symbols": "pqzzpqy",
+  "trace_rows": [
+    "m4_hdr_nonzero_pad_refused"
+  ]
+}

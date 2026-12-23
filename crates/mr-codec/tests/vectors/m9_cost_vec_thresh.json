@@ -1,0 +1,81 @@
+{
+  "cases": [
+    {
+      "label": "thresh 2-of-3",
+      "lines": [
+        "the @0, @1, @2 path: 106.0 vB; fee at 5 / 20 / 100 sat/vB: 530 / 2,120 / 10,600 sat; sweep of 1 / 5 / 20 UTXOs: 159.5 / 583.5 / 2,173.5 vB"
+      ],
+      "paths": [
+        {
+          "keys": [
+            0,
+            1,
+            2
+          ],
+          "vbytes": "106.0",
+          "weight_wu": 424
+        }
+      ],
+      "template": "wsh(thresh(2,pk(@0),s:pk(@1),s:pk(@2)))"
+    },
+    {
+      "label": "thresh with a lock",
+      "lines": [
+        "the @0, @1 path: 99.75 vB; fee at 5 / 20 / 100 sat/vB: 499 / 1,995 / 9,975 sat; sweep of 1 / 5 / 20 UTXOs: 153.25 / 552.25 / 2,048.5 vB",
+        "the @0, @1 path: 81.5 vB; fee at 5 / 20 / 100 sat/vB: 408 / 1,630 / 8,150 sat; sweep of 1 / 5 / 20 UTXOs: 135.0 / 461.0 / 1,683.5 vB"
+      ],
+      "paths": [
+        {
+          "keys": [
+            0,
+            1
+          ],
+          "vbytes": "99.75",
+          "weight_wu": 399
+        },
+        {
+          "keys": [
+            0,
+            1
+          ],
+          "vbytes": "81.5",
+          "weight_wu": 326
+        }
+      ],
+      "template": "wsh(thresh(2,pk(@0),s:pk(@1),sln:older(144)))"
+    },
+    {
+      "label": "decaying multisig",
+      "lines": [
+        "the @0, @1, @2 path: 127.5 vB; fee at 5 / 20 / 100 sat/vB: 638 / 2,550 / 12,750 sat; sweep of 1 / 5 / 20 UTXOs: 181.0 / 691.0 / 2,603.5 vB",
+        "the @0, @1, @2 path: 109.25 vB; fee at 5 / 20 / 100 sat/vB: 547 / 2,185 / 10,925 sat; sweep of 1 / 5 / 20 UTXOs: 162.75 / 599.75 / 2,238.5 vB"
+      ],
+      "paths": [
+        {
+          "keys": [
+            0,
+            1,
+            2
+          ],
+          "vbytes": "127.5",
+          "weight_wu": 510
+        },
+        {
+          "keys": [
+            0,
+            1,
+            2
+          ],
+          "vbytes": "109.25",
+          "weight_wu": 437
+        }
+      ],
+      "template": "wsh(thresh(3,pk(@0),s:pk(@1),s:pk(@2),sln:older(52560)))"
+    }
+  ],
+  "name": "m9_cost_vec_thresh",
+  "trace_rows": [
+    "m9_cost_spending_cost",
+    "m9_cost_weight_selfcheck"
+  ]
+}

@@ -1,0 +1,71 @@
+{
+  "case": {
+    "rows": [],
+    "seating": {
+      "child": null,
+      "fingerprints": true,
+      "hot": null,
+      "keyed": [
+        0,
+        1,
+        2
+      ],
+      "keys": [],
+      "letters": null,
+      "network": "signet",
+      "owners": [
+        "A/a",
+        "B/b",
+        "C/c"
+      ],
+      "seeds": [
+        "A/a",
+        "B/b"
+      ],
+      "template": "wsh(multi(2,@0,@1,@2))",
+      "verb": "member"
+    },
+    "slot": 0
+  },
+  "kind": "seat_policy",
+  "name": "m10a_seat_policy_vec_signet_tpub",
+  "outcome": {
+    "card_only": [
+      2
+    ],
+    "keys": [
+      "[d4f2f9fd/270028'/1'/0']tpubDDoqMYsQ8EKv1ooCHyhfPEpDDRZxzUMBbNvGsuorYR9c294LNfSArbuL1zZWNBRgz627ydpxFyDoJax2n2Q3VM3YfFsoJF9zEgkZ3f2JHpk",
+      "[6c39da4f/270028'/1'/1']tpubDDRzmJSpzpWANJh2N5GYrYwacpBRCwFUVwhCw5EgbMZryTrFFRezgrfxbkyGVRyfHbJ2cbQZ3TJ7nb3sXN9FfX6wwDppvj7GVLKf7U2L2iE",
+      "[ebbfa5d2/270028'/1'/2']tpubD6NzVbkrYhZ4Yq22uWWYWQyaKh5SZa6QMj2Dhm9htMCpQ3hj21SbQ1mwuEwjmTCMV85f18Mw5M9EQxy46VMoysdVkCZrvbfoa527VGNidrH"
+    ],
+    "not_in_member": [],
+    "registration": "registrable",
+    "seats": [
+      {
+        "card": 0,
+        "counts": true,
+        "key_info": "[d4f2f9fd/270028'/1'/0']tpubDDoqMYsQ8EKv1ooCHyhfPEpDDRZxzUMBbNvGsuorYR9c294LNfSArbuL1zZWNBRgz627ydpxFyDoJax2n2Q3VM3YfFsoJF9zEgkZ3f2JHpk",
+        "seat_check": "sc:a961-e141-be06-f8de-cca9-f100-781b-5b97",
+        "source": "seated"
+      },
+      {
+        "card": 1,
+        "counts": true,
+        "key_info": "[6c39da4f/270028'/1'/1']tpubDDRzmJSpzpWANJh2N5GYrYwacpBRCwFUVwhCw5EgbMZryTrFFRezgrfxbkyGVRyfHbJ2cbQZ3TJ7nb3sXN9FfX6wwDppvj7GVLKf7U2L2iE",
+        "seat_check": "sc:c596-bc7c-8f2a-fa13-af01-b944-6099-1aa2",
+        "source": "seated"
+      },
+      {
+        "card": 2,
+        "counts": false,
+        "key_info": "[ebbfa5d2/270028'/1'/2']tpubD6NzVbkrYhZ4Yq22uWWYWQyaKh5SZa6QMj2Dhm9htMCpQ3hj21SbQ1mwuEwjmTCMV85f18Mw5M9EQxy46VMoysdVkCZrvbfoa527VGNidrH",
+        "seat_check": "sc:e045-2c9a-a771-d82a-76da-9195-c1f8-bbea",
+        "source": "card-only"
+      }
+    ],
+    "template": "wsh(multi(2,@0/<0;1>/*,@1/<0;1>/*,@2/<0;1>/*))"
+  },
+  "trace_rows": [
+    "m10a_seat_policy_vec_signet_tpub"
+  ]
+}

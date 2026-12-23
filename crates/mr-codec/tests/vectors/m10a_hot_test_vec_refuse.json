@@ -1,0 +1,38 @@
+{
+  "cases": [
+    {
+      "refusal": "seat @1 fails the hot-seat test (rule 4): a conjunction that encloses its branch needs another key",
+      "rule": 4,
+      "seat": 1,
+      "template": "wsh(and_v(v:pk(@0),or_d(pk(@1),and_v(v:pkh(@2),after(1260000)))))"
+    },
+    {
+      "refusal": "seat @0 fails the hot-seat test (rule 3): its branch may hold only that one key (`pk` or `pkh`), `older`, `after` and `1`, under conjunctions and single-child wrappers",
+      "rule": 3,
+      "seat": 0,
+      "template": "wsh(or_i(and_v(v:pk(@0),pk(@1)),and_v(v:pkh(@2),after(1260000))))"
+    },
+    {
+      "refusal": "seat @0 fails the hot-seat test (rule 2): the key must lie in a branch, not in the root unit",
+      "rule": 2,
+      "seat": 0,
+      "template": "wsh(pk(@0))"
+    },
+    {
+      "refusal": "seat @0 fails the hot-seat test (rule 3): its branch may hold only that one key (`pk` or `pkh`), `older`, `after` and `1`, under conjunctions and single-child wrappers",
+      "rule": 3,
+      "seat": 0,
+      "template": "wsh(or_d(thresh(2,pk(@0),s:pk(@1),s:pk(@2)),and_v(v:pkh(@3),after(1260000))))"
+    },
+    {
+      "refusal": "seat @0 fails the hot-seat test (rule 1): the key must occur exactly once, and not as the `tr()` internal key",
+      "rule": 1,
+      "seat": 0,
+      "template": "tr(@0,pk(@1))"
+    }
+  ],
+  "name": "m10a_hot_test_vec_refuse",
+  "trace_rows": [
+    "m10a_hot_test_vec_refuse"
+  ]
+}

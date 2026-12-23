@@ -1,0 +1,57 @@
+{
+  "chunk_headers": [
+    {
+      "chunk_set_id": "b357e",
+      "content_bytes": 42,
+      "count": 4,
+      "index": 0,
+      "ok": true,
+      "version": 1
+    },
+    {
+      "chunk_set_id": "b357e",
+      "content_bytes": 42,
+      "count": 4,
+      "index": 1,
+      "ok": true,
+      "version": 1
+    },
+    {
+      "chunk_set_id": "b357e",
+      "content_bytes": 42,
+      "count": 4,
+      "index": 2,
+      "ok": true,
+      "version": 1
+    },
+    {
+      "chunk_set_id": "b357e",
+      "content_bytes": 42,
+      "count": 4,
+      "index": 3,
+      "ok": true,
+      "version": 1
+    }
+  ],
+  "chunks": [
+    "mr1pmx4lqcqupvter2sc5ratmxgqyppqqxpxpgnxjakqqn88sqhs396gdsrcmlymxs2uzf9guswqpjf4c6uugyexqna",
+    "mr1pmx4lqcxee2gq06nwep3s8tpk0tl2fxy6nz56stc9hqx5n0wjkqq5s9u93v9fg9jn6pw7vjcm9v7rwt3g6k9c29y",
+    "mr1pmx4lqcf3hqzqcn7hpj4kuh0gyegac5wxz6z0l0syph3pk6v3p4yhmv4vk0u9hfkxjsnkw6k7x5c2fwnkxa4frsd",
+    "mr1pmx4lqcd8u95674pvrptyp32qlmm365heu9tpx8pnpdluwa44t5hgxcr0uqdvl4w4h4tgcc6lsq5mzfxeawqrs9k"
+  ],
+  "decode": {
+    "testnet": {
+      "ok": false,
+      "refusal": "mr1: the strings say version 1 and their content says version 7"
+    }
+  },
+  "name": "m8_chunk_vec_reassembled_version7_unknown",
+  "note": "the keyed owner-heir card's content with card version 7, framed soundly: refused because the strings and their content say different versions; repair prints nothing (errata E105: exit 2)",
+  "repair": {
+    "exit": 2,
+    "refusal": "mr1: the strings say version 1 and their content says version 7"
+  },
+  "trace_rows": [
+    "m8_chunk_vec_reassembled_version7_unknown"
+  ]
+}

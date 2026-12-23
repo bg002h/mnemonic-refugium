@@ -1,0 +1,29 @@
+{
+  "case": {
+    "bundle": [],
+    "card_fingerprints": true,
+    "digest": "9c41aa00bb11cc22",
+    "fingerprints": [],
+    "hot": null,
+    "keyed": [],
+    "letters": [
+      "A",
+      "B",
+      "H"
+    ],
+    "roles": [
+      "alice=creator:A,B"
+    ],
+    "rows": [],
+    "set_id": "5e7a1d0c0ffee000",
+    "template": "wsh(multi(2,@0,@1,@2))",
+    "tip_height": 900000,
+    "verb": "create"
+  },
+  "kind": "kits",
+  "name": "m10a_refuse_seat_unlisted",
+  "refusal": "no kit holds seed H: add it to the role that keeps it, as `--role NAME=heir:H` for an heir's seed, `--role NAME=cosigner:H` for a co-signer's, or `creator:H` for the creator's kit",
+  "trace_rows": [
+    "m10a_kit_seat_unlisted_refused"
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "card": "mr1pqqqqqqqqqqqqqqqkp84zc4lkrsth",
+  "decode": {
+    "testnet": {
+      "ok": false,
+      "refusal": "the header's U field gives 0 units; a card has 1 to 16"
+    }
+  },
+  "name": "m6_pay_vec_valid16_refused",
+  "note": "the checksum-valid 16-zero-symbol string: refused after the string layer",
+  "trace_rows": [
+    "m6_pay_vec_valid16_refused"
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "axis": {
+    "anchor_height": null,
+    "anchor_time": null,
+    "delta_blocks": null,
+    "delta_seconds": null
+  },
+  "name": "m5_row_vec_writer_no_path_refused",
+  "note": "removing every branch leaves no spending path",
+  "rows_given": [
+    "off off off"
+  ],
+  "template": "wsh(or_d(pk(@0),or_i(and_v(v:pk(@1),older(144)),and_v(v:pk(@2),older(288)))))",
+  "trace_rows": [
+    "m5_row_no_spending_path_refused"
+  ],
+  "units": [
+    "pk(@0)",
+    "and_v(v:pk(@1),older(144))",
+    "and_v(v:pk(@2),older(288))"
+  ],
+  "writer": {
+    "ok": false,
+    "refusal": "slot 1: the row leaves no spending path"
+  }
+}

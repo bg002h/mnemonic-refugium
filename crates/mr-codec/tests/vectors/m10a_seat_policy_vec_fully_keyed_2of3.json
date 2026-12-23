@@ -1,0 +1,71 @@
+{
+  "case": {
+    "rows": [],
+    "seating": {
+      "child": null,
+      "fingerprints": true,
+      "hot": null,
+      "keyed": [
+        0,
+        1,
+        2
+      ],
+      "keys": [],
+      "letters": null,
+      "network": "main",
+      "owners": [
+        "A/a",
+        "B/b",
+        "C/c"
+      ],
+      "seeds": [
+        "A/a",
+        "B/b"
+      ],
+      "template": "wsh(multi(2,@0,@1,@2))",
+      "verb": "member"
+    },
+    "slot": 0
+  },
+  "kind": "seat_policy",
+  "name": "m10a_seat_policy_vec_fully_keyed_2of3",
+  "outcome": {
+    "card_only": [
+      2
+    ],
+    "keys": [
+      "[d4f2f9fd/270028'/0'/0']xpub6CyQbSafiHqRpxBa4AcnhDwrdAUDSpDUYtEkSDjcrJW6U4vyUZBYHdv1MiChfcB133tkMLznznCuJBfx5eyRZuermnGrTc2xBzAC5kFw7M6",
+      "[6c39da4f/270028'/0'/1']xpub6BiRXd46U6SS9A91JjCRv2MtQvWR6ks1q9nzHpAyaytpdyih59FHjJkqt2jSYA3NRSNAVShXFFPbKiw65HdkkjYL1aC1S9SuYhGh8EwyG4v",
+      "[ebbfa5d2/270028'/0'/2']xpub661MyMwAqRbcGbQZpKZDCA3G2EPP3FbRmvHuD2fnL9c9jEhCZnh6TXfwJgkGpRCakFq155TRb4DtJnwadeaD7kHDindPXfKTdscbQ9MBAU2"
+    ],
+    "not_in_member": [],
+    "registration": "registrable",
+    "seats": [
+      {
+        "card": 0,
+        "counts": true,
+        "key_info": "[d4f2f9fd/270028'/0'/0']xpub6CyQbSafiHqRpxBa4AcnhDwrdAUDSpDUYtEkSDjcrJW6U4vyUZBYHdv1MiChfcB133tkMLznznCuJBfx5eyRZuermnGrTc2xBzAC5kFw7M6",
+        "seat_check": "sc:2b8b-e1d9-3129-be29-3625-2218-fa53-c949",
+        "source": "seated"
+      },
+      {
+        "card": 1,
+        "counts": true,
+        "key_info": "[6c39da4f/270028'/0'/1']xpub6BiRXd46U6SS9A91JjCRv2MtQvWR6ks1q9nzHpAyaytpdyih59FHjJkqt2jSYA3NRSNAVShXFFPbKiw65HdkkjYL1aC1S9SuYhGh8EwyG4v",
+        "seat_check": "sc:1910-cac4-d5ed-740b-a9b2-e88f-53eb-02c9",
+        "source": "seated"
+      },
+      {
+        "card": 2,
+        "counts": false,
+        "key_info": "[ebbfa5d2/270028'/0'/2']xpub661MyMwAqRbcGbQZpKZDCA3G2EPP3FbRmvHuD2fnL9c9jEhCZnh6TXfwJgkGpRCakFq155TRb4DtJnwadeaD7kHDindPXfKTdscbQ9MBAU2",
+        "seat_check": "sc:59d7-ab46-935a-2e3b-8b3b-a2a5-007a-4089",
+        "source": "card-only"
+      }
+    ],
+    "template": "wsh(multi(2,@0/<0;1>/*,@1/<0;1>/*,@2/<0;1>/*))"
+  },
+  "trace_rows": [
+    "m10a_seat_policy_vec_fully_keyed_2of3"
+  ]
+}

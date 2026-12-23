@@ -1,0 +1,12 @@
+{
+  "case": {
+    "seat": 0,
+    "template": "wsh(pk(@0))"
+  },
+  "kind": "hot_seat_test",
+  "name": "m10a_refuse_hot_seat_rule2",
+  "refusal": "seat @0 fails the hot-seat test (rule 2): the key must lie in a branch, not in the root unit",
+  "trace_rows": [
+    "m10a_hot_test_rules"
+  ]
+}

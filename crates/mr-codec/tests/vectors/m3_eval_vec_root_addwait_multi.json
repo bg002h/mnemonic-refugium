@@ -1,0 +1,74 @@
+{
+  "axis": {
+    "anchor_height": null,
+    "anchor_time": null,
+    "delta_blocks": null,
+    "delta_seconds": null
+  },
+  "deadline_height_e0": null,
+  "deadline_time_e0": null,
+  "last_existing_epoch": 0,
+  "last_valid_epoch": [
+    0,
+    0
+  ],
+  "lexer": {
+    "stored": "wsh(multi(2,@0/<0;1>/*,@1/<0;1>/*,@2/<0;1>/*))",
+    "typed_to_stored": [
+      "@0->@0",
+      "@1->@1",
+      "@2->@2"
+    ]
+  },
+  "members": [
+    {
+      "chain": 0,
+      "epoch": 0,
+      "locks": [],
+      "locks_in_range": true,
+      "removed_units": [],
+      "row": "keep",
+      "row_check": "deferred-M9",
+      "sanity_error": null,
+      "script": "wsh(multi(2,@0,@1,@2))",
+      "slot": 0,
+      "type_error": null
+    },
+    {
+      "chain": 2,
+      "checked_script": "wsh(and_n(multi(2,@0,@1,@2),tv:older(144)))",
+      "epoch": 0,
+      "locks": [],
+      "locks_in_range": true,
+      "removed_units": [],
+      "row": "add-wait:144",
+      "row_check": "deferred-M9",
+      "sanity_error": null,
+      "script": "wsh(and_v(v:multi(2,@0,@1,@2),older(144)))",
+      "slot": 1,
+      "type_error": null
+    }
+  ],
+  "name": "m3_eval_vec_root_addwait_multi",
+  "network": "testnet",
+  "slots": 2,
+  "template": "wsh(multi(2,@0,@1,@2))",
+  "template_analysis": {
+    "sanity_error": null,
+    "type_error": null
+  },
+  "trace_rows": [
+    "m3_eval_vec_root_addwait_multi"
+  ],
+  "units": [
+    {
+      "afters": [],
+      "constant": false,
+      "index": 0,
+      "kind": "root-whole-script",
+      "olders": 0,
+      "sorted": false,
+      "text": "multi(2,@0,@1,@2)"
+    }
+  ]
+}

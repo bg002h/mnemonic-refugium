@@ -1,0 +1,111 @@
+{
+  "card": "mr1pq2zpq840veqpqqgqpssusvzh7z7hx6sh",
+  "decode": {
+    "main": {
+      "header": {
+        "anchor_height": null,
+        "anchor_time": null,
+        "bundle": null,
+        "delta_blocks": null,
+        "delta_seconds": null,
+        "horizon": null,
+        "own_wallet": null,
+        "path_convention": true,
+        "purpose_number": 270028,
+        "rounds": null,
+        "seat_map": "identity",
+        "slots": 1,
+        "table": {
+          "preset": 0
+        },
+        "units": 1
+      },
+      "lh": 59,
+      "md1_00": {
+        "strings": [
+          "md1pqpl40vepppqqxzq9k5lm50le7t92"
+        ],
+        "warning": null
+      },
+      "n": 1,
+      "ok": true,
+      "p_bits": "00001000000000001000000000000110000100",
+      "p_plus_bits": "0000100000000011111110101011110110011001000010000100001000000000000110000100",
+      "p_plus_total_bits": 76,
+      "p_total_bits": 38,
+      "pad_bits": 2,
+      "paths": [
+        "m/270028'/0'/0'"
+      ],
+      "policy_id_00": "e5d63073b3987f18b057fcf5d28b77a4",
+      "seat_letters": [
+        "A"
+      ],
+      "slot_refusals": [],
+      "slots": 1,
+      "units": [
+        "pkh(@0)"
+      ],
+      "warnings": []
+    },
+    "signet": {
+      "header": {
+        "anchor_height": null,
+        "anchor_time": null,
+        "bundle": null,
+        "delta_blocks": null,
+        "delta_seconds": null,
+        "horizon": null,
+        "own_wallet": null,
+        "path_convention": true,
+        "purpose_number": 270028,
+        "rounds": null,
+        "seat_map": "identity",
+        "slots": 1,
+        "table": {
+          "preset": 0
+        },
+        "units": 1
+      },
+      "lh": 59,
+      "md1_00": {
+        "strings": [
+          "md1pqpl40veprssqrpqjl3t0k6vzm6nd"
+        ],
+        "warning": null
+      },
+      "n": 1,
+      "ok": true,
+      "p_bits": "00001000000000001000000000000110000100",
+      "p_plus_bits": "00001000000000111111101010111101100110010000100011100001000000000000110000100",
+      "p_plus_total_bits": 77,
+      "p_total_bits": 38,
+      "pad_bits": 2,
+      "paths": [
+        "m/270028'/1'/0'"
+      ],
+      "policy_id_00": "f76e7c010f9d30181eb3e98b5ed01c90",
+      "seat_letters": [
+        "A"
+      ],
+      "slot_refusals": [],
+      "slots": 1,
+      "units": [
+        "pkh(@0)"
+      ],
+      "warnings": []
+    }
+  },
+  "name": "m6_pay_vec_pkh_bip44_vs_pr",
+  "note": "a convention card of top-level pkh(@0): stock md-codec reads its carried run at the BIP 44 path, mr at the Pr path",
+  "stock_md_codec_on_carried_run": {
+    "ok": true,
+    "paths": [
+      "m/44'/0'/0'"
+    ],
+    "policy_id": "7b03b19ed19501a0091944e28664a805"
+  },
+  "trace_rows": [
+    "m6_pay_vec_pkh_shwpkh_bip44_49_vs_pr"
+  ]
+}

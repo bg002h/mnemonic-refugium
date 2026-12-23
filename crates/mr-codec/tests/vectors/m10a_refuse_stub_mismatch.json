@@ -1,0 +1,35 @@
+{
+  "case": {
+    "child": null,
+    "fingerprints": true,
+    "hot": null,
+    "keyed": [],
+    "keys": [
+      {
+        "fingerprint": true,
+        "owner": null,
+        "record": false,
+        "seat": 2,
+        "stub": "01020304"
+      }
+    ],
+    "letters": null,
+    "owners": [
+      "A/a",
+      "B/b",
+      "C/c"
+    ],
+    "seeds": [
+      "A/a",
+      "B/b"
+    ],
+    "template": "wsh(multi(2,@0,@1,@2))",
+    "verb": "member"
+  },
+  "kind": "seating",
+  "name": "m10a_refuse_stub_mismatch",
+  "refusal": "the mk1 plates are not bound to this card: its (0, 0) stub is 9229657a; plate 1 carries 01020304: pass `--accept-stub-mismatch` to `mr member` to use it",
+  "trace_rows": [
+    "m10a_stub_mismatch_refused"
+  ]
+}

@@ -1,0 +1,20 @@
+checking the slot table: 8 rows of 16 operations (128 in all); a large table can take a while
+warning: the template's older(1000) is under the short-delay threshold (2,016 blocks): slot 0 carries it as written
+warning: the template's older(1010) is under the short-delay threshold (2,016 blocks): slot 0 carries it as written
+warning: the template's older(1020) is under the short-delay threshold (2,016 blocks): slot 0 carries it as written
+warning: the template's older(1030) is under the short-delay threshold (2,016 blocks): slot 0 carries it as written
+warning: the template's older(1040) is under the short-delay threshold (2,016 blocks): slot 0 carries it as written
+warning: the template's older(1050) is under the short-delay threshold (2,016 blocks): slot 0 carries it as written
+warning: the template's older(1060) is under the short-delay threshold (2,016 blocks): slot 0 carries it as written
+warning: the template's older(1070) is under the short-delay threshold (2,016 blocks): slot 0 carries it as written
+warning: the template's older(1080) is under the short-delay threshold (2,016 blocks): slot 0 carries it as written
+warning: the template's older(1090) is under the short-delay threshold (2,016 blocks): slot 0 carries it as written
+warning: the template's older(1100) is under the short-delay threshold (2,016 blocks): slot 0 carries it as written
+warning: the template's older(1110) is under the short-delay threshold (2,016 blocks): slot 0 carries it as written
+warning: the template's older(1120) is under the short-delay threshold (2,016 blocks): slot 0 carries it as written
+warning: the template's older(1130) is under the short-delay threshold (2,016 blocks): slot 0 carries it as written
+warning: the template's older(1140) is under the short-delay threshold (2,016 blocks): slot 0 carries it as written
+warning: slot 0 ends at epoch 7,609 (height 499,963,424, estimated after the year 9999)
+warning: slots 1-8 end at epoch 7,608 (height 499,897,888, estimated after the year 9999)
+warning: Jade cannot register this set (more than 15 keys)
+warning: Jade cannot sign this set's tap leaves: use Jade only with a `wsh()` set

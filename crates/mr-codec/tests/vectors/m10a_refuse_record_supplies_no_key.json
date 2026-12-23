@@ -1,0 +1,35 @@
+{
+  "case": {
+    "child": null,
+    "fingerprints": false,
+    "hot": null,
+    "keyed": [],
+    "keys": [
+      {
+        "fingerprint": true,
+        "owner": null,
+        "record": true,
+        "seat": 2,
+        "stub": null
+      }
+    ],
+    "letters": null,
+    "owners": [
+      "A/a",
+      "B/b",
+      "C/c"
+    ],
+    "seeds": [
+      "A/a",
+      "B/b"
+    ],
+    "template": "wsh(multi(2,@0,@1,@2))",
+    "verb": "member"
+  },
+  "kind": "seating",
+  "name": "m10a_refuse_record_supplies_no_key",
+  "refusal": "seat @2, letter C: no seed and no plate given (record 1 at its path confirms a seat a seed fills, and never supplies its key here): give seat @2's seed with `--seeds` or its mk1 plate with `--keys`; kits that do not hold seat @2's seed hold its mk1 plate; a set made without kits has an extra mk1 plate for seat @2, stored with another seed's ms1 plate (§1a): ask for a copy (an executor-mode heir's kit holds none: its executor's kit does), or, once its seat check matches the seat holder's (a plate minted from a record is only filled: nothing on this card ties its key to this wallet), mint it from the record: `mk encode --xpub tpubDD6Bm4yngMvsaMWufF4fwM8aNxTsDjFtSKJHgQAk1Y14FssRxeD5tHR8HZZvTG5zdL4auNuCNvJ8bJ5Ptuk2Bc3Wnd6rPAmVTPdNUgouBca --privacy-preserving --origin-path \"m/270028'/1'/2'\" --policy-id-stub 9229657a`",
+  "trace_rows": [
+    "m10a_record_confirms_only_in_member_address"
+  ]
+}

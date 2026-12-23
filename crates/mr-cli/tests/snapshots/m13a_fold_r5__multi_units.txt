@@ -1,0 +1,8 @@
+exit Some(0)
+--- stdout
+unit 0 (root, the whole script): `multi(2,@0,@1,@2)`; keys @0, @1, @2; no lock
+  off: unavailable (off is not valid on the root unit)
+  add-wait: available
+  add-deadline-height: available
+  add-deadline-time: available
+--- stderr

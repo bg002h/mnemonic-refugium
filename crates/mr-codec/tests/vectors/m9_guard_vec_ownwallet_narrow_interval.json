@@ -1,0 +1,148 @@
+{
+  "cases": [
+    {
+      "axis": {
+        "anchor_height": null,
+        "anchor_time": null,
+        "delta_height": 16384,
+        "delta_time": null
+      },
+      "create_verdict": {
+        "flag": "--open-slot",
+        "lines": [
+          "slot 1 (own wallet): open",
+          "the @1, @2 path opens earlier than at slot 0 by more than the short-delay threshold, estimated between 2024-05-30 and 2024-06-20 (block 1,272,000): epochs 1-30440",
+          "the @1, @3 path opens earlier than at slot 0 by more than the short-delay threshold, estimated between 2024-08-04 and 2024-09-01 (block 1,282,000): epochs 2-30440"
+        ],
+        "on_override": [
+          "sets row 1's open-consent bit"
+        ],
+        "outcome": "refuse"
+      },
+      "epochs": [
+        {
+          "epoch": 0,
+          "open_at_tip": [],
+          "open_over_range": []
+        },
+        {
+          "epoch": 1,
+          "open_at_tip": [
+            {
+              "axis": "height",
+              "deposits": [
+                1242000,
+                1242000
+              ],
+              "earlier": true,
+              "keys": [
+                1,
+                2
+              ],
+              "short": false
+            }
+          ],
+          "open_over_range": [
+            {
+              "axis": "height",
+              "deposits": [
+                1242000,
+                1244368
+              ],
+              "earlier": true,
+              "keys": [
+                1,
+                2
+              ],
+              "short": false
+            }
+          ]
+        },
+        {
+          "epoch": 2,
+          "open_at_tip": [
+            {
+              "axis": "height",
+              "deposits": [
+                1242000,
+                1242000
+              ],
+              "earlier": true,
+              "keys": [
+                1,
+                2
+              ],
+              "short": false
+            },
+            {
+              "axis": "height",
+              "deposits": [
+                1242000,
+                1242000
+              ],
+              "earlier": true,
+              "keys": [
+                1,
+                3
+              ],
+              "short": false
+            }
+          ],
+          "open_over_range": [
+            {
+              "axis": "height",
+              "deposits": [
+                1242000,
+                1260752
+              ],
+              "earlier": true,
+              "keys": [
+                1,
+                2
+              ],
+              "short": false
+            },
+            {
+              "axis": "height",
+              "deposits": [
+                1242000,
+                1250752
+              ],
+              "earlier": true,
+              "keys": [
+                1,
+                3
+              ],
+              "short": false
+            }
+          ]
+        }
+      ],
+      "handout_consented": {
+        "flag": "--open-slot",
+        "lines": [],
+        "on_override": [],
+        "outcome": "pass"
+      },
+      "lead": {
+        "blocks": 4320,
+        "seconds": 2592000
+      },
+      "mark": "marked",
+      "row": "keep open keep keep",
+      "rows": [
+        "keep open keep keep"
+      ],
+      "slot": 1,
+      "template": "wsh(and_v(v:or_d(pk(@0),and_v(v:pk(@1),after(1260000))),or_i(and_v(v:pk(@2),older(30000)),and_v(v:pk(@3),older(40000)))))",
+      "tip": {
+        "height": 1242000,
+        "time": 1700000000
+      }
+    }
+  ],
+  "name": "m9_guard_vec_ownwallet_narrow_interval",
+  "trace_rows": [
+    "m9_guard_vec_ownwallet_narrow_interval"
+  ]
+}

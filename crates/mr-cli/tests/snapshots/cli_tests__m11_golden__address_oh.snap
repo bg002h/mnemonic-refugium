@@ -1,0 +1,16 @@
+---
+source: crates/mr-cli/tests/m11_golden.rs
+expression: "run_text(&handout_run(\"address\", &fx, 0, 0, &[]))"
+---
+exit: 0
+--- stdout
+tip = 1,000,000, ≈ 2030-03-17; this must be the current tip
+set id: 5a0afa5a08a56e1b
+card digest: fce258e509ea2b56
+member (0, 0): chain 0, receive chain; shape 0 (id 8e5baf68)
+deadline: height 1,260,000 (estimated between 2034-11-27 and 2035-05-26)
+minimum sensible deposit ≈ 85,500 sat
+address (receive, index 0, shape 0 (id 8e5baf68)): tb1qlnxz96qm43kkvvztpvpdw8ghl63ypedrx0vjhrnnleppsq7z46lsnee6ef
+--- stderr
+warning: key @0 alone spends now
+before the first deposit to this shape, check this address on a signer's screen

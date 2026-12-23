@@ -1,0 +1,10 @@
+---
+source: crates/mr-cli/tests/m11_golden.rs
+expression: "run_text(&hot_run(\"address\", &off, 1, &[\"--compromised\"]))"
+---
+exit: 2
+--- stdout
+tip = 1,000,000, ≈ 2030-03-17; this must be the current tip
+--- stderr
+mr: this card is retired: its xpubs are the thief's, and §7a's recipe moves every fund off it; take the destination from a new set or another card (§7a)
+this row leaves these paths: path 1: A alone; path 2: B after block 1,260,000 (estimated between 2034-11-27 and 2035-05-26); funds here pass to whoever can satisfy one of them

@@ -1,0 +1,71 @@
+{
+  "case": {
+    "rows": [
+      "off keep"
+    ],
+    "seating": {
+      "child": null,
+      "fingerprints": true,
+      "hot": null,
+      "keyed": [
+        0,
+        1,
+        2
+      ],
+      "keys": [],
+      "letters": null,
+      "owners": [
+        "A/a",
+        "B/b",
+        "C/c"
+      ],
+      "seeds": [
+        "A/a"
+      ],
+      "template": "wsh(or_d(multi(2,@0,@1),and_v(v:pk(@2),older(52560))))",
+      "verb": "for-spend"
+    },
+    "slot": 1
+  },
+  "kind": "seat_policy",
+  "name": "m10a_seat_policy_vec_dropped_seat_refused",
+  "outcome": {
+    "card_only": [
+      2
+    ],
+    "keys": [
+      "[ebbfa5d2/270028'/1'/2']tpubD6NzVbkrYhZ4Yq22uWWYWQyaKh5SZa6QMj2Dhm9htMCpQ3hj21SbQ1mwuEwjmTCMV85f18Mw5M9EQxy46VMoysdVkCZrvbfoa527VGNidrH"
+    ],
+    "not_in_member": [
+      "seat 0 (letter A): not in this member"
+    ],
+    "registration": "this policy cannot be registered on a signer: no seat it carries comes from a seed or plate with a known master fingerprint; seat 2 comes from the card: a signer holding it cannot register this policy; give its seed or plate; seat 0 (letter A): not in this member",
+    "seats": [
+      {
+        "card": 0,
+        "counts": false,
+        "key_info": null,
+        "seat_check": "sc:a961-e141-be06-f8de-cca9-f100-781b-5b97",
+        "source": "dropped"
+      },
+      {
+        "card": 1,
+        "counts": false,
+        "key_info": null,
+        "seat_check": "sc:c596-bc7c-8f2a-fa13-af01-b944-6099-1aa2",
+        "source": "dropped"
+      },
+      {
+        "card": 2,
+        "counts": false,
+        "key_info": "[ebbfa5d2/270028'/1'/2']tpubD6NzVbkrYhZ4Yq22uWWYWQyaKh5SZa6QMj2Dhm9htMCpQ3hj21SbQ1mwuEwjmTCMV85f18Mw5M9EQxy46VMoysdVkCZrvbfoa527VGNidrH",
+        "seat_check": "sc:e045-2c9a-a771-d82a-76da-9195-c1f8-bbea",
+        "source": "card-only"
+      }
+    ],
+    "template": "wsh(and_v(v:pk(@0/<2;3>/*),older(52560)))"
+  },
+  "trace_rows": [
+    "m10a_seat_policy_vec_dropped_seat_refused"
+  ]
+}

@@ -1,0 +1,99 @@
+{
+  "axis": {
+    "anchor_height": 900000,
+    "anchor_time": null,
+    "delta_blocks": 52560,
+    "delta_seconds": null
+  },
+  "deadline_height_e0": 1260000,
+  "deadline_time_e0": null,
+  "last_existing_epoch": 9488,
+  "last_valid_epoch": [
+    9488,
+    9488
+  ],
+  "lexer": {
+    "stored": "wsh(or_d(pk(@0/<0;1>/*),and_v(v:pkh(@1/<0;1>/*),after(1260000))))",
+    "typed_to_stored": [
+      "@0->@0",
+      "@1->@1"
+    ]
+  },
+  "members": [
+    {
+      "chain": 20,
+      "epoch": 5,
+      "locks": [
+        {
+          "clamped": false,
+          "in_range": true,
+          "kind": "height",
+          "unclamped": 1522800,
+          "value": 1522800
+        }
+      ],
+      "locks_in_range": true,
+      "removed_units": [],
+      "row": "keep keep",
+      "row_check": "deferred-M9",
+      "sanity_error": null,
+      "script": "wsh(or_d(pk(@0),and_v(v:pkh(@1),after(1522800))))",
+      "slot": 0,
+      "type_error": null
+    },
+    {
+      "chain": 22,
+      "epoch": 5,
+      "locks": [
+        {
+          "clamped": false,
+          "in_range": true,
+          "kind": "height",
+          "unclamped": 1,
+          "value": 1
+        }
+      ],
+      "locks_in_range": true,
+      "removed_units": [],
+      "row": "keep open",
+      "row_check": "deferred-M9",
+      "sanity_error": null,
+      "script": "wsh(or_d(pk(@0),and_v(v:pkh(@1),after(1))))",
+      "slot": 1,
+      "type_error": null
+    }
+  ],
+  "name": "m3_eval_vec_open_e5",
+  "network": "testnet",
+  "slots": 2,
+  "template": "wsh(or_d(pk(@0),and_v(v:pkh(@1),after(1260000))))",
+  "template_analysis": {
+    "sanity_error": null,
+    "type_error": null
+  },
+  "trace_rows": [
+    "m3_eval_vec_eval_family"
+  ],
+  "units": [
+    {
+      "afters": [],
+      "constant": false,
+      "index": 0,
+      "kind": "branch",
+      "olders": 0,
+      "sorted": false,
+      "text": "pk(@0)"
+    },
+    {
+      "afters": [
+        "height"
+      ],
+      "constant": false,
+      "index": 1,
+      "kind": "branch",
+      "olders": 0,
+      "sorted": false,
+      "text": "and_v(v:pkh(@1),after(1260000))"
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "decode": {
+    "ok": false,
+    "refusal": "the seat map is written out although it is the identity; the seat-letter flag replaces it (non-canonical)"
+  },
+  "header_bits": "00001000000000100010111100100011010101000011001000000000000110000000100100011",
+  "lh": 77,
+  "name": "m4_hdr_vec_written_identity_refused",
+  "note": "the identity A, B, C, D written out with the flag clear",
+  "symbols": "pqpz7g65xgqpszgc",
+  "trace_rows": [
+    "m4_hdr_written_identity_map_refused",
+    "m4_hdr_vec_seatflag_saving"
+  ]
+}

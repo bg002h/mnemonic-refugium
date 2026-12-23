@@ -1,0 +1,57 @@
+{
+  "chunk_headers": [
+    {
+      "chunk_set_id": "2ab3a",
+      "content_bytes": 42,
+      "count": 4,
+      "index": 0,
+      "ok": true,
+      "version": 1
+    },
+    {
+      "chunk_set_id": "0f554",
+      "content_bytes": 40,
+      "count": 6,
+      "index": 1,
+      "ok": true,
+      "version": 1
+    },
+    {
+      "chunk_set_id": "2ab3a",
+      "content_bytes": 42,
+      "count": 4,
+      "index": 2,
+      "ok": true,
+      "version": 1
+    },
+    {
+      "chunk_set_id": "2ab3a",
+      "content_bytes": 42,
+      "count": 4,
+      "index": 3,
+      "ok": true,
+      "version": 1
+    }
+  ],
+  "chunks": [
+    "mr1pj4vaqcqypvter2sc5ratmxgqyppqqxpxpgnxjakqqn88sqhs396gdsrcmlymxs2uzf9guswqpjf7ndwa70tqupl",
+    "mr1ps742pg8puf28yrsqvm89fqpl2dmyxxqavxea0afycn2v2n2p0qkuq6jda62cqzjqhsk9s4yjafpp6eajm0hv",
+    "mr1pj4vaqcf3hqzqcn7hpj4kuh0gyegac5wxz6z0l0syph3pk6v3p4yhmv4vk0u9hfkxjsnkw6k7x5rtqgaxhxcvua4",
+    "mr1pj4vaqcd8u95674pvrptyp32qlmm365heu9tpx8pnpdluwa44t5hgxcr0uqdvl4w4h4tgcc6lsq06t0gfv4dx0gw"
+  ],
+  "decode": {
+    "testnet": {
+      "ok": false,
+      "refusal": "string 1 (strings count from 0, as in `mr repair`) is of the chunk set that begins `mr1ps742p`, but string 0 of the set that begins `mr1pj4vaq`: these strings are not one card"
+    }
+  },
+  "name": "m8_chunk_vec_mixed_sets_refused",
+  "note": "chunk 1 of another card (the keyed 2-of-3) in the keyed owner-heir set: refused",
+  "repair": {
+    "exit": 2,
+    "refusal": "string 1 (strings count from 0, as in `mr repair`) is of the chunk set that begins `mr1ps742p`, but string 0 of the set that begins `mr1pj4vaq`: these strings are not one card"
+  },
+  "trace_rows": [
+    "m8_chunk_repair_set_id_mismatch"
+  ]
+}

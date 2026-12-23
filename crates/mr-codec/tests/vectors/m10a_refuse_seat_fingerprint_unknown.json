@@ -1,0 +1,26 @@
+{
+  "case": {
+    "accept_typed": [],
+    "fingerprints": true,
+    "key_fingerprints": false,
+    "owners": [
+      "A/a",
+      "B/b"
+    ],
+    "seat_map": [
+      "A",
+      "B"
+    ],
+    "seeds": [
+      "A/a"
+    ],
+    "upgrade": false,
+    "word1": []
+  },
+  "kind": "letters",
+  "name": "m10a_refuse_seat_fingerprint_unknown",
+  "refusal": "seat 1: no master fingerprint known: give its device record or seed, or re-mint its plate with its origin fingerprint, or pass `--no-fingerprints`",
+  "trace_rows": [
+    "m10a_seat_unknown_fp_refused"
+  ]
+}

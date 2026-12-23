@@ -1,0 +1,18 @@
+{
+  "card": "mr1pq2zzq840veqpqggqpsfs2ye5hwqqqgqjqhj3j7ehy89x5j",
+  "decode": {
+    "main": {
+      "ok": false,
+      "refusal": "older(65680) sets bits outside the 16-bit value field and the type flag, or has a zero value"
+    },
+    "signet": {
+      "ok": false,
+      "refusal": "older(65680) sets bits outside the 16-bit value field and the type flag, or has a zero value"
+    }
+  },
+  "name": "m6_pay_vec_older_bits_refused",
+  "note": "older(65680): bit 16 set outside the value field: refused",
+  "trace_rows": [
+    "m6_pay_older_bits_refused"
+  ]
+}

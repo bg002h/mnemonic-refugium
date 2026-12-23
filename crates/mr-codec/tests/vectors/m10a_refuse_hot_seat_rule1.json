@@ -1,0 +1,12 @@
+{
+  "case": {
+    "seat": 0,
+    "template": "tr(@0,pk(@1))"
+  },
+  "kind": "hot_seat_test",
+  "name": "m10a_refuse_hot_seat_rule1",
+  "refusal": "seat @0 fails the hot-seat test (rule 1): the key must occur exactly once, and not as the `tr()` internal key",
+  "trace_rows": [
+    "m10a_hot_test_rules"
+  ]
+}

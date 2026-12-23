@@ -1,0 +1,30 @@
+{
+  "key_tag": "mr1/sc-key",
+  "name": "m3_render_seat_check_vec_bip32_tv1",
+  "seat_checks": [
+    "sc:fe28-2294-e1d5-c4f0-146d-9d55-9651-902f",
+    "sc:5d5a-945b-d8e7-459d-a7ff-0c47-ac45-da99",
+    "sc:47a4-fda6-7e26-fb8d-ae6a-0285-b6d3-94f9"
+  ],
+  "seats": [
+    {
+      "chain_code": "873dff81c02f525623fd1fe5167eac3a55a049de3d314bb42ee227ffed37d508",
+      "key": "0339a36013301597daef41fbe593a02cc513d0b55527ec2df1050e2e8ff49c85c2"
+    },
+    {
+      "chain_code": "60499f801b896d83179a4374aeb7822aaeaceaa0db1f85ee3e904c4defbd9689",
+      "key": "03cbcaa9c98c877a26977d00825c956a238e8dddfbd322cce4f74b0b5bd6ace4a7"
+    },
+    {
+      "chain_code": "01d28a3e53cffa419ec122c968b3259e16b65076495494d97cae10bbfec3c36f",
+      "key": "03683af1ba5743bdfc798cf814efeeab2735ec52d95eced528e692b8e34c4e5669"
+    }
+  ],
+  "set_id": "17df92c526428c7b",
+  "trace_rows": [
+    "m3_render_seat_check_vec_bip32_tv1",
+    "m3_render_seat_check",
+    "jf7_r72_seat_check_spec_vectors"
+  ],
+  "wallet_tag": "mr1/sc-wallet"
+}

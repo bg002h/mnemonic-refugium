@@ -1,0 +1,38 @@
+{
+  "cases": [
+    {
+      "child_letter": "K",
+      "entry": "A/24/0:86:0",
+      "first_hot_child": "A",
+      "hot": 3,
+      "hot_child": "A:24",
+      "index": 0,
+      "parent_tag": "A13",
+      "seat_map": "A,B,H,K",
+      "seeds": "A,B,H",
+      "skipped": []
+    },
+    {
+      "child_letter": "K",
+      "entry": "A/24/1:86:0",
+      "first_hot_child": "A",
+      "hot": 3,
+      "hot_child": "A:24",
+      "index": 1,
+      "parent_tag": "A139",
+      "seat_map": "A,B,H,K",
+      "seeds": "A,B,H",
+      "skipped": [
+        {
+          "index": 0,
+          "letter": "B"
+        }
+      ]
+    }
+  ],
+  "name": "m10a_hot_vec_r20i1_index_search",
+  "template": "wsh(or_d(multi(2,@0,@1,@2),and_v(v:pkh(@3),older(144))))",
+  "trace_rows": [
+    "m10a_hot_vec_r20i1_index_search"
+  ]
+}

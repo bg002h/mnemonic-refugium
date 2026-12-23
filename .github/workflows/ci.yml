@@ -1,0 +1,42 @@
+name: CI
+
+# One lean job on GitHub's own machines. This repository is public: never register a self-hosted runner
+# here, and never add a pull_request or pull_request_target trigger.
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Install pinned Rust toolchain (matches rust-toolchain.toml)
+        uses: dtolnay/rust-toolchain@1.85.0
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - name: Install cargo-nextest (pinned, checksum-verified)
+        uses: taiki-e/install-action@9983c65e42da123ff25d1f78505eb6de315aa172 # v2.87.20
+        with:
+          tool: cargo-nextest@0.9.146
+          fallback: none
+      - name: fmt
+        run: cargo fmt --all --check
+      - name: clippy
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - name: Allow unprivileged user namespaces (the mr-sitting tests run under unshare -rnm)
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - name: nextest
+        run: cargo nextest run --workspace --locked --no-fail-fast

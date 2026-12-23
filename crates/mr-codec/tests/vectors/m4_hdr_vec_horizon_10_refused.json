@@ -1,0 +1,14 @@
+{
+  "decode": {
+    "ok": false,
+    "refusal": "a horizon of 10 years is refused: absent means 10, so a written horizon is 11 to 63"
+  },
+  "header_bits": "00001010000001010100000010000010000000",
+  "lh": 38,
+  "name": "m4_hdr_vec_horizon_10_refused",
+  "note": "a horizon of 10",
+  "symbols": "pgz5pqsq",
+  "trace_rows": [
+    "m4_hdr_horizon_le10_refused"
+  ]
+}

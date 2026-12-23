@@ -1,0 +1,19 @@
+[package]
+name = "refugium-factcheck"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+# Throwaway: machine-checks the measurable claims in design/SPEC_refugium_mr1.md.
+[dependencies]
+md-codec = { path = "../../../descriptor-mnemonic/crates/md-codec" }
+miniscript = { version = "13.0.0", default-features = false, features = ["std"] }
+bitcoin = "0.32"
+
+[patch.crates-io]
+miniscript = { git = "https://github.com/rust-bitcoin/rust-miniscript", rev = "ff4732e5f75aa555682343cb180fa72ee3e8e9d5" }
+
+[profile.dev]
+opt-level = 2
+
+[workspace]

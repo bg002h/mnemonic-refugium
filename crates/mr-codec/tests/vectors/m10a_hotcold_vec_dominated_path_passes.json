@@ -1,0 +1,30 @@
+{
+  "cases": [
+    {
+      "case": {
+        "delta_height": null,
+        "delta_time": null,
+        "hot_seat": null,
+        "lead_blocks": 4320,
+        "lead_seconds": 2592000,
+        "letters": [
+          1,
+          0,
+          1
+        ],
+        "template": "wsh(or_d(pk(@2),and_v(v:pk(@0),or_i(and_v(v:pk(@1),older(5000)),older(100)))))",
+        "tip_height": 900000,
+        "tip_time": 1700000000
+      },
+      "label": "one seed on typed @1 and @2 (stored seats 2 and 0)",
+      "outcome": {
+        "pass": []
+      }
+    }
+  ],
+  "kind": "hot_cold_decision",
+  "name": "m10a_hotcold_vec_dominated_path_passes",
+  "trace_rows": [
+    "m10a_hotcold_vec_dominated_path_passes"
+  ]
+}

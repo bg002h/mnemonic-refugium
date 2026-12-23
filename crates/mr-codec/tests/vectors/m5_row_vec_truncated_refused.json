@@ -1,0 +1,21 @@
+{
+  "decode": {
+    "ok": false,
+    "refusal": "the card header ends inside its row opcode field"
+  },
+  "header_bits": "0000100000000100000000100000011111",
+  "lh": 34,
+  "name": "m5_row_vec_truncated_refused",
+  "note": "U = 4, mask 1111, and the bits end inside the first opcode",
+  "symbols": "pqzqyp7",
+  "template": "wsh(and_v(v:andor(pk(@0),older(5),and_v(v:pk(@1),older(10))),andor(pk(@2),older(50),and_v(v:pk(@3),older(90)))))",
+  "trace_rows": [
+    "m5_row_mask_encoding"
+  ],
+  "units": [
+    "pk(@0),older(5)",
+    "and_v(v:pk(@1),older(10))",
+    "pk(@2),older(50)",
+    "and_v(v:pk(@3),older(90))"
+  ]
+}

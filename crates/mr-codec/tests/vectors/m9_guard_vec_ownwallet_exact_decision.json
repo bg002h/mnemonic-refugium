@@ -1,0 +1,71 @@
+{
+  "cases": [
+    {
+      "axis": {
+        "anchor_height": null,
+        "anchor_time": null,
+        "delta_height": 16384,
+        "delta_time": null
+      },
+      "create_verdict": {
+        "flag": "--open-slot",
+        "lines": [
+          "slot 1 (own wallet): open",
+          "the @1 path opens earlier than at slot 0 by more than the short-delay threshold, estimated between 2024-03-12 and 2024-03-25 (block 1,260,000): epochs 0-30440"
+        ],
+        "on_override": [
+          "sets row 1's open-consent bit"
+        ],
+        "outcome": "refuse"
+      },
+      "epochs": [
+        {
+          "epoch": 0,
+          "open_at_tip": [],
+          "open_over_range": [
+            {
+              "axis": "height",
+              "deposits": [
+                1242016,
+                1255680
+              ],
+              "earlier": true,
+              "keys": [
+                1
+              ],
+              "short": false
+            }
+          ]
+        }
+      ],
+      "handout_consented": {
+        "flag": "--open-slot",
+        "lines": [
+          "slot 1 (own wallet, open consented): epoch 0 is not open, but a path opens earlier than at slot 0",
+          "the @1 path opens earlier than at slot 0 (by less than the short-delay threshold), estimated between 2024-03-12 and 2024-03-25 (block 1,260,000): epoch 0"
+        ],
+        "on_override": [],
+        "outcome": "warn"
+      },
+      "lead": {
+        "blocks": 4320,
+        "seconds": 2592000
+      },
+      "mark": "marked",
+      "row": "keep set-wait:1",
+      "rows": [
+        "keep set-wait:1"
+      ],
+      "slot": 1,
+      "template": "wsh(or_d(pk(@0),and_v(v:pk(@1),and_v(v:after(1260000),older(20000)))))",
+      "tip": {
+        "height": 1242000,
+        "time": 1700000000
+      }
+    }
+  ],
+  "name": "m9_guard_vec_ownwallet_exact_decision",
+  "trace_rows": [
+    "m9_guard_ownwallet_exact_decision"
+  ]
+}

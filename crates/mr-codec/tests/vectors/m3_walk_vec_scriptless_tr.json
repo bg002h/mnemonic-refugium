@@ -1,0 +1,58 @@
+{
+  "axis": {
+    "anchor_height": null,
+    "anchor_time": null,
+    "delta_blocks": null,
+    "delta_seconds": null
+  },
+  "lexer": {
+    "stored": "tr(@0/<0;1>/*)",
+    "typed_to_stored": [
+      "@0->@0"
+    ]
+  },
+  "name": "m3_walk_vec_scriptless_tr",
+  "network": "testnet",
+  "rows": [
+    {
+      "chain": 2,
+      "epoch": 0,
+      "locks": [],
+      "locks_in_range": true,
+      "removed_units": [],
+      "row": "keep",
+      "row_check": "deferred-M9",
+      "sanity_error": null,
+      "script": "tr(@0)",
+      "slot": 1,
+      "type_error": null
+    },
+    {
+      "refusal": "slot 1, unit 0: off: a script-less root unit takes only keep",
+      "row": "off"
+    },
+    {
+      "refusal": "slot 1, unit 0: scale:-1: a script-less root unit takes only keep",
+      "row": "scale:-1"
+    }
+  ],
+  "template": "tr(@0)",
+  "template_analysis": {
+    "sanity_error": null,
+    "type_error": null
+  },
+  "trace_rows": [
+    "m3_walk_vec_corpus"
+  ],
+  "units": [
+    {
+      "afters": [],
+      "constant": false,
+      "index": 0,
+      "kind": "root-scriptless",
+      "olders": 0,
+      "sorted": false,
+      "text": "tr(@0)"
+    }
+  ]
+}

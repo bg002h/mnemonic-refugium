@@ -1,0 +1,39 @@
+{
+  "decode": {
+    "header": {
+      "anchor_height": null,
+      "anchor_time": null,
+      "bundle": null,
+      "delta_blocks": null,
+      "delta_seconds": null,
+      "horizon": null,
+      "own_wallet": null,
+      "path_convention": true,
+      "purpose_number": 270028,
+      "rounds": [
+        {
+          "round": 1,
+          "seat": 1
+        }
+      ],
+      "seat_map": "identity",
+      "slots": 1,
+      "table": {
+        "preset": 0
+      },
+      "units": 1
+    },
+    "ok": true,
+    "symbols_used": 15
+  },
+  "header_bits": "00001000000111000010000010000000111101010111101100110010000000000000100011",
+  "lh": 74,
+  "name": "m4_hdr_vec_rounds_one_seat",
+  "note": "seat 1 at round 1: 15 bits",
+  "rounds_field_bits": 15,
+  "symbols": "pqwzpq840veqqzx",
+  "trace_rows": [
+    "m4_hdr_vec_rounds_sizes",
+    "m4_hdr_rounds_layout"
+  ]
+}

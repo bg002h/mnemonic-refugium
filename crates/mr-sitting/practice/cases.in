@@ -1,0 +1,38 @@
+case full-1 plan 70000001 shape full hot B 12 hot-plate yes
+  brought dave: words 24 K, passphrase no, new-plate yes, check right
+  brought erin: words 12 M, passphrase yes, mismatch yes, new-plate no, check right
+  root 1: method 3, passphrase yes, mismatch yes, check wrong-passphrase
+  key B: grown-creator, passphrase yes, mismatch no, check right
+  key D: grown-other
+  key E: grown-emergency, passphrase no, check right
+  key C: drawn, method 1, passphrase yes, mismatch no, check right
+case full-2 plan 70000002 shape full hot B 24 hot-plate no
+  brought dave: words 24 K, passphrase yes, mismatch no, new-plate no, check right
+  brought erin: words 12 M, passphrase no, new-plate yes, check right
+  root 1: method 1, passphrase no, check right
+  key B: grown-creator, passphrase no, check right
+  key D: grown-other
+  key E: grown-emergency, passphrase yes, mismatch yes, check right
+  key C: drawn, method 3, passphrase no, check wrong-passphrase
+case full-3 plan 70000003 shape full hot C 12 hot-plate yes
+  brought dave: words 24 K, passphrase no, new-plate no, check right
+  brought erin: words 12 M, passphrase yes, mismatch yes, new-plate yes, check right
+  root 1: method 2, passphrase yes, mismatch no, check right
+  key B: grown-creator, passphrase no, check right
+  key D: grown-other
+  key E: grown-emergency, passphrase yes, mismatch no, check right
+  key C: drawn, method 4, passphrase yes, mismatch yes, check right
+case full-4 plan 70000004 shape full hot C 24 hot-plate no
+  brought dave: words 24 K, passphrase yes, mismatch yes, new-plate yes, check right
+  brought erin: words 12 M, passphrase no, new-plate no, check right
+  root 1: method 4, passphrase no, check right
+  key B: grown-creator, passphrase yes, mismatch yes, check right
+  key D: grown-other
+  key E: grown-emergency, passphrase no, check right
+  key C: drawn, method 2, passphrase no, check right
+case brought-phone-1 plan 70000005 shape hotq hot ? hot-plate yes
+  brought dave: words 24 K, passphrase yes, mismatch no, new-plate yes, check right
+case brought-phone-2 plan 70000006 shape hotq hot ? hot-plate no
+  brought dave: words 24 K, passphrase no, new-plate no, check right
+case one-seed plan 70000007 shape c hot none hot-plate none
+  key C: drawn, method 3, passphrase no, check right

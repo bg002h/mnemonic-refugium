@@ -1,0 +1,50 @@
+{
+  "decode": {
+    "header": {
+      "anchor_height": 900000,
+      "anchor_time": null,
+      "bundle": null,
+      "delta_blocks": 52560,
+      "delta_seconds": null,
+      "horizon": null,
+      "own_wallet": null,
+      "path_convention": false,
+      "purpose_number": null,
+      "rounds": null,
+      "seat_map": "identity",
+      "slots": 2,
+      "table": {
+        "rows": [
+          "add-deadline-height:+1"
+        ]
+      },
+      "units": 1
+    },
+    "ok": true,
+    "symbols_used": 19
+  },
+  "header_bits": "000010000000011010001111001000110101010000111111011011101110100000110110000010000111000001010",
+  "lh": 93,
+  "name": "m5_row_vec_sortedmulti_add_deadline_refused",
+  "note": "add-deadline-height on a bare sortedmulti root unit",
+  "row_bits": [
+    {
+      "bits": "11000001010",
+      "len": 11,
+      "row": "add-deadline-height:+1"
+    }
+  ],
+  "symbols": "pqrg7g658ahwsdsgwpg",
+  "table": {
+    "ok": false,
+    "refusal": "slot 1, unit 0: add-deadline-height:+1: add-deadline-height on a sortedmulti or sortedmulti_a unit is refused (use multi or multi_a in a fixed key order)"
+  },
+  "template": "wsh(sortedmulti(2,@0,@1,@2))",
+  "trace_rows": [
+    "m5_row_vec_sorted_refusals",
+    "m5_row_addwait_sortedmulti_refused"
+  ],
+  "units": [
+    "sortedmulti(2,@0,@1,@2)"
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "case": {
+    "count": 30,
+    "k": 4
+  },
+  "kind": "bound",
+  "name": "m10a_refuse_try_seatings_bound",
+  "refusal": "30 seatings exceed the bound 4! = 24: raise K with `--try-seatings K`",
+  "trace_rows": [
+    "m10a_seat_recovery_fp_mismatch_warn"
+  ]
+}

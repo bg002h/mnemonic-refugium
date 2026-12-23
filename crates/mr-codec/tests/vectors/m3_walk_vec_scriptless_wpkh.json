@@ -1,0 +1,58 @@
+{
+  "axis": {
+    "anchor_height": null,
+    "anchor_time": null,
+    "delta_blocks": null,
+    "delta_seconds": null
+  },
+  "lexer": {
+    "stored": "wpkh(@0/<0;1>/*)",
+    "typed_to_stored": [
+      "@0->@0"
+    ]
+  },
+  "name": "m3_walk_vec_scriptless_wpkh",
+  "network": "testnet",
+  "rows": [
+    {
+      "chain": 2,
+      "epoch": 0,
+      "locks": [],
+      "locks_in_range": true,
+      "removed_units": [],
+      "row": "keep",
+      "row_check": "deferred-M9",
+      "sanity_error": null,
+      "script": "wpkh(@0)",
+      "slot": 1,
+      "type_error": null
+    },
+    {
+      "refusal": "slot 1, unit 0: open: a script-less root unit takes only keep",
+      "row": "open"
+    },
+    {
+      "refusal": "slot 1, unit 0: add-wait:144: a script-less root unit takes only keep",
+      "row": "add-wait:144"
+    }
+  ],
+  "template": "wpkh(@0)",
+  "template_analysis": {
+    "sanity_error": null,
+    "type_error": null
+  },
+  "trace_rows": [
+    "m3_walk_vec_corpus"
+  ],
+  "units": [
+    {
+      "afters": [],
+      "constant": false,
+      "index": 0,
+      "kind": "root-scriptless",
+      "olders": 0,
+      "sorted": false,
+      "text": "wpkh(@0)"
+    }
+  ]
+}

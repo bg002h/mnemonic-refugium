@@ -1,0 +1,59 @@
+{
+  "decode": {
+    "header": {
+      "anchor_height": null,
+      "anchor_time": null,
+      "bundle": null,
+      "delta_blocks": 52560,
+      "delta_seconds": null,
+      "horizon": null,
+      "own_wallet": null,
+      "path_convention": false,
+      "purpose_number": null,
+      "rounds": null,
+      "seat_map": "identity",
+      "slots": 17,
+      "table": {
+        "preset": 1
+      },
+      "units": 2
+    },
+    "ok": true,
+    "symbols_used": 12
+  },
+  "header_bits": "00001000000001100010111100100011010101000011000101000001",
+  "lh": 56,
+  "name": "m5_row_vec_preset_classic_owner_heir",
+  "note": "preset classic on owner-heir (L = 1, no older()): 14 all-keep rows, open all, open the heir branch; S = 17, duplicates kept",
+  "symbols": "pqrz7g65x9qs",
+  "table": {
+    "ok": true,
+    "rows": [
+      "keep keep",
+      "keep keep",
+      "keep keep",
+      "keep keep",
+      "keep keep",
+      "keep keep",
+      "keep keep",
+      "keep keep",
+      "keep keep",
+      "keep keep",
+      "keep keep",
+      "keep keep",
+      "keep keep",
+      "keep keep",
+      "keep open",
+      "keep open"
+    ],
+    "slots": 17
+  },
+  "template": "wsh(or_d(pk(@0),and_v(v:pkh(@1),after(1260000))))",
+  "trace_rows": [
+    "m5_row_preset_classic"
+  ],
+  "units": [
+    "pk(@0)",
+    "and_v(v:pkh(@1),after(1260000))"
+  ]
+}

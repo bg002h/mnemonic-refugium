@@ -1,0 +1,56 @@
+{
+  "case": {
+    "bindings": [
+      {
+        "key": 1,
+        "seat": 0
+      },
+      {
+        "key": 0,
+        "seat": 1
+      },
+      {
+        "key": 2,
+        "seat": 2
+      }
+    ],
+    "keys": [
+      {
+        "fingerprint": false,
+        "owner": "A/a",
+        "path": "m/48'/1'/0'/2'"
+      },
+      {
+        "fingerprint": false,
+        "owner": "B/b",
+        "path": "m/48'/1'/1'/2'"
+      },
+      {
+        "fingerprint": false,
+        "owner": "C/c",
+        "path": "m/48'/1'/1'/2'"
+      }
+    ],
+    "slots": [
+      {
+        "fingerprint_of": null,
+        "path": "m/48'/1'/0'/2'"
+      },
+      {
+        "fingerprint_of": null,
+        "path": "m/48'/1'/1'/2'"
+      },
+      {
+        "fingerprint_of": null,
+        "path": "m/48'/1'/1'/2'"
+      }
+    ],
+    "verb": "address"
+  },
+  "kind": "rule",
+  "name": "m10a_refuse_binding_not_satisfying",
+  "refusal": "`@0=plate 2`: its key does not satisfy seat @0 (its path is m/48'/1'/1'/2', the seat's m/48'/1'/0'/2')",
+  "trace_rows": [
+    "m10a_seat_binding_differs_refused"
+  ]
+}

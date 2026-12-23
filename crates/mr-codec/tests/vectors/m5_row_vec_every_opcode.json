@@ -1,0 +1,97 @@
+{
+  "decode": {
+    "header": {
+      "anchor_height": null,
+      "anchor_time": 1800000000,
+      "bundle": null,
+      "delta_blocks": 52560,
+      "delta_seconds": 31536000,
+      "horizon": null,
+      "own_wallet": null,
+      "path_convention": false,
+      "purpose_number": null,
+      "rounds": null,
+      "seat_map": "identity",
+      "slots": 8,
+      "table": {
+        "rows": [
+          "add-wait:144 scale:-1 shift:+1",
+          "add-deadline-height:+2 set-wait:1000 to-wait:4320",
+          "add-deadline-time:-3 to-deadline:0 open",
+          "off open keep",
+          "keep to-deadline:-65535 shift:-65535",
+          "add-wait:65535 scale:+15 shift:+65535",
+          "add-wait:1 scale:-15 to-wait:1"
+        ]
+      },
+      "units": 3
+    },
+    "ok": true,
+    "symbols_used": 83
+  },
+  "header_bits": "000010000000011101001111001000110101010000110000000111100001001100111000000001101011010010011101001000000000000110011111100111000100100000001000110100001010111100000111000010101011111010000110110110000111000001111001001110101110000010111000000101011011111110011111111111111011110100111100111111111111110111111100111111001011111111111111110001010111110010011110011111111111111101111110011000110001010111101011000011",
+  "lh": 414,
+  "name": "m5_row_vec_every_opcode",
+  "note": "every opcode 0-9 with its argument, extremes of each range included",
+  "row_bits": [
+    {
+      "bits": "11100111000100100000001000110100001010",
+      "len": 38,
+      "row": "add-wait:144 scale:-1 shift:+1"
+    },
+    {
+      "bits": "11110000011100001010101111101000011011011000011100000",
+      "len": 53,
+      "row": "add-deadline-height:+2 set-wait:1000 to-wait:4320"
+    },
+    {
+      "bits": "11110010011101011100000101",
+      "len": 26,
+      "row": "add-deadline-time:-3 to-deadline:0 open"
+    },
+    {
+      "bits": "11000000101",
+      "len": 11,
+      "row": "off open keep"
+    },
+    {
+      "bits": "0110111111100111111111111110111101001111001111111111111101111",
+      "len": 61,
+      "row": "keep to-deadline:-65535 shift:-65535"
+    },
+    {
+      "bits": "1110011111100101111111111111111000101011111001001111001111111111111110111",
+      "len": 73,
+      "row": "add-wait:65535 scale:+15 shift:+65535"
+    },
+    {
+      "bits": "1110011000110001010111101011000011",
+      "len": 34,
+      "row": "add-wait:1 scale:-15 to-wait:1"
+    }
+  ],
+  "symbols": "pqr57g65xq0pxwqxkjwjqqvln3yq3590qu9tapkcwpun4c9czklellaa8nllml8uhllu2ly70llhucc4avx",
+  "table": {
+    "ok": true,
+    "rows": [
+      "add-wait:144 scale:-1 shift:+1",
+      "add-deadline-height:+2 set-wait:1000 to-wait:4320",
+      "add-deadline-time:-3 to-deadline:0 open",
+      "off open keep",
+      "keep to-deadline:-65535 shift:-65535",
+      "add-wait:65535 scale:+15 shift:+65535",
+      "add-wait:1 scale:-15 to-wait:1"
+    ],
+    "slots": 8
+  },
+  "template": "wsh(or_d(thresh(3,pk(@0),s:pk(@1),s:pk(@2),s:pk(@3),s:pk(@4)),or_i(and_v(v:pkh(@5),older(65535)),and_v(v:pkh(@6),after(1260000)))))",
+  "trace_rows": [
+    "m5_row_opcode_numbering",
+    "m5_row_zigzag_varint"
+  ],
+  "units": [
+    "thresh(3,pk(@0),s:pk(@1),s:pk(@2),s:pk(@3),s:pk(@4))",
+    "and_v(v:pkh(@5),older(65535))",
+    "and_v(v:pkh(@6),after(1260000))"
+  ]
+}

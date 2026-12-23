@@ -1,0 +1,56 @@
+---
+source: crates/mr-cli/tests/m11_golden.rs
+expression: "run_text(&verb(\"decode\", &fx, &[]))"
+---
+exit: 0
+--- stdout
+shape 0 (id 388b0980)
+template: wsh(or_d(pk(@0),and_v(v:pkh(@1),after(1260000))))
+delta: 52,560 blocks
+1 epoch ≈ 347 … 383 days
+anchor: height 1,260,000 (the template's after())
+horizon: 10 years (the default: the card has no horizon field)
+set id: 70efd0331311d0bf
+(0, 0) policy id: e36be873e5bdeeb78f5079b2a86378c0
+card digest: 36f5f894310ca23d
+network: testnet, coin type 1
+heights are not dated on this network: test chains do not keep 10-minute blocks (give a tip to `member` or `address` for a rough date)
+(0, 0) stub: 0aeaa2ea (the `--policy-id-stub 0aeaa2ea` of every `mk encode` line)
+(0, 0) md1 card:
+  md1pgfl40veprs874anyyw8qqxpxpgnxjakqqn88sqhs3dap30j4n6k4xs59nknua4n8zkh
+seat map: seat = letter: A = `@0`, B = `@1`
+seat fingerprints (the Fingerprints TLV): @0 5bd0c5f2, @1 59ead534
+seat origin paths: @0 m/270028'/1'/0' (round 0), @1 m/270028'/1'/1' (round 0)
+units:
+  unit 0 (branch): `pk(@0)`; keys @0; no lock
+    off: available
+    add-wait: available
+    add-deadline-height: available
+    add-deadline-time: available
+  unit 1 (branch): `and_v(v:pkh(@1),after(1260000))`; keys @1; locks after(1260000)
+    off: available
+    add-wait: available
+    add-deadline-height: unavailable (add-deadline-height on a unit that has an after())
+    add-deadline-time: unavailable (add-deadline-time on a unit that has an after())
+slots (2):
+  slot 0: keep keep (the template as written)
+    locks at epoch 0: after(1260000)
+    removes: nothing
+    drops: nothing
+    lock-up: no
+    open: no
+  slot 1: keep shift:+1
+    unit 1 shift:+1: every after() moves +1 epoch
+    locks at epoch 0: after(1312560)
+    removes: nothing
+    drops: nothing
+    lock-up: no
+    open: no
+    own wallet: no
+set end:
+  slot 0 ends at epoch 9,488 (height 499,949,280)
+  slot 1 ends at epoch 9,487 (height 499,896,720)
+deadlines at epoch 0 (spec §7a, track deadlines by hand):
+  slot 0 at epoch 0: deadline height 1,260,000
+  slot 1 at epoch 0: deadline height 1,312,560
+--- stderr

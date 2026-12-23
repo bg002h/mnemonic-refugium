@@ -1,0 +1,107 @@
+{
+  "axis": {
+    "anchor_height": 900000,
+    "anchor_time": null,
+    "delta_blocks": 52560,
+    "delta_seconds": null
+  },
+  "lexer": {
+    "stored": "tr(UNSPENDABLE(liana),{thresh(3,pk(@0/<0;1>/*),s:pk(@1/<0;1>/*),s:pk(@2/<0;1>/*),s:pk(@3/<0;1>/*),s:pk(@4/<0;1>/*)),{and_v(v:pk(@5/<0;1>/*),older(65535)),and_v(v:pk(@6/<0;1>/*),after(1260000))}})",
+    "typed_to_stored": [
+      "@0->@0",
+      "@1->@1",
+      "@2->@2",
+      "@3->@3",
+      "@4->@4",
+      "@5->@5",
+      "@6->@6"
+    ]
+  },
+  "name": "m3_walk_vec_preset_3of5_2heirs_tr",
+  "network": "testnet",
+  "rows": [
+    {
+      "chain": 2,
+      "epoch": 0,
+      "locks": [
+        {
+          "clamped": false,
+          "in_range": true,
+          "kind": "height",
+          "unclamped": 1260000,
+          "value": 1260000
+        }
+      ],
+      "locks_in_range": true,
+      "removed_units": [
+        1
+      ],
+      "row": "keep off keep",
+      "row_check": "deferred-M9",
+      "sanity_error": null,
+      "script": "tr(UNSPENDABLE(liana),{thresh(3,pk(@0),s:pk(@1),s:pk(@2),s:pk(@3),s:pk(@4)),and_v(v:pk(@6),after(1260000))})",
+      "slot": 1,
+      "type_error": null
+    },
+    {
+      "chain": 2,
+      "epoch": 0,
+      "locks": [
+        {
+          "clamped": false,
+          "in_range": true,
+          "kind": "height",
+          "unclamped": 1260000,
+          "value": 1260000
+        }
+      ],
+      "locks_in_range": true,
+      "removed_units": [],
+      "row": "keep scale:-1 keep",
+      "row_check": "deferred-M9",
+      "sanity_error": null,
+      "script": "tr(UNSPENDABLE(liana),{thresh(3,pk(@0),s:pk(@1),s:pk(@2),s:pk(@3),s:pk(@4)),{and_v(v:pk(@5),older(32767)),and_v(v:pk(@6),after(1260000))}})",
+      "slot": 1,
+      "type_error": null
+    }
+  ],
+  "template": "tr(UNSPENDABLE(liana),{thresh(3,pk(@0),s:pk(@1),s:pk(@2),s:pk(@3),s:pk(@4)),{and_v(v:pk(@5),older(65535)),and_v(v:pk(@6),after(1260000))}})",
+  "template_analysis": {
+    "sanity_error": null,
+    "type_error": null
+  },
+  "trace_rows": [
+    "m3_walk_branch_order"
+  ],
+  "units": [
+    {
+      "afters": [],
+      "constant": false,
+      "index": 0,
+      "kind": "branch",
+      "olders": 0,
+      "sorted": false,
+      "text": "thresh(3,pk(@0),s:pk(@1),s:pk(@2),s:pk(@3),s:pk(@4))"
+    },
+    {
+      "afters": [],
+      "constant": false,
+      "index": 1,
+      "kind": "branch",
+      "olders": 1,
+      "sorted": false,
+      "text": "and_v(v:pk(@5),older(65535))"
+    },
+    {
+      "afters": [
+        "height"
+      ],
+      "constant": false,
+      "index": 2,
+      "kind": "branch",
+      "olders": 0,
+      "sorted": false,
+      "text": "and_v(v:pk(@6),after(1260000))"
+    }
+  ]
+}

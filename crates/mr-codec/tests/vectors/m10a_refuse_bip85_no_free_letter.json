@@ -1,0 +1,29 @@
+{
+  "case": {
+    "parent_tag": "A13",
+    "taken": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15
+    ],
+    "words": 24
+  },
+  "kind": "bip85_free",
+  "name": "m10a_refuse_bip85_no_free_letter",
+  "refusal": "no child of seed A from index 16 on has a free letter (16 of the 16 letters are taken, the parent's own included)",
+  "trace_rows": [
+    "m10a_bip85_child_ge16_all_taken_refused"
+  ]
+}

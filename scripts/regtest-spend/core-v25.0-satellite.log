@@ -1,0 +1,35 @@
+== import pW chain <0;1> after(300): [true,true]
+== import pW chain <64;65> after(400): [true,true]
+== import pW chain <160;161> after(1): [true,true]
+== import pA chain <0;1> after(300): [true,true]
+== import pA chain <64;65> after(400): [true,true]
+== import pA chain <160;161> after(1): [true,true]
+== import pB chain <0;1> after(300): [true,true]
+== import pB chain <64;65> after(400): [true,true]
+== import pB chain <160;161> after(1): [true,true]
+== import pH chain <0;1> after(300): [true,true]
+== import pH chain <64;65> after(400): [true,true]
+== import pH chain <160;161> after(1): [true,true]
+== addresses (0,0)=bcrt1q7ddyk68w2tuy2uzra80ua57qffpmpyqdzfcarj4vw60n9kla4cmququ46p (1,0)=bcrt1q5tc4nhreme5vsl8mp2kg68p8zwv4pjpqncum0alwu4ukfhhjqjes4et9hw (2,16)=bcrt1qhswkfn5sq9hcffksq2ynrehweg2nhk36g3qrsjfh7muf25nv368scrh3rm
+== watch-only W balances: {"mine":{"trusted":4.00000000,"untrusted_pending":0E-8,"immature":0E-8}}
+[{"address":"bcrt1q8t6flhvvh96n33fsct3f65389njp3dtyztxmgwr3ffkcped3uqespzv9mf","amount":1.00000000,"desc":"wsh(or_d(multi"},{"address":"bcrt1qhswkfn5sq9hcffksq2ynrehweg2nhk36g3qrsjfh7muf25nv368scrh3rm","amount":1.00000000,"desc":"wsh(or_d(multi"},{"address":"bcrt1q5tc4nhreme5vsl8mp2kg68p8zwv4pjpqncum0alwu4ukfhhjqjes4et9hw","amount":1.00000000,"desc":"wsh(or_d(multi"},{"address":"bcrt1q7ddyk68w2tuy2uzra80ua57qffpmpyqdzfcarj4vw60n9kla4cmququ46p","amount":1.00000000,"desc":"wsh(or_d(multi"}]
+== 1) owners 2-of-2 spend from (1,0) <64;65> to miner, change to (1,0) chain 65
+final: 020000000001016f...
+broadcast 8afeebbb7b8f727400366e9ee57af434187237b453631e52127214ba32b7493b
+== 2) migration: sendall every UTXO of epoch 0 (0,0) to epoch 1 (1,0), no change
+broadcast 8b330e227caf4427b06d6f0c8193b904126007520b6d4c1a574c1d6ce5eb2b3c
+{"confirmations":1,"vin":1,"vout":[{"value":0.99998580,"address":"bcrt1qwfwwulvaudmp29srsyle4svvv59jd44almuw929qjnhszlccalcqmdyuth"}]}
+dest was bcrt1qwfwwulvaudmp29srsyle4svvv59jd44almuw929qjnhszlccalcqmdyuth
+== 3) heir alone on (2,16), branch opened to after(1): spend now at height 112
+final: 02000000000101e7
+b45da34147dbe5f0e6aababb65667ec2a3a06e30cdcf48a2a61bfed4bbbaea1e
+heir spend of opened slot accepted
+== 4) heir alone on (1,0) after(400) before height 400 (expect failure), then after
+error code: -26
+height now 400
+d62186526950c2737c650c9bf005dc29ff54b37ccd325e7231115ef217e98066
+heir spend after deadline accepted
+== 5) multipath spelling <64;65> accepted by this Core?
+error code: -5
+error message:
+A function is needed within P2WSH

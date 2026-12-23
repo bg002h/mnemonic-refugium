@@ -1,0 +1,13 @@
+{
+  "frame": {
+    "content_bytes": 100,
+    "count": 1,
+    "ok": false,
+    "refusal": "a card of 100 bytes cannot be written in 1 chunks: every chunk carries 1 to 45 bytes, and there are 2 to 64 chunks"
+  },
+  "name": "m8_chunk_vec_frame_count_unusable_refused",
+  "note": "content of 100 bytes asked for in 1 chunk (a chunked card has 2 to 64): the writer refuses",
+  "trace_rows": [
+    "m8_chunk_split_reassemble"
+  ]
+}

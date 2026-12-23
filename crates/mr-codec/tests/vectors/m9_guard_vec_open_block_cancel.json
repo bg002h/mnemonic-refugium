@@ -1,0 +1,52 @@
+{
+  "cases": [
+    {
+      "axis": {
+        "anchor_height": null,
+        "anchor_time": null,
+        "delta_height": null,
+        "delta_time": 87000000
+      },
+      "create_verdict": {
+        "flag": "--open-slot",
+        "lines": [
+          "slot 1 (own wallet): not open at any receivable epoch"
+        ],
+        "on_override": [],
+        "outcome": "pass"
+      },
+      "epochs": [
+        {
+          "epoch": 1,
+          "open_at_tip": [],
+          "open_over_range": []
+        }
+      ],
+      "handout_consented": {
+        "flag": "--open-slot",
+        "lines": [],
+        "on_override": [],
+        "outcome": "pass"
+      },
+      "lead": {
+        "blocks": 0,
+        "seconds": 0
+      },
+      "mark": "marked",
+      "row": "keep set-wait:2400",
+      "rows": [
+        "keep set-wait:2400"
+      ],
+      "slot": 1,
+      "template": "wsh(or_d(pk(@0),and_v(v:pk(@1),and_v(v:after(1700000000),older(2100)))))",
+      "tip": {
+        "height": 1000000,
+        "time": 1787000000
+      }
+    }
+  ],
+  "name": "m9_guard_vec_open_block_cancel",
+  "trace_rows": [
+    "m9_guard_vec_open_block_cancel"
+  ]
+}

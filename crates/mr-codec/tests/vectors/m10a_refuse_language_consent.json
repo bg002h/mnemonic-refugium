@@ -1,0 +1,19 @@
+{
+  "case": {
+    "accept_12_word": [],
+    "accept_seed_language": [],
+    "inputs": [
+      "void come effort suffer camp survey warrior heavy shoot primary clutch crush open amazing screen patrol group space point ten exist slush involve unfold",
+      "ms10entrsqgpltpwprtk9yrd40hf483542jep4zdjp7cx2ztxlg9f6mm5lkvfmrc0vynwpe894u64"
+    ],
+    "mode": "recovery",
+    "passphrases": [],
+    "seed_language": []
+  },
+  "kind": "seeds",
+  "name": "m10a_refuse_language_consent",
+  "refusal": "seed 2 is a Spanish BIP-39 phrase: some signers take English words only; pass `--accept-seed-language 2` to use it",
+  "trace_rows": [
+    "m10a_seeds_non_english_needs_consent"
+  ]
+}

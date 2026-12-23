@@ -1,0 +1,18 @@
+{
+  "case": {
+    "accept_12_word": [],
+    "accept_seed_language": [],
+    "inputs": [
+      "veteran crucial exact danger mobile junior sphere talent humble fatal spatial sentence"
+    ],
+    "mode": "recovery",
+    "passphrases": [],
+    "seed_language": []
+  },
+  "kind": "seeds",
+  "name": "m10a_refuse_words_ambiguous",
+  "refusal": "seed 1: these words are valid in English, French, which give different seeds: add `--seed-language 1=LANGUAGE`",
+  "trace_rows": [
+    "m10a_words_multi_list_ambiguous_refused"
+  ]
+}

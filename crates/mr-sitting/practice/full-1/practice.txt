@@ -1,0 +1,41 @@
+refugium-practice 1
+case full-1
+plan-id 70000001
+
+seed brought dave
+words 24 K
+passphrase no
+new-plate yes
+check right
+
+seed brought erin
+words 12 M
+passphrase yes
+mismatch yes
+new-plate no
+check right
+
+seed root 1
+method 3
+passphrase yes
+mismatch yes
+check wrong-passphrase
+
+seed key B
+passphrase yes
+mismatch no
+check right
+
+seed key D
+
+seed key E
+passphrase no
+check right
+
+seed key C
+method 1
+passphrase yes
+mismatch no
+check right
+
+seed hot

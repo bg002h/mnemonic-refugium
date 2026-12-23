@@ -1,0 +1,18 @@
+{
+  "case": {
+    "accept_12_word": [],
+    "accept_seed_language": [],
+    "inputs": [
+      "ms12entraqpzc9rm5uuchv8sn77ry7pk0lepqz038njhmtn2wl"
+    ],
+    "mode": "recovery",
+    "passphrases": [],
+    "seed_language": []
+  },
+  "kind": "seeds",
+  "name": "m10a_refuse_ms1_share",
+  "refusal": "seed 1: this is one share of a K-of-N ms1 set: combine the shares first with `ms combine --to ms1 -` (after entering the shares, one per line, press Enter, then ctrl+d, or ctrl+z then Enter on Windows) and give the result",
+  "trace_rows": [
+    "m10a_seeds_ms1_share_refused"
+  ]
+}

@@ -1,0 +1,51 @@
+{
+  "decode": {
+    "header": {
+      "anchor_height": null,
+      "anchor_time": null,
+      "bundle": null,
+      "delta_blocks": 52560,
+      "delta_seconds": null,
+      "horizon": null,
+      "own_wallet": null,
+      "path_convention": false,
+      "purpose_number": null,
+      "rounds": null,
+      "seat_map": "identity",
+      "slots": 2,
+      "table": {
+        "rows": [
+          "keep keep add-deadline-height:+1"
+        ]
+      },
+      "units": 3
+    },
+    "ok": true,
+    "symbols_used": 14
+  },
+  "header_bits": "0000100000000110000011110010001101010100001100011000010011000001010",
+  "lh": 67,
+  "name": "m5_row_vec_add_deadline_partial_root_refused",
+  "note": "add-deadline-height on a root unit that is not the whole script",
+  "row_bits": [
+    {
+      "bits": "0011000001010",
+      "len": 13,
+      "row": "keep keep add-deadline-height:+1"
+    }
+  ],
+  "symbols": "pqrq7g65xxzvzs",
+  "table": {
+    "ok": false,
+    "refusal": "slot 1, unit 2: add-deadline-height:+1: add-deadline-height is valid only on a branch or a root unit that is the whole script"
+  },
+  "template": "wsh(and_v(v:older(144),or_d(pk(@0),and_v(v:pk(@1),after(900000)))))",
+  "trace_rows": [
+    "m5_row_addwait_partial_root_refused"
+  ],
+  "units": [
+    "pk(@0)",
+    "and_v(v:pk(@1),after(900000))",
+    "older(144)"
+  ]
+}

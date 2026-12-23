@@ -1,0 +1,58 @@
+[package]
+name = "mr-sitting"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "The mr-sitting program: makes the seeds of a plan, offline, and checks plates"
+publish = false
+# One test binary per crate (tests/all.rs) instead of one per file.
+autotests = false
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "mr-sitting"
+path = "src/main.rs"
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+qrcodegen-no-heap = "=1.8.1"
+mr-codec = { path = "../mr-codec" }
+ms-codec = { workspace = true }
+mk-codec.workspace = true
+mr-cli = { path = "../mr-cli" }
+clap = { workspace = true }
+zeroize = { workspace = true }
+sha2 = { workspace = true }
+libc = "0.2"
+# W1T S16: the plates password words, salt and iv (§T9.2).
+getrandom = "0.3"
+
+# tests/all.rs lists every integration test file (see its header).
+[[test]]
+name = "sitting_tests"
+path = "tests/all.rs"
+
+# E-OS-1.10 item 4's residue row (FIX_mr_sitting_memlock_e_os_1.md §6.2): its own
+# binary behind a feature, so a default build has no seam.
+[[test]]
+name = "residue"
+path = "tests/residue.rs"
+required-features = ["residue-row"]
+
+[features]
+# Makes step 4's dumpable step a no-op and parks the session after its end
+# text, so a test may read the child's memory. Off by default.
+residue-row = []
+
+[target.'cfg(target_os = "linux")'.dependencies]
+image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
+rqrr = "0.10"
+tempfile = "3"
+
+[build-dependencies]
+cc = "1"

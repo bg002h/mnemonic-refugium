@@ -1,0 +1,97 @@
+{
+  "at_rates": [
+    {
+      "inverts": false,
+      "rho": 540
+    },
+    {
+      "inverts": false,
+      "rho": 600
+    },
+    {
+      "inverts": false,
+      "rho": 660
+    }
+  ],
+  "axis": "time",
+  "deposit_before": 1700060006,
+  "deposits": [
+    1700000000,
+    1700063000
+  ],
+  "holds": [
+    [
+      8500300032,
+      5
+    ],
+    [
+      1700063000,
+      1
+    ]
+  ],
+  "inverts": true,
+  "member_p": [
+    [
+      1,
+      1000,
+      0
+    ],
+    [
+      1,
+      0,
+      0
+    ]
+  ],
+  "member_q": [
+    [
+      0,
+      1100,
+      1700000000
+    ],
+    [
+      1,
+      0,
+      600064
+    ],
+    [
+      1,
+      0,
+      0
+    ]
+  ],
+  "name": "m9_guard_vec_r36_reorder_centroid",
+  "slot0_p": [
+    [
+      1,
+      900,
+      0
+    ],
+    [
+      1,
+      0,
+      0
+    ]
+  ],
+  "slot0_q": [
+    [
+      0,
+      1100,
+      1700000000
+    ],
+    [
+      1,
+      0,
+      600064
+    ],
+    [
+      1,
+      0,
+      0
+    ]
+  ],
+  "tip_time": 1700000000,
+  "trace_rows": [
+    "m9_guard_vec_r36_reorder_centroid",
+    "m9_guard_reorder_exact"
+  ]
+}

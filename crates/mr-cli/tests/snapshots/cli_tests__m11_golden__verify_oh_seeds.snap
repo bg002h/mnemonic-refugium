@@ -1,0 +1,20 @@
+---
+source: crates/mr-cli/tests/m11_golden.rs
+expression: "run_text(&verb(\"verify\", &fx, &[\"--seeds\", &sd]))"
+---
+exit: 0
+--- stdout
+set id: 5a0afa5a08a56e1b
+card digest: fce258e509ea2b56
+(0, 0) policy id: e36be873e5bdeeb78f5079b2a86378c0
+horizon: 10 years (the default: the card has no horizon field)
+own wallet: none (the card has no own-wallet field)
+seed 1 → seat @0, sc:d717-8790-ced0-1520-60ab-ebb1-dbbf-9f2f
+seed 2 → seat @1, sc:688e-4290-4b64-14df-e7f7-7235-086f-8300
+seat @0: confirmed by the Fingerprints TLV
+seat @1: confirmed by the Fingerprints TLV
+seat @0 (letter A): sits in shape 0
+seat @1 (letter B): sits in shape 0
+verify: passed
+--- stderr
+your seats' seat checks are printed for comparison where a kit asks for them; never keep them beside your seed: with the seed they test the passphrase

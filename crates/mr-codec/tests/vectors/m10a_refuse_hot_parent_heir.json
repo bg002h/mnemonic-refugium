@@ -1,0 +1,40 @@
+{
+  "case": {
+    "bundle": [
+      "H/24/0:86:0"
+    ],
+    "card_fingerprints": true,
+    "digest": "9c41aa00bb11cc22",
+    "fingerprints": [],
+    "hot": {
+      "child_letter": "K",
+      "index": 0,
+      "parent": "H",
+      "parent_fingerprint": null,
+      "seat": 0
+    },
+    "keyed": [],
+    "letters": [
+      "K",
+      "A",
+      "B",
+      "C",
+      "H"
+    ],
+    "roles": [
+      "alice=creator:A,B,C,H",
+      "bob=heir:H"
+    ],
+    "rows": [],
+    "set_id": "5e7a1d0c0ffee000",
+    "template": "tr(UNSPENDABLE(liana),{pk(@0),{thresh(2,pk(@1),s:pk(@2),s:pk(@3)),and_v(v:pk(@4),after(1260000))}})",
+    "tip_height": 900000,
+    "verb": "create"
+  },
+  "kind": "kits",
+  "name": "m10a_refuse_hot_parent_heir",
+  "refusal": "heir bob lists seed H, the hot child's parent: that heir would hold the hot path through the parent",
+  "trace_rows": [
+    "m10a_hot_parent_heir_listed_refused_reason"
+  ]
+}

@@ -1,0 +1,140 @@
+{
+  "decode": {
+    "header": {
+      "anchor_height": null,
+      "anchor_time": null,
+      "bundle": null,
+      "delta_blocks": 52560,
+      "delta_seconds": null,
+      "horizon": null,
+      "own_wallet": null,
+      "path_convention": false,
+      "purpose_number": null,
+      "rounds": null,
+      "seat_map": "identity",
+      "slots": 17,
+      "table": {
+        "rows": [
+          "keep keep",
+          "keep keep",
+          "keep keep",
+          "keep keep",
+          "keep keep",
+          "keep keep",
+          "keep keep",
+          "keep keep",
+          "keep keep",
+          "keep keep",
+          "keep keep",
+          "keep keep",
+          "keep keep",
+          "keep keep",
+          "keep open",
+          "keep open"
+        ]
+      },
+      "units": 2
+    },
+    "ok": true,
+    "symbols_used": 19
+  },
+  "header_bits": "0000100000000110000011110010001101010100001100010100000000000000000000000000000000010101010101",
+  "lh": 94,
+  "name": "m5_row_vec_rows_equal_classic_refused",
+  "note": "owner-heir's classic expansion written out as rows",
+  "row_bits": [
+    {
+      "bits": "00",
+      "len": 2,
+      "row": "keep keep"
+    },
+    {
+      "bits": "00",
+      "len": 2,
+      "row": "keep keep"
+    },
+    {
+      "bits": "00",
+      "len": 2,
+      "row": "keep keep"
+    },
+    {
+      "bits": "00",
+      "len": 2,
+      "row": "keep keep"
+    },
+    {
+      "bits": "00",
+      "len": 2,
+      "row": "keep keep"
+    },
+    {
+      "bits": "00",
+      "len": 2,
+      "row": "keep keep"
+    },
+    {
+      "bits": "00",
+      "len": 2,
+      "row": "keep keep"
+    },
+    {
+      "bits": "00",
+      "len": 2,
+      "row": "keep keep"
+    },
+    {
+      "bits": "00",
+      "len": 2,
+      "row": "keep keep"
+    },
+    {
+      "bits": "00",
+      "len": 2,
+      "row": "keep keep"
+    },
+    {
+      "bits": "00",
+      "len": 2,
+      "row": "keep keep"
+    },
+    {
+      "bits": "00",
+      "len": 2,
+      "row": "keep keep"
+    },
+    {
+      "bits": "00",
+      "len": 2,
+      "row": "keep keep"
+    },
+    {
+      "bits": "00",
+      "len": 2,
+      "row": "keep keep"
+    },
+    {
+      "bits": "010101",
+      "len": 6,
+      "row": "keep open"
+    },
+    {
+      "bits": "010101",
+      "len": 6,
+      "row": "keep open"
+    }
+  ],
+  "symbols": "pqrq7g65x9qqqqqqz42",
+  "table": {
+    "ok": false,
+    "refusal": "the rows equal preset classic's expansion written out; the preset form is canonical, so no release writes it"
+  },
+  "template": "wsh(or_d(pk(@0),and_v(v:pkh(@1),after(1260000))))",
+  "trace_rows": [
+    "m5_row_equal_preset_refused"
+  ],
+  "units": [
+    "pk(@0)",
+    "and_v(v:pkh(@1),after(1260000))"
+  ]
+}

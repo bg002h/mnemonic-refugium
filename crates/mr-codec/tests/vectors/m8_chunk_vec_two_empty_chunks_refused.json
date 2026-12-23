@@ -1,0 +1,39 @@
+{
+  "chunk_headers": [
+    {
+      "chunk_set_id": "5a5a5",
+      "content_bytes": 0,
+      "count": 2,
+      "index": 0,
+      "ok": true,
+      "version": 1
+    },
+    {
+      "chunk_set_id": "5a5a5",
+      "content_bytes": 0,
+      "count": 2,
+      "index": 1,
+      "ok": true,
+      "version": 1
+    }
+  ],
+  "chunks": [
+    "mr1p45kjsgqlz5as340j9zqh",
+    "mr1p45kjsgyq4z5sw2s4jej9"
+  ],
+  "decode": {
+    "testnet": {
+      "ok": false,
+      "refusal": "the chunks carry [0, 0] bytes, 0 in all, but every chunk of a set carries at least 1 byte and a set has at least 2 chunks, so no release writes it"
+    }
+  },
+  "name": "m8_chunk_vec_two_empty_chunks_refused",
+  "note": "two chunks of 8 data symbols, content 0 bytes: the count rule passes (max(2, ceil(0 / 45)) = 2), and the set is refused at the slices with the under-2-bytes text, got [0, 0] (E38)",
+  "repair": {
+    "exit": 2,
+    "refusal": "the chunks carry [0, 0] bytes, 0 in all, but every chunk of a set carries at least 1 byte and a set has at least 2 chunks, so no release writes it"
+  },
+  "trace_rows": [
+    "m8_chunk_vec_two_empty_chunks_refused"
+  ]
+}

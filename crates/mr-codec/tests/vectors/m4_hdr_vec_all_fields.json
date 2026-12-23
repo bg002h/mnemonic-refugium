@@ -1,0 +1,71 @@
+{
+  "bundle_list_bits": 61,
+  "bundle_list_symbols": 13,
+  "decode": {
+    "header": {
+      "anchor_height": 900000,
+      "anchor_time": 1800000000,
+      "bundle": [
+        {
+          "kind": 0,
+          "set_id_prefix": "3f2a9c41"
+        },
+        {
+          "account": 0,
+          "child": {
+            "child_letter": "K",
+            "index": 0,
+            "words": 24
+          },
+          "held": false,
+          "kind": 2,
+          "letter": "A",
+          "purpose": 86
+        }
+      ],
+      "delta_blocks": 52560,
+      "delta_seconds": 31536000,
+      "horizon": 25,
+      "own_wallet": [
+        {
+          "open_consent": true,
+          "row": 15
+        },
+        {
+          "open_consent": false,
+          "row": 16
+        }
+      ],
+      "path_convention": true,
+      "purpose_number": 270028,
+      "rounds": [
+        {
+          "round": 2,
+          "seat": 1
+        }
+      ],
+      "seat_map": [
+        "B",
+        "A",
+        "C"
+      ],
+      "slots": 17,
+      "table": {
+        "preset": 1
+      },
+      "units": 3
+    },
+    "ok": true,
+    "symbols_used": 59
+  },
+  "header_bits": "00001010001110110010111111111100100011010101000011000000011110000100110011100000001111011011101110100000110110011010110100100111010010000000000001110000010000000000000011100001000010000001000010000111111001010101001110001000001100000011000010101100001111010101111011001100100000000000001001010",
+  "lh": 293,
+  "name": "m4_hdr_vec_all_fields",
+  "note": "every optional field present, the seat map written",
+  "rounds_field_bits": 16,
+  "symbols": "pgajllyd2rq8sn8q8ka6pkddyayqquzqqrsssyy8u4fcsvps4s74anyqqfg",
+  "trace_rows": [
+    "m4_hdr_field_order",
+    "m4_hdr_flag_bit11_position"
+  ]
+}

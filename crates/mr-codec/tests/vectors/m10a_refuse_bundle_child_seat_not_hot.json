@@ -1,0 +1,14 @@
+{
+  "case": {
+    "bundle": "A/24/0:86:0 (child letter B)",
+    "card": "mr1pq6zpqqgrq8patmxgqpqsgqpsgwzyx6xeun73hn5jg6",
+    "seat_map": "A,B,C",
+    "template": "wsh(sortedmulti(2,@0,@1,@2))"
+  },
+  "kind": "card",
+  "name": "m10a_refuse_bundle_child_seat_not_hot",
+  "refusal": "the bundle's child entry has child letter B, which is seat @1's, and seat @1 fails the hot-seat test (rule 2): a BIP-85 child fills only the hot seat",
+  "trace_rows": [
+    "m10a_hot_bundle_child_seat_fails_test_refused"
+  ]
+}
