@@ -82,7 +82,7 @@ defects (see the caution in the README).
 - `mr-sitting`, mainnet only (E-SIT-63): when a startup memory protection fails (core dumps, dumpable, or the
   RAM lock), or the allocator valve later unlocks memory mid-sitting, the holder must type `ACCEPT MEMORY RISK` before the
   next secret is read; anything else stops (exit 130, ST-HARD-14, or ST-HARD-13 mid-sitting). Test networks warn and go on as
-  before. ST-HARD-01 now ends "For real funds, use the mr-sitting-stick on an offline computer." (it no longer says
+  before. ST-HARD-01's last sentence now names the mr-sitting-stick on an offline computer (it no longer says
   `mr-sitting goes on`).
 - `mr-sitting verify` refuses a hand-back that does not cover its plan (ST-V-10, exit 1, E-SIT-64), before any prompt.
 - `mr-sitting root` and `child`, mainnet only (E-SIT-69): once the allocator valve unlocks memory mid-run, the holder must type
