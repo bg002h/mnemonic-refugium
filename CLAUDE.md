@@ -116,7 +116,7 @@ Linux only; spec `design/SPEC_mr_sitting.md`).
   printed text (toolkit FOLLOWUPS `verify-examples-skips-mr`) and not flags
   in synopses or examples.
 - `mr --version` prints the commit it was built from (`crates/mr-cli/build.rs`,
-  e.g. `mr 0.1.0-alpha.3 (ee692025)`; `mr-sitting --version` prints the
+  e.g. `mr 0.1.0-alpha.4 (ee692025)`; `mr-sitting --version` prints the
   same stamp); README "Install / update" has the reinstall line to run
   after a build PR merges.
 
