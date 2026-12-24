@@ -472,8 +472,13 @@ fn slots_of(
     verb: &str,
 ) -> Result<(Vec<Row>, String, Vec<usize>), Failure> {
     match slots {
-        shapes::Slots::File(p) => table_rows_of(Some(p), None, walk, verb, false),
-        shapes::Slots::Preset(n) => table_rows_of(None, Some(n), walk, verb, false),
+        shapes::Slots::File(f) => {
+            let text = f
+                .read()
+                .map_err(|e| Failure::io(format!("`--slots`: cannot read the file: {e}")))?;
+            rows_of_text(text, walk, false)
+        }
+        shapes::Slots::Preset(n) => table_rows_of(None, Some(n), walk, verb),
         // A carried shape's rows (a carry-over successor): no file and no
         // flag names them (plan review r1 STOP 1).
         shapes::Slots::Rows(r) => {
@@ -488,7 +493,7 @@ fn table_rows(
     walk: &Walk,
     verb: &str,
 ) -> Result<(Vec<Row>, String, Vec<usize>), Failure> {
-    table_rows_of(a.slots.as_ref(), a.preset.as_ref(), walk, verb, true)
+    table_rows_of(a.slots.as_ref(), a.preset.as_ref(), walk, verb)
 }
 
 /// Located syntax/width failure shared by file-backed create and public snapshots.
@@ -547,7 +552,6 @@ fn table_rows_of(
     preset: Option<&String>,
     walk: &Walk,
     verb: &str,
-    from_flag: bool,
 ) -> Result<(Vec<Row>, String, Vec<usize>), Failure> {
     match (slots, preset) {
         (Some(p), None) => {
@@ -557,9 +561,10 @@ fn table_rows_of(
             let cannot = |e: &dyn std::fmt::Display| {
                 Failure::io(format!("`--slots`: cannot read the file: {e}"))
             };
-            // `-` is stdin for the flag's value only; a `--shapes` block's
-            // `slots -` stays a file named `-` (FIX in-dash-stdin D1).
-            let text = if from_flag && p.as_os_str() == "-" {
+            // `-` is stdin for the flag's value; a `--shapes` block's
+            // `slots -`, read by `shapes::RowsFile`, stays a file named `-`
+            // (FIX in-dash-stdin D1).
+            let text = if p.as_os_str() == "-" {
                 let bytes = crate::app::common::stdin_bytes(None).map_err(|e| cannot(&e))?;
                 // Stdin is read to its end (FIX stdio contract D5).
                 crate::app::common::note_stdin_whole_text("`--slots`");
@@ -568,20 +573,7 @@ fn table_rows_of(
             } else {
                 std::fs::read_to_string(p).map_err(|e| cannot(&e))?
             };
-            // One leading byte-order mark is skipped (FIX stdio contract D6,
-            // §6j J4).
-            let text = text.strip_prefix('\u{feff}').unwrap_or(&text);
-            let (rows, lines) = parse_rows_text(text, Some(walk.units.len()))
-                .map_err(|e| Failure::invalid(e.message))?;
-            // An empty `--slots` (no row after blank lines and `#` comments)
-            // is refused, a file or stdin alike (D10); a block's `slots FILE`
-            // with no row stays slot 0 alone.
-            if from_flag && rows.is_empty() {
-                return Err(Failure::invalid(
-                    "`--slots`: no rows given: give one row per line, or `--preset none` for slot 0 alone",
-                ));
-            }
-            Ok((rows, "the `--slots` rows file".to_owned(), lines))
+            rows_of_text(&text, walk, true)
         }
         (None, Some(name)) => {
             let p = Preset::ALL
@@ -600,6 +592,27 @@ fn table_rows_of(
             "{verb} needs a slot table: --slots FILE (one row per line, one operation per unit in `mr units` order) or --preset none|classic; there is no default (§5b)"
         ))),
     }
+}
+
+/// The rows of a rows file's `text`; `from_flag`: `--slots`' own.
+fn rows_of_text(
+    text: &str,
+    walk: &Walk,
+    from_flag: bool,
+) -> Result<(Vec<Row>, String, Vec<usize>), Failure> {
+    // One leading byte-order mark is skipped (FIX stdio contract D6, §6j J4).
+    let text = text.strip_prefix('\u{feff}').unwrap_or(text);
+    let (rows, lines) =
+        parse_rows_text(text, Some(walk.units.len())).map_err(|e| Failure::invalid(e.message))?;
+    // An empty `--slots` (no row after blank lines and `#` comments) is
+    // refused, a file or stdin alike (D10); a block's `slots FILE` with no
+    // row stays slot 0 alone.
+    if from_flag && rows.is_empty() {
+        return Err(Failure::invalid(
+            "`--slots`: no rows given: give one row per line, or `--preset none` for slot 0 alone",
+        ));
+    }
+    Ok((rows, "the `--slots` rows file".to_owned(), lines))
 }
 
 /// Whether some slot of the table produces an `after()` of kind `k`: the
@@ -3779,8 +3792,17 @@ fn run_numbered(
     let (h, d, fps_added) = build_card()?;
     let funded =
         up.is_some_and(|u| matches!(u.witness, Some(mr_codec::upgrade::Witness::Funded { .. })));
+    // Any shape's stub passes a plate (spec §4 "the stubs are per shape").
+    let mut stub_shapes = vec![(&d, shape0_seats.clone())];
+    let later_ds = more_payloads()?;
+    stub_shapes.extend(
+        later_ds
+            .iter()
+            .zip(&more)
+            .map(|(d, x)| (d, x.mapping.clone())),
+    );
     for w in plates::check_stubs(
-        plates::card_stubs(&d)?,
+        plates::CardStubSet::of_shapes(&stub_shapes)?,
         &inputs,
         if up.is_some() {
             SeatVerb::Upgrade
@@ -4230,6 +4252,7 @@ fn run_numbered(
         hot_run.is_some(),
         shapes_text,
     );
+    kc.remint.rows_files = shapes::rows_texts(&specs);
     if let Some(ch) = &chain {
         kc.remint.chain = Some(chainrun::remint_chain(ch, a, hot_seat));
     }
@@ -5569,6 +5592,8 @@ fn remint_inputs(
     mr_codec::kits::RemintInputs {
         typed_numbering: false,
         typed_numbers: std::collections::BTreeMap::new(),
+        rows_files: Vec::new(),
+        epochs: a.epochs,
         slot_preset: a
             .preset
             .as_deref()
@@ -5661,7 +5686,7 @@ mod slots_stdin_whole_text {
             .expect("template");
         let walk = unit_walk(&t.descriptor).expect("walk");
         let dash = PathBuf::from("-");
-        let _ = table_rows_of(Some(&dash), None, &walk, "create", true);
+        let _ = table_rows_of(Some(&dash), None, &walk, "create");
         assert_eq!(
             crate::app::common::noted_here().as_deref(),
             Some("`--slots`")

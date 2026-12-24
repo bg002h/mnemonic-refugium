@@ -1010,6 +1010,10 @@ pub const REMINT_FIRST_ROOT: &str = "a re-mint replaces only the card: check its
 pub const REMINT_FIRST_OTHER: &str =
     "a re-mint replaces only the card: check its digest; engrave nothing else this run names";
 
+/// [`REMINT_FIRST_OTHER`] on the sheet of a kit that lacks the hot child's
+/// parent seed: the card it can make has the same set id and another digest.
+pub const REMINT_FIRST_SAME_WALLET: &str = "the card this sheet makes replaces only the card: check its set id; engrave nothing else this run names";
+
 /// "`--root` is never given to a re-mint" (spec §7 re-mint lines: "its notes
 /// say so"; the spec words no sentence, so this is the plainest).
 pub const REMINT_NO_ROOT: &str = "`--root` is never given to a re-mint";

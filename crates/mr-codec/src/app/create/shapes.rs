@@ -34,10 +34,62 @@ pub enum Slots {
     /// A slot-table preset, `none` or `classic`.
     Preset(String),
     /// A rows file.
-    File(PathBuf),
+    File(RowsFile),
     /// A carried shape's rows 1 … S − 1 (a carry-over successor, step S of
     /// the J1 plan: `chainrun::carried_spec`); never read from a file.
     Rows(Vec<mr_codec::eval::Row>),
+}
+
+/// A block's rows file, read once: every use of its rows, and the re-mint
+/// sheet, take the text that one read returned.
+#[derive(Debug, Clone)]
+pub struct RowsFile {
+    /// The path as the `slots` line gives it.
+    pub path: PathBuf,
+    text: std::sync::Arc<std::sync::OnceLock<String>>,
+}
+
+impl RowsFile {
+    fn new(path: &str) -> RowsFile {
+        RowsFile {
+            path: PathBuf::from(path),
+            text: std::sync::Arc::default(),
+        }
+    }
+
+    /// The file's text.
+    pub fn read(&self) -> std::io::Result<&str> {
+        if self.text.get().is_none() {
+            let t = std::fs::read_to_string(&self.path)?;
+            let _ = self.text.set(t);
+        }
+        Ok(self.text.get().map_or("", String::as_str))
+    }
+}
+
+/// The rows files that `specs` name, each once, for the re-mint sheet.
+pub fn rows_texts(specs: &[ShapeSpec]) -> Vec<mr_codec::kits::RowsText> {
+    let mut out: Vec<mr_codec::kits::RowsText> = Vec::new();
+    for s in specs {
+        let Slots::File(f) = &s.slots else { continue };
+        let name = f.path.display().to_string();
+        if out.iter().any(|x| x.name == name) {
+            continue;
+        }
+        // A file that no one read yet was refused before any kit is made.
+        let text = f.read().unwrap_or("");
+        out.push(mr_codec::kits::RowsText {
+            name,
+            rows: text
+                .trim_start_matches('\u{feff}')
+                .lines()
+                .map(str::trim)
+                .filter(|l| !l.is_empty() && !l.starts_with('#'))
+                .map(str::to_owned)
+                .collect(),
+        });
+    }
+    out
 }
 
 /// One block of a `--shapes` file.
@@ -212,7 +264,7 @@ fn block(
             "slots" => {
                 slots = Some(match value {
                     "none" | "classic" => Slots::Preset(value.to_owned()),
-                    _ => Slots::File(PathBuf::from(value)),
+                    _ => Slots::File(RowsFile::new(value)),
                 })
             }
             "epochs" => spec_epochs = true,

@@ -249,8 +249,13 @@ fn secret_notes(seeds: Option<&SeedSet>) -> BTreeSet<String> {
     out
 }
 
-/// The kit notes' head line of the re-mint sheet's shapes file (`kits.rs`).
-const SHAPES_FILE_HEAD: &str = "the shapes file, in full, every block verbatim";
+/// The head lines of the re-mint sheet's shapes file and rows files
+/// (`kits.rs`).
+const VERBATIM_HEADS: [&str; 3] = [
+    "the shapes file, in full, every block verbatim",
+    "the shapes file, every block verbatim",
+    "the slot rows file `",
+];
 
 /// Each line of `lines` mapped to the typed numbering, but the shapes
 /// file's own lines (after its head line, each blank or indented), which
@@ -263,7 +268,7 @@ fn mapped(lines: &[String], nb: &Numbering) -> Vec<Option<String>> {
             if verbatim && (n.is_empty() || n.starts_with("  ")) {
                 return None;
             }
-            verbatim = n.starts_with(SHAPES_FILE_HEAD);
+            verbatim = VERBATIM_HEADS.iter().any(|h| n.starts_with(h));
             Some(nb.line(n))
         })
         .collect()
