@@ -1098,23 +1098,45 @@ pub fn stop_deadline() {
         g.1 = true;
         g.0
     };
-    let timer = std::thread::Builder::new()
-        .name("mr-sitting-grace".into())
-        .stack_size(SIGNALS_STACK)
-        .spawn(move || {
-            std::thread::sleep(STOP_GRACE);
-            let same = GRACE
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner)
-                .0
-                == epoch;
-            if same {
-                end_grace();
-            }
-        });
-    if timer.is_err() {
+    if !start_grace_timer(epoch) {
         // No thread: the grace counts as over at once (the end texts then print).
         end_grace();
+    }
+}
+
+/// The grace timer of `epoch`.
+extern "C" fn grace_timer(epoch: *mut libc::c_void) -> *mut libc::c_void {
+    std::thread::sleep(STOP_GRACE);
+    let same = GRACE
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .0
+        == epoch as u64;
+    if same {
+        end_grace();
+    }
+    std::ptr::null_mut()
+}
+
+/// Starts [`grace_timer`] on a detached thread; whether it started. A raw pthread, not
+/// `std::thread`: std maps each new thread's signal stack from inside that thread, outside the
+/// valve, and a refusal panics there and aborts the process. A stop for lack of lockable memory
+/// must not abort before the wipe.
+fn start_grace_timer(epoch: u64) -> bool {
+    // SAFETY: `attr` is initialised before use and destroyed after; `grace_timer` takes its
+    // argument as a number and never dereferences it.
+    unsafe {
+        let mut attr: libc::pthread_attr_t = std::mem::zeroed();
+        if libc::pthread_attr_init(&mut attr) != 0 {
+            return false;
+        }
+        let mut thread: libc::pthread_t = std::mem::zeroed();
+        let started = libc::pthread_attr_setstacksize(&mut attr, SIGNALS_STACK) == 0
+            && libc::pthread_attr_setdetachstate(&mut attr, libc::PTHREAD_CREATE_DETACHED) == 0
+            && libc::pthread_create(&mut thread, &attr, grace_timer, epoch as *mut libc::c_void)
+                == 0;
+        libc::pthread_attr_destroy(&mut attr);
+        started
     }
 }
 
@@ -2470,6 +2492,51 @@ mod w1b_signals_tests {
 mod signal_stop_tests {
     use super::ST_END_19;
     use std::time::Duration;
+
+    /// `ms_sig_stop_under_lock_limit_no_abort`: a stop begun with no lockable memory to spare
+    /// does not abort. One forked child per limit: future mappings locked, the limit set, the
+    /// stop's grace started. Then, with memory to spare, the grace runs its time and ends.
+    #[test]
+    fn ms_sig_stop_under_lock_limit_no_abort() {
+        let mut aborted = Vec::new();
+        for kib in (4..=256u64).step_by(4) {
+            // SAFETY: the child only locks, lowers its limit, starts the grace and `_exit`s.
+            let pid = unsafe { libc::fork() };
+            assert!(pid >= 0, "fork");
+            if pid == 0 {
+                let limit = libc::rlimit {
+                    rlim_cur: kib << 10,
+                    rlim_max: kib << 10,
+                };
+                // SAFETY: plain calls on this child's own memory and limits.
+                unsafe {
+                    if libc::mlockall(libc::MCL_FUTURE) != 0
+                        || libc::setrlimit(libc::RLIMIT_MEMLOCK, &limit) != 0
+                    {
+                        libc::_exit(3);
+                    }
+                }
+                super::stop_deadline();
+                std::thread::sleep(Duration::from_millis(50));
+                // SAFETY: as above.
+                unsafe { libc::_exit(0) };
+            }
+            let mut status = 0;
+            // SAFETY: a child of this process and a valid out-int.
+            assert_eq!(unsafe { libc::waitpid(pid, &mut status, 0) }, pid);
+            if libc::WIFSIGNALED(status) {
+                aborted.push((kib, libc::WTERMSIG(status)));
+            } else {
+                assert_eq!(libc::WEXITSTATUS(status), 0, "the child could not set up");
+            }
+        }
+        assert!(aborted.is_empty(), "(KiB, signal): {aborted:?}");
+        super::stop_deadline();
+        std::thread::sleep(super::STOP_GRACE - Duration::from_secs(1));
+        assert!(!super::grace_over(), "no grace was given");
+        std::thread::sleep(Duration::from_secs(2));
+        assert!(super::grace_over(), "the grace never ended");
+    }
 
     /// SPEC_mr_sitting.md:195-196, SPEC_w1t:496: a SIGTERM wakes a blocked
     /// line read with `None` (the session's own stop), and a second SIGTERM
