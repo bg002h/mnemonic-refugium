@@ -287,6 +287,14 @@ pub fn base_form(text: &str) -> String {
     for (new, old) in BASE_PRE {
         t = t.replace(new, old);
     }
+    // Errata E-PRT-1 adds this line to a spend recipe.
+    if t.contains("  the JSON covers indexes ") {
+        t = t
+            .split('\n')
+            .filter(|l| !l.starts_with("  the JSON covers indexes "))
+            .collect::<Vec<_>>()
+            .join("\n");
+    }
     let mut t = old_form(&t);
     for (new, old) in BASE_GLOSS {
         t = t.replace(new, old);

@@ -1052,8 +1052,15 @@ fn fi_kits_remint_sheet_shapes_file_room_and_seat_map_hot() {
         assert_eq!(all.contains(map), who == "alice", "{who}:\n{all}");
         assert!(all.contains("`--seat-map B,D,"), "{who}:\n{all}");
         assert!(!all.contains("`--room"), "{who}:\n{all}");
+        // The parent B fills @0, so alice keeps it, and lists the former hot
+        // seat's letter in Bob's lines.
+        let creator = if who == "alice" {
+            "`--role alice=creator:B,D`"
+        } else {
+            "`--role alice=creator:B,D,"
+        };
         assert!(
-            all.contains("`--role alice=creator:B,D`") && all.contains("`--role bob=heir:D`"),
+            all.contains(creator) && all.contains("`--role bob=heir:D`"),
             "{who}:\n{all}"
         );
         // The template is the file, not a second input.

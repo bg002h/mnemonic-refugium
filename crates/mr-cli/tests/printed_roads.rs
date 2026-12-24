@@ -64,7 +64,11 @@ fn sheet_flags(note: &str) -> Vec<String> {
     let body = &note[note.find("and these: ").expect("the inputs")..];
     let mut v = Vec::new();
     for x in body.split('`').skip(1).step_by(2) {
-        if x.starts_with("--") && (x.contains(' ') || BARE.contains(&x)) && x != "--shapes FILE" {
+        if x.starts_with("--")
+            && (x.contains(' ') || BARE.contains(&x))
+            && x != "--shapes FILE"
+            && !x.contains("@<i>")
+        {
             v.extend(f::shell_words(x));
         }
     }
@@ -607,6 +611,22 @@ fn owner_heir() -> f::Made {
     f::create(&a)
 }
 
+/// Runs a printed spend line as bob: his seed at its prompt, the member and
+/// the tip filled in.
+fn run_spend_line(line: &str) -> Output {
+    let words = f::shell_words(line.strip_prefix("mr ").expect("a command"));
+    mr(&f::fill(
+        &words,
+        &[
+            ("GIVEN_SEED_1", vec![f::words('C', 1)]),
+            ("EPOCH", f::s(&["0"])),
+            ("SLOT", f::s(&["0"])),
+            ("HEIGHT", vec![TIP.0.to_string()]),
+            ("TIME", vec![TIP.1.to_string()]),
+        ],
+    ))
+}
+
 #[test]
 fn pr_spend_line_of_a_later_window_covers_it() {
     let m = owner_heir();
@@ -649,16 +669,7 @@ fn pr_spend_line_of_a_later_window_covers_it() {
             Some(x) => assert!(line.contains(x), "{line}"),
             None => assert!(!line.contains("--next"), "{line}"),
         }
-        let o = mr(&f::fill(
-            &f::span_args(&format!("`{line}`"), "mr member "),
-            &[
-                ("GIVEN_SEED_1", vec![f::words('C', 1)]),
-                ("EPOCH", f::s(&["0"])),
-                ("SLOT", f::s(&["0"])),
-                ("HEIGHT", vec![TIP.0.to_string()]),
-                ("TIME", vec![TIP.1.to_string()]),
-            ],
-        ));
+        let o = run_spend_line(&line);
         code(&o, 0);
         assert_eq!(ranges(&o), [want; 2]);
         let e = err(&o);
@@ -907,8 +918,13 @@ fn pr_remint_without_the_parent_seed_on_shapes_and_later_cards() {
         format!("@2={}", c13::record_of(&x0, "m/270028'/1'/2'", f::NET)),
     ]);
     let kept = f::create(&v);
+    let note = sheet_note(&kept.stdout, "bob");
+    assert!(
+        note.contains("or the seat's mk1 plate in a kit that holds one"),
+        "{note}"
+    );
     let mut flags = f::s(&["--supersedes", &hn.value(), "--word1", &word1]);
-    flags.extend(sheet_flags(&sheet_note(&kept.stdout, "bob")));
+    flags.extend(sheet_flags(&note));
     let keys = [
         format!("@0={}", hn.plate(0)),
         f::key('K', 1, 1),
