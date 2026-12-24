@@ -1046,7 +1046,11 @@ fn fi_kits_remint_sheet_shapes_file_room_and_seat_map_hot() {
         };
         assert_eq!(shapes_file_of(&lines), file, "{who}:\n{}", lines.join("\n"));
         let all = lines.join("\n");
-        assert!(all.contains("`--seat-map B,D,hot`"), "{who}:\n{all}");
+        // Bob does not hold the hot child's parent seed: his sheet gives the
+        // hot seat its letter (errata E-PRT-1).
+        let map = "`--seat-map B,D,hot`";
+        assert_eq!(all.contains(map), who == "alice", "{who}:\n{all}");
+        assert!(all.contains("`--seat-map B,D,"), "{who}:\n{all}");
         assert!(!all.contains("`--room"), "{who}:\n{all}");
         assert!(
             all.contains("`--role alice=creator:B,D`") && all.contains("`--role bob=heir:D`"),

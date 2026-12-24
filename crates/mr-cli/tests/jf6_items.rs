@@ -2346,7 +2346,7 @@ fn jf6_s50_2_remint_note_bundle_by_its_flags() {
     code(&o, 0);
     let n = remint(&o);
     assert!(
-        n.contains("the bundle (1 entry: `--bundle-account`)"),
+        n.contains("the bundle (1 entry: `--bundle-account A:84:0`)"),
         "{n}"
     );
 }

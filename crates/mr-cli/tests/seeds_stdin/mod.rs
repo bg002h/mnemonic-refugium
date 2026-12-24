@@ -237,7 +237,16 @@ const BASE_GLOSS: &[(&str, &str)] = &[
 /// (new, base) pairs [`base_form`] applies before [`old_form`]: the export
 /// texts whose seeds placeholder shares one parenthesis with their gloss,
 /// and the spend-line explanation (errata E92).
-const BASE_PRE: [(&str, &str); 3] = [
+const BASE_PRE: [(&str, &str); 5] = [
+    // Errata E-PRT-1: the window of a spend line, and an open slot's flag.
+    (
+        "; to spend what window k finds, add `--next k` to the spend line",
+        "",
+    ),
+    (
+        " prints the spend's recipe (for a member of an open slot it asks for `--open-slot`: add that to the line); ",
+        " prints the spend's recipe; ",
+    ),
     (
         "(at its seeds prompt, THEIR_OWN_SEED; `member`",
         "(at its seeds prompt, THEIR_OWN_SEED) (`member`",
@@ -251,6 +260,22 @@ const BASE_PRE: [(&str, &str); 3] = [
         "(`blocks` and `mediantime` in your node's `getblockchaininfo`), each GIVEN_SEED_N by the Nth seed given to `--seeds` in this export (the header says which seed that is), inside the quotes as printed, and a PLATE_N by the Nth plate given to `--keys`: `mr member",
     ),
 ];
+
+/// Errata E-PRT-1: the re-mint lines of a kit without the hot child's parent
+/// seed. Each base line that this erratum rewords becomes the head's line of
+/// the same place, where that line is the reworded one.
+pub fn same_wallet_lines(base: &mut [String], head: &[&str]) {
+    for (b, h) in base.iter_mut().zip(head) {
+        let new = h.contains("the card this sheet makes replaces only the card: ")
+            && b.contains("a re-mint replaces only the card: ")
+            || h.contains("if this card is lost: every other copy of it is the same card ")
+                && b.contains("to re-mint this card if it is lost (")
+            || h.ends_with("): mk1 plate") && b.ends_with("): the hot child's own key");
+        if new {
+            *b = (*h).to_owned();
+        }
+    }
+}
 
 /// [`old_form`] and the reworded glosses put back, for the guard rows that
 /// compare a run with the output captured at the base.
