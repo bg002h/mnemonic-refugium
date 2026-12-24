@@ -20,6 +20,7 @@
 //! - `wsh(multi(2,…2))`: script 1 + 2 · 34 + 2 = 71, with its length 72;
 //!   count 1 + dummy 1 + 2 · 73 + 72 = 220: 384.
 
+use mr_codec::Error;
 use mr_codec::Network;
 use mr_codec::api;
 use mr_codec::card;
@@ -154,4 +155,65 @@ fn api_input_weights_refusals() {
     assert_eq!(shape.0, 2, "{}", shape.1);
     let text = refusal(vec!["mr1qqqq".to_owned()], None, 0, 0);
     assert_eq!(text.0, 2, "{}", text.1);
+}
+
+/// Two time locks, and a row (slot 1) that drops the later one, so that it
+/// outlives slot 0: slot 0's members end at epoch 6.
+fn outlived(wrapper: &str) -> Vec<String> {
+    let t = format!(
+        "{wrapper}(or_d(pk(@0),or_i(and_v(v:pkh(@1),after(1900000000)),and_v(v:pkh(@2),after(1950000000)))))"
+    );
+    let axis = EpochAxis {
+        delta_height: None,
+        delta_time: Some(31_536_000),
+        anchor_height: None,
+        anchor_time: None,
+    };
+    card_of(&t, axis, c6::rows(&["keep keep off"]))
+}
+
+/// TRACE `api_input_weights_bare_sh`: a bare `sh()` body Core does not parse
+/// is refused by that cause, also at an epoch where the member is invalid.
+#[test]
+fn api_input_weights_bare_sh() {
+    let card = outlived("sh");
+    for epoch in [0, 7] {
+        assert_eq!(
+            refusal(card.clone(), None, epoch, 0),
+            (2, Error::BareShBody { slot: 0 }.to_string())
+        );
+    }
+}
+
+/// TRACE `api_input_weights_invalid_member`: a slot's member past its last
+/// valid epoch, on a card another slot outlives it on, is refused.
+#[test]
+fn api_input_weights_invalid_member() {
+    let card = outlived("wsh");
+    // Control: slot 1 has a member at that epoch.
+    assert!(!weights(card.clone(), None, 7, 1).is_empty());
+    assert_eq!(
+        refusal(card, None, 7, 0),
+        (2, Error::InvalidMember { epoch: 7, slot: 0 }.to_string())
+    );
+}
+
+/// TRACE `api_input_weights_row_check`: a valid member that the row check
+/// refuses, for timelock mixing, gets no figure.
+#[test]
+fn api_input_weights_row_check() {
+    let t = "wsh(or_d(pk(@0),and_v(v:pkh(@1),and_v(v:after(1950000000),older(144)))))";
+    let axis = EpochAxis {
+        delta_height: Some(52_560),
+        delta_time: Some(15_778_800),
+        anchor_height: Some(900_000),
+        anchor_time: None,
+    };
+    let card = card_of(t, axis, c6::rows(&["keep to-deadline:0"]));
+    // Control: slot 0, the template itself, passes the row check.
+    assert!(!weights(card.clone(), None, 0, 0).is_empty());
+    assert_eq!(
+        refusal(card, None, 0, 1),
+        (2, Error::RowCreatesMix { slot: 1, epoch: 0 }.to_string())
+    );
 }

@@ -3154,6 +3154,30 @@ fn xrkk_hot_key_upgrade_refused() {
 }
 
 #[test]
+fn xrkk_hot_seat_key_upgrade_refused() {
+    let (_, a) = up_record(0, |_| {}, &["--first-hot-child", "A"]);
+    let at = a.iter().position(|s| s == "--hot-key").expect("--hot-key");
+    let record = a[at + 5].clone();
+    let keys = a.iter().position(|s| s == "--keys").expect("--keys");
+    let with = |r: &str| {
+        let mut v = a.clone();
+        v.insert(keys + 1, format!("@0={r}"));
+        run_with_stdin(&v, DEV)
+    };
+    ok(&with(&record));
+    let o = with(&at_main(&record));
+    code(&o, 8);
+    let line = last_err(&o);
+    assert!(
+        line.starts_with(
+            "mr: seat @0: record 1's xpub is for mainnet, but `--network` is testnet: "
+        ),
+        "{line}"
+    );
+    crate::upgrade_key_kind::echo_only(&o);
+}
+
+#[test]
 fn xrkk_hot_seat_key_other_kind() {
     let c = hot_signet();
     let hot = c.args();

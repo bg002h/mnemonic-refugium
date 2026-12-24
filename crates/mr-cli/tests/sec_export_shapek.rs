@@ -242,6 +242,7 @@ fn sec_export_shapek_skip_line_every_shape() {
                 .nth(1)
                 .and_then(|x| x.split(" (").next())
                 .expect("epochs");
+            assert_eq!(epochs, "0 … 12", "{k}");
             let short = c.skip(k, epochs);
             let long = format!(
                 "{short}; for a member's descriptor, run `mr export SAME_ARGUMENTS --next 0:{}:EPOCH/1`, EPOCH one of those epochs",

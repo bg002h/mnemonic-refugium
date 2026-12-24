@@ -14906,6 +14906,7 @@ Rows in `crates/mr-cli/tests/upgrade_key_kind.rs` (synthetic seeds; testnet unle
 | §7 `upgrade` | L30026 | "works on a wallet that exists and its default is mainnet, so the remedy is its own and names the rerun first" | a signet wallet's tpub keys and tpub descriptor with `--network` left out: exit 8, stdout only the template and tip echo, both seats and both witness keys in one line, the remedy beginning "if this wallet is on signet, testnet or regtest, change no key"; the same with `--network signet` mints | P | FIX | upkk_no_network_flag_names_the_rerun | GREEN |
 | §7 `upgrade` | L30026 | "and every key of the `--witness-descriptor`" | right `--keys`, the witness with its second key, then both, at main's version: exit 8, each named by its place, stdout only the template and tip echo; the control mints | P | FIX | upkk_witness_descriptor_other_kind_refused | GREEN |
 | §7 `upgrade` | L30026 | "after its path and binding checks" | seat @1 given seat @0's key at main's version: exit 2, the binding check's refusal | P | FIX | upkk_binding_before_kind | GREEN |
+| §7 `upgrade` | L30026 | "every key given with `--keys` or `--keys-file`" | the hot record run (testnet) with `--keys` `@0=` (the hot seat's) at main's version: exit 8, naming seat @0 and record 1, stdout only the template and tip echo; the control with the key unchanged mints | P | FIX | xrkk_hot_seat_key_upgrade_refused | GREEN |
 
 ## FIX mixed coin types and the kit's decode line (errata E118, E119)
 
@@ -14928,6 +14929,9 @@ Rows in `crates/mr-codec/tests/api_input_weights.rs`.
 | API §3.13 | — | (API input weights: wsh) | the owner-heir `wsh()` member at epoch 3: 307 and 342 | A | FIX | api_input_weights_wsh | GREEN |
 | API §3.13 | — | (API input weights: shape seats) | shape 1 of a two-shape card: its member's weight, its keys by card seat | A | FIX | api_input_weights_shape_seats | GREEN |
 | API §3.13 | — | (API input weights: refusals) | a slot, an epoch and a shape the card has not, and a string that is no card: code 2, no figure | A | FIX | api_input_weights_refusals | GREEN |
+| API §3.13 | — | (API input weights: bare sh) | a bare `sh()` body Core does not parse: code 2 by that cause, also where the member is invalid | A | FIX | api_input_weights_bare_sh | GREEN |
+| API §3.13 | — | (API input weights: invalid member) | a slot past its last valid epoch on a card another slot outlives it on: code 2, no figure | A | FIX | api_input_weights_invalid_member | GREEN |
+| API §3.13 | — | (API input weights: row check) | a valid member whose row mixes timelocks: code 2, no figure | A | FIX | api_input_weights_row_check | GREEN |
 
 ## FIX sec-timelock-mtp-strict (errata E102)
 
