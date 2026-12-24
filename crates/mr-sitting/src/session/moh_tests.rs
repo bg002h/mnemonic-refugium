@@ -2440,7 +2440,7 @@ fn moh_b12_sheet_print() {
                 text: "ms1 test tile two",
             },
         ];
-        s.moh_print_sheet(&tiles);
+        let _ = s.moh_print_sheet(&tiles);
         let _ = s.moh_b13_for_test();
         drop(s);
         drop(tui);
@@ -2457,6 +2457,91 @@ fn moh_b12_sheet_print() {
         assert_eq!(all.contains(line), cancel_fails, "{all}");
         let _ = std::fs::remove_dir_all(&tools);
     }
+}
+
+/// What is said when `lp` takes a job and reports no number.
+const NO_JOB_ID: &str = "A page with a seed was printed and its print job's number was not reported, so mr-sitting cannot purge it. Before you leave this computer, in another terminal, run lpstat -W all -o, then cancel -x <job> for each of your jobs it lists.";
+
+/// Makes the stub `lp` of `tools` succeed and report no job number.
+fn lp_reports_no_job(tools: &Path) {
+    let body = format!(
+        "#!/bin/sh\necho \"lp $*\" >> {}\ncat > /dev/null\n",
+        tools.join("log").display()
+    );
+    std::fs::write(tools.join("lp"), body).expect("stub");
+}
+
+/// B8 and B13: a job whose number `lp` did not report cannot be purged, and both say so.
+#[test]
+fn moh_b8_print_untracked_job_is_said() {
+    let tools = stub_tools("t30u", true, false, false);
+    lp_reports_no_job(&tools);
+    // The third key leaves the print-queue screen; the fourth, the backup page.
+    let mut keys = vec![Key::Enter, Key::Byte(b'p'), Key::Enter, Key::Enter];
+    keys.extend(entry(&words_of(0x11)));
+    keys.push(Key::Enter); // B9c
+    let ram = shm("ram-untracked");
+    let (mut tui, frames, _) = win(keys, (120, 60), None);
+    let mut s = moh_after_b6(&mut tui, false, false, Some(&ram));
+    s.moh_b.tools = Some(tools.clone());
+    let _ = s.moh_backups(moh_inventory(false));
+    let before_b13 = frames.borrow().len();
+    let _ = s.moh_b13_for_test();
+    drop(s);
+    drop(tui);
+    let _ = std::fs::remove_dir_all(&ram);
+    // Only the frames drawn before B13: B13 says it too.
+    let b8: String = frames.borrow()[..before_b13]
+        .iter()
+        .map(|f| strip(f))
+        .collect::<Vec<_>>()
+        .join("\n");
+    assert!(fold(&b8).contains(NO_JOB_ID), "B8 does not say it: {b8}");
+    let after: String = frames.borrow()[before_b13..]
+        .iter()
+        .map(|f| strip(f))
+        .collect::<Vec<_>>()
+        .join("\n");
+    assert!(
+        fold(&after).contains(NO_JOB_ID),
+        "B13 does not say it: {after}"
+    );
+    assert!(!log_of(&tools).contains("cancel"), "a purge without a job");
+    let _ = std::fs::remove_dir_all(&tools);
+}
+
+/// B12: the sheet's `P` says the same for a tile's job with no number.
+#[test]
+fn moh_b12_sheet_untracked_job_is_said() {
+    let tools = stub_tools("b12u", true, false, false);
+    lp_reports_no_job(&tools);
+    let ram = shm("b12u-ram");
+    let (mut tui, frames, _) = win(vec![Key::Enter], (120, 60), None);
+    let mut s = moh_after_b6(&mut tui, false, false, Some(&ram));
+    s.moh_b.tools = Some(tools.clone());
+    s.moh_b.printer = true;
+    let tiles = [
+        crate::tui::recovery_sheet::Tile {
+            label: "ROOT 1".to_owned(),
+            text: "ms1 test tile one",
+        },
+        crate::tui::recovery_sheet::Tile {
+            label: "SEED B".to_owned(),
+            text: "ms1 test tile two",
+        },
+    ];
+    let _ = s.moh_print_sheet(&tiles);
+    let said = fold(&plain(&frames));
+    drop(s);
+    drop(tui);
+    let _ = std::fs::remove_dir_all(&ram);
+    assert!(said.contains(NO_JOB_ID), "{said}");
+    let lps = log_of(&tools)
+        .lines()
+        .filter(|l| *l == "lp -t Refugium page")
+        .count();
+    assert_eq!(lps, 2, "every tile is still printed");
+    let _ = std::fs::remove_dir_all(&tools);
 }
 
 /// M-33 (B14): after delivery (stage C) the quit question keeps today's text, without the

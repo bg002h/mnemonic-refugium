@@ -1422,3 +1422,75 @@ fn ms_eos_strict_l3_sit_stop() {
     assert!(!out.contains("To go on, run the plan again"), "{out:?}");
     assert_eq!(code, 32, "{out:?}");
 }
+
+/// A thread started in mid-sitting whose signal stack is refused (the shim of
+/// `fixtures/refuse_sigstack.c`: the memory-lock limit reached between the thread's stack and its
+/// signal stack): no signal stack is made, so the sitting goes on, and a later stop wipes the
+/// folder and says so.
+#[test]
+fn ms_eos_thread_refused_signal_stack_sitting_goes_on() {
+    let rt = RuntimeDir::new();
+    let dir = std::path::Path::new(env!("CARGO_TARGET_TMPDIR"))
+        .join(format!("sigstack-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).expect("make the shim folder");
+    let (so, arm, log) = (dir.join("shim.so"), dir.join("arm"), dir.join("log"));
+    let _ = std::fs::remove_file(&arm);
+    let _ = std::fs::remove_file(&log);
+    let built = std::process::Command::new("cc")
+        .args(["-shared", "-fPIC", "-O1", "-o"])
+        .arg(&so)
+        .arg(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/tests/fixtures/refuse_sigstack.c"
+        ))
+        .arg("-ldl")
+        .status()
+        .expect("run cc");
+    assert!(built.success(), "the shim does not build");
+    let approval = common::approval_fixture("plan-c.txt", &rt.0);
+    let seam = common::seam();
+    let hb = rt.0.join("hb");
+    let mut opts = Opts::wrapped(&rt.0);
+    for (k, v) in [("LD_PRELOAD", &so), ("SHIM_ARM", &arm), ("SHIM_LOG", &log)] {
+        opts.env.push((k, v.to_str().expect("utf-8").to_owned()));
+    }
+    let args = [
+        "sit",
+        "--plan",
+        approval.to_str().expect("utf-8"),
+        "--hand-back",
+        hb.to_str().expect("utf-8"),
+    ];
+    let mut p = common::Pty::start(&seam.bin(), &args, &opts);
+    p.wait_tui_or_end();
+    let to = |text: &str| common::drive::approval_drive("plan-c.txt").until(text);
+    let mut bodies = common::drive::drive(&mut p, &to("Press Enter for 1, or type 2, 3 or 4"));
+    std::fs::write(&arm, "").expect("arm the shim");
+    bodies.extend(common::drive::drive(
+        &mut p,
+        &to("Keep this screen open until the desktop shows the wallet"),
+    ));
+    let noted = std::fs::read_to_string(&log).unwrap_or_default();
+    assert!(noted.contains("armed"), "no thread was started: {noted:?}");
+    assert!(
+        !p.ended(),
+        "the sitting did not go on ({noted:?}): {:?}",
+        String::from_utf8_lossy(p.bytes())
+    );
+    let folder = rt.0.join("refugium-sitting");
+    assert!(folder.exists());
+    // SAFETY: a signal to the child this test started.
+    let r = unsafe { libc::kill(i32::try_from(p.pid()).expect("pid"), libc::SIGTERM) };
+    assert_eq!(r, 0);
+    let code = p.finish();
+    let run = common::drive::run_of(&p, code, &bodies, &[]);
+    let _ = std::fs::remove_dir_all(&dir);
+    assert!(!folder.exists(), "the folder remains: {run:?}");
+    assert_eq!(run.signal, Some(libc::SIGTERM), "{run:?}");
+    assert!(
+        run.err_lines()
+            .iter()
+            .any(|l| l.contains(common::SI_STOP_C)),
+        "{run:?}"
+    );
+}

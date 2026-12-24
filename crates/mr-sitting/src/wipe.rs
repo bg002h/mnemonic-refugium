@@ -1098,23 +1098,45 @@ pub fn stop_deadline() {
         g.1 = true;
         g.0
     };
-    let timer = std::thread::Builder::new()
-        .name("mr-sitting-grace".into())
-        .stack_size(SIGNALS_STACK)
-        .spawn(move || {
-            std::thread::sleep(STOP_GRACE);
-            let same = GRACE
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner)
-                .0
-                == epoch;
-            if same {
-                end_grace();
-            }
-        });
-    if timer.is_err() {
+    if !start_grace_timer(epoch) {
         // No thread: the grace counts as over at once (the end texts then print).
         end_grace();
+    }
+}
+
+/// The grace timer of `epoch`.
+extern "C" fn grace_timer(epoch: *mut libc::c_void) -> *mut libc::c_void {
+    std::thread::sleep(STOP_GRACE);
+    let same = GRACE
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .0
+        == epoch as u64;
+    if same {
+        end_grace();
+    }
+    std::ptr::null_mut()
+}
+
+/// Starts [`grace_timer`] on a detached thread; whether it started. A raw pthread, not
+/// `std::thread`: std maps each new thread's signal stack from inside that thread, outside the
+/// valve, and a refusal panics there and aborts the process. A stop for lack of lockable memory
+/// must not abort before the wipe.
+fn start_grace_timer(epoch: u64) -> bool {
+    // SAFETY: `attr` is initialised before use and destroyed after; `grace_timer` takes its
+    // argument as a number and never dereferences it.
+    unsafe {
+        let mut attr: libc::pthread_attr_t = std::mem::zeroed();
+        if libc::pthread_attr_init(&mut attr) != 0 {
+            return false;
+        }
+        let mut thread: libc::pthread_t = std::mem::zeroed();
+        let started = libc::pthread_attr_setstacksize(&mut attr, SIGNALS_STACK) == 0
+            && libc::pthread_attr_setdetachstate(&mut attr, libc::PTHREAD_CREATE_DETACHED) == 0
+            && libc::pthread_create(&mut thread, &attr, grace_timer, epoch as *mut libc::c_void)
+                == 0;
+        libc::pthread_attr_destroy(&mut attr);
+        started
     }
 }
 
@@ -1340,6 +1362,19 @@ pub fn keep_text(text: &str) {
         .unwrap_or_else(std::sync::PoisonError::into_inner)
         .push(text.to_owned());
 }
+
+/// What the holder is told when `lp` took a page with a seed and reported no job number.
+pub const UNTRACKED_PRINT: &str = "A page with a seed was printed and its print job's number was not reported, so mr-sitting cannot purge it. Before you leave this computer, in another terminal, run lpstat -W all -o, then cancel -x <job> for each of your jobs it lists.";
+
+/// Such a job was made: the signal fallback and the emergency stop say it too.
+pub fn untracked_print() {
+    keep_text(UNTRACKED_PRINT);
+    EM_UNTRACKED_PRINT.store(true, std::sync::atomic::Ordering::SeqCst);
+}
+
+/// [`untracked_print`] was called: the emergency stop says it.
+static EM_UNTRACKED_PRINT: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
 
 fn stop_on_signal() -> ! {
     use std::io::Write;
@@ -1709,12 +1744,42 @@ fn emergency_body(head: &[u8], report: &[u8]) {
     em_write(head);
     em_wipe();
     em_write(report);
+    if EM_UNTRACKED_PRINT.load(std::sync::atomic::Ordering::SeqCst) {
+        em_write(UNTRACKED_PRINT.as_bytes());
+        em_write(b"\n");
+    }
 }
 
 /// Ruling 1's build row: the emergency stop's body (all but `_exit`) allocates nothing and
 /// wipes the folder.
 #[cfg(test)]
 mod emergency_tests {
+    /// The emergency stop says an untracked print job of a seed page, after its report.
+    #[test]
+    fn ms_eos_emergency_says_untracked_print_job() {
+        const NAME: &str = "wipe::emergency_tests::ms_eos_emergency_says_untracked_print_job";
+        if std::env::var_os("MS_EM_PRINT_CHILD").is_some() {
+            super::SESSION.store(true, std::sync::atomic::Ordering::SeqCst);
+            super::leak_into(&super::EM_HEAD, b"HEAD\n".to_vec());
+            super::untracked_print();
+            crate::valve::arm_reserve().expect("the reserve");
+            let v: Vec<u8> = Vec::with_capacity(std::hint::black_box(isize::MAX as usize / 2));
+            std::hint::black_box(v);
+            std::process::exit(0);
+        }
+        let out = std::process::Command::new(std::env::current_exe().expect("exe"))
+            .args(["--exact", NAME, "--nocapture", "--test-threads", "1"])
+            .env("MS_EM_PRINT_CHILD", "1")
+            .output()
+            .expect("the child");
+        let err = String::from_utf8_lossy(&out.stderr);
+        assert!(
+            err.contains(super::UNTRACKED_PRINT),
+            "{:?}: {err}",
+            out.status
+        );
+    }
+
     /// An allocation larger than the reserve (its retry after the reserve is freed fails too) takes
     /// the emergency stop, never the allocator's abort: exit 32, the RAM folder gone.
     #[test]
@@ -2470,6 +2535,51 @@ mod w1b_signals_tests {
 mod signal_stop_tests {
     use super::ST_END_19;
     use std::time::Duration;
+
+    /// `ms_sig_stop_under_lock_limit_no_abort`: a stop begun with no lockable memory to spare
+    /// does not abort. One forked child per limit: future mappings locked, the limit set, the
+    /// stop's grace started. Then, with memory to spare, the grace runs its time and ends.
+    #[test]
+    fn ms_sig_stop_under_lock_limit_no_abort() {
+        let mut aborted = Vec::new();
+        for kib in (4..=256u64).step_by(4) {
+            // SAFETY: the child only locks, lowers its limit, starts the grace and `_exit`s.
+            let pid = unsafe { libc::fork() };
+            assert!(pid >= 0, "fork");
+            if pid == 0 {
+                let limit = libc::rlimit {
+                    rlim_cur: kib << 10,
+                    rlim_max: kib << 10,
+                };
+                // SAFETY: plain calls on this child's own memory and limits.
+                unsafe {
+                    if libc::mlockall(libc::MCL_FUTURE) != 0
+                        || libc::setrlimit(libc::RLIMIT_MEMLOCK, &limit) != 0
+                    {
+                        libc::_exit(3);
+                    }
+                }
+                super::stop_deadline();
+                std::thread::sleep(Duration::from_millis(50));
+                // SAFETY: as above.
+                unsafe { libc::_exit(0) };
+            }
+            let mut status = 0;
+            // SAFETY: a child of this process and a valid out-int.
+            assert_eq!(unsafe { libc::waitpid(pid, &mut status, 0) }, pid);
+            if libc::WIFSIGNALED(status) {
+                aborted.push((kib, libc::WTERMSIG(status)));
+            } else {
+                assert_eq!(libc::WEXITSTATUS(status), 0, "the child could not set up");
+            }
+        }
+        assert!(aborted.is_empty(), "(KiB, signal): {aborted:?}");
+        super::stop_deadline();
+        std::thread::sleep(super::STOP_GRACE - Duration::from_secs(1));
+        assert!(!super::grace_over(), "no grace was given");
+        std::thread::sleep(Duration::from_secs(2));
+        assert!(super::grace_over(), "the grace never ended");
+    }
 
     /// SPEC_mr_sitting.md:195-196, SPEC_w1t:496: a SIGTERM wakes a blocked
     /// line read with `None` (the session's own stop), and a second SIGTERM

@@ -342,3 +342,282 @@ fn sitting_child_ctrl_c_on_a_load_page_stops() {
         "the second page was shown after Ctrl-C:\n{all}"
     );
 }
+
+// ---- A print job whose number `lp` does not report ----
+
+/// What the holder must be told of it.
+const NO_JOB: &str = "A page with a seed was printed and its print job's number was not reported, so mr-sitting cannot purge it. Before you leave this computer, in another terminal, run lpstat -W all -o, then cancel -x <job> for each of your jobs it lists.";
+
+/// A fake `lp` that takes the page and reports no job number.
+const LP_SILENT: &str = "cat > /dev/null";
+
+/// Fake `lpstat`, `lp` and `cancel`, laid over `/usr/bin` for one run (`MRT_TOOLS`): no printer is
+/// reached. `lp` runs `first` the first time and `then` afterwards, and logs each run.
+struct Tools(std::path::PathBuf);
+
+impl Tools {
+    fn new(name: &str, first: &str, then: &str) -> Tools {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = std::path::Path::new(env!("CARGO_TARGET_TMPDIR"))
+            .join(format!("tools-{name}-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("tools");
+        let d = dir.display();
+        for (tool, body) in [
+            (
+                "lpstat",
+                "echo 'system default destination: fake'".to_owned(),
+            ),
+            ("cancel", "exit 0".to_owned()),
+            (
+                "lp",
+                format!(
+                    "echo run >> {d}/log\nif [ -e {d}/once ]; then {then}\nelse : > {d}/once; {first}\nfi"
+                ),
+            ),
+        ] {
+            let p = dir.join(tool);
+            std::fs::write(&p, format!("#!/bin/sh\n{body}\n")).expect("fake tool");
+            std::fs::set_permissions(&p, std::fs::Permissions::from_mode(0o755)).expect("mode");
+        }
+        Tools(dir)
+    }
+
+    /// Waits until `lp` has been started `n` times.
+    fn wait_runs(&self, n: usize) {
+        let end = std::time::Instant::now() + std::time::Duration::from_secs(60);
+        while std::fs::read_to_string(self.0.join("log")).map_or(0, |l| l.lines().count()) < n {
+            assert!(std::time::Instant::now() < end, "lp did not run {n} times");
+            std::thread::sleep(std::time::Duration::from_millis(50));
+        }
+    }
+}
+
+impl Drop for Tools {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+fn flat(rows: &[String]) -> String {
+    rows.join(" ")
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+/// An owner-heir sitting with `tools` over `/usr/bin`, taken to root 1's backup page; the page's
+/// words.
+fn root_page(rt: &RuntimeDir, tools: &Tools, extra: &[&str]) -> (common::Seam, Pty, String) {
+    use common::drive::{screen_with, step};
+    let approval = common::approval_fixture_marked("plan-moh.txt", &rt.0, OWNER_HEIR_POLICY, true);
+    let seam = common::seam_with(Some(Box::new(secret_only)));
+    let hb = rt.0.join("hb");
+    let mut args = vec![
+        "sit",
+        "--plan",
+        approval.to_str().expect("utf-8"),
+        "--hand-back",
+        hb.to_str().expect("utf-8"),
+    ];
+    args.extend_from_slice(extra);
+    let mut opts = Opts::wrapped(&rt.0);
+    opts.env
+        .push(("MRT_TOOLS", tools.0.to_str().expect("utf-8").to_owned()));
+    let mut p = Pty::start(&seam.bin(), &args, &opts);
+    step(&mut p, "Is this today's block height and date?", "\r");
+    step(
+        &mut p,
+        "or press Enter to make and check every backup",
+        "\r",
+    );
+    step(&mut p, "Press Enter for dice, hand-checkable", "\r");
+    step(&mut p, "Hand-checkable dice: roll one die", "");
+    p.send(&common::dice_hand()[..119]);
+    step(
+        &mut p,
+        "How do you want to draw seed C's random bits",
+        "3\r",
+    );
+    step(&mut p, "coin flips", "");
+    p.send(&format!("{}\r\r", common::c_coins()));
+    step(&mut p, "Press Enter to make the seed backups.", "\r");
+    step(&mut p, "Make every seed backup as a page on screen?", "\r");
+    let words = common::drive::page_words(&screen_with(&mut p, "Photograph this page"));
+    (seam, p, words)
+}
+
+/// `p` on a backup page or the sheet, until the holder has the line in front of them; Enter leaves
+/// a screen of its own.
+fn print_and_read(p: &mut Pty) {
+    p.send("p");
+    // The body region: the step list stands beside it.
+    p.wait_body("the print-queue line", |r| flat(r).contains(NO_JOB));
+    p.send("\r");
+    p.wait_screen("the screen after it", |r| {
+        !flat(r).contains("lpstat -W all")
+    });
+    p.settle();
+}
+
+/// What the run left on the main screen after it ended.
+fn end_text(p: &Pty, code: i32) -> String {
+    let err = common::drive::run_of(p, code, &[], &[]).err;
+    flat(&err.lines().map(str::to_owned).collect::<Vec<_>>())
+}
+
+/// Ctrl-C, then the end's text, which must still say it. The backup page does not read Ctrl-C:
+/// from there, Enter goes on to the check of the page first.
+fn stop_and_check(mut p: Pty) {
+    p.settle();
+    let now = flat(&p.term().used());
+    if now.contains("Photograph this page") || now.contains("When the page is printed") {
+        p.send("\r");
+        common::drive::step(&mut p, "Scan the ms1 QR on root 1's page", "");
+    }
+    p.send("\x03");
+    p.wait_body("the quit question", |r| {
+        flat(r).contains("quit the sitting?")
+    });
+    p.send("y\r");
+    let code = p.finish();
+    assert_eq!(code, 130);
+    let end = end_text(&p, code);
+    assert!(end.contains(NO_JOB), "the end does not say it: {end}");
+}
+
+/// The run is stopped before B13.
+#[test]
+fn moh_pty_untracked_job_is_said_at_a_stop() {
+    let rt = RuntimeDir::new();
+    let tools = Tools::new("stop", LP_SILENT, LP_SILENT);
+    let (_seam, mut p, _) = root_page(&rt, &tools, &[]);
+    print_and_read(&mut p);
+    stop_and_check(p);
+}
+
+/// A second print that gets a job number does not take the first job's line away.
+#[test]
+fn moh_pty_untracked_job_outlives_a_tracked_second_print() {
+    let rt = RuntimeDir::new();
+    let tools = Tools::new(
+        "then-ok",
+        LP_SILENT,
+        "echo 'request id is fake-7 (1 file(s))'",
+    );
+    let (_seam, mut p, _) = root_page(&rt, &tools, &[]);
+    print_and_read(&mut p);
+    p.send("p");
+    tools.wait_runs(2);
+    p.settle();
+    stop_and_check(p);
+}
+
+/// A second print that fails does not take it away either.
+#[test]
+fn moh_pty_untracked_job_outlives_a_failed_second_print() {
+    let rt = RuntimeDir::new();
+    let tools = Tools::new("then-fail", LP_SILENT, "echo 'lp: gone' >&2; exit 1");
+    let (_seam, mut p, _) = root_page(&rt, &tools, &[]);
+    print_and_read(&mut p);
+    p.send("p");
+    p.wait_screen("the failure", |r| flat(r).contains("Printing failed"));
+    p.settle();
+    stop_and_check(p);
+}
+
+/// A window too small for the backup page, where `p` still prints: the line is seen.
+#[test]
+fn moh_pty_untracked_job_is_said_in_a_small_window() {
+    let rt = RuntimeDir::new();
+    let tools = Tools::new("small", LP_SILENT, LP_SILENT);
+    let (_seam, mut p, _) = root_page(&rt, &tools, &[]);
+    // Above the 80 by 24 floor, and lower than the page.
+    p.resize(40, 100);
+    p.send("p");
+    tools.wait_runs(1);
+    p.wait_body("the print-queue line", |r| flat(r).contains(NO_JOB));
+}
+
+/// The recovery sheet printed after an untracked seed page says it again.
+#[test]
+fn moh_pty_untracked_sheet_after_an_untracked_page() {
+    use common::drive::{screen_with, step};
+    let rt = RuntimeDir::new();
+    let tools = Tools::new("sheet", LP_SILENT, LP_SILENT);
+    let (_seam, mut p, root) = root_page(&rt, &tools, &["--best-effort-memory"]);
+    print_and_read(&mut p);
+    p.send("\r");
+    step(&mut p, "Scan the ms1 QR on root 1's page", "");
+    p.send(&format!("{root}\r\r"));
+    step(&mut p, "its passphrase, as alice types it", "\r");
+    step(&mut p, "Checked: root 1's backup page matches", "\r");
+    screen_with(&mut p, "Seed B fingerprint:");
+    p.send("\r");
+    step(&mut p, "Is Carol's signing device here?", "\r");
+    let page = common::drive::page_words(&screen_with(&mut p, "SEED C"));
+    p.send("\r");
+    step(&mut p, "Scan the ms1 QR on seed C's page", "");
+    p.send(&format!("{page}\r\r"));
+    step(&mut p, "its passphrase, as carol types it", "\r");
+    step(&mut p, "Checked: seed C's backup page matches", "\r");
+    screen_with(&mut p, "Seed C fingerprint:");
+    p.send("\r");
+    step(&mut p, "Also show one recovery sheet", "sheet\r");
+    screen_with(&mut p, "ALL HOLDERS' SECRETS");
+    print_and_read(&mut p);
+    stop_and_check(p);
+}
+
+/// SIGTERM while a second `lp` does not return: the run ends by the signal fallback, which says it.
+#[test]
+fn moh_pty_untracked_job_is_said_by_the_signal_fallback() {
+    let rt = RuntimeDir::new();
+    let tools = Tools::new("signal", LP_SILENT, "exec sleep 30");
+    let (_seam, mut p, _) = root_page(&rt, &tools, &[]);
+    print_and_read(&mut p);
+    p.send("p");
+    tools.wait_runs(2);
+    // SAFETY: a signal to the child this test started.
+    let r = unsafe { libc::kill(i32::try_from(p.pid()).expect("pid"), libc::SIGTERM) };
+    assert_eq!(r, 0);
+    let code = p.finish();
+    assert_eq!(p.signal(), Some(libc::SIGTERM), "code {code}");
+    let end = end_text(&p, code);
+    assert!(end.contains(NO_JOB), "the fallback does not say it: {end}");
+}
+
+/// SIGTERM while the sheet's second `lp` does not return; the first job has no number.
+#[test]
+fn moh_pty_sheet_signal_during_second_tile() {
+    use common::drive::{screen_with, step};
+    let rt = RuntimeDir::new();
+    let tools = Tools::new("sheet-second-tile", LP_SILENT, "exec sleep 30");
+    let (_seam, mut p, root) = root_page(&rt, &tools, &["--best-effort-memory"]);
+    p.send("\r");
+    step(&mut p, "Scan the ms1 QR on root 1's page", "");
+    p.send(&format!("{root}\r\r"));
+    step(&mut p, "its passphrase, as alice types it", "\r");
+    step(&mut p, "Checked: root 1's backup page matches", "\r");
+    screen_with(&mut p, "Seed B fingerprint:");
+    p.send("\r");
+    step(&mut p, "Is Carol's signing device here?", "\r");
+    let page = common::drive::page_words(&screen_with(&mut p, "SEED C"));
+    p.send("\r");
+    step(&mut p, "Scan the ms1 QR on seed C's page", "");
+    p.send(&format!("{page}\r\r"));
+    step(&mut p, "its passphrase, as carol types it", "\r");
+    step(&mut p, "Checked: seed C's backup page matches", "\r");
+    screen_with(&mut p, "Seed C fingerprint:");
+    p.send("\r");
+    step(&mut p, "Also show one recovery sheet", "sheet\r");
+    screen_with(&mut p, "ALL HOLDERS' SECRETS");
+    p.send("p");
+    tools.wait_runs(2);
+    // SAFETY: a signal to the child this test started.
+    let r = unsafe { libc::kill(i32::try_from(p.pid()).expect("pid"), libc::SIGTERM) };
+    assert_eq!(r, 0);
+    let code = p.finish();
+    assert_eq!(p.signal(), Some(libc::SIGTERM), "code {code}");
+    let end = end_text(&p, code);
+    assert!(end.contains(NO_JOB), "the fallback does not say it: {end}");
+}

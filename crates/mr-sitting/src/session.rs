@@ -447,6 +447,7 @@ pub(crate) fn run_with_approval(
             None => s.stopped(),
         },
     };
+    s.moh_untracked_end();
     let report = s.report.take();
     // (a) Every secret the session owns is dropped before the report prints.
     drop(s);

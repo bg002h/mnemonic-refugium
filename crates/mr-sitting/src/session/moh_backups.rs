@@ -21,6 +21,8 @@ const B8_HELP: &str = "This page is the backup. Photograph it with a camera that
 const PRINTING: &str =
     "Printing. The printer can keep a copy in its memory: use one that is not shared or networked.";
 const PRINTED: &str = "When the page is printed, press Enter to check it.";
+/// `lp` took the job and reported no number: it cannot be purged by this run.
+const NO_JOB_ID: &str = wipe::UNTRACKED_PRINT;
 const B12_Q: &str = "Also show one recovery sheet with every seed, to photograph or print? Press Enter for no, or type sheet.";
 const B12_SHOWS: &str = "This sheet holds every seed, so one photo or print of it is every backup at once. Keep it safe, or destroy it.";
 const B8_LATER: &str =
@@ -82,6 +84,8 @@ pub(super) struct MohB {
     pub st: std::collections::HashMap<usize, St>,
     /// Print jobs not yet purged: (plate index, CUPS job id).
     pub jobs: Vec<(usize, String)>,
+    /// A job `lp` took without reporting its number: said again at B13, never cleared.
+    pub untracked: bool,
     /// The main steel series has passed (a later `l` runs its own).
     pub steel_done: bool,
     /// The steel rows, the plates password and the series have started.
@@ -97,6 +101,16 @@ pub(super) struct MohB {
     /// Test seam: the steel series is listed instead of run.
     #[cfg(test)]
     pub steel_probe: bool,
+}
+
+/// The job id in `lp`'s "request id is <id>".
+fn job_id(out: &str) -> Option<String> {
+    let id = out
+        .split("request id is ")
+        .nth(1)?
+        .split_whitespace()
+        .next()?;
+    Some(id.to_owned())
 }
 
 /// Runs `<tools>/<name>` (`/usr/bin` when `tools` is `None`) with a cleared environment; `None`
@@ -385,14 +399,14 @@ impl Session<'_, '_> {
                         self.moh_b.compact.remove(&i);
                     }
                 }
-                MohKey::Print if page.print => self.moh_print(i, &mut page),
+                MohKey::Print if page.print => self.moh_print(i, &mut page)?,
                 _ => {}
             }
         }
     }
 
     /// `p` on B8: the page as a PDF to `lp`'s stdin. The job id is kept to purge it.
-    fn moh_print(&mut self, i: usize, page: &mut Page) {
+    fn moh_print(&mut self, i: usize, page: &mut Page) -> R<()> {
         let pdf = page.pdf();
         let base: Vec<String> = page
             .shows
@@ -402,15 +416,12 @@ impl Session<'_, '_> {
             .collect();
         match self.moh_tool("lp", &["-t", "Refugium page"], Some(&pdf)) {
             Some((true, out, _)) => {
-                if let Some(id) = out
-                    .split("request id is ")
-                    .nth(1)
-                    .and_then(|r| r.split_whitespace().next())
-                {
-                    self.moh_b.jobs.push((i, id.to_owned()));
-                }
                 page.shows = base;
                 page.shows.push(PRINTING.to_owned());
+                match job_id(&out) {
+                    Some(id) => self.moh_b.jobs.push((i, id)),
+                    None => self.moh_untracked()?,
+                }
                 page.instruction = PRINTED.to_owned();
             }
             other => {
@@ -425,6 +436,26 @@ impl Session<'_, '_> {
                 );
                 page.instruction = B8_PHOTO_PRINT.to_owned();
             }
+        }
+        Ok(())
+    }
+
+    /// `lp` reported no job number: said on a screen of its own, which the holder leaves by Enter,
+    /// and kept for every end of the run. A line on the backup page or the sheet is lost by the
+    /// next print, by a window too small for the longer page, or behind the next screen.
+    fn moh_untracked(&mut self) -> R<()> {
+        if !self.moh_b.untracked {
+            wipe::untracked_print();
+        }
+        self.moh_b.untracked = true;
+        self.ui.named("Print queue", NO_JOB_ID);
+        self.hold()
+    }
+
+    /// Every end of the run: an untracked print job is said below the sitting's screen.
+    pub(super) fn moh_untracked_end(&mut self) {
+        if self.moh_b.untracked {
+            self.ui.say_final(NO_JOB_ID);
         }
     }
 
@@ -837,6 +868,9 @@ impl Session<'_, '_> {
                 "A printed seed page is still in this computer's print queue. Run cancel -x {id} before you leave this computer."
             ));
         }
+        if self.moh_b.untracked {
+            self.say(NO_JOB_ID);
+        }
     }
 
     /// B12: the offer of one recovery sheet (SI-PHOTO's check, B12's question), with no file.
@@ -888,7 +922,7 @@ impl Session<'_, '_> {
                     );
                     match self.out(action)? {
                         crate::tui::recovery_sheet::Action::Print => {
-                            self.moh_print_sheet(&tiles);
+                            self.moh_print_sheet(&tiles)?;
                         }
                         _ => break,
                     }
@@ -912,34 +946,44 @@ impl Session<'_, '_> {
     }
 
     /// `P` on the sheet: every tile as its own PDF page through `lp`; a failure is said.
-    pub(super) fn moh_print_sheet(&mut self, tiles: &[crate::tui::recovery_sheet::Tile<'_>]) {
+    pub(super) fn moh_print_sheet(
+        &mut self,
+        tiles: &[crate::tui::recovery_sheet::Tile<'_>],
+    ) -> R<()> {
         if !self.moh_b.printer {
-            return;
+            return Ok(());
         }
+        let mut untracked = false;
         for (n, t) in tiles.iter().enumerate() {
             let Some(pdf) = crate::moh_page::tile_pdf(&t.label, t.text) else {
                 continue;
             };
             match self.moh_tool("lp", &["-t", "Refugium page"], Some(&pdf)) {
-                Some((true, out, _)) => {
-                    if let Some(id) = out
-                        .split("request id is ")
-                        .nth(1)
-                        .and_then(|r| r.split_whitespace().next())
-                    {
-                        self.moh_b.jobs.push((usize::MAX - n, id.to_owned()));
+                Some((true, out, _)) => match job_id(&out) {
+                    Some(id) => self.moh_b.jobs.push((usize::MAX - n, id)),
+                    None => {
+                        // Marked at once: a signal or a stop during a later tile's `lp` says it.
+                        if !self.moh_b.untracked {
+                            wipe::untracked_print();
+                        }
+                        self.moh_b.untracked = true;
+                        untracked = true;
                     }
-                }
+                },
                 other => {
                     let why = other
                         .map(|(_, _, e)| e.trim().to_owned())
                         .filter(|e| !e.is_empty())
                         .unwrap_or_else(|| "lp could not run".to_owned());
                     self.say(&format!("Printing failed: {why}."));
-                    return;
+                    break;
                 }
             }
         }
+        if untracked {
+            self.moh_untracked()?;
+        }
+        Ok(())
     }
 
     /// B9: the seed form for the backup on plate `i`, then B9m on a mismatch, B9c on a match.

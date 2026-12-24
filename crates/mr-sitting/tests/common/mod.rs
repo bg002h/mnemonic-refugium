@@ -271,7 +271,9 @@ pub fn command(bin: &Path, args: &[&str], opts: &Opts<'_>) -> Command {
                 "-rnm",
                 "sh",
                 "-c",
-                "mount -t sysfs sysfs /sys && { [ -z \"$MRT_NO_V4L\" ] || [ ! -d /sys/class/video4linux ] || mount -t tmpfs tmpfs /sys/class/video4linux; } && PATH=\"$MRT_PATH\" exec \"$0\" \"$@\"",
+                // MRT_TOOLS: a folder of fake print tools laid over /usr/bin, in this
+                // namespace only; a mount that fails ends the run before the program starts.
+                "mount -t sysfs sysfs /sys && { [ -z \"$MRT_NO_V4L\" ] || [ ! -d /sys/class/video4linux ] || mount -t tmpfs tmpfs /sys/class/video4linux; } && { [ -z \"$MRT_TOOLS\" ] || mount -t overlay overlay -o \"lowerdir=$MRT_TOOLS:/usr/bin\" /usr/bin; } && PATH=\"$MRT_PATH\" exec \"$0\" \"$@\"",
             ]
             .map(Into::into),
         );
@@ -1254,6 +1256,20 @@ impl Pty {
     /// The run's process id (`sit` itself: `unshare` and `sh` exec it).
     pub fn pid(&self) -> u32 {
         self.child.id()
+    }
+
+    /// Makes the terminal `rows` by `cols`: the program reads the size at its next screen.
+    pub fn resize(&self, rows: u16, cols: u16) {
+        use std::os::fd::AsRawFd;
+        let ws = libc::winsize {
+            ws_row: rows,
+            ws_col: cols,
+            ws_xpixel: 0,
+            ws_ypixel: 0,
+        };
+        // SAFETY: the master descriptor is open and `ws` is a winsize.
+        let r = unsafe { libc::ioctl(self.master.as_raw_fd(), libc::TIOCSWINSZ, &ws) };
+        assert_eq!(r, 0, "resize");
     }
 
     /// The terminal's settings before the run started.
