@@ -235,6 +235,15 @@ pub fn read_card(strings: &[String], network: Network) -> Result<Card, Failure> 
         mr_codec::network::check_card_network(&card, network, network_given(), rerun_form())?
     {
         card.warnings.push(w);
+    } else if !card.header.path_convention {
+        // Paths at both coin types (errata E118): its explicit paths' seats.
+        let paths: Vec<bitcoin::bip32::DerivationPath> =
+            mr_codec::card::resolved_paths(card.descriptor())?
+                .iter()
+                .map(mr_codec::hot::derivation_path)
+                .collect();
+        card.warnings
+            .extend(mr_codec::network::mixed_coin_seats(&paths, network));
     }
     Ok(card)
 }

@@ -302,6 +302,8 @@ mod m13b_upgrade_seating;
 mod m15_offline;
 #[path = "m1_cli.rs"]
 mod m1_cli;
+#[path = "mixed_coin_type.rs"]
+mod mixed_coin_type;
 #[path = "mra1205_shapes.rs"]
 mod mra1205_shapes;
 #[path = "output_errors.rs"]
@@ -370,6 +372,8 @@ mod sw1122c_items;
 mod teu_verdict;
 #[path = "triage_ver.rs"]
 mod triage_ver;
+#[path = "upgrade_key_kind.rs"]
+mod upgrade_key_kind;
 #[path = "verify_card_only.rs"]
 mod verify_card_only;
 #[path = "version_stamp.rs"]

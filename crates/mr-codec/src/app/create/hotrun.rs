@@ -889,8 +889,9 @@ fn plan_from_record(
         );
     }
     record.keys = hr::check_paths(&parsed, &required, true)?;
-    // Spec §5c check (d) (errata E87, xr item U): in `create` only, a record
-    // whose xpub is of the other network's kind is refused.
+    // Spec §5c check (d) (errata E87, xr item U): in `create`, a record whose
+    // xpub is of the other network's kind is refused here; `upgrade` has
+    // refused it with its other keys (`upgrade_other_network`, errata E116).
     if !inp.upgrade {
         let kind = bitcoin::NetworkKind::from(inp.network.to_bitcoin());
         let wrong: Vec<String> = parsed

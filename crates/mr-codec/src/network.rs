@@ -180,6 +180,37 @@ pub fn paths_coin(paths: &[bitcoin::bip32::DerivationPath]) -> Option<u32> {
     }
 }
 
+/// The purposes whose second step is a SLIP-44 coin type (BIPs 44, 48, 49,
+/// 84, 86, 87 and 352, and the Refugium path convention).
+const COIN_PURPOSES: [u32; 8] = [44, 48, 49, 84, 86, 87, 352, crate::layout::PURPOSE_NUMBER];
+
+/// The warnings on origin paths that do not all carry one coin type (errata
+/// E118): one for each seat, ascending, whose path has a purpose with a coin
+/// type (`COIN_PURPOSES`) and the coin type `network` does not use. None
+/// when every path carries one coin type, which [`paths_coin`]'s warning says.
+pub fn mixed_coin_seats(
+    paths: &[bitcoin::bip32::DerivationPath],
+    network: Network,
+) -> Vec<crate::card::Warning> {
+    use bitcoin::bip32::ChildNumber;
+    if paths_coin(paths).is_some() {
+        return Vec::new();
+    }
+    let coin = 1 - network.coin_type();
+    (0u8..)
+        .zip(paths)
+        .filter(|(_, p)| {
+            matches!(p.as_ref().first(), Some(ChildNumber::Hardened { index }) if COIN_PURPOSES.contains(index))
+                && crate::plates::coin_of(p) == Some(coin)
+        })
+        .map(|(seat, _)| crate::card::Warning::CoinTypeSeat {
+            seat,
+            coin,
+            network,
+        })
+        .collect()
+}
+
 /// The SLIP-44 coin type's networks, as the coin-type warnings name them.
 pub fn coin_networks(coin: u32) -> &'static str {
     if coin == 0 {

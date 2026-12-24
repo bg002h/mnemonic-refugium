@@ -3104,13 +3104,53 @@ fn xrkk_hot_key_other_kind_refused() {
 }
 
 #[test]
-fn xrkk_hot_key_upgrade_unchanged() {
-    let (_, a) = up_record(0, |_| {}, &["--first-hot-child", "A"]);
+fn xrkk_hot_key_upgrade_refused() {
+    let (up, a) = up_record(
+        0,
+        |u| u.witness = m13b_common::W::Multipath,
+        &["--first-hot-child", "A"],
+    );
     let c = run_with_stdin(&a, DEV);
     ok(&c);
-    let o = run_with_stdin(&hot_at_main(a, &[5]), DEV);
-    ok(&o);
-    assert!(!err(&o).contains("xpub is for"), "{}", err(&o));
+    let remedy = |witness: &str| {
+        format!(
+            ", but `--network` is testnet: if this wallet is on mainnet, change no key: rerun with `--network main` and a mainnet tip in `--height` and `--time`. Only if the wallet is on testnet: export each key named again with its signer set to a test network (a tpub, at the same path){witness}, then rerun"
+        )
+    };
+    let o = run_with_stdin(&hot_at_main(a.clone(), &[5]), DEV);
+    code(&o, 8);
+    assert_eq!(
+        last_err(&o),
+        format!(
+            "mr: `--hot-key` record 5's xpub is for mainnet{}",
+            remedy("")
+        )
+    );
+    crate::upgrade_key_kind::echo_only(&o);
+    // seat @1's key, in `--keys` and in the witness, too: seats first, then
+    // the `--hot-key` records, then the witness, in one refusal
+    let x = up.xpub(1).to_string();
+    let mut m = up.xpub(1);
+    m.network = bitcoin::NetworkKind::Main;
+    let mut all: Vec<String> = hot_at_main(a, &[2, 5])
+        .iter()
+        .map(|s| s.replace(&x, &m.to_string()))
+        .collect();
+    let at = all
+        .iter()
+        .position(|s| s == "--witness-descriptor")
+        .expect("--witness-descriptor");
+    all[at + 1] = crate::upgrade_key_kind::witness_turned(&up.wallet_multipath(), 2);
+    let o = run_with_stdin(&all, DEV);
+    code(&o, 8);
+    assert_eq!(
+        last_err(&o),
+        format!(
+            "mr: seat @1: record 1's xpub is for mainnet; `--hot-key` record 2's xpub is for mainnet; `--hot-key` record 5's xpub is for mainnet; the --witness-descriptor's key 2's xpub is for mainnet{}",
+            remedy(", and give this wallet's descriptor for testnet")
+        )
+    );
+    crate::upgrade_key_kind::echo_only(&o);
 }
 
 #[test]

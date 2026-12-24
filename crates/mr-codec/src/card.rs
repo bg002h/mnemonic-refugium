@@ -888,6 +888,17 @@ pub enum Warning {
         /// *The tip in a rerun*, text (d)).
         rerun: crate::plates::Rerun,
     },
+    /// One seat's origin path carries the other network's coin type, on a
+    /// card whose paths do not all carry one (errata E118;
+    /// [`crate::network::mixed_coin_seats`]).
+    CoinTypeSeat {
+        /// The seat.
+        seat: u8,
+        /// Its path's coin type.
+        coin: u32,
+        /// The network the card is read on.
+        network: crate::Network,
+    },
 }
 
 impl std::fmt::Display for Warning {
@@ -899,6 +910,17 @@ impl std::fmt::Display for Warning {
             ),
             Warning::HashFragment(_) => f.write_str(
                 "this card's template has a hash fragment: a path through it needs a preimage no kit holds, and mr's tests count it as never spendable",
+            ),
+            Warning::CoinTypeSeat {
+                seat,
+                coin,
+                network,
+            } => write!(
+                f,
+                "seat @{seat}'s origin path carries coin type {coin}' ({}), but --network is \
+                 {network}: the card keeps the path as written and gives {network} keys and \
+                 addresses",
+                crate::network::coin_networks(*coin)
             ),
             Warning::CoinType {
                 coin,

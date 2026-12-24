@@ -1,0 +1,96 @@
+//! The coin-type warning on a set whose origin paths carry both coin types
+//! (errata E118): it was given only when every path carried the same one.
+//! Synthetic test seeds only; the mainnet run moves no coins. Each test is
+//! one TRACE row (its name is the row's).
+
+use std::process::Output;
+
+use mr_codec::Network;
+
+use crate::m13b_common::{self, Paths, Up};
+
+/// An owner with an heir on a height lock.
+const OH: &str = "wsh(or_d(pk(@0),and_v(v:pkh(@1),after(1260000))))";
+
+const SEAT_1: &str = "warning: seat @1's origin path carries coin type 1' (signet, testnet and regtest), but --network is main: the card keeps the path as written and gives main keys and addresses";
+
+fn at(paths: &[&str], network: Network) -> Up {
+    let mut up = Up::new(OH);
+    up.network = network;
+    up.tip = (900_000, 1_760_000_000);
+    up.paths = Paths::Divergent(paths.iter().map(|p| p.parse().expect("path")).collect());
+    up
+}
+
+/// The stderr lines about a coin type.
+fn coin_lines(o: &Output) -> Vec<String> {
+    let e = String::from_utf8(o.stderr.clone()).expect("utf-8");
+    assert_eq!(o.status.code(), Some(0), "{e}");
+    e.lines()
+        .filter(|l| l.contains("coin type"))
+        .map(str::to_owned)
+        .collect()
+}
+
+fn decode(card: &[String], network: &[&str]) -> Output {
+    let mut a = vec!["decode".to_owned()];
+    a.extend(card.iter().cloned());
+    a.extend(network.iter().map(|s| (*s).to_owned()));
+    crate::m11_common::mr(&a)
+}
+
+/// TRACE `mixed_coin_type_names_the_seat`: `upgrade` and the verbs that read
+/// its card warn once, naming the seat, and refuse nothing, with and without
+/// `--network main`; on a test network the other seat is the odd one.
+#[test]
+fn mixed_coin_type_names_the_seat() {
+    let up = at(&["m/48'/0'/0'/2'", "m/48'/1'/0'/2'"], Network::Main);
+    let o = up.run();
+    assert_eq!(coin_lines(&o), [SEAT_1]);
+    let card = m13b_common::card_of(&o);
+    assert_eq!(coin_lines(&decode(&card, &["--network", "main"])), [SEAT_1]);
+    assert_eq!(coin_lines(&decode(&card, &[])), [SEAT_1]);
+    assert_eq!(
+        coin_lines(&decode(&card, &["--network", "signet"])),
+        [
+            "warning: seat @0's origin path carries coin type 0' (mainnet), but --network is signet: the card keeps the path as written and gives signet keys and addresses"
+        ]
+    );
+}
+
+/// TRACE `mixed_coin_type_several_seats`: one line for each odd seat, in
+/// seat order, from `upgrade` and from `decode`.
+#[test]
+fn mixed_coin_type_several_seats() {
+    let mut up = Up::new("wsh(multi(2,@0,@1,@2))");
+    up.network = Network::Main;
+    up.tip = (900_000, 1_760_000_000);
+    up.paths = Paths::Divergent(
+        ["m/48'/1'/0'/2'", "m/48'/0'/0'/2'", "m/48'/1'/1'/2'"]
+            .iter()
+            .map(|p| p.parse().expect("path"))
+            .collect(),
+    );
+    let want = [SEAT_1.replace("@1", "@0"), SEAT_1.replace("@1", "@2")];
+    let o = up.run();
+    assert_eq!(coin_lines(&o), want);
+    let card = m13b_common::card_of(&o);
+    assert_eq!(coin_lines(&decode(&card, &[])), want);
+}
+
+/// TRACE `mixed_coin_type_controls`: a set at one coin type keeps its line;
+/// a path whose purpose has no coin type is never named; the run's own coin
+/// type beside such a path warns of nothing.
+#[test]
+fn mixed_coin_type_controls() {
+    let uniform = coin_lines(&at(&["m/48'/1'/0'/2'", "m/48'/1'/1'/2'"], Network::Main).run());
+    assert_eq!(uniform.len(), 1, "{uniform:?}");
+    assert!(
+        uniform[0].starts_with(
+            "warning: the md1 card's origin paths carry coin type 1' (signet, testnet and regtest), but --network is main:"
+        ),
+        "{uniform:?}"
+    );
+    let none = coin_lines(&at(&["m/48'/0'/0'/2'", "m/45'/1'/0'/2'"], Network::Main).run());
+    assert!(none.is_empty(), "{none:?}");
+}

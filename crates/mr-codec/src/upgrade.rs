@@ -621,6 +621,17 @@ pub fn read_descriptor_witness(text: &str) -> Result<Witness, Error> {
     Ok(Witness::Descriptor(singles))
 }
 
+/// The network kind of each extended key of `text`, a descriptor
+/// [`read_descriptor_witness`] took, in the order written (a key written
+/// twice counts twice). The parsed descriptor walks a `tr()`'s keys in
+/// another order, and a key is named by its place in the text the user typed.
+pub fn descriptor_key_kinds(text: &str) -> Vec<bitcoin::NetworkKind> {
+    text.split(|c: char| !c.is_ascii_alphanumeric())
+        .filter_map(|t| t.parse::<Xpub>().ok())
+        .map(|x| x.network)
+        .collect()
+}
+
 impl Witness {
     /// The witness as its flag names it.
     pub fn name(&self) -> String {

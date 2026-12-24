@@ -3637,7 +3637,7 @@ fn root_head_notes(card: &KitCard, r: &RoleDecl) -> Vec<String> {
 fn rehearsal_reference(card: &KitCard, closed: bool) -> String {
     use crate::error;
     match (closed, card.fingerprints) {
-        (false, true) => error::REHEARSAL_REF_LOOSE.to_owned(),
+        (false, true) => error::rehearsal_ref_loose(card.network),
         (true, true) => error::REHEARSAL_REF_CLOSED.to_owned(),
         (true, false) => error::REHEARSAL_REF_CLOSED_NO_FP.to_owned(),
         (false, false) => error::rehearsal_ref_loose_no_fp(&card.network.to_string()),

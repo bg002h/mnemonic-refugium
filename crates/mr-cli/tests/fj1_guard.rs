@@ -811,9 +811,22 @@ pub(crate) fn g_drop_questions(text: &str) -> String {
 
 pub(crate) fn g_unstage_e88(text: &str) -> String {
     text.split('\n')
-        .map(g_unstage_e88_line)
+        .map(|l| g_unstage_e88_line(&g_unstage_e119_line(l)))
         .collect::<Vec<_>>()
         .join("\n")
+}
+
+/// Errata E119: the kit notes' `mr decode MR1_CARD --network <test network>`
+/// put back to the bases' `mr decode MR1_CARD`.
+fn g_unstage_e119_line(line: &str) -> String {
+    ["signet", "testnet", "regtest"]
+        .iter()
+        .fold(line.to_owned(), |l, net| {
+            l.replace(
+                &format!("`mr decode MR1_CARD --network {net}` lists"),
+                "`mr decode MR1_CARD` lists",
+            )
+        })
 }
 
 fn g_unstage_e88_line(line: &str) -> String {

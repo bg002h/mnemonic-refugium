@@ -1334,40 +1334,137 @@ fn seat_keys(
     }
     // Spec §7 `create` (errata E87, xr item U): a key whose xpub is of the
     // other network's kind is refused, after the off-path refusal above.
-    let kind = bitcoin::NetworkKind::from(network.to_bitcoin());
-    let mut wrong_kind: Vec<String> = Vec::new();
-    for i in 0..n {
-        let k = if Some(i) == hot {
-            hot_key.as_ref()
-        } else {
-            out[usize::from(i)].as_ref()
-        };
-        let Some(k) = k.filter(|k| k.xpub.network != kind) else {
-            continue;
-        };
-        let who = if out_of_order {
+    let wrong = other_network_seats(&out, hot, hot_key.as_ref(), network, |i| {
+        if out_of_order {
             format!("typed @{} (stored @{i})", nb.stored_to_typed[&i])
         } else {
             format!("seat @{i}")
-        };
-        wrong_kind.push(format!(
-            "{who}: {}'s xpub is for {}",
-            k.label(),
-            key_kind_name(k.xpub.network)
-        ));
-    }
-    if !wrong_kind.is_empty() {
-        return Err(Failure::refused(format!(
-            "{}, but `--network` is {network}: export each key named again with its signer set to {}, then rerun",
-            wrong_kind.join("; "),
-            if kind == bitcoin::NetworkKind::Main {
-                "mainnet (an xpub, at the same path)"
-            } else {
-                "a test network (a tpub, at the same path)"
-            }
-        )));
-    }
+        }
+    });
+    refuse_other_network(&wrong, network, || {
+        format!(
+            "export each key named again with its signer set to {}, then rerun",
+            signer_place(network)
+        )
+    })?;
     Ok((out, hot_key, None))
+}
+
+/// Refuses the keys `wrong` names, if any: "<they>, but `--network` is
+/// <network>: <remedy>" (exit 8), for `create` and `upgrade` alike.
+fn refuse_other_network(
+    wrong: &[String],
+    network: Network,
+    remedy: impl FnOnce() -> String,
+) -> Result<(), Failure> {
+    if wrong.is_empty() {
+        return Ok(());
+    }
+    Err(Failure::refused(format!(
+        "{}, but `--network` is {network}: {}",
+        wrong.join("; "),
+        remedy()
+    )))
+}
+
+/// Where the signer of a key for `network` is set, and the key it exports.
+fn signer_place(network: Network) -> &'static str {
+    if network == Network::Main {
+        "mainnet (an xpub, at the same path)"
+    } else {
+        "a test network (a tpub, at the same path)"
+    }
+}
+
+/// `upgrade`'s refusal of every given key of the other network's kind (spec
+/// §7 `upgrade`, errata E116): the seats' (`seats`), then the `--hot-key`
+/// records, then the keys of the `--witness-descriptor`, whose check compares
+/// keys without their version, so that a test wallet's descriptor would vouch
+/// for a mainnet card. `upgrade` works on a wallet that exists and defaults
+/// to mainnet, so its remedy first names the `--network` to rerun with. A
+/// `--hot-key` record that cannot be read is left to its own refusal; no
+/// text of a key or a descriptor is quoted.
+fn upgrade_other_network(
+    seats: Vec<String>,
+    hot_records: &[String],
+    witness: Option<&str>,
+    network: Network,
+) -> Result<(), Failure> {
+    let kind = bitcoin::NetworkKind::from(network.to_bitcoin());
+    let mut wrong = seats;
+    for (n, v) in hot_records.iter().enumerate() {
+        if let Ok(k) = mr_codec::plates::parse_record(n + 1, v.trim()) {
+            if k.xpub.network != kind {
+                wrong.push(format!(
+                    "`--hot-key` record {}'s xpub is for {}",
+                    n + 1,
+                    key_kind_name(k.xpub.network)
+                ));
+            }
+        }
+    }
+    let kinds = witness.map_or_else(Vec::new, mr_codec::upgrade::descriptor_key_kinds);
+    let before = wrong.len();
+    for (n, k) in kinds.into_iter().enumerate() {
+        if k != kind {
+            wrong.push(format!(
+                "the --witness-descriptor's key {}'s xpub is for {}",
+                n + 1,
+                key_kind_name(k)
+            ));
+        }
+    }
+    let witnessed = wrong.len() > before;
+    refuse_other_network(&wrong, network, || {
+        let (elsewhere, here) = if network == Network::Main {
+            (
+                "on signet, testnet or regtest, change no key: rerun with `--network signet`, `--network testnet` or `--network regtest` and that network's tip in `--height` and `--time`",
+                "mainnet".to_owned(),
+            )
+        } else {
+            (
+                "on mainnet, change no key: rerun with `--network main` and a mainnet tip in `--height` and `--time`",
+                network.to_string(),
+            )
+        };
+        format!(
+            "if this wallet is {elsewhere}. Only if the wallet is on {here}: export each key named again with its signer set to {}{}, then rerun",
+            signer_place(network),
+            if witnessed {
+                format!(", and give this wallet's descriptor for {network}")
+            } else {
+                String::new()
+            }
+        )
+    })
+}
+
+/// Names the given keys whose xpub is of the other network's kind, in stored
+/// seat order, the hot seat's (`hot_key`, apart from `keys`) in its place
+/// (spec §7 `create`, errata E87; `upgrade` too, errata E116). `who` names a
+/// stored seat. A key read from a card's Pubkeys TLV has no version of its own
+/// and carries the run's network, so it is never named.
+fn other_network_seats(
+    keys: &[Option<KeyInput>],
+    hot: Option<u8>,
+    hot_key: Option<&KeyInput>,
+    network: Network,
+    who: impl Fn(u8) -> String,
+) -> Vec<String> {
+    let kind = bitcoin::NetworkKind::from(network.to_bitcoin());
+    (0u8..)
+        .zip(keys)
+        .filter_map(|(i, k)| {
+            let k = if Some(i) == hot { hot_key } else { k.as_ref() };
+            let k = k.filter(|k| k.xpub.network != kind)?;
+            Some(format!(
+                "{}: {}'s xpub is for {}",
+                who(i),
+                k.label(),
+                key_kind_name(k.xpub.network)
+            ))
+        })
+        .collect()
 }
 
 /// The networks a key's version names (`seatkey::check`'s two strings).
@@ -1764,6 +1861,11 @@ fn run_numbered(
                 "the md1 card's origin paths carry coin type {coin}' ({}), but --network is {network}: the new card keeps the md1's paths as written and gives {network} keys and addresses; every verb that reads it warns the same way",
                 mr_codec::network::coin_networks(coin)
             ));
+        } else if u.md1.convention.is_none() {
+            // Paths at both coin types (errata E118).
+            for w in mr_codec::network::mixed_coin_seats(&u.md1.paths, network) {
+                r.warn(w.to_string());
+            }
         }
         if u.md1.fingerprints.is_some() && a.no_fingerprints {
             return Err(Failure::invalid(
@@ -2188,6 +2290,12 @@ fn run_numbered(
                 hot_seat,
                 !a.no_fingerprints,
                 !a.seeds.seeds.is_empty(),
+            )?;
+            upgrade_other_network(
+                other_network_seats(&k, hot_seat, h.as_ref(), network, |i| format!("seat @{i}")),
+                &a.hot_key,
+                raw.and_then(|x| x.witness_descriptor.as_deref()),
+                network,
             )?;
             (u.rounds(), (k, h, None))
         }
