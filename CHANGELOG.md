@@ -6,6 +6,29 @@
   card would declare for the same keys, and refuses when they differ, exit status 1. It took such a witness without a
   word about the fingerprints, so a fingerprint mistyped in the md1 card reached the new card although the wallet's own
   descriptor showed the right one. If the witness has the wrong one, the refusal says how to run without it.
+- **The kits' re-mint sheet could not make a lost card again.** Every line of it is now one that its reader can follow.
+  - The hot seat's number (`--hot`) is the one that `create` reads. On a template typed out of order it was another one.
+  - In a kit that does not hold the seed the hot child comes from (every heir's kit), the sheet says that only a person
+    with that seed can make the card again. For a first card it gives what the kit can make alone: a card of the same
+    wallet, with the same set id and addresses and another digest.
+  - A shapes file whose `slots` line names a rows file: the sheet prints those rows too. It said "in full" and left them
+    out, and without them the card, and coins in later slots, cannot be found. **If you made a card with such a file, keep
+    the rows file with every kit.** Rows of more than 4,000 characters are not printed; the sheet names what is missing.
+  - `mr create` takes an mk1 plate of a seat that only a later shape uses. It refused it as another card's plate.
+  - `--epochs` and the values of `--bundle-account` are given.
+- `mr member --for-spend --next K`: the import covers the indexes up to the end of window K, as `mr export --next K` searched
+  them, and `mr export` prints it on its spend lines. Before, a coin found with `--next` was not in the wallet that the
+  printed recipe made. The recipe says which indexes it covers.
+- `mr member --for-spend` says "open now" for a path whose date has passed. It said "opens <today> (less than 1 hour)" on
+  every later day.
+- The bag label and the kit notes of an addendum give `--card` for the set's other cards in their `mr export` line, and
+  say where those cards are. Without it the line refused the plates of an heir who already had a kit.
+- `mr procedure for-a-co-signer` gives the command that prints a policy to register; it pointed to the kit notes, which do
+  not have it.
+- `mr-sitting restore-sheet` reads ms1 plates and words of 15, 18 and 21 words. It called good plates damaged. For a plate
+  that does not read it names `ms repair`; it asks for `?` marks only where a scanned recovery sheet can fill them in. For a
+  card without fingerprints it says how to go on with `mr export`.
+- Library: `MemberRequest` has `next`, `RecipeCall` has `range`.
 
 ## mr [0.1.0-alpha.6] — 2026-12-24
 

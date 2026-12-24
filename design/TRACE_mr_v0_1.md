@@ -1337,7 +1337,7 @@ No row of its own: the one normative rule here (L4395, "a v1 card with the reser
 | §7 member | L8154 | "`[--open-slot]`" | open consent | F | M11 | m11_member_flag_open_slot |  |
 | §7 member | L8154 | "`[--accept-deadline]`" | deadline override | F | M11 | m11_member_flag_accept_deadline |  |
 | §7 member | L8155 | "`[--beyond-horizon]`" | horizon override | F | M11 | m11_member_flag_beyond_horizon |  |
-| §7 member | L8155 | "`[--for-spend]`" | spend mode | F | M11 | m11_member_flag_for_spend |  |
+| §7 member | L8155 | "`[--for-spend [--next <k>]]`" | spend mode | F | M11 | m11_member_flag_for_spend |  |
 | §7 member | L8155 | "`[--min-lead L]`" | min lead | F | M11 | m11_member_flag_min_lead |  |
 | §7 member | L8155 | "`[--accept-stub-mismatch]`" | stub override | F | M11 | m11_member_flag_accept_stub_mismatch |  |
 | §7 member | L8156 | "`[--accept-clamped]`" | clamp consent | F | M11 | m11_member_flag_accept_clamped |  |
@@ -15793,3 +15793,16 @@ Spec §5d *Seating in a chain run* and §7 `verify`: in a chain run a key or see
 | §5c | L17207 | "every other verb takes it as typed" | `child --check` reads a passphrase with an edge space and matches the card's seats | O | FIX | edge_space_child_check_reads_as_typed | GREEN |
 | §5c | L17207 | "`--passphrase-exact` is given" | `create` and `upgrade` with `--passphrase 1=-`: exit 8, no card; spaces only: "leave out --passphrase 1=-"; with the flag `create` mints the card | O | FIX | edge_space_create_and_upgrade_refuse | GREEN |
 | §5c | L17205 | "begins or ends with a space, a tab or a byte-order" | `create --root -`: exit 8, no card; with the flag the card is minted | O | FIX | edge_space_create_root_refuses | GREEN |
+| §7 kit notes | L30120 | "with the seat's typed number on a `create` run" | a hot seat typed @2 and stored @0: the creator's sheet gives `--hot @2`; its flags with that kit's keys and seeds make the same card | O | FIX | pr_remint_hot_seat_is_given_by_its_typed_number | GREEN |
+| §7 kit notes | L29570 | "only a person who holds seed <L> can make this card again" | a sealed heir, an open heir, a co-signer and an heir who lists `hot`: no hot flag; the sheet's flags with that kit's plates and records alone give the same set id, another digest, and the address miniscript derives from the seeds | O | FIX | pr_remint_without_the_parent_seed_makes_the_same_wallet | GREEN |
+| §7 kit notes | L29579 | "That card has the same set id" | the same on a `--no-fingerprints` card | O | FIX | pr_remint_without_the_parent_seed_no_fingerprints | GREEN |
+| §7 kit notes | L36654 | "and this kit makes no card alone" | a shapes card (same set id); a successor with a new hot child (no command); a successor that keeps the hot seat (the same card from the heir's plates) | O | FIX | pr_remint_without_the_parent_seed_on_shapes_and_later_cards | GREEN |
+| §7 kit notes | L29573 | "the former hot seat's key" | an upgraded card: the same set id | O | FIX | pr_remint_without_the_parent_seed_on_an_upgraded_card | GREEN |
+| §7 kit notes | L29441 | "`--epochs` when given" | `--epochs` and two accounts: each named with its value; the flags of both kits make the same card | O | FIX | pr_remint_names_epochs_and_the_bundles_accounts | GREEN |
+| §7 re-mint lines | L32285 | "every row of each slot rows file a" | a rows file, then only the kits: both kits' sheets give the two files back and make the same card | O | FIX | pr_remint_sheet_holds_the_rows_files_the_shapes_file_names | GREEN |
+| §7 re-mint lines | L29592 | "a head that says which file is missing here" | a rows file of more than 4,000 characters: named as missing, "in full" nowhere | O | FIX | pr_remint_sheet_says_which_rows_file_is_missing | GREEN |
+| §5c | L16475 | "carry `--card "CHAIN_CARD"` for each" | a sealed heir, an open heir and an executor who hold the base card's plate: `verify` and `export` as printed exit 0 and list both cards | O | FIX | pr_addendum_recovery_lines_run_with_what_the_heir_holds | GREEN |
+| §7 member | L37645 | "a coin that `export --next <k>` finds is in the wallet" | no `--next`, `--next 1`, `--next 3:0/0`, `--history --next 60`: the printed spend line's ranges and the recipe's commands | O | FIX | pr_spend_line_of_a_later_window_covers_it | GREEN |
+| §7 member | L26295 | "A range holds at most 1,000,000" | the ranges at windows 0, 999, 1,000 and the last; refused values; usage without `--for-spend` | O | FIX | m11_member_flag_next | GREEN |
+| §7 member | L31695 | "passed less than 2 hours before `--time`" | a date lock 1 s, 15 min, 1 day and 400 days passed, and at and before it | O | FIX | pr_a_passed_date_is_open_now | GREEN |
+| §5d | L39445 | "(at its seeds prompt, THEIR_SEEDS) prints its policy" | the page's `mr member` with a co-signer's kit exits 0 and prints the policy | O | FIX | pr_the_cosigner_pages_registration_command_runs | GREEN |
