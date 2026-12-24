@@ -2,7 +2,7 @@
 //! 0, and its last line says that only the card was read, never the bare
 //! "verify: passed".
 
-use crate::fj1_common::{Cmd, a, n};
+use crate::fj1_common::{Cmd, Made, a, a_args, create, n, sheet_value, uk};
 use crate::m11_common::{Fx, all, args, code, err, mr, out};
 use crate::m12_common::MULTI;
 
@@ -92,6 +92,90 @@ fn verify_card_only_seat_check_on_a_keyed_seat_passes() {
     let value = format!("@0={}", fx.sc(0));
     let o = verify(&fx, &["--seat-check", &value]);
     ends(&o, "verify: passed");
+}
+
+/// UK, an addendum AK of it, and `<idUK>:@1=sc:<c>`: the seat check of a
+/// seat only UK keys, as a one-card `verify` of UK prints it.
+fn keyed_chain() -> (Made, Made, String) {
+    let uk = uk();
+    let ak = create(&a_args(&uk, &[]));
+    let o = Cmd::new("verify").card(&uk).net().go();
+    let c = out(&o)
+        .lines()
+        .find_map(|l| l.strip_prefix("seat @1 (keyed by the card): "))
+        .expect("seat @1 (keyed by the card)")
+        .to_owned();
+    let value = format!("{}:@1={c}", uk.set_id);
+    (uk, ak, value)
+}
+
+/// `value` with its last hex digit changed.
+fn changed(value: &str) -> String {
+    let last = if value.ends_with('0') { '1' } else { '0' };
+    format!("{}{last}", &value[..value.len() - 1])
+}
+
+#[test]
+fn verify_card_only_seat_check_at_another_cards_keyed_seat_passes() {
+    let (uk, ak, value) = keyed_chain();
+    let o = Cmd::new("verify")
+        .card(&ak)
+        .net()
+        .flag_card(&uk)
+        .with(&["--seat-check", &value])
+        .go();
+    ends(&o, "verify: passed");
+}
+
+#[test]
+fn verify_card_only_differing_seat_check_at_another_card_fails() {
+    let (uk, ak, value) = keyed_chain();
+    let o = Cmd::new("verify")
+        .card(&ak)
+        .net()
+        .flag_card(&uk)
+        .with(&["--seat-check", &changed(&value)])
+        .go();
+    code(&o, 1);
+    assert!(!out(&o).contains("verify: passed"), "{}", all(&o));
+}
+
+#[test]
+fn verify_card_only_seat_check_at_another_cards_unfilled_seat_compares_nothing() {
+    let n = n();
+    let a = a(&n);
+    let value = sheet_value(&n, 1);
+    let o = Cmd::new("verify")
+        .card(&a)
+        .net()
+        .flag_card(&n)
+        .with(&["--seat-check", &value])
+        .go();
+    ends(&o, SEVERAL_CARDS);
+    assert!(
+        err(&o).contains("seat @1: nothing fills it, so `--seat-check` value 1 checks nothing"),
+        "{}",
+        all(&o)
+    );
+}
+
+#[test]
+fn verify_card_only_one_compared_and_one_warned_seat_check_passes() {
+    let (uk, ak, value) = keyed_chain();
+    let digits = value.split_once('=').expect("a value").1;
+    // AK uses no seat @1; the second names a set not given.
+    let unused = format!("{}:@1={digits}", ak.set_id);
+    let foreign = format!("0000000000000000:@1={digits}");
+    for warned in [unused, foreign] {
+        let o = Cmd::new("verify")
+            .card(&ak)
+            .net()
+            .flag_card(&uk)
+            .with(&["--seat-check", &warned, "--seat-check", &value])
+            .go();
+        ends(&o, "verify: passed");
+        assert!(err(&o).contains("checks nothing"), "{}", all(&o));
+    }
 }
 
 #[test]

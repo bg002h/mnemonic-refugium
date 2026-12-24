@@ -1,5 +1,16 @@
 # Changelog
 
+## mr [0.1.0-alpha.5] — 2026-12-24
+
+Pre-release; not v0.1.0. This is unfinished alpha software and not for use: never give it a real seed phrase, private
+key or passphrase, and never keep bitcoin with what it makes. It has not been audited and it has known, unfixed
+defects (see the caution in the README).
+
+- `mr verify` no longer ends in a bare "verify: passed" when nothing was given to compare the card with: no `--set-id`,
+  `--digest`, `--against`, key or seed, and no `--seat-check` value compared with a key of a given card (one that is
+  only warned about, "checks nothing", does not count). The last line then says that only the card was read (with
+  `--card`, only the cards) and names `--digest`. The exit status stays 0.
+
 ## mr [0.1.0-alpha.4] — 2026-12-23
 
 Pre-release; not v0.1.0. This is unfinished alpha software and not for use: never give it a real seed phrase, private

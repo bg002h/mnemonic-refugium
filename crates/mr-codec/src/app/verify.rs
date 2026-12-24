@@ -818,7 +818,7 @@ pub fn run(
             seeds_given.as_deref(),
             r,
         );
-        if let Ok(ties) = &other {
+        if let Ok((ties, _)) = &other {
             seat::apply_ties(&mut seating, &run_sc, ties)?;
         }
         r.lines(seating.confirmation_report());
@@ -928,7 +928,7 @@ pub fn run(
             return Err(Failure::no(v.wallet.join("\n")));
         }
         compared |= v.keyless.is_none() && !held.is_empty();
-        other_card_seat_checks(&cards, &all_checks, network, &[], None, r)?;
+        compared |= other_card_seat_checks(&cards, &all_checks, network, &[], None, r)?.1;
     }
 
     for k in 0..card.shape_count() {
@@ -1176,7 +1176,7 @@ fn other_card_seat_checks(
     keys_given: &[mr_codec::plates::KeyInput],
     seeds_given: Option<&[mr_codec::seeds::Seed]>,
     r: &mut Report,
-) -> Result<Vec<seat::Tie>, Failure> {
+) -> Result<(Vec<seat::Tie>, bool), Failure> {
     if cards.len() > 1 {
         return seat::other_cards_checks(
             cards,
@@ -1188,7 +1188,7 @@ fn other_card_seat_checks(
             r,
         );
     }
-    Ok(Vec::new())
+    Ok((Vec::new(), false))
 }
 
 /// The heir clause both forms of [`closing_line`] end with (spec §7

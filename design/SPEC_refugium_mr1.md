@@ -30832,6 +30832,16 @@ register the `-tr` members
   carries the card's fingerprint and another
   wallet's xpub had passed, and `address` had handed out that wallet's
   addresses).
+  A passing run that compared the card with nothing (no `--set-id`,
+  `--digest`, `--against`, key or seed; no `--seat-check` value compared
+  with a key a given card carries, the positional one or a `--card` one,
+  which a value that draws only a "checks nothing" warning is not) ends
+  "verify: passed, but only the card itself was read: nothing was given to
+  compare it with. To check that it is the right card, add --digest with
+  the card digest from your kit notes", or, given several cards (`--card`),
+  "verify: passed, but only the cards themselves were read: nothing was
+  given to compare them with. To check that the first is the right card,
+  add --digest with its card digest from your kit notes", and exits 0.
   Seeds are given as in
   §5c (passphrases by position, merged duplicates; `verify`, `member`,
   `address` and `export` take them with `--passphrase-stdin <n>` and

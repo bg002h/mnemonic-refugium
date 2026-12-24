@@ -375,7 +375,8 @@ pub fn apply_ties(seating: &mut Seating, sc: &SeatingCard, ties: &[Tie]) -> Resu
 /// `address` call this before they seat the positional card, so a value that
 /// differs is refused by its half before the positional card's untied
 /// refusal. A record is taken as `verb` takes it: a key in `verify`, a
-/// confirmer in `member` and `address`.
+/// confirmer in `member` and `address`. Returned with the ties: whether
+/// some value was compared with a key of its card (not only warned about).
 pub fn other_cards_checks(
     cards: &[Card],
     all: &[mr_codec::seatcheck::CardChecks],
@@ -384,8 +385,9 @@ pub fn other_cards_checks(
     keys_given: &[KeyInput],
     seeds_given: Option<&[mr_codec::seeds::Seed]>,
     r: &mut Report,
-) -> Result<Vec<Tie>, Failure> {
+) -> Result<(Vec<Tie>, bool), Failure> {
     let mut ties = Vec::new();
+    let mut compared = false;
     for (c, checks_c) in all.iter().enumerate().skip(1) {
         if checks_c.is_empty() {
             continue;
@@ -411,10 +413,12 @@ pub fn other_cards_checks(
         inputs.seeds = seeds_c.as_ref();
         let mut seating =
             seating::seat_reporting(&sc, &inputs).map_err(|f| Failure::from(f.error))?;
-        for w in seating
+        let warnings = seating
             .apply_seat_checks(checks_c, false)
-            .map_err(Failure::no)?
-        {
+            .map_err(Failure::no)?;
+        // One warning per value that checks nothing, none per compared one.
+        compared |= warnings.len() < checks_c.len();
+        for w in warnings {
             r.warn(w);
         }
         // The seats a value tied at this card (an extra plate's label gives
@@ -435,7 +439,7 @@ pub fn other_cards_checks(
             });
         }
     }
-    Ok(ties)
+    Ok((ties, compared))
 }
 
 /// Whether the card's Pubkeys TLV keys every seat (spec thread's answer to
