@@ -142,6 +142,42 @@ struct CardRun {
     strings: Vec<String>,
 }
 
+/// One shape of a card, with what the row check refuses in it (spec §5a, §7
+/// `export` *Members the row check refuses*; spec PR 44 (2)).
+struct ShapeSkips {
+    /// Its evaluator, with its set's peers.
+    ev: mr_codec::eval::Evaluator,
+    /// Its label, on a card of two or more shapes.
+    label: Option<String>,
+    /// The first epoch from which each slot's members are skipped.
+    from: Vec<Option<u64>>,
+    /// A bare `sh()` slot's own refusal (spec §5a, PR 52 item 10): its
+    /// members are skipped at every epoch, past E_s too, never invalid.
+    bare_sh: Vec<bool>,
+}
+
+impl ShapeSkips {
+    fn of(ev: mr_codec::eval::Evaluator, label: Option<String>) -> ShapeSkips {
+        let slots = 0..ev.slot_count();
+        ShapeSkips {
+            from: slots
+                .clone()
+                .map(|s| guard::row_check_skip(&ev, s))
+                .collect(),
+            bare_sh: slots
+                .map(|s| guard::bare_sh_slot(&ev, s).is_some())
+                .collect(),
+            label,
+            ev,
+        }
+    }
+
+    /// Whether the row check refuses member (e, s).
+    fn skipped(&self, e: u64, s: usize) -> bool {
+        (self.ev.member_valid(e, s) || self.bare_sh[s]) && self.from[s].is_some_and(|f| e >= f)
+    }
+}
+
 /// One seating to emit.
 struct Choice {
     seats: Enumerated,
@@ -510,19 +546,16 @@ pub fn run(
         for l in guard::policy_warnings(ev, &card.header.table).lines {
             r.warn(format!("{card_tag}{l}"));
         }
-        // The first epoch from which each slot's members are skipped for the
-        // row check (spec §5a, §7 `export`; spec PR 44 (2)).
-        let rc_from: Vec<Option<u64>> = (0..ev.slot_count())
-            .map(|s| guard::row_check_skip(ev, s))
-            .collect();
-        // A bare `sh()` slot's own refusal (spec §5a, PR 52 item 10): its
-        // members are skipped at every epoch, past E_s too, never invalid.
-        let bare_sh: Vec<bool> = (0..ev.slot_count())
-            .map(|s| guard::bare_sh_slot(ev, s).is_some())
-            .collect();
-        let rc_skipped = |e: u64, s: usize| {
-            (ev.member_valid(e, s) || bare_sh[s]) && rc_from[s].is_some_and(|f| e >= f)
-        };
+        // Each shape's members the row check refuses (errata E117).
+        let mut refused: Vec<ShapeSkips> = Vec::with_capacity(card.shape_count());
+        for k in 0..card.shape_count() {
+            refused.push(ShapeSkips::of(
+                mr_codec::chain::set_evaluator(&all, ci, k)?,
+                (card.shape_count() > 1)
+                    .then(|| card.shape(k).map(|x| x.label()))
+                    .transpose()?,
+            ));
+        }
         let card_line = format!(
             "card {}: set id {}, card digest {}",
             c.number,
@@ -709,19 +742,25 @@ pub fn run(
             .sum();
         // The `--next` member targets the row check refuses, once each, and
         // those of them whose script md-codec writes (spec PR 44 (2)).
-        let mut skipped_targets: Vec<(u64, usize)> = Vec::new();
+        // Each is (shape, epoch, slot): a target names its member in every
+        // shape (errata E117).
+        let mut skipped_targets: Vec<(usize, u64, usize)> = Vec::new();
         if narrowed {
-            for (epochs, slots) in &pairs {
-                let t = (epochs[0], slots[0]);
-                if rc_skipped(t.0, t.1) && !skipped_targets.contains(&t) {
-                    skipped_targets.push(t);
+            for (k, ps) in shape_pairs.iter().enumerate() {
+                for (epochs, slots) in ps {
+                    let t = (k, epochs[0], slots[0]);
+                    if refused[k].skipped(t.1, t.2) && !skipped_targets.contains(&t) {
+                        skipped_targets.push(t);
+                    }
                 }
             }
         }
         let reasons: Vec<Option<&'static str>> = skipped_targets
             .iter()
-            .map(|&(e, s)| {
-                ev.member(e, s)
+            .map(|&(k, e, s)| {
+                refused[k]
+                    .ev
+                    .member(e, s)
                     .ok()
                     .and_then(|m| m.tree().ok().and_then(guard::no_descriptor_reason))
             })
@@ -759,31 +798,36 @@ pub fn run(
                 None => note,
             });
         }
-        // The members the row check refuses, one line per slot (spec §7
-        // `export` *Members the row check refuses*), on stdout and stderr;
-        // the heir file's ends at "may hold funds", as does the line of a
-        // run whose targets are the slot's skipped members (a narrowed run's
-        // members are its targets).
-        let mut rc_epochs: std::collections::BTreeMap<usize, std::collections::BTreeSet<u64>> =
-            std::collections::BTreeMap::new();
-        for (epochs, slots) in &pairs {
-            for &s in slots {
-                for &e in epochs {
-                    if rc_skipped(e, s) {
-                        rc_epochs.entry(s).or_default().insert(e);
+        // The members the row check refuses, one line per shape and slot
+        // (spec §7 `export` *Members the row check refuses*, errata E117), on
+        // stdout and stderr; the heir file's ends at "may hold funds", as
+        // does the line of a run whose targets are the slot's skipped
+        // members (a narrowed run's members are its targets).
+        for (sk, ps) in refused.iter().zip(&shape_pairs) {
+            let mut rc_epochs: std::collections::BTreeMap<usize, std::collections::BTreeSet<u64>> =
+                std::collections::BTreeMap::new();
+            for (epochs, slots) in ps {
+                for &s in slots {
+                    for &e in epochs {
+                        if sk.skipped(e, s) {
+                            rc_epochs.entry(s).or_default().insert(e);
+                        }
                     }
                 }
             }
-        }
-        for (s, es) in rc_epochs {
-            let es: Vec<u64> = es.into_iter().collect();
-            let cause = guard::row_check_cause(ev, es[0], s).unwrap_or_default();
-            let runs_of = runs_text(&es);
-            let line = ex::row_check_skip_line(s, &d8, &runs_of, &cause, narrowed);
-            r.line(line.clone());
-            r.warn(line);
-            head.push(ex::row_check_skip_line(s, &d8, &runs_of, &cause, true));
-            row_check_skipped = true;
+            for (s, es) in rc_epochs {
+                let es: Vec<u64> = es.into_iter().collect();
+                let cause = guard::row_check_cause(&sk.ev, es[0], s).unwrap_or_default();
+                let runs_of = runs_text(&es);
+                let shape = sk.label.as_deref();
+                let line = ex::row_check_skip_line(s, &d8, shape, &runs_of, &cause, narrowed);
+                r.line(line.clone());
+                r.warn(line);
+                head.push(ex::row_check_skip_line(
+                    s, &d8, shape, &runs_of, &cause, true,
+                ));
+                row_check_skipped = true;
+            }
         }
         for (k, ps) in shape_pairs.iter().enumerate() {
             let shape = card.shape(k)?;
@@ -887,14 +931,20 @@ pub fn run(
         // else per seating, the descriptors' head with the receive and
         // change lines, or the seating's missing seats, while the target is
         // emitted under some seating; its descriptors are filled as
-        // `member_descs` fills a member's, shape 0's own `@j` at its card
+        // `member_descs` fills a member's, its shape's own `@j` at its card
         // seat; a target no seating fills gets one
-        // head naming every seat some seating lacks.
+        // head naming every seat some seating lacks. Each shape's member is
+        // a target of its own, its tag naming the shape (errata E117).
         let many = choices.len() > 1;
-        let one_tag = format!("[card {d8}]");
         let mut card_emitted = 0usize;
         let mut unfilled = false;
-        for (&(e, s), reason) in skipped_targets.iter().zip(&reasons) {
+        for (&(shape_k, e, s), reason) in skipped_targets.iter().zip(&reasons) {
+            let (ev, shape) = (&refused[shape_k].ev, card.shape(shape_k)?);
+            let shape_tag = refused[shape_k]
+                .label
+                .as_ref()
+                .map_or(String::new(), |l| format!(", {l}"));
+            let one_tag = format!("[card {d8}{shape_tag}]");
             let cause = guard::row_check_cause(ev, e, s).unwrap_or_default();
             if let Some(reason) = reason {
                 target_lines.push(ex::skipped_target_head(
@@ -912,7 +962,7 @@ pub fn run(
             let mut lacking: std::collections::BTreeSet<u8> = std::collections::BTreeSet::new();
             for (k, choice) in choices.iter().enumerate() {
                 let tag = if many {
-                    format!("[card {d8}, seating {}]", k + 1)
+                    format!("[card {d8}, seating {}{shape_tag}]", k + 1)
                 } else {
                     one_tag.clone()
                 };
@@ -929,9 +979,9 @@ pub fn run(
                     continue;
                 }
                 let filled = choice.seats.filled_shape_descriptor(
-                    card.descriptor(),
+                    shape.descriptor(),
                     &seating.letters,
-                    &card.shape(0)?.seats(),
+                    &shape.seats(),
                 )?;
                 match render::render_member(&filled, &m, network) {
                     Ok(rm) => {
@@ -1000,36 +1050,46 @@ pub fn run(
                 Vec::new()
             }
         };
-        if members == 0 && card_emitted == 0 && !pairs.is_empty() {
+        if members == 0 && card_emitted == 0 && shape_pairs.iter().any(|p| !p.is_empty()) {
             // A card whose targets emit no member, none for want of a seat,
             // some of them skipped, is named by each target's cause (spec
             // §7 `export`, review r169 M-7, r170 M-1, r171 N-4; spec PR 48
             // (10): a written-form cause keeps the card).
-            let skips = member_skips(ev, &(0..ev.slot_count()).collect::<Vec<_>>());
-            let cause = |e: u64, s: usize| -> Option<&'static str> {
+            let shape_skips: Vec<Vec<(u64, usize, String)>> = refused
+                .iter()
+                .map(|x| member_skips(&x.ev, &(0..x.ev.slot_count()).collect::<Vec<_>>()))
+                .collect();
+            let cause = |k: usize, e: u64, s: usize| -> Option<&'static str> {
+                let (ev, skips) = (&refused[k].ev, &shape_skips[k]);
                 match ev.slot_refusal(s) {
                     Some(mr_codec::Error::NoSpendingPath { .. }) => {
                         Some("its row leaves no spending path")
                     }
                     Some(_) => Some("its written form fails (an internal error; keep this card)"),
-                    None if bare_sh[s] => Some(
+                    None if refused[k].bare_sh[s] => Some(
                         "the row check refuses it (owner policy; no descriptor can be written for it)",
                     ),
                     None if !ev.member_valid(e, s) => Some("invalid"),
-                    None if skipped_member(&skips, e, s) => {
+                    None if skipped_member(skips, e, s) => {
                         Some("its written form fails (an internal error; keep this card)")
                     }
-                    None if rc_skipped(e, s) => Some(
+                    None if refused[k].skipped(e, s) => Some(
                         "the row check refuses it (owner policy; no descriptor can be written for it)",
                     ),
                     None if no_path_slot(ev, s) => Some("its row leaves no spending path"),
                     None => None,
                 }
             };
-            let skipped_kind = narrowed
-                && pairs
+            // Every (shape, epochs, slots) of the run.
+            let every = || {
+                shape_pairs
                     .iter()
-                    .any(|(es, ss)| !matches!(cause(es[0], ss[0]), None | Some("invalid")));
+                    .enumerate()
+                    .flat_map(|(k, ps)| ps.iter().map(move |(es, ss)| (k, es, ss)))
+            };
+            let skipped_kind = narrowed
+                && every()
+                    .any(|(k, es, ss)| !matches!(cause(k, es[0], ss[0]), None | Some("invalid")));
             // A range card whose valid members are all skipped (spec §7
             // `export`, PR 48 (10)): whether some member of the range is
             // skipped, and whether one of them is not a no-path row's (its
@@ -1039,12 +1099,13 @@ pub fn run(
             let mut range_skips = false;
             let mut range_keep = false;
             if !narrowed {
-                for (es, ss) in &pairs {
+                for (k, es, ss) in every() {
+                    let (ev, skips) = (&refused[k].ev, &shape_skips[k]);
                     for &s in ss {
                         let kind = match ev.slot_refusal(s) {
                             Some(mr_codec::Error::NoSpendingPath { .. }) => Some(false),
                             Some(_) => Some(true),
-                            None if bare_sh[s] => Some(true),
+                            None if refused[k].bare_sh[s] => Some(true),
                             None if no_path_slot(ev, s) => {
                                 es.iter().any(|&e| ev.member_valid(e, s)).then_some(false)
                             }
@@ -1052,7 +1113,7 @@ pub fn run(
                                 .iter()
                                 .any(|&e| {
                                     ev.member_valid(e, s)
-                                        && (skipped_member(&skips, e, s) || rc_skipped(e, s))
+                                        && (skipped_member(skips, e, s) || refused[k].skipped(e, s))
                                 })
                                 .then_some(true),
                         };
@@ -1065,18 +1126,21 @@ pub fn run(
             }
             if skipped_kind {
                 // Each target once, as `skipped_targets` (review pr44 r1 N-5).
-                let mut seen: Vec<(u64, usize)> = Vec::new();
-                let causes: Vec<String> = pairs
-                    .iter()
-                    .filter(|(es, ss)| {
-                        let t = (es[0], ss[0]);
+                let mut seen: Vec<(usize, u64, usize)> = Vec::new();
+                let causes: Vec<String> = every()
+                    .filter(|(k, es, ss)| {
+                        let t = (*k, es[0], ss[0]);
                         !seen.contains(&t) && {
                             seen.push(t);
                             true
                         }
                     })
-                    .filter_map(|(es, ss)| {
-                        cause(es[0], ss[0]).map(|c| format!("({}, {}) {c}", es[0], ss[0]))
+                    .filter_map(|(k, es, ss)| {
+                        let of = refused[k]
+                            .label
+                            .as_ref()
+                            .map_or(String::new(), |l| format!("of {l} "));
+                        cause(k, es[0], ss[0]).map(|c| format!("({}, {}) {of}{c}", es[0], ss[0]))
                     })
                     .collect();
                 no_member.push((
@@ -1448,7 +1512,6 @@ pub fn run(
         r.line(ex::history_advice(epochless, epochless_shape, &marked));
     }
     for c in &runs {
-        let ev = c.card.evaluator();
         let last = card_last_epoch(&c.card);
         let hot = seating_card(&c.card, network).hot.is_some();
         // A card any of whose rows the row check refuses never finds
@@ -1457,8 +1520,14 @@ pub fn run(
         // (10), review r188 I-2).
         // Slot 0 counts as a row for a bare `sh()` slot's own refusal (spec
         // §5a, PR 52 item 10).
-        let refused = (0..ev.slot_count()).any(|s| guard::row_check_skip(ev, s).is_some())
-            || !guard::written_form_notes(ev).is_empty();
+        // Every shape counts (errata E117).
+        let mut refused = false;
+        for k in 0..c.card.shape_count() {
+            let shape = c.card.shape(k)?;
+            let ev = shape.evaluator();
+            refused |= (0..ev.slot_count()).any(|s| guard::row_check_skip(ev, s).is_some())
+                || !guard::written_form_notes(ev).is_empty();
+        }
         r.lines(ex::nothing_found_lines(last, &c.digest, hot, refused));
     }
     Ok(crate::app::exit_codes::SUCCESS)

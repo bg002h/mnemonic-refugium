@@ -352,6 +352,8 @@ mod pr54_build;
 mod sch_alias;
 #[path = "sec_export_shape0.rs"]
 mod sec_export_shape0;
+#[path = "sec_export_shapek.rs"]
+mod sec_export_shapek;
 #[path = "sec_tl_mtp.rs"]
 mod sec_tl_mtp;
 #[path = "ssv_items.rs"]

@@ -14,23 +14,24 @@ use mr_codec::chunked;
 use mr_codec::eval::{EpochAxis, Row};
 use mr_codec::header::{CardLink, Header, SeatMap, SlotTable};
 
-const SIG: Network = Network::Signet;
+pub(crate) const SIG: Network = Network::Signet;
 
 /// Shape 0 of the addendum, in its own `@j`: `m11_cross`'s mixing
 /// template, its `@1` at card seat 3 (seed G); slot 1's row turns @1's
 /// block wait into a height deadline beside its time deadline, a path
 /// with both kinds of `after()` at every epoch (a row `create` refuses).
-const MIX0: &str = "wsh(or_d(pk(@0),and_v(v:pkh(@1),and_v(v:after(1950000000),older(144)))))";
+pub(crate) const MIX0: &str =
+    "wsh(or_d(pk(@0),and_v(v:pkh(@1),and_v(v:after(1950000000),older(144)))))";
 
 /// The row check's cause for the mixing slot 1.
-const MIX_CAUSE: &str = "the row creates timelock mixing on a path (a height and a time after(), or a block and a time older(); BIP 379)";
+pub(crate) const MIX_CAUSE: &str = "the row creates timelock mixing on a path (a height and a time after(), or a block and a time older(); BIP 379)";
 
 fn sig(mut v: Vec<String>) -> Vec<String> {
     v.extend(s(&["--network", "signet"]));
     v
 }
 
-fn fp_bytes(l: char, seat: usize) -> [u8; 4] {
+pub(crate) fn fp_bytes(l: char, seat: usize) -> [u8; 4] {
     let h = fp(&seed(l, seat));
     let mut b = [0u8; 4];
     for (k, x) in b.iter_mut().enumerate() {
@@ -40,7 +41,7 @@ fn fp_bytes(l: char, seat: usize) -> [u8; 4] {
 }
 
 /// Fixture N on signet (seats B, C, F; K = 2).
-fn n_sig() -> Made {
+pub(crate) fn n_sig() -> Made {
     create(&sig(n_args(&[])))
 }
 
@@ -86,7 +87,7 @@ fn mix_addendum(n: &Made) -> Vec<String> {
 /// `mr export` of N with the addendum `a` (`--card`), on signet at the
 /// fixture tip, given `seeds` (each `(letter, seat)`), with the one target
 /// `--next 0:<d8>:<at>`, the addendum's member `at` (`<e>/<s>`).
-fn export_target(
+pub(crate) fn export_target(
     n: &Made,
     a: &[String],
     d8: &str,
@@ -137,7 +138,7 @@ fn pair_under(o: &std::process::Output, head: &str) -> [String; 2] {
 
 /// Each key of `desc`, `[<origin>]<xpub>`, in order, without its
 /// `/<chain>/*` steps.
-fn keys_of(desc: &str) -> Vec<String> {
+pub(crate) fn keys_of(desc: &str) -> Vec<String> {
     desc.split('[')
         .skip(1)
         .map(|k| {

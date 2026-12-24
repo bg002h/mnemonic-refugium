@@ -315,13 +315,13 @@ fn pr44_no_descriptor_reason_phrases() {
 #[test]
 fn pr44_skip_line_text() {
     assert_eq!(
-        ex::row_check_skip_line(1, "5bdd396d", "21 … 22, 25", MIX_CAUSE, false),
+        ex::row_check_skip_line(1, "5bdd396d", None, "21 … 22, 25", MIX_CAUSE, false),
         format!(
             "skipped: slot 1 of card 5bdd396d at epochs 21 … 22, 25 (owner policy, which `create` refuses: {MIX_CAUSE}): no call here takes them; keep this card: its skipped members may hold funds; for a member's descriptor, run `mr export SAME_ARGUMENTS --next 0:5bdd396d:EPOCH/1`, EPOCH one of those epochs"
         )
     );
     assert_eq!(
-        ex::row_check_skip_line(2, "5bdd396d", "0 … 12", MIX_CAUSE, true),
+        ex::row_check_skip_line(2, "5bdd396d", None, "0 … 12", MIX_CAUSE, true),
         format!(
             "skipped: slot 2 of card 5bdd396d at epochs 0 … 12 (owner policy, which `create` refuses: {MIX_CAUSE}): no call here takes them; keep this card: its skipped members may hold funds"
         )
