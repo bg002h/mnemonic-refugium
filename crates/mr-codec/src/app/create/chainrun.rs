@@ -1619,11 +1619,13 @@ fn successor(
 /// A placeholder key for an unused parent seat (an addendum's seat no shape
 /// of it uses): it has no key in this run, and nothing prints or checks the
 /// one standing in. Its fingerprint is the one a card given declares for the
-/// seat.
+/// seat. Where a given seed has that fingerprint, the key standing in is that
+/// seed's at the seat's path, so the letter checks see the seat's own seed.
 pub(crate) fn placeholder_key(
     ch: &ChainRun,
     i: u8,
     round: u32,
+    seeds: Option<&SeedSet>,
     network: Network,
 ) -> Result<mr_codec::plates::KeyInput, Failure> {
     use bitcoin::bip32::{Xpriv, Xpub};
@@ -1631,19 +1633,28 @@ pub(crate) fn placeholder_key(
     let xpriv = Xpriv::new_master(network.to_bitcoin(), &[0x5a; 32])
         .map_err(|e| Failure::invalid(e.to_string()))?;
     let path = mr_codec::hot::derivation_path(&card::convention_path(i, round, network)?);
+    let fingerprint = ch.cards.iter().find_map(|c| {
+        c.card
+            .card_seats()
+            .fingerprints
+            .get(usize::from(i))
+            .copied()
+            .flatten()
+    });
+    let own = seeds
+        .into_iter()
+        .flat_map(|set| &set.seeds)
+        .find(|s| Some(s.master_fingerprint()) == fingerprint);
+    let xpub = match own {
+        Some(s) => s.xpub_at(&path, network)?,
+        None => Xpub::from_priv(&secp, &xpriv),
+    };
     Ok(mr_codec::plates::KeyInput {
         position: 0,
         source: mr_codec::plates::KeySource::Record,
-        fingerprint: ch.cards.iter().find_map(|c| {
-            c.card
-                .card_seats()
-                .fingerprints
-                .get(usize::from(i))
-                .copied()
-                .flatten()
-        }),
+        fingerprint,
         path,
-        xpub: Xpub::from_priv(&secp, &xpriv),
+        xpub,
     })
 }
 

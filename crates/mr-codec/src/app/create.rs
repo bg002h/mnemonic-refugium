@@ -3222,7 +3222,13 @@ fn run_numbered(
         // An unused parent seat of an addendum has no key; a placeholder
         // stands in, never printed (A-4 item 2).
         if let Some(ch) = chain.as_ref().filter(|c| !c.used.contains(&i8)) {
-            inputs.push(chainrun::placeholder_key(ch, i8, rounds[&i8], network)?);
+            inputs.push(chainrun::placeholder_key(
+                ch,
+                i8,
+                rounds[&i8],
+                seed_set.as_ref(),
+                network,
+            )?);
             continue;
         }
         let h = hot_run.as_ref().expect("a hot seat has a hot child");
@@ -3750,11 +3756,19 @@ fn run_numbered(
         same_seed_lines.extend(same_seed_quorum(mev, &local)?.iter().map(|l| named(l)));
     }
     let seat_paths: Vec<_> = seats.iter().map(|s| s.path.clone()).collect();
+    // An addendum has no hot seat of its own: the chain's is its live base
+    // card's, which no shape of the addendum uses.
+    let children_hot = hot_seat.or_else(|| {
+        chain
+            .as_ref()
+            .filter(|c| c.kind == chainrun::Kind::Addendum)
+            .and_then(|c| chainrun::hot_seat_of(&c.cards[0].card))
+    });
     let children_lines = hot::child_on_cold_seat(
         seed_set.as_ref(),
         &seat_keys,
         &seat_paths,
-        hot_seat,
+        children_hot,
         network,
     )?;
     // Spec §5c: the hot/cold guardrail across the given cards, both ways,
@@ -3972,7 +3986,12 @@ fn run_numbered(
                         || (Some(i as u8) == hot_seat && a.hot_record.is_empty())
                 })
                 .collect();
-            uprun::proof(u, &c, &xpubs, &labels, &proven, fps_added, network)?
+            let (lines, warnings) =
+                uprun::proof(u, &c, &xpubs, &labels, &proven, fps_added, network)?;
+            for w in warnings {
+                r.warn(w);
+            }
+            lines
         }
         None => Vec::new(),
     };

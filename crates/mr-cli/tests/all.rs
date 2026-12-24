@@ -142,6 +142,8 @@ mod held_position;
 mod hmr_member_rows;
 #[path = "hmr_rows_turned.rs"]
 mod hmr_rows_turned;
+#[path = "hmr_seeds_and_fps.rs"]
+mod hmr_seeds_and_fps;
 #[path = "in_dash_stdin.rs"]
 mod in_dash_stdin;
 #[path = "item_position.rs"]

@@ -702,7 +702,7 @@ pub fn same_key(a: &Xpub, b: &Xpub) -> bool {
 /// the witness (or, on a fully keyed md1, the md1's own addresses) shows
 /// the rule's seating and no other fingerprint for a seat's key (`proven`:
 /// the seats whose fingerprint a seed proves), and P equals the md1's bits
-/// or the difference is said.
+/// or the difference is said. Returns the lines and the warnings.
 pub fn proof(
     up: &UpgradeIn,
     c: &Card,
@@ -711,7 +711,8 @@ pub fn proof(
     proven: &[bool],
     fingerprints_added: bool,
     network: Network,
-) -> Result<Vec<String>, Failure> {
+) -> Result<(Vec<String>, Vec<String>), Failure> {
+    let mut warnings = Vec::new();
     let zz: ZeroZero = upgrade::check_00(&up.md1.descriptor, c, fingerprints_added)?;
     let mut out = vec![format!(
         "(0, 0) check: member (0, 0) decodes to the md1 card's descriptor, template id {}",
@@ -734,11 +735,21 @@ pub fn proof(
     }
     if let Some(w) = &up.witness {
         upgrade::check_witness(c, xpubs, labels, &up.md1, w, network)?;
-        upgrade::check_witness_fingerprints(c, xpubs, proven, &up.md1, w)?;
+        let fps = upgrade::check_witness_fingerprints(c, xpubs, proven, &up.md1, w)?;
+        let flag = w.name();
         out.push(format!(
-            "witness: {} shows member (0, 0) under the seating rule's bindings",
-            w.name()
+            "witness: {flag} shows member (0, 0) under the seating rule's bindings"
         ));
+        for (i, f) in &fps.unchecked {
+            out.push(format!(
+                "seat @{i}: master fingerprint {f} was not checked: the witness ({flag}) shows none for this key, so only the check by the seat's holder can find a wrong one"
+            ));
+        }
+        for (i, f, g) in &fps.disproved {
+            warnings.push(format!(
+                "seat @{i}: the witness ({flag}) gives master fingerprint {g} for its key, but the seeds given here show that it is {f}, as this card declares: the wallet that gave the witness holds a wrong one, and a signer finds its key by it; correct it there"
+            ));
+        }
     }
     let why = upgrade::p_differs(&up.input, &up.md1, fingerprints_added);
     out.push(if why.is_empty() {
@@ -749,7 +760,7 @@ pub fn proof(
             why.join("; ")
         )
     });
-    Ok(out)
+    Ok((out, warnings))
 }
 
 /// Spec §7 `upgrade` (r21 M4): printed when `upgrade` adds the

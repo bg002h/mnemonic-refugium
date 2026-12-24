@@ -134,6 +134,16 @@ fn against_mixed(
                         "member (0, 0) does not match the md1 card at seat @{i}: their xpubs differ"
                     )));
                 }
+                // One key declared with two fingerprints is no match.
+                if let (Some(a), Some(b)) = (fp(d, i), fp(md1, i)) {
+                    if a != b {
+                        return Err(Failure::no(format!(
+                            "member (0, 0) does not match the md1 card at seat @{i}: its fingerprint is {}, the md1 card's {}",
+                            hex(&a),
+                            hex(&b)
+                        )));
+                    }
+                }
                 same_key[usize::from(i)] = true;
                 compared.by_xpub += 1;
             }
