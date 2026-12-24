@@ -728,6 +728,8 @@ pub fn run(
     // The cards after the first that some given value was compared with.
     let mut others = std::collections::BTreeSet::new();
     let mut counted = Counted::default();
+    // Those of `counted` that a card after the first was compared with.
+    let mut elsewhere = Counted::default();
     // The first card's unused seats whose report line does not send the
     // holder to another card.
     let mut silent = std::collections::BTreeSet::new();
@@ -737,6 +739,7 @@ pub fn run(
         let met = compare_other_cards_inputs(&f, &ch, network, &keys, seeds.as_ref(), r)?;
         remove_other_cards_inputs(&f, &mut keys, &mut seeds, &met.taken);
         others = met.cards;
+        elsewhere = met.counted.clone();
         counted = met.counted;
     }
     // The untied seats (spec §5c, journeys r6 R6-1): a plate or record
@@ -834,10 +837,11 @@ pub fn run(
             seeds_given.as_deref(),
             r,
         );
-        if let Ok((ties, _)) = &other {
+        if let Ok((ties, compared)) = &other {
             seat::apply_ties(&mut seating, &run_sc, ties)?;
+            elsewhere.extend(compared.counted.clone());
         }
-        let report = seating.confirmation_report();
+        let mut report = seating.confirmation_report();
         silent = (0..n)
             .filter(|i| {
                 run_sc.chain.unused.contains(i)
@@ -845,6 +849,19 @@ pub fn run(
                         != Some(&mr_codec::chain_text::unused_parent_seat(*i))
             })
             .collect();
+        if cards.len() > 1 {
+            // A seat whose values were compared with a card that uses it:
+            // the line does not advise that.
+            let f = ChainFills::new(&cards, network)?;
+            let seeds = seeds_given.as_deref().unwrap_or(&[]);
+            for (i, l) in (0..n).zip(report.iter_mut()) {
+                if *l == mr_codec::chain_text::unused_parent_seat(i)
+                    && f.compared_elsewhere(network, i, &elsewhere, &keys_given, seeds)?
+                {
+                    *l = mr_codec::chain_text::unused_parent_seat_compared(i);
+                }
+            }
+        }
         r.lines(report);
         // Spec §5d *Verify's seat-and-shape lines*: AT11, then (a chain run)
         // AT12's seat lines, then the other cards' `--seat-check` values.
@@ -1037,7 +1054,7 @@ const NOT_EVERYTHING_PASS: &str =
 
 /// `verify`'s pass when only cards after the first were compared with a
 /// given value, and nothing proves the first card ([`digest_names_first`]).
-const FIRST_CARD_PASS: &str = "verify: passed, but the first card itself was compared with nothing: add --digest with its card digest from your kit notes";
+const FIRST_CARD_PASS: &str = "verify: passed, but the first card itself was compared with nothing: add --digest with its card digest from your kit notes or the kit sheet it came with";
 
 /// `verify`'s pass when values were given and one card, compared with none
 /// of them; a line or warning above names each.
@@ -1195,6 +1212,63 @@ impl<'c> ChainFills<'c> {
     /// Whether some shape of card `c` uses seat `i`.
     fn uses(&self, c: usize, i: usize) -> bool {
         !self.shapes_using(c, i).is_empty()
+    }
+
+    /// Whether the values given for seat `i` of the first card were compared
+    /// with another card that uses the same seat (its letter and origin
+    /// path): `met` holds each key and seed at it, and one of them is that
+    /// card's there, or, where the card has neither key nor fingerprint for
+    /// the seat, was compared by its seat check.
+    fn compared_elsewhere(
+        &self,
+        network: Network,
+        i: u8,
+        met: &Counted,
+        keys: &[mr_codec::plates::KeyInput],
+        seeds: &[mr_codec::seeds::Seed],
+    ) -> Result<bool, Failure> {
+        let at = usize::from(i);
+        let mut found = false;
+        for c in 1..self.cards.len() {
+            let letter = self.cards[c].seat_letters.get(at);
+            if letter != self.cards[0].seat_letters.get(at)
+                || self.paths[c].get(at) != self.paths[0].get(at)
+                || !self.uses(c, at)
+            {
+                continue;
+            }
+            let sc = &self.scs[c];
+            let path = &self.paths[c][at];
+            let xpub = sc.keyed_xpub(i);
+            let slot = [mr_codec::plates::Slot {
+                seat: i,
+                path: path.clone(),
+                fingerprint: sc.fingerprint(i),
+            }];
+            let bare = xpub.is_none() && slot[0].fingerprint.is_none();
+            let alone = self.paths[c].iter().filter(|p| *p == path).count() == 1;
+            for k in keys.iter().filter(|k| k.path == *path) {
+                if !met.keys.contains(&k.position) {
+                    return Ok(false);
+                }
+                found |= match xpub {
+                    Some(x) => seat::same_xpub(&x, &k.xpub),
+                    None => alone,
+                };
+            }
+            let hot = sc.hot.filter(|h| Some(&h.child_letter) == letter);
+            for s in seeds {
+                let own = Some(&s.letter()) == letter;
+                if !own && hot.is_none_or(|h| h.parent != s.letter()) {
+                    continue;
+                }
+                if !met.seeds.contains(&s.position()) {
+                    return Ok(false);
+                }
+                found |= bare && own || seat::is_at_one_of(sc, network, s, &slot)?;
+            }
+        }
+        Ok(found)
     }
 }
 

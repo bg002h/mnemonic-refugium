@@ -32,7 +32,10 @@ defects (see the caution in the README).
     given card has a key for, a `--seat-check` value that "checks nothing"): nothing you gave was compared, and a line
     above names each value and why;
   - with `--card`, only another card's key was compared: the first card itself was compared with nothing, and `--digest`
-    is named. The bare line stays when a compared card names the first card by its digest, as a successor does.
+    is named, to be found in your kit notes or on the kit sheet the card came with. The bare line stays when a compared
+    card names the first card by its digest, as a successor does.
+- With `--card`, the line `mr verify` prints for a seat no shape of the first card uses no longer advises to check the
+  seat's seed or plate with a card that uses it, once the run has compared it with such a card.
 
 ## mr [0.1.0-alpha.4] — 2026-12-23
 

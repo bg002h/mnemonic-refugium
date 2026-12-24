@@ -21193,7 +21193,11 @@ O7; review r1 C1):
     fingerprint the seat takes, above: "seat @<i>: confirmed by the
     Fingerprints TLV"; a plate or record the seed agrees with: "seat
     @<i>: confirmed by seed <n> (record <k> agrees)", or "(plate <k>
-    agrees)"); a seed, plate or record line naming it ("seed <n> → seat
+    agrees)"); in a `verify` run that compared every key and seed given
+    for the seat with another given card a shape of which uses the same
+    seat (its letter and origin path), and at least one (§7 `verify`,
+    what counts as compared), the line ends after "which needs no key
+    there"; a seed, plate or record line naming it ("seed <n> → seat
     @<i>", "plate <k> → seat @<i>", "record <k> → seat @<i>", §7
     `verify`) ends with no ", sc:<x>", since it has no seat check; and,
     for the other seats' lines, "the run holds every seat's key" (§7
@@ -30904,8 +30908,8 @@ register the `-tr` members
   given, so <input> checks nothing", <input> "record <k>", "plate <k>" or
   "seed <n>". A passing run in which only values of other cards count, and every value given does, ends
   "verify: passed, but the first card itself was compared with nothing:
-  add --digest with its card digest from your kit notes", and exits 0,
-  since an addendum names its parent by the set id alone and nothing names
+  add --digest with its card digest from your kit notes or the kit sheet
+  it came with", and exits 0, since an addendum names its parent by the set id alone and nothing names
   a later card; but it ends "verify: passed" when the first card is the
   predecessor, by successor links alone, of a card such a value was
   compared with: each successor names its predecessor's card digest, which

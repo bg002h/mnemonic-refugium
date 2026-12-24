@@ -17,7 +17,12 @@ const ONE_NOTHING: &str = "verify: passed, but only the card itself was read: no
 
 const SEVERAL_NOTHING: &str = "verify: passed, but only the cards themselves were read: nothing you gave was compared with them. The lines above say why";
 
-const FIRST_NOTHING: &str = "verify: passed, but the first card itself was compared with nothing: add --digest with its card digest from your kit notes";
+const FIRST_NOTHING: &str = "verify: passed, but the first card itself was compared with nothing: add --digest with its card digest from your kit notes or the kit sheet it came with";
+
+/// The report line of a seat no shape of the first card uses, without its
+/// advice, and the advice.
+const UNUSED: &str = "in no shape of this card, which needs no key there";
+const ADVICE: &str = "; check this seat's seed or plate with a card that uses it";
 
 const NOT_EVERYTHING: &str =
     "verify: passed, but not everything you gave was compared: the lines above name what was not";
@@ -1180,6 +1185,69 @@ fn verify_card_only_key_at_an_unused_seat_compares_nothing() {
     let o = chain(&[&uk, &ak]).keys(&stray).go();
     ends(&o, SEVERAL_NOTHING);
     has_line(&out(&o), &named);
+}
+
+/// The line of a seat no shape of the first card uses sends the holder to a
+/// card that uses it only where no value for the seat was compared with one.
+#[test]
+fn verify_unused_seat_line_without_advice_once_compared() {
+    let (uk, ak, _) = three();
+    let (un, an) = no_fingerprints();
+    let line = |o: &Output, i: u8, advised: bool| {
+        let want = format!("seat @{i}: {UNUSED}{}", if advised { ADVICE } else { "" });
+        code(o, 0);
+        has_line(&out(o), &want);
+    };
+    // C's seat @1 by each kind of value; F's seat @2, given nothing.
+    let c = rec('C', 1, 0);
+    let two = [&ak, &uk];
+    for run in [
+        chain(&two).keys(&[c.clone()]),
+        chain(&two).keys(&[format!("@1={c}")]),
+        chain(&two).keys(&[plate(&uk, 'C', 1, &c)]),
+        chain(&[&an, &un]).seeds(&[words('C', 1)]),
+        chain(&[&an, &un]).seeds(&[ms1(&seed('C', 1))]),
+    ] {
+        let o = run.go();
+        line(&o, 1, false);
+        line(&o, 2, true);
+    }
+    // The card that uses it not given.
+    line(&chain(&[&ak]).keys(&[c.clone()]).go(), 1, true);
+    // By a seat check of the other card.
+    let n = n();
+    let a = a(&n);
+    let keys = [
+        rec('B', 0, 0),
+        rec('C', 1, 0),
+        rec('F', 2, 0),
+        rec('G', 3, 0),
+    ];
+    let checks = |seats: &[(&Made, u8)]| -> Vec<String> {
+        seats
+            .iter()
+            .flat_map(|&(m, i)| ["--seat-check".to_owned(), sheet_value(m, i)])
+            .collect()
+    };
+    let own = checks(&[(&a, 0), (&a, 3)]);
+    let both = [own.clone(), checks(&[(&n, 1)])].concat();
+    let o = chain(&[&a, &n]).keys(&keys).vals(&both).go();
+    line(&o, 1, false);
+    line(&o, 2, false);
+    // Nothing compares it.
+    let o = chain(&[&a, &n]).keys(&keys).vals(&own).go();
+    line(&o, 1, true);
+    line(&o, 2, true);
+    // The hot seat, by the child's parent.
+    let (hs, ahs) = hot_chain(true);
+    let e = [words('B', 0), words('C', 3), words('E', NO_SEAT)];
+    let o = chain(&[&ahs, &hs]).seeds(&e).go();
+    line(&o, 2, false);
+    line(&o, 1, true);
+    // Another key at the seat number: the successor's round.
+    let sk = successor(&uk, 'H');
+    let o = chain(&[&ak, &sk]).keys(&[rec('H', 2, 1)]).go();
+    line(&o, 2, true);
 }
 
 /// A key at a seat only a card without its xpub uses, or at a seat no shape

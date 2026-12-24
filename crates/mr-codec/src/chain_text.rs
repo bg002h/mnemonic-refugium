@@ -1293,6 +1293,13 @@ pub fn unused_parent_seat(i: u8) -> String {
     )
 }
 
+/// [`unused_parent_seat`] in a `verify` run that compared the values given
+/// for the seat with another given card that uses it (spec §5d): without the
+/// advice to do so.
+pub fn unused_parent_seat_compared(i: u8) -> String {
+    format!("seat @{i}: in no shape of this card, which needs no key there")
+}
+
 /// `verify` on a chain compared with nothing: the line for an input (`what`:
 /// "record 1", "plate 2", "seed 1") at seat `i`, which no shape of the first
 /// card uses; `card` the digest of a card given that uses the seat and

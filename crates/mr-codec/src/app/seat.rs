@@ -362,7 +362,7 @@ pub fn apply_ties(seating: &mut Seating, sc: &SeatingCard, ties: &[Tie]) -> Resu
 
 /// The given inputs of a `verify` run that were compared with something, by
 /// position.
-#[derive(Debug, Default)]
+#[derive(Debug, Default, Clone)]
 pub struct Counted {
     /// The keys.
     pub keys: BTreeSet<usize>,
@@ -600,11 +600,21 @@ fn is_at_a_seat(
     network: Network,
     seed: &mr_codec::seeds::Seed,
 ) -> Result<bool, Failure> {
+    is_at_one_of(sc, network, seed, &slots(sc)?)
+}
+
+/// [`is_at_a_seat`], of `among` the card's slots.
+pub fn is_at_one_of(
+    sc: &SeatingCard,
+    network: Network,
+    seed: &mr_codec::seeds::Seed,
+    among: &[Slot],
+) -> Result<bool, Failure> {
     let child = match sc.hot {
         Some(h) if h.parent == seed.letter() => Some(seed.bip85_child(h.length, h.index)?),
         _ => None,
     };
-    for sl in slots(sc)? {
+    for sl in among {
         for s in std::iter::once(seed).chain(&child) {
             let is_its = match sc.keyed_xpub(sl.seat) {
                 Some(x) => same_xpub(&x, &s.xpub_at(&sl.path, network)?),
