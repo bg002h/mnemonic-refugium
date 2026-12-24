@@ -21,6 +21,8 @@ const B8_HELP: &str = "This page is the backup. Photograph it with a camera that
 const PRINTING: &str =
     "Printing. The printer can keep a copy in its memory: use one that is not shared or networked.";
 const PRINTED: &str = "When the page is printed, press Enter to check it.";
+/// `lp` took the job and reported no number: it cannot be purged by this run.
+const NO_JOB_ID: &str = "Printing: the print job's number was not reported, so it cannot be purged. After you leave this page run lpstat -W all -o, then cancel -x <job> for your job.";
 const B12_Q: &str = "Also show one recovery sheet with every seed, to photograph or print? Press Enter for no, or type sheet.";
 const B12_SHOWS: &str = "This sheet holds every seed, so one photo or print of it is every backup at once. Keep it safe, or destroy it.";
 const B8_LATER: &str =
@@ -82,6 +84,8 @@ pub(super) struct MohB {
     pub st: std::collections::HashMap<usize, St>,
     /// Print jobs not yet purged: (plate index, CUPS job id).
     pub jobs: Vec<(usize, String)>,
+    /// A job `lp` took without reporting its number: said again at B13, never cleared.
+    pub untracked: bool,
     /// The main steel series has passed (a later `l` runs its own).
     pub steel_done: bool,
     /// The steel rows, the plates password and the series have started.
@@ -97,6 +101,16 @@ pub(super) struct MohB {
     /// Test seam: the steel series is listed instead of run.
     #[cfg(test)]
     pub steel_probe: bool,
+}
+
+/// The job id in `lp`'s "request id is <id>".
+fn job_id(out: &str) -> Option<String> {
+    let id = out
+        .split("request id is ")
+        .nth(1)?
+        .split_whitespace()
+        .next()?;
+    Some(id.to_owned())
 }
 
 /// Runs `<tools>/<name>` (`/usr/bin` when `tools` is `None`) with a cleared environment; `None`
@@ -402,15 +416,15 @@ impl Session<'_, '_> {
             .collect();
         match self.moh_tool("lp", &["-t", "Refugium page"], Some(&pdf)) {
             Some((true, out, _)) => {
-                if let Some(id) = out
-                    .split("request id is ")
-                    .nth(1)
-                    .and_then(|r| r.split_whitespace().next())
-                {
-                    self.moh_b.jobs.push((i, id.to_owned()));
-                }
                 page.shows = base;
                 page.shows.push(PRINTING.to_owned());
+                match job_id(&out) {
+                    Some(id) => self.moh_b.jobs.push((i, id)),
+                    None => {
+                        self.moh_b.untracked = true;
+                        page.shows.push(NO_JOB_ID.to_owned());
+                    }
+                }
                 page.instruction = PRINTED.to_owned();
             }
             other => {
@@ -837,6 +851,9 @@ impl Session<'_, '_> {
                 "A printed seed page is still in this computer's print queue. Run cancel -x {id} before you leave this computer."
             ));
         }
+        if self.moh_b.untracked {
+            self.say(NO_JOB_ID);
+        }
     }
 
     /// B12: the offer of one recovery sheet (SI-PHOTO's check, B12's question), with no file.
@@ -921,15 +938,15 @@ impl Session<'_, '_> {
                 continue;
             };
             match self.moh_tool("lp", &["-t", "Refugium page"], Some(&pdf)) {
-                Some((true, out, _)) => {
-                    if let Some(id) = out
-                        .split("request id is ")
-                        .nth(1)
-                        .and_then(|r| r.split_whitespace().next())
-                    {
-                        self.moh_b.jobs.push((usize::MAX - n, id.to_owned()));
+                Some((true, out, _)) => match job_id(&out) {
+                    Some(id) => self.moh_b.jobs.push((usize::MAX - n, id)),
+                    None => {
+                        if !self.moh_b.untracked {
+                            self.say(NO_JOB_ID);
+                        }
+                        self.moh_b.untracked = true;
                     }
-                }
+                },
                 other => {
                     let why = other
                         .map(|(_, _, e)| e.trim().to_owned())

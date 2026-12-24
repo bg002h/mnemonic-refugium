@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `mr-sitting`: printing a seed page or the recovery sheet now says when the print job's number was not reported, so that
+  job cannot be purged, and how to find and cancel it. Before, nothing was said and the job stayed in the print queue.
 ## mr [0.1.0-alpha.5] — 2026-12-24
 
 Pre-release; not v0.1.0. This is unfinished alpha software and not for use: never give it a real seed phrase, private
