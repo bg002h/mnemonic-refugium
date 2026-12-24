@@ -40,7 +40,8 @@ defects (see the caution in the README).
 - `mr create`, `mr upgrade`, `mr root` and `mr child` (not `child --check`) refuse a passphrase that begins or ends with
   a space, a tab or a byte-order mark, exit status 8, and an `mr-sitting` sitting asks for it again: the space does not
   show on paper, and the passphrase without it makes another wallet. If it is part of your passphrase, give the new
-  `--passphrase-exact`. Commands that only read a passphrase take it as typed, as before.
+  `--passphrase-exact`; a sitting that is already running says to stop it and start it again with the flag. Commands
+  that only read a passphrase take it as typed, as before.
 
 ## mr [0.1.0-alpha.4] — 2026-12-23
 

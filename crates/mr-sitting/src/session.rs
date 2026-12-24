@@ -82,10 +82,24 @@ fn edge_line(pass: &str, may_be_empty: bool) -> Option<String> {
     if PASSPHRASE_EXACT.load(std::sync::atomic::Ordering::Relaxed) {
         return None;
     }
-    mr_codec::app::root::passphrase_edge_line(
-        pass,
-        may_be_empty.then_some(mr_codec::app::root::EMPTY_LINE),
-    )
+    mr_codec::app::root::passphrase_edge_line(pass, None)?;
+    let only = pass
+        .trim_matches(|c: char| c.is_whitespace() || c == '\u{feff}')
+        .is_empty();
+    let (what, again) = match (only, may_be_empty) {
+        (false, _) => (
+            "begins or ends with",
+            "If they are only a slip, type it again without them.",
+        ),
+        (true, false) => ("held only", "Type your passphrase here."),
+        (true, true) => (
+            "held only",
+            "Type your passphrase here, or press Enter alone for none.",
+        ),
+    };
+    Some(format!(
+        "the passphrase {what} spaces, tabs or a byte-order mark, so it was not used. {again} If they are part of the passphrase, this sitting cannot take it: stop the sitting (Ctrl-C) and run the same command again with --passphrase-exact added after `mr-sitting sit`. The stop wipes the seeds made so far."
+    ))
 }
 
 /// What `sit` hands the session after the start screen.

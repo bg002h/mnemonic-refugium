@@ -1993,26 +1993,70 @@ pub fn sit_approval_in(
     d: &drive::Drive,
     opts: &Opts<'_>,
 ) -> (PathBuf, Run) {
+    sit_approval_run(rt, name, &[], false, false, prefix, d, opts)
+}
+
+/// [`sit_approval_in`] stopped by the holder: `d` ends at its `until` screen, which is kept in the
+/// run; then Ctrl-C and `y`.
+pub fn sit_approval_stop_in(
+    rt: &RuntimeDir,
+    name: &str,
+    d: &drive::Drive,
+    opts: &Opts<'_>,
+) -> (PathBuf, Run) {
+    sit_approval_run(rt, name, &[], false, true, "", d, opts)
+}
+
+/// [`sit_approval_in`] a second time in the same `rt` after a stopped sitting: the same plan and
+/// hand-back path, with `flags` after `sit`, and Enter at the unfinished-sitting screen.
+pub fn sit_approval_again_in(
+    rt: &RuntimeDir,
+    name: &str,
+    flags: &[&str],
+    d: &drive::Drive,
+    opts: &Opts<'_>,
+) -> (PathBuf, Run) {
+    sit_approval_run(rt, name, flags, true, false, "", d, opts)
+}
+
+fn sit_approval_run(
+    rt: &RuntimeDir,
+    name: &str,
+    flags: &[&str],
+    after_a_stop: bool,
+    stop: bool,
+    prefix: &str,
+    d: &drive::Drive,
+    opts: &Opts<'_>,
+) -> (PathBuf, Run) {
     let hb = rt.0.join("hb");
     let approval = approval_fixture(name, &rt.0);
     let seam = seam();
-    let mut p = Pty::start(
-        &seam.bin(),
-        &[
-            "sit",
-            "--plan",
-            approval.to_str().expect("utf-8"),
-            "--hand-back",
-            hb.to_str().expect("utf-8"),
-        ],
-        opts,
-    );
+    let mut argv = vec!["sit"];
+    argv.extend_from_slice(flags);
+    argv.extend_from_slice(&[
+        "--plan",
+        approval.to_str().expect("utf-8"),
+        "--hand-back",
+        hb.to_str().expect("utf-8"),
+    ]);
+    let mut p = Pty::start(&seam.bin(), &argv, opts);
+    if after_a_stop {
+        p.wait_for("Press Enter to go on.");
+        p.send("\r");
+    }
     let typed = p.type_lines(prefix);
-    let bodies = if p.wait_tui_or_end() {
+    let mut bodies = if p.wait_tui_or_end() {
         drive::drive(&mut p, d)
     } else {
         Vec::new()
     };
+    if stop {
+        bodies.push(p.term_last().body());
+        p.send("\u{3}");
+        p.settle();
+        p.send("y");
+    }
     let code = p.finish();
     let run = drive::run_of(&p, code, &bodies, &typed);
     if let Some(core) = delivered_result(&rt.0).map(|r| r["core"].clone()) {
