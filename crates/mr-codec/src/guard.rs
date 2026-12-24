@@ -605,8 +605,13 @@ impl LockValues for Actual<'_> {
 /// The tip-free policy of `create` and `upgrade` over a table (called by
 /// [`crate::rows::writer_table`]): per slot 1 … S − 1, epoch 0 valid
 /// ([`Error::Epoch0Invalid`]), then the row check at epoch 0 and at E_s;
-/// then the duplicate-row rule unless the table is `classic`.
+/// then the duplicate-row rule unless the table is `classic`. Slot 0, the
+/// template as written, takes the row check alone, first: its bare `sh()`
+/// body and an invalid epoch 0 have refusals of their own.
 pub fn writer_rows_check(ev: &Evaluator, table: &SlotTable) -> Result<(), Error> {
+    if bare_sh_slot(ev, 0).is_none() && ev.member_valid(0, 0) {
+        row_check(ev, 0, &writer_epochs(ev, 0))?;
+    }
     for s in 1..ev.slot_count() {
         if let Some(e) = ev.slot_refusal(s) {
             return Err(e.clone());
@@ -625,14 +630,20 @@ pub fn writer_rows_check(ev: &Evaluator, table: &SlotTable) -> Result<(), Error>
                 cause: epoch0_cause(ev, s),
             });
         }
-        let last = ev.last_valid_epoch(s).unwrap_or(0);
-        let epochs: Vec<u64> = if last == 0 { vec![0] } else { vec![0, last] };
-        row_check(ev, s, &epochs)?;
+        row_check(ev, s, &writer_epochs(ev, s))?;
     }
     if !is_classic(table) {
         duplicate_rows(ev)?;
     }
     Ok(())
+}
+
+/// The epochs the tip-free row check of slot s reads: 0 and E_s.
+fn writer_epochs(ev: &Evaluator, s: usize) -> Vec<u64> {
+    match ev.last_valid_epoch(s).unwrap_or(0) {
+        0 => vec![0],
+        last => vec![0, last],
+    }
 }
 
 /// What `create` and `upgrade` write for rows 1 … S − 1 at a tip:
@@ -677,9 +688,7 @@ pub(crate) fn writer_epoch_check(ev: &Evaluator, first: u64) -> Result<(), Error
                 first,
             });
         }
-        if s >= 1 {
-            row_check(ev, s, &[first])?;
-        }
+        row_check(ev, s, &[first])?;
     }
     Ok(())
 }
@@ -699,9 +708,7 @@ fn recovery_finding(ev: &Evaluator, s: usize) -> Option<Error> {
             cause: epoch0_cause(ev, s),
         })
     } else {
-        let last = ev.last_valid_epoch(s).unwrap_or(0);
-        let epochs: Vec<u64> = if last == 0 { vec![0] } else { vec![0, last] };
-        row_check(ev, s, &epochs).err()
+        row_check(ev, s, &writer_epochs(ev, s)).err()
     }
 }
 
@@ -726,6 +733,12 @@ pub fn policy_warnings(ev: &Evaluator, table: &SlotTable) -> Verdict {
     // §5a): a card from elsewhere whose template holds miniscript there.
     if let Some(e) = bare_sh_slot(ev, 0) {
         lines.push(format!("{e}{SLOT_SKIPS}"));
+    } else if let Some(from) = row_check_skip(ev, 0) {
+        // The template's own member (a malleable one, say), which `create`
+        // refuses too.
+        if let Some(e) = row_check_fails(ev, from, 0) {
+            lines.push(format!("{e}{SLOT_SKIPS}"));
+        }
     }
     for s in 1..ev.slot_count() {
         match recovery_finding(ev, s) {
@@ -854,18 +867,19 @@ pub fn no_path_member(ev: &Evaluator, e: u64, s: usize) -> bool {
 /// fails every member, so a failure at epoch 0 skips the slot from 0; the
 /// size alone grows with the epoch (monotone), so a failure at E_s alone
 /// skips from its threshold epoch, found by [`threshold_epoch`] (review
-/// r170 N-3, r171 N-1). Slot 0, a slot with its own refusal (a row with no
+/// r170 N-3, r171 N-1). Slot 0, the template as written, is checked as any
+/// other. A slot with its own refusal (a row with no
 /// spending path, a written form failing once per slot) and a slot whose
 /// epoch-0 member is invalid are not the row check's, but for a bare
 /// `sh()` slot's own refusal (spec §5a), which skips every member of its
-/// slot, slot 0 included, from epoch 0: `Some(0)`.
+/// slot from epoch 0: `Some(0)`.
 pub fn row_check_skip(ev: &Evaluator, s: usize) -> Option<u64> {
     // A bare `sh()` slot's own refusal (spec §5a): every member, from epoch
     // 0, slot 0 counting as a row, valid or not.
     if s < ev.slot_count() && bare_sh_slot(ev, s).is_some() {
         return Some(0);
     }
-    if s == 0 || s >= ev.slot_count() || ev.slot_refusal(s).is_some() || !ev.member_valid(0, s) {
+    if s >= ev.slot_count() || ev.slot_refusal(s).is_some() || !ev.member_valid(0, s) {
         return None;
     }
     if row_check_fails(ev, 0, s).is_some() {
