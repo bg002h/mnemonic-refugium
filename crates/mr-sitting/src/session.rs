@@ -5079,3 +5079,19 @@ fn or_list(letters: &[char]) -> String {
 fn and_list(letters: &[char]) -> String {
     or_list(letters).replace(" or ", " and ")
 }
+
+#[cfg(test)]
+mod edge_line_tests {
+    #[test]
+    fn st_pp_10_of_spaces_only() {
+        let no = super::edge_line("  ", false).unwrap();
+        assert!(no.starts_with("the passphrase held only spaces, tabs or a byte-order mark, so it was not used. Type your passphrase here. If they are part"), "{no}");
+        let may = super::edge_line("  ", true).unwrap();
+        assert!(
+            may.contains(
+                "Type your passphrase here, or press Enter alone for none. If they are part"
+            ),
+            "{may}"
+        );
+    }
+}
