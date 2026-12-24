@@ -1434,6 +1434,22 @@ fn verify_plate_of_a_parent_not_given_asks_for_the_parent() {
     not_bound(&chain(&[&next, &a]).keys(&[foreign]).go());
 }
 
+/// The same run given the parent's plate and the successor's plate of one
+/// seat, both right: the parent's is surplus beside a plate of a card given,
+/// so nothing is asked for and the run passes, in both orders.
+#[test]
+fn verify_parents_plate_beside_a_given_plate_is_surplus() {
+    let (uk, ak, _) = three();
+    let sk = successor(&uk, 'H');
+    let keys = [
+        plate(&uk, 'C', 1, &rec('C', 1, 0)),
+        plate(&sk, 'C', 1, &rec('C', 1, 0)),
+    ];
+    for cards in [[&ak, &sk], [&sk, &ak]] {
+        code(&chain(&cards).keys(&keys).go(), 0);
+    }
+}
+
 /// Right keys of the whole chain, each bound `@i=` to the first card's seats.
 #[test]
 fn verify_chain_bound_right_keys_pass() {

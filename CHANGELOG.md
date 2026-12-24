@@ -17,7 +17,8 @@ defects (see the caution in the README).
 - `mr verify` given an addendum and its parent's successor, but not the parent card, asks for the parent card, exit status
   2, when it meets a right mk1 plate minted for the parent. With the successor first it said to mint that plate again.
 - On a card without fingerprints, the step that `mr create` prints for registering a policy (first run `mr verify` ...)
-  now says that this run may also end "verify: passed, but not everything you gave was compared", and when.
+  now says that this run may also end "verify: passed, but not everything you gave was compared" or with a line that
+  begins "verify: passed, but seat", and when.
 - `mr verify` names a wrong key bound `@i=` at a seat the card has a key for, exit status 1, also when another seat is
   given nothing. Where two such seats share an origin path it named only the missing seat, exit status 2.
 - `mr verify` refuses a record, exit status 1, at an origin path that several seats the card has keys for share, when it
