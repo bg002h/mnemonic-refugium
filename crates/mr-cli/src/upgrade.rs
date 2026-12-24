@@ -177,6 +177,10 @@ pub struct UpgradeArgs {
     /// never the passphrase itself
     #[arg(long, value_name = "n>=<-", allow_hyphen_values = true)]
     pub passphrase: Vec<String>,
+    /// Take every passphrase of this command exactly as typed, a space or tab at its start or
+    /// end included (without this, such a passphrase is refused)
+    #[arg(long)]
+    pub passphrase_exact: bool,
     /// Accept 12-word seed n.
     #[arg(long, value_name = "n")]
     pub accept_12_word: Vec<usize>,
@@ -319,6 +323,7 @@ impl UpgradeArgs {
             heir_card: take(&mut self.heir_card),
             seeds: take(&mut self.seeds),
             passphrase: take(&mut self.passphrase),
+            passphrase_exact: self.passphrase_exact,
             accept_12_word: take(&mut self.accept_12_word),
             no_fingerprints: self.no_fingerprints,
             horizon: self.horizon,
@@ -371,7 +376,7 @@ impl Drop for UpgradeArgs {
 pub fn run(a: &mut UpgradeArgs, network: Network, r: &mut Report) -> Result<u8, Failure> {
     let (mut ca, raw) = a.split();
     let seeds_given = !ca.seeds.seeds.is_empty();
-    crate::common::ask_passphrases(&mut ca.passphrase, seeds_given, false)?;
+    crate::common::ask_passphrases(&mut ca.passphrase, seeds_given, false, ca.passphrase_exact)?;
     crate::create::run_upgrade(
         &ca.take_request(),
         &raw,

@@ -271,7 +271,9 @@ pub fn command(bin: &Path, args: &[&str], opts: &Opts<'_>) -> Command {
                 "-rnm",
                 "sh",
                 "-c",
-                "mount -t sysfs sysfs /sys && { [ -z \"$MRT_NO_V4L\" ] || [ ! -d /sys/class/video4linux ] || mount -t tmpfs tmpfs /sys/class/video4linux; } && PATH=\"$MRT_PATH\" exec \"$0\" \"$@\"",
+                // MRT_TOOLS: a folder of fake print tools laid over /usr/bin, in this
+                // namespace only; a mount that fails ends the run before the program starts.
+                "mount -t sysfs sysfs /sys && { [ -z \"$MRT_NO_V4L\" ] || [ ! -d /sys/class/video4linux ] || mount -t tmpfs tmpfs /sys/class/video4linux; } && { [ -z \"$MRT_TOOLS\" ] || mount -t overlay overlay -o \"lowerdir=$MRT_TOOLS:/usr/bin\" /usr/bin; } && PATH=\"$MRT_PATH\" exec \"$0\" \"$@\"",
             ]
             .map(Into::into),
         );
@@ -1256,6 +1258,20 @@ impl Pty {
         self.child.id()
     }
 
+    /// Makes the terminal `rows` by `cols`: the program reads the size at its next screen.
+    pub fn resize(&self, rows: u16, cols: u16) {
+        use std::os::fd::AsRawFd;
+        let ws = libc::winsize {
+            ws_row: rows,
+            ws_col: cols,
+            ws_xpixel: 0,
+            ws_ypixel: 0,
+        };
+        // SAFETY: the master descriptor is open and `ws` is a winsize.
+        let r = unsafe { libc::ioctl(self.master.as_raw_fd(), libc::TIOCSWINSZ, &ws) };
+        assert_eq!(r, 0, "resize");
+    }
+
     /// The terminal's settings before the run started.
     pub fn initial_termios(&self) -> libc::termios {
         self.initial
@@ -1993,26 +2009,79 @@ pub fn sit_approval_in(
     d: &drive::Drive,
     opts: &Opts<'_>,
 ) -> (PathBuf, Run) {
+    sit_approval_run(rt, name, &[], Road::Once, prefix, d, opts)
+}
+
+#[derive(PartialEq)]
+enum Road {
+    /// One sitting, to its end.
+    Once,
+    /// The holder stops it at `d`'s last screen.
+    Stop,
+    /// A second sitting after a stopped one.
+    Again,
+}
+
+/// [`sit_approval_in`] stopped by the holder: `d` ends at its `until` screen, which is kept in the
+/// run; then Ctrl-C and `y`.
+pub fn sit_approval_stop_in(
+    rt: &RuntimeDir,
+    name: &str,
+    d: &drive::Drive,
+    opts: &Opts<'_>,
+) -> (PathBuf, Run) {
+    sit_approval_run(rt, name, &[], Road::Stop, "", d, opts)
+}
+
+/// [`sit_approval_in`] a second time in the same `rt` after a stopped sitting: the same plan and
+/// hand-back path, with `flags` after `sit`, and Enter at the unfinished-sitting screen.
+pub fn sit_approval_again_in(
+    rt: &RuntimeDir,
+    name: &str,
+    flags: &[&str],
+    d: &drive::Drive,
+    opts: &Opts<'_>,
+) -> (PathBuf, Run) {
+    sit_approval_run(rt, name, flags, Road::Again, "", d, opts)
+}
+
+fn sit_approval_run(
+    rt: &RuntimeDir,
+    name: &str,
+    flags: &[&str],
+    road: Road,
+    prefix: &str,
+    d: &drive::Drive,
+    opts: &Opts<'_>,
+) -> (PathBuf, Run) {
     let hb = rt.0.join("hb");
     let approval = approval_fixture(name, &rt.0);
     let seam = seam();
-    let mut p = Pty::start(
-        &seam.bin(),
-        &[
-            "sit",
-            "--plan",
-            approval.to_str().expect("utf-8"),
-            "--hand-back",
-            hb.to_str().expect("utf-8"),
-        ],
-        opts,
-    );
+    let mut argv = vec!["sit"];
+    argv.extend_from_slice(flags);
+    argv.extend_from_slice(&[
+        "--plan",
+        approval.to_str().expect("utf-8"),
+        "--hand-back",
+        hb.to_str().expect("utf-8"),
+    ]);
+    let mut p = Pty::start(&seam.bin(), &argv, opts);
+    if road == Road::Again {
+        p.wait_for("Press Enter to go on.");
+        p.send("\r");
+    }
     let typed = p.type_lines(prefix);
-    let bodies = if p.wait_tui_or_end() {
+    let mut bodies = if p.wait_tui_or_end() {
         drive::drive(&mut p, d)
     } else {
         Vec::new()
     };
+    if road == Road::Stop {
+        bodies.push(p.term_last().body());
+        p.send("\u{3}");
+        p.settle();
+        p.send("y");
+    }
     let code = p.finish();
     let run = drive::run_of(&p, code, &bodies, &typed);
     if let Some(core) = delivered_result(&rt.0).map(|r| r["core"].clone()) {

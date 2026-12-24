@@ -328,6 +328,66 @@ fn ms_sit_passphrase_prompts() {
     );
 }
 
+/// ST-PP-10: a passphrase with a space at an end is asked for again.
+#[test]
+fn ms_sit_passphrase_edge_space() {
+    let mut d = kc_drive()
+        .over("Use a BIP39 passphrase with this seed?", 0, &["y"])
+        .over("Type your seed passphrase now", 0, &["x \r", "x\r"]);
+    d.pass = vec![('C', "x".to_owned())];
+    let s = kc_with(&d);
+    let r = &s.run;
+    assert_eq!(r.code, 0, "{r:?}");
+    assert_eq!(
+        common::flat_in_order(r, &[ST_PP_10.to_owned(), ST_PP_03.to_owned()]),
+        Ok(()),
+        "{r:?}"
+    );
+    let h = read_hb(&s);
+    assert_eq!(
+        key_c(&h).fingerprint,
+        hex8(seed_c("x").master_fingerprint())
+    );
+}
+
+const ST_PP_10: &str = "the passphrase begins or ends with spaces, tabs or a byte-order mark, so it was not used. If they are only a slip, type it again without them. If they are part of the passphrase, this sitting cannot take it: stop the sitting (Ctrl-C) and run the same command again with --passphrase-exact added after `mr-sitting sit`. The stop wipes the seeds made so far.";
+
+/// The whole road ST-PP-10 names for a passphrase that does end in a space:
+/// refused, Ctrl-C, the same plan and hand-back again with
+/// `--passphrase-exact`, and the wallet of the true passphrase.
+#[test]
+fn ms_sit_passphrase_edge_space_stop_then_exact() {
+    let d = kc_drive()
+        .over("Use a BIP39 passphrase with this seed?", 0, &["y"])
+        .over("Type your seed passphrase now", 0, &["x \r"])
+        .until("(Ctrl-C)");
+    let rt = RuntimeDir::new();
+    let (hb, r) = common::sit_approval_stop_in(&rt, "plan-kc-main.txt", &d, &Opts::wrapped(&rt.0));
+    assert_eq!(r.code, 130, "{r:?}");
+    assert_eq!(
+        common::flat_in_order(&r, &[ST_PP_10.to_owned()]),
+        Ok(()),
+        "{r:?}"
+    );
+    assert!(!hb.exists(), "a stopped sitting wrote a hand-back");
+
+    let mut d = kc_drive().over("Use a BIP39 passphrase with this seed?", 0, &["y"]);
+    d.pass = vec![('C', "x ".to_owned())];
+    let (hb, run) = common::sit_approval_again_in(
+        &rt,
+        "plan-kc-main.txt",
+        &["--passphrase-exact"],
+        &d,
+        &Opts::wrapped(&rt.0),
+    );
+    assert_eq!(run.code, 0, "{run:?}");
+    let s = Sat { rt, hb, run };
+    assert_eq!(
+        key_c(&read_hb(&s)).fingerprint,
+        hex8(seed_c("x ").master_fingerprint())
+    );
+}
+
 #[test]
 fn ms_sit_plate_mistyped() {
     // C's plate check is the second "type it from the paper" screen: a mistyped line, then `a`

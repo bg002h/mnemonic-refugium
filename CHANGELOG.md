@@ -2,16 +2,23 @@
 
 ## mr [Unreleased]
 
+- `mr upgrade` compares the master fingerprints that `--witness-descriptor` or `--witness-md1` gives with the ones the new
+  card would declare for the same keys, and refuses when they differ, exit status 1. It took such a witness without a
+  word about the fingerprints, so a fingerprint mistyped in the md1 card reached the new card although the wallet's own
+  descriptor showed the right one. If the witness has the wrong one, the refusal says how to run without it.
+
+## mr [0.1.0-alpha.6] — 2026-12-24
+
+Pre-release; not v0.1.0. This is unfinished alpha software and not for use: never give it a real seed phrase, private
+key or passphrase, and never keep bitcoin with what it makes. It has not been audited and it has known, unfixed
+defects (see the caution in the README).
+
 - **`mr upgrade` minted a kit from keys of the wrong network.** With `--network main` and test-network keys (tpub), or
   the reverse, it exited 0 and printed a whole kit whose own mk1 plates `mr verify` and `mr export` then set aside, so an
   heir with that kit finds no wallet. It now refuses such keys, exit status 8, and prints no card. Checked are the keys of
   `--keys` and `--keys-file`, the `--hot` seat's key, the `--hot-key` records, and every key in `--witness-descriptor`;
   one refusal names them all, and says first which `--network` to rerun with (without `--network`, `mr` uses mainnet), so
   a test wallet's owner changes no key. If you made a kit with `mr upgrade`, run `mr verify` on it with its plates.
-- `mr upgrade` compares the master fingerprints that `--witness-descriptor` or `--witness-md1` gives with the ones the new
-  card would declare for the same keys, and refuses when they differ, exit status 1. It took such a witness without a
-  word about the fingerprints, so a fingerprint mistyped in the md1 card reached the new card although the wallet's own
-  descriptor showed the right one. If the witness has the wrong one, the refusal says how to run without it.
 - `mr export` names the members it skips in every shape of a card. On a card of two or more shapes, members that
   `mr create` refuses today (a card of another release, or one made by hand) were left out with no word when they stood
   in a later shape, and `--next` printed no descriptor for them. The "skipped:" line, the `--next` target's descriptors
@@ -22,6 +29,18 @@
   network the command showed the card as a mainnet card.
 - Library: `mr_codec::api::input_weights` gives the weight of an input that spends from a member, for each spending
   path, taproot included, as Bitcoin Core's `weight` takes it.
+- `mr-sitting`: when the print job of a seed page or of the recovery sheet gets no job number, `mr-sitting` cannot purge
+  it, and now says so: on a screen of its own, again with the last backup list and when the run ends, with how to find
+  and cancel each job. Before, nothing was said and the job stayed in the print queue.
+- `mr-sitting`: a stop made when no more memory could be locked could end in an abort, and nothing held that abort
+  back until the wipe was done. The stop's timer is now started in a way that reports a refusal instead of aborting.
+- `mr-sitting`: a thread started while no more memory could be locked could abort the program in the middle of a
+  sitting, with no wipe. No signal stacks are made now. A stack overflow still ends the program, with no message.
+- `mr create`, `mr upgrade`, `mr root` and `mr child` (not `child --check`) refuse a passphrase that begins or ends with
+  a space, a tab or a byte-order mark, exit status 8, and an `mr-sitting` sitting asks for it again: the space does not
+  show on paper, and the passphrase without it makes another wallet. If it is part of your passphrase, give the new
+  `--passphrase-exact`; a sitting that is already running says to stop it and start it again with the flag. Commands
+  that only read a passphrase take it as typed, as before.
 
 ## mr [0.1.0-alpha.5] — 2026-12-24
 

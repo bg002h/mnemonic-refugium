@@ -368,6 +368,7 @@ pub fn practice(a: &crate::cli::PracticeArgs) -> u8 {
         closing_in: Some(folder.join(run.file_name("closing-in"))),
         closing_out: Some(folder.join(run.file_name("closing-out"))),
         best_effort_memory: a.best_effort_memory,
+        passphrase_exact: false,
     };
     match sit_start(&args, Some(&run)) {
         Ok(code) => code,
@@ -380,6 +381,8 @@ pub fn practice(a: &crate::cli::PracticeArgs) -> u8 {
 
 /// Runs `sit` as far as the start screen; the exit code.
 pub fn sit(a: &SitArgs) -> u8 {
+    crate::session::PASSPHRASE_EXACT
+        .store(a.passphrase_exact, std::sync::atomic::Ordering::Relaxed);
     match sit_start(a, None) {
         Ok(code) => code,
         Err(Refusal(text, code)) => {

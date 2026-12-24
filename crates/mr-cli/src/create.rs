@@ -257,6 +257,10 @@ pub struct CreateArgs {
     /// never the passphrase itself
     #[arg(long, value_name = "n>=<-", allow_hyphen_values = true)]
     pub passphrase: Vec<String>,
+    /// Take every passphrase of this command exactly as typed, a space or tab at its start or
+    /// end included (without this, such a passphrase is refused)
+    #[arg(long)]
+    pub passphrase_exact: bool,
     /// Accept 12-word seed n.
     #[arg(long, value_name = "n")]
     pub accept_12_word: Vec<usize>,
@@ -402,6 +406,7 @@ impl crate::create::CreateArgs {
             heir_card,
             seeds,
             passphrase,
+            passphrase_exact,
             accept_12_word,
             no_fingerprints,
             horizon,
@@ -480,6 +485,7 @@ impl crate::create::CreateArgs {
             heir_card: take(heir_card),
             seeds: seeds.take_request(),
             passphrase: take(passphrase),
+            refuse_edge_passphrase: !take(passphrase_exact),
             accept_12_word: take(accept_12_word),
             no_fingerprints: take(no_fingerprints),
             horizon: take(horizon),
@@ -508,7 +514,7 @@ impl crate::create::CreateArgs {
 /// Runs `mr create` on its parsed flags (design/SPEC_mr_codec_api.md section 4.3).
 pub fn run_args(a: &mut CreateArgs, network: Network, r: &mut Report) -> Result<u8, Failure> {
     let seeds_given = !a.seeds.seeds.is_empty();
-    crate::common::ask_passphrases(&mut a.passphrase, seeds_given, true)?;
+    crate::common::ask_passphrases(&mut a.passphrase, seeds_given, true, a.passphrase_exact)?;
     let o = mr_codec::api::create(
         a.take_request(),
         network,

@@ -1350,8 +1350,8 @@ fn seat_keys(
     Ok((out, hot_key, None))
 }
 
-/// Refuses the keys `wrong` names, if any: "<they>, but `--network` is
-/// <network>: <remedy>" (exit 8), for `create` and `upgrade` alike.
+/// Refuses the keys `wrong` names, if any: ``"<they>, but `--network` is
+/// <network>: <remedy>"`` (exit 8), for `create` and `upgrade` alike.
 fn refuse_other_network(
     wrong: &[String],
     network: Network,

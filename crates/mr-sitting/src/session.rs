@@ -71,6 +71,37 @@ use steel::{Device, Steel};
 
 type R<T> = Result<T, Stop>;
 
+/// `sit --passphrase-exact`: a passphrase is taken as typed, a space at an
+/// end included. Set once, before the session.
+pub(crate) static PASSPHRASE_EXACT: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
+
+/// The line that refuses `pass` for a space at an end (ST-PP-10), unless
+/// [`PASSPHRASE_EXACT`]; `may_be_empty` as the question allows none.
+fn edge_line(pass: &str, may_be_empty: bool) -> Option<String> {
+    if PASSPHRASE_EXACT.load(std::sync::atomic::Ordering::Relaxed) {
+        return None;
+    }
+    mr_codec::app::root::passphrase_edge_line(pass, None)?;
+    let only = pass
+        .trim_matches(|c: char| c.is_whitespace() || c == '\u{feff}')
+        .is_empty();
+    let (what, again) = match (only, may_be_empty) {
+        (false, _) => (
+            "begins or ends with",
+            "If they are only a slip, type it again without them.",
+        ),
+        (true, false) => ("held only", "Type your passphrase here."),
+        (true, true) => (
+            "held only",
+            "Type your passphrase here, or press Enter alone for none.",
+        ),
+    };
+    Some(format!(
+        "the passphrase {what} spaces, tabs or a byte-order mark, so it was not used. {again} If they are part of the passphrase, this sitting cannot take it: stop the sitting (Ctrl-C) and run the same command again with --passphrase-exact added after `mr-sitting sit`. The stop wipes the seeds made so far."
+    ))
+}
+
 /// What `sit` hands the session after the start screen.
 pub struct Inputs<'a> {
     /// The plan (I1).
@@ -447,6 +478,7 @@ pub(crate) fn run_with_approval(
             None => s.stopped(),
         },
     };
+    s.moh_untracked_end();
     let report = s.report.take();
     // (a) Every secret the session owns is dropped before the report prints.
     drop(s);
@@ -2088,6 +2120,10 @@ impl Session<'_, '_> {
                 self.say(&format!(
                     "passphrase. Only {person} types it; {person} will need it to sign and to check this seed's plate. It is not shown:"
                 ));
+                continue;
+            }
+            if let Some(line) = edge_line(&a, false) {
+                self.say(&line);
                 continue;
             }
             self.ui.task_heading("Confirm seed passphrase");
@@ -4060,6 +4096,10 @@ impl Session<'_, '_> {
                     }
                     let a = loop {
                         let secret = self.ask_hidden()?;
+                        if let Some(line) = edge_line(&secret, !explicit) {
+                            self.say(&line);
+                            continue;
+                        }
                         if !explicit || !secret.is_empty() {
                             break secret;
                         }
@@ -5038,4 +5078,20 @@ fn or_list(letters: &[char]) -> String {
 /// `A`, `A and B`, `A, B and C` (ST-PL-18's root `<letters>`).
 fn and_list(letters: &[char]) -> String {
     or_list(letters).replace(" or ", " and ")
+}
+
+#[cfg(test)]
+mod edge_line_tests {
+    #[test]
+    fn st_pp_10_of_spaces_only() {
+        let no = super::edge_line("  ", false).unwrap();
+        assert!(no.starts_with("the passphrase held only spaces, tabs or a byte-order mark, so it was not used. Type your passphrase here. If they are part"), "{no}");
+        let may = super::edge_line("  ", true).unwrap();
+        assert!(
+            may.contains(
+                "Type your passphrase here, or press Enter alone for none. If they are part"
+            ),
+            "{may}"
+        );
+    }
 }
