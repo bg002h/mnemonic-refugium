@@ -54,7 +54,7 @@ const AT5_LINE: &str = "to sign for shape 0 with the signer holding seat @{seat}
 /// Spec section 18 item 10 (h): the sentence AT5 prints only on a card
 /// without the Fingerprints TLV, `{card}` and `{chain}` the printed
 /// `mr verify`'s (each `\"` read as `"`).
-const AT5_NOFP: &str = "; this card carries no fingerprints, so only a `--seat-check` value checks that passphrase here (`mr member --for-spend` takes no record and refuses no unconfirmed seed): where this kit's notes give no `--seat-check` value, first run `mr verify {card} --network testnet {chain}` with this command's `--seeds`, passphrase flags, `--keys` and `--seat-check` values, and \"SEAT=RECORD\" added to `--keys` for each seat this command's seeds fill that they leave unconfirmed, SEAT the seat (`@0`, `@1`, …) and RECORD the device record this kit keeps for that seat, never a new export; it must end with \"verify: passed\", or with \"verify: passed, but not everything you gave was compared\" or a line that begins \"verify: passed, but seat\" (a seat none of these seeds fills: before you register, check its key as that line says), where no line above says \"in no shape of this card\" of a seat you added a record for (add none for such a seat; a seed and a record that give different keys are refused); then add `--seat-check SEAT=sc:X` to this command for each such seat, X from that run's \"record K → seat SEAT, sc:X\" line, kept nowhere; where this kit keeps no such record, register no policy here with that seed";
+const AT5_NOFP: &str = "; this card carries no fingerprints, so only a `--seat-check` value checks that passphrase here (`mr member --for-spend` takes no record and refuses no unconfirmed seed): where this kit's notes give no `--seat-check` value, first run `mr verify {card} --network testnet {chain}` with this command's `--seeds`, passphrase flags, `--keys` and `--seat-check` values, and \"SEAT=RECORD\" added to `--keys` for each seat this command's seeds fill that they leave unconfirmed, SEAT the seat (`@0`, `@1`, …) and RECORD the device record this kit keeps for that seat, never a new export; it must end with \"verify: passed\", or with \"verify: passed, but not everything you gave was compared\" or a line that begins \"verify: passed, but seat\" or \"verify: passed, but no plate, record or seed was compared\" (a seat none of these seeds fills: before you register, check its key as that line says), where no line above says \"in no shape of this card\" of a seat you added a record for (add none for such a seat; a seed and a record that give different keys are refused); then add `--seat-check SEAT=sc:X` to this command for each such seat, X from that run's \"record K → seat SEAT, sc:X\" line, kept nowhere; where this kit keeps no such record, register no policy here with that seed";
 
 /// Spec section 18 item 10 (g): the sentence AT4 prints only on a card
 /// without the Fingerprints TLV.
@@ -283,11 +283,12 @@ fn b3_at5_verify_step_endings() {
     };
     let last = |o: &Output| out(o).lines().last().unwrap_or_default().to_owned();
     let end = "verify: passed, but not everything you gave was compared";
+    let no_key = "verify: passed, but no plate, record or seed was compared";
     let unused = "in no shape of this card";
     holds(
         &line,
         &format!(
-            "it must end with \"verify: passed\", or with \"{end}\" or a line that begins \"verify: passed, but seat\" (a seat none of these seeds fills: before you register, check its key as that line says), where no line above says \"{unused}\" of a seat you added a record for (add none for such a seat; "
+            "it must end with \"verify: passed\", or with \"{end}\" or a line that begins \"verify: passed, but seat\" or \"{no_key}\" (a seat none of these seeds fills: before you register, check its key as that line says), where no line above says \"{unused}\" of a seat you added a record for (add none for such a seat; "
         ),
     );
     // The step as its reader judges it: whether the run ends so, with a
@@ -295,7 +296,9 @@ fn b3_at5_verify_step_endings() {
     let through = |o: &Output, seats: &[u8]| {
         o.status.success()
             && (last(o) == "verify: passed"
-                || (last(o).starts_with(end) || last(o).starts_with("verify: passed, but seat"))
+                || [end, no_key, "verify: passed, but seat"]
+                    .iter()
+                    .any(|e| last(o).starts_with(e))
                     && !all(o).lines().any(|l| {
                         l.contains(unused)
                             && seats.iter().any(|i| {
@@ -337,10 +340,11 @@ fn b3_at5_verify_step_endings() {
     exit(&o, 0);
     assert!(last(&o).starts_with("verify: passed, but seat @2 is only filled: "));
     assert!(through(&o, &[0]), "{}", all(&o));
-    // Without that seed.
+    // Without that seed: nothing is compared at the parent card's @1.
     let o = step(&[&b, &f], &[&rb, &rf]);
     exit(&o, 0);
-    assert_eq!(last(&o), "verify: passed");
+    assert!(last(&o).starts_with(&format!("{no_key} at seat @1 of card 2: ")));
+    assert!(through(&o, &[0, 2]), "{}", all(&o));
     // A wrong seed at a seat with an added record.
     let o = step(&[&b, &c, &words('F', 10)], &[&rb, &rf]);
     exit(&o, 1);

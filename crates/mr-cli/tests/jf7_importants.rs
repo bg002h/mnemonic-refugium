@@ -896,12 +896,19 @@ fn jf7_i_5_against_nothing_identifying_compared_qualifies_the_pass() {
 
 #[test]
 fn jf7_i_5_against_with_fingerprints_on_both_sides_keeps_the_bare_pass() {
-    // Guard: fingerprints compared at every seat: the bare pass stands.
+    // Guard: fingerprints compared at every seat: `--against` does not
+    // qualify the pass. With a seed at every seat it is the bare one; the
+    // md1 card alone compares no plate, record or seed.
     let fx = Fx::new(MULTI);
     let md1 = fx.card().md1_00().expect("md1").strings.join(" ");
-    let o = mr(&verify(&fx, &["--against", &md1]));
+    let seeds = crate::m11_common::seeds_arg(&[&fx.owners[0], &fx.owners[1], &fx.owners[2]]);
+    let o = mr(&verify(&fx, &["--against", &md1, "--seeds", &seeds]));
     code(&o, 0);
     assert_eq!(last_line(&o), "verify: passed", "{}", all(&o));
+    let o = mr(&verify(&fx, &["--against", &md1]));
+    code(&o, 0);
+    let want = format!("{} seats @0, @1, @2: ", crate::fj1_common::NO_KEY_AT);
+    assert!(last_line(&o).starts_with(&want), "{}", all(&o));
 }
 
 // ---- Review r1 fold (agent-reports/whole-diff-mr-JF7-importants-r1.md) ----

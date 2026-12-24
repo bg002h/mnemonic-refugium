@@ -1,6 +1,7 @@
 //! `mr verify` of a card that was compared with nothing: the run still exits
 //! 0, and its last line says that only the card was read, never the bare
-//! "verify: passed".
+//! "verify: passed". Nor does one that compared no plate, record or seed at
+//! some seat: its last line names those seats.
 
 use crate::fj1_common::{
     Cmd, DEVICE, Made, NET, NO_SEAT, a, a_args, child, create, fp, hand, has_line, key, lacks,
@@ -57,10 +58,81 @@ fn verify_card_only_digest_or_set_id_given_passes() {
     let card = fx.card();
     let digest = card.digest().to_hex();
     let o = verify(&fx, &["--digest", &digest]);
-    ends(&o, "verify: passed");
+    ends(&o, &uncompared(&["@0", "@1", "@2"]));
     assert!(out(&o).lines().any(|l| l == "card digest: matches"));
     let o = verify(&fx, &["--set-id", &card.set_id().to_hex()]);
-    ends(&o, "verify: passed");
+    ends(&o, &uncompared(&["@0", "@1", "@2"]));
+}
+
+/// The ending of a run that compared no plate, record or seed at `seats`.
+fn uncompared(seats: &[&str]) -> String {
+    match seats {
+        [one] => format!(
+            "verify: passed, but no plate, record or seed was compared at seat {one}: a wrong or missing key plate there would not show here. To check that seat too, add its mk1 plate or device record with --keys, or its seed with --seeds"
+        ),
+        _ => format!(
+            "verify: passed, but no plate, record or seed was compared at seats {}: a wrong or missing key plate there would not show here. To check those seats too, add their mk1 plates or device records with --keys, or their seeds with --seeds",
+            seats.join(", ")
+        ),
+    }
+}
+
+/// The line above another ending that names the same seats.
+fn uncompared_line(seats: &str) -> String {
+    format!("no plate, record or seed was compared at {seats}")
+}
+
+/// A seat no given plate, record or seed was compared at is named in the
+/// last line; "verify: passed" alone means that every seat was compared.
+#[test]
+fn verify_names_the_seats_nothing_was_compared_at() {
+    let fx = Fx::new(MULTI).fully_keyed();
+    let digest = fx.card().digest().to_hex();
+    let all_seats = uncompared(&["@0", "@1", "@2"]);
+    // The digest, the set id, an md1 card or a seat check compares no plate.
+    ends(&verify(&fx, &["--digest", &digest]), &all_seats);
+    let value = format!("@0={}", fx.sc(0));
+    ends(&verify(&fx, &["--seat-check", &value]), &all_seats);
+    let md1 = fx.card().md1_00().expect("md1").strings.join(" ");
+    ends(&verify(&fx, &["--against", &md1]), &all_seats);
+    // Some seats: the others are named.
+    let (r0, p1, p2) = (fx.record(0), fx.plate(1), fx.plate(2));
+    let some = uncompared(&["@1", "@2"]);
+    ends(&verify(&fx, &["--keys", &r0]), &some);
+    ends(&verify(&fx, &["--digest", &digest, "--keys", &r0]), &some);
+    let ms1 = fx.ms1(2);
+    ends(
+        &verify(&fx, &["--seeds", &ms1, "--keys", &r0]),
+        &uncompared(&["@1"]),
+    );
+    // Every seat: the bare ending.
+    ends(&verify(&fx, &["--keys", &r0, &p1, &p2]), "verify: passed");
+    ends(
+        &verify(&fx, &["--seeds", &ms1, "--keys", &r0, &p1]),
+        "verify: passed",
+    );
+}
+
+/// With another ending the seats are named on a line of their own above it.
+#[test]
+fn verify_names_the_uncompared_seats_above_another_ending() {
+    let uk = uk();
+    let o = chain(&[&uk]).keys(&[rec('B', 0, 0), rec('G', 7, 0)]).go();
+    ends(&o, NOT_EVERYTHING);
+    has_line(&out(&o), &uncompared_line("seats @1, @2"));
+}
+
+/// The seats of another live card that the first card does not use, and none
+/// of a card another one replaced.
+#[test]
+fn verify_chain_names_the_uncompared_seats_of_another_card() {
+    let uk = uk();
+    let ak = create(&a_args(&uk, &[]));
+    let mine = [rec('B', 0, 0), rec('C', 1, 0), rec('F', 2, 0)];
+    let o = chain(&[&uk, &ak]).keys(&mine).go();
+    ends(&o, &uncompared(&["@3 of card 2"]));
+    let o = chain(&[&uk, &ak]).keys(&[rec('B', 0, 0)]).go();
+    ends(&o, &uncompared(&["@1", "@2", "@3 of card 2"]));
 }
 
 #[test]
@@ -79,7 +151,7 @@ fn verify_card_only_against_an_md1_card_passes() {
     let fx = Fx::new(MULTI);
     let md1 = fx.card().md1_00().expect("md1").strings.join(" ");
     let o = verify(&fx, &["--against", &md1]);
-    ends(&o, "verify: passed");
+    ends(&o, &uncompared(&["@0", "@1", "@2"]));
 }
 
 #[test]
@@ -110,7 +182,7 @@ fn verify_card_only_seat_check_on_a_keyed_seat_passes() {
     let fx = Fx::new(MULTI).fully_keyed();
     let value = format!("@0={}", fx.sc(0));
     let o = verify(&fx, &["--seat-check", &value]);
-    ends(&o, "verify: passed");
+    ends(&o, &uncompared(&["@0", "@1", "@2"]));
 }
 
 /// UK, an addendum AK of it, and `<idUK>:@1=sc:<c>`: the seat check of a
@@ -148,7 +220,7 @@ fn verify_card_only_seat_check_at_another_cards_keyed_seat_passes() {
     // The advised flag, with the first card's digest.
     ends(
         &run().with(&["--digest", &ak.digest]).go(),
-        "verify: passed",
+        &uncompared(&["@0", "@3", "@1 of card 2", "@2 of card 2"]),
     );
 }
 
@@ -210,7 +282,10 @@ fn verify_card_only_addendum_chain_says_only_the_cards_were_read() {
     let run = || Cmd::new("verify").card(&a).net().flag_card(&n);
     ends(&run().go(), SEVERAL_CARDS);
     // The advised flag, with the first card's digest.
-    ends(&run().with(&["--digest", &a.digest]).go(), "verify: passed");
+    ends(
+        &run().with(&["--digest", &a.digest]).go(),
+        &uncompared(&["@0", "@3", "@1 of card 2", "@2 of card 2"]),
+    );
 }
 
 /// `mr verify` of `cards` on testnet, the first positional.
@@ -685,7 +760,7 @@ fn verify_not_everything_given_was_compared() {
     let o = chain(&[&uk, &k])
         .seeds(&[words('B', 0), words('G', 3)])
         .go();
-    ends(&o, "verify: passed");
+    ends(&o, &uncompared(&["@1", "@2", "@4 of card 2"]));
     // Every key of a chain whose cards carry its keys.
     let every = [b, rec('C', 1, 0), rec('F', 2, 0), rec('G', 3, 0)];
     for cards in [[&uk, &ak], [&ak, &uk]] {
@@ -954,7 +1029,7 @@ fn verify_chain_seed_set_aside_at_another_card_is_not_compared() {
         .seeds(&[good])
         .with(&["--digest", &un.digest])
         .go();
-    ends(&o, "verify: passed");
+    ends(&o, &uncompared(&["@0", "@1", "@2"]));
 }
 
 /// The hot seat of the other card: its parent's words (a letter no seat has)
@@ -1020,7 +1095,7 @@ fn verify_chain_hot_seat_of_another_card_compared() {
     );
     ends(
         &chain(&[&ah, &uh]).seeds(&[words('B', 0), e_words]).go(),
-        "verify: passed",
+        &uncompared(&["@3", "@1 of card 2"]),
     );
     // Wrong.
     let head = yr.split_once(']').expect("a record").0;
@@ -1098,7 +1173,7 @@ fn verify_chain_only_another_card_compared_names_the_first() {
     let digest = ["--digest", &ak.digest];
     ends(
         &chain(&[&ak, &uk]).keys(&k).with(&digest).go(),
-        "verify: passed",
+        &uncompared(&["@0", "@3", "@2 of card 2"]),
     );
     refusal(&chain(&[&other, &uk]).keys(&k).with(&digest).go());
     // Another set's card is not linked.
@@ -1108,7 +1183,7 @@ fn verify_chain_only_another_card_compared_names_the_first() {
         &chain(&[&ak, &uk])
             .keys(&[rec('B', 0, 0), rec('C', 1, 0)])
             .go(),
-        "verify: passed",
+        &uncompared(&["@3", "@2 of card 2"]),
     );
 }
 
@@ -1139,7 +1214,7 @@ fn verify_chain_first_card_named_by_digest_passes() {
     let (sk, sj) = (successor(&uk, 'H'), successor(&uk, 'J'));
     ends(
         &chain(&[&uk, &sk]).keys(&[rec('H', 2, 1)]).go(),
-        "verify: passed",
+        &uncompared(&["@0", "@1", "@2"]),
     );
     for first in [&sk, &sj] {
         ends(
@@ -1527,7 +1602,7 @@ fn verify_chain_first_card_named_through_two_successors() {
     let sj = create(&v);
     ends(
         &chain(&[&uk, &sk, &sj]).keys(&[rec('J', 2, 2)]).go(),
-        "verify: passed",
+        &uncompared(&["@0", "@1", "@2"]),
     );
 }
 
@@ -1634,5 +1709,5 @@ fn verify_chain_keyless_first_card_ends_as_before() {
     let o = chain(&[&a, &n])
         .seeds(&[words('B', 0), words('G', 3), words('C', 1)])
         .go();
-    ends(&o, "verify: passed");
+    ends(&o, &uncompared(&["@2 of card 2"]));
 }

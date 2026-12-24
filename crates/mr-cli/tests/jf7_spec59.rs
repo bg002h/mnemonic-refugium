@@ -971,9 +971,11 @@ fn jf7_r71_against_fingerprint_only_line() {
         "{}",
         all(&o)
     );
-    // Two cards with no xpub that compare a fingerprint keep the bare pass.
+    // Two cards with no xpub that compare a fingerprint: no word of the md1
+    // card's xpubs; no plate, record or seed was compared.
     let md1 = fx.card().md1_00().expect("md1").strings.join(" ");
     let o = mr(&verify(&fx, &["--against", &md1]));
     code(&o, 0);
-    assert_eq!(last_line(&o), "verify: passed", "{}", all(&o));
+    let want = format!("{} seats @0, @1, @2: ", crate::fj1_common::NO_KEY_AT);
+    assert!(last_line(&o).starts_with(&want), "{}", all(&o));
 }

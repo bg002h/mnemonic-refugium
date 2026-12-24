@@ -221,9 +221,11 @@ fn p13s_move_step2_text() {
     let d = s1_run(&s1_printed(&ls[at + 2], &[("MR1_CARD", card)]));
     crate::m11_common::code(&d, 0);
     crate::m11_common::has(&d, "card digest: matches");
-    assert_eq!(
-        s1_last(&d),
-        "verify: passed",
+    assert!(
+        s1_last(&d).starts_with(&format!(
+            "{} seats @0, @1, @2: ",
+            crate::fj1_common::NO_KEY_AT
+        )),
         "{}",
         crate::m11_common::all(&d)
     );
@@ -281,9 +283,11 @@ fn p13s_move_step2_cosigner_runs() {
     );
     let d = s1_run(&s1_printed(&step[..at], &[("MR1_CARD", card.clone())]));
     crate::m11_common::code(&d, 0);
-    assert_eq!(
-        s1_last(&d),
-        "verify: passed",
+    assert!(
+        s1_last(&d).starts_with(&format!(
+            "{} seats @0, @1, @2: ",
+            crate::fj1_common::NO_KEY_AT
+        )),
         "{}",
         crate::m11_common::all(&d)
     );
@@ -554,7 +558,11 @@ fn p13s_addition_step2_runs() {
     crate::m11_common::code(&v, 0);
     let out = crate::m11_common::out(&v);
     let last2: Vec<&str> = out.trim_end().lines().rev().take(2).collect();
-    assert_eq!(last2, ["verify: passed", "card digest: matches"], "{out}");
+    assert!(
+        last2[0].starts_with(&format!("{} seats @0, @3: ", crate::fj1_common::NO_KEY_AT)),
+        "{out}"
+    );
+    assert_eq!(last2[1], "card digest: matches", "{out}");
     assert_eq!(
         l,
         "2. Put this addendum and its plates in every kit. At each kit, run `mr verify MR1_CARD --network testnet --digest 5d45d1560819f5ad`, MR1_CARD the kit's copy of this addendum's strings, and `mr verify` with that kit's seeds and plates and `--card` for every other card of this set, add the kit's lines for set 40ca06694f00706b (its set id, card digest and `--seat-check 40ca06694f00706b:@<i>=…` lines, as the kit sheets above give them), and write the date in your journal."
@@ -588,9 +596,11 @@ fn p13s_successor_step2_runs() {
     let v = s1_run(&s1_printed(&l, &[("MR1_CARD", s.strings.clone())]));
     crate::m11_common::code(&v, 0);
     crate::m11_common::has(&v, "card digest: matches");
-    assert_eq!(
-        s1_last(&v),
-        "verify: passed",
+    assert!(
+        s1_last(&v).starts_with(&format!(
+            "{} seats @0, @1, @2: ",
+            crate::fj1_common::NO_KEY_AT
+        )),
         "{}",
         crate::m11_common::all(&v)
     );

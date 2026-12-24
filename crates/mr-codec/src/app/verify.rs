@@ -751,6 +751,9 @@ pub fn run(
     // a shape of the card uses, do not count; the branches below add what
     // the others did compare.
     let mut compared = a.set_id.is_some() || a.digest.is_some() || md1.is_some();
+    // The first card's seats at which a given plate, record or seed was
+    // compared (or fills the seat).
+    let mut met_here = std::collections::BTreeSet::new();
     if inputs_given {
         let run = SeatRun {
             card: &card,
@@ -818,6 +821,16 @@ pub fn run(
         let warnings = seating
             .apply_seat_checks(&checks, false)
             .map_err(Failure::no)?;
+        let paths = run_sc.paths()?;
+        met_here.extend(seating.seed_seats.iter().map(|x| x.seat));
+        met_here.extend((0..n).filter(|&i| {
+            let at = usize::from(i);
+            seating.seats[at].as_ref().is_some_and(|f| {
+                keys.inputs
+                    .iter()
+                    .any(|k| k.path == paths[at] && seat::same_xpub(&k.xpub, &f.xpub))
+            })
+        }));
         let mut first = Counted::at_used_seats(&run_sc, &seating, &keys.inputs)?;
         first.values = seating.compared_checks(&checks);
         compared |= first.any();
@@ -1012,6 +1025,26 @@ pub fn run(
             &silent,
         ));
     }
+    // The seats at which nothing the holder holds was compared: the bare
+    // "verify: passed" is for a run that compared a plate, record or seed at
+    // every seat. Beside another ending they are named on a line above it.
+    let unmet = seats_without_a_key(
+        &ChainFills::new(&cards, network)?,
+        &ch,
+        &met_here,
+        &counted,
+        &keys_given,
+        seeds_given.as_deref().unwrap_or(&[]),
+    );
+    let passes = some_left || !untied.is_empty() || qualified.is_some();
+    let any_met = compared || !others.is_empty() || !untied.is_empty();
+    let first_met = compared || digest_names_first(&ch, &cards, &others);
+    if !unmet.is_empty() && any_met && (passes || !first_met) {
+        r.line(format!(
+            "no plate, record or seed was compared at {}",
+            seats_named(&unmet)
+        ));
+    }
     if !untied.is_empty() {
         // Nothing failed, but nothing ties these seats' keys to this
         // wallet: exit 0 (the spec's failures are a closed list), never the
@@ -1030,9 +1063,13 @@ pub fn run(
     }
     let value_given = inputs_given || !a.seat_checks.seat_check.is_empty();
     let several = cards.len() > 1;
+    if !unmet.is_empty() && first_met && !some_left {
+        r.line(unmet_pass(&unmet));
+        return Ok(crate::app::exit_codes::SUCCESS);
+    }
     r.line(if some_left && (compared || !others.is_empty()) {
         NOT_EVERYTHING_PASS
-    } else if compared || digest_names_first(&ch, &cards, &others) {
+    } else if first_met {
         "verify: passed"
     } else if !others.is_empty() {
         FIRST_CARD_PASS
@@ -1045,6 +1082,91 @@ pub fn run(
         }
     });
     Ok(crate::app::exit_codes::SUCCESS)
+}
+
+/// The seats some shape of the first card or of another live card uses and at
+/// which no given plate, record or seed was compared: the first card's as
+/// "@1" (`met_here` holds its others), another card's, where the first card
+/// does not use the same seat, as "@3 of card 2", its place in the run.
+/// `counted` holds what the other cards' seats were compared with. A
+/// `--seat-check` value, a digest or an md1 card compares no plate.
+fn seats_without_a_key(
+    f: &ChainFills,
+    ch: &mr_codec::chain::Chain,
+    met_here: &std::collections::BTreeSet<u8>,
+    counted: &Counted,
+    keys: &[mr_codec::plates::KeyInput],
+    seeds: &[mr_codec::seeds::Seed],
+) -> Vec<String> {
+    let place = |c: usize, i: usize| (i, &f.cards[c].seat_letters[i], &f.paths[c][i]);
+    let key_met = |c: usize, i: usize| {
+        let own = f.scs[c].keyed_xpub(i as u8);
+        let fp = f.scs[c]
+            .fingerprint(i as u8)
+            .filter(|fp| fp.to_bytes() != [0u8; 4]);
+        keys.iter().any(|k| {
+            counted.keys.contains(&k.position)
+                && k.path == f.paths[c][i]
+                && match (own, fp) {
+                    (Some(x), _) => seat::same_xpub(&x, &k.xpub),
+                    (None, Some(fp)) => k.fingerprint == Some(fp),
+                    (None, None) => true,
+                }
+        })
+    };
+    let seed_met = |c: usize, i: usize| {
+        let letter = f.cards[c].seat_letters[i];
+        let parent = f.scs[c]
+            .hot
+            .filter(|h| h.child_letter == letter)
+            .map(|h| h.parent);
+        seeds.iter().any(|s| {
+            s.positions().iter().any(|p| counted.seeds.contains(p))
+                && (f.seed_fills(c, i, s) || parent == Some(s.letter()))
+        })
+    };
+    let mut out = Vec::new();
+    let mut seen = Vec::new();
+    for c in 0..f.cards.len() {
+        if c > 0 && (ch.is_retired(c) || ch.dup_of(c).is_some()) {
+            continue;
+        }
+        for i in (0..f.cards[c].seat_letters.len()).filter(|&i| f.uses(c, i)) {
+            if seen.contains(&place(c, i)) {
+                continue;
+            }
+            seen.push(place(c, i));
+            if c == 0 && !met_here.contains(&(i as u8)) {
+                out.push(format!("@{i}"));
+            } else if c > 0 && !key_met(c, i) && !seed_met(c, i) {
+                out.push(format!("@{i} of card {}", c + 1));
+            }
+        }
+    }
+    out
+}
+
+/// "seat @1", or "seats @1, @2".
+fn seats_named(seats: &[String]) -> String {
+    format!(
+        "seat{} {}",
+        if seats.len() == 1 { "" } else { "s" },
+        seats.join(", ")
+    )
+}
+
+/// `verify`'s pass when every value given was compared, but no plate, record
+/// or seed at the seats `unmet`.
+fn unmet_pass(unmet: &[String]) -> String {
+    let advice = if unmet.len() == 1 {
+        "To check that seat too, add its mk1 plate or device record with --keys, or its seed with --seeds"
+    } else {
+        "To check those seats too, add their mk1 plates or device records with --keys, or their seeds with --seeds"
+    };
+    format!(
+        "verify: passed, but no plate, record or seed was compared at {}: a wrong or missing key plate there would not show here. {advice}",
+        seats_named(unmet)
+    )
 }
 
 /// `verify`'s pass when some given value was compared and another was
