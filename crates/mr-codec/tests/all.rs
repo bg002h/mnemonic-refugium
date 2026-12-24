@@ -27,6 +27,8 @@ mod pr39_common;
 mod api;
 #[path = "api_first_epoch.rs"]
 mod api_first_epoch;
+#[path = "api_input_weights.rs"]
+mod api_input_weights;
 #[path = "api_member_policy.rs"]
 mod api_member_policy;
 #[path = "api_record_plates.rs"]

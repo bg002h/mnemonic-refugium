@@ -3,7 +3,7 @@
 //! `address`, each `mr`'s verb of that name. Each takes the verb's inputs as a
 //! request (by value), a network (required: there is no network-less call) and an `Io`,
 //! and returns what `mr` prints with its result. Beside them: `create_typed`
-//! (`create` with its result as data), `record_plates`, `member_policy`,
+//! (`create` with its result as data), `record_plates`, `member_policy`, `input_weights`,
 //! `first_receivable_epoch`, `analyze_create_plan`, and
 //! (`design/SPEC_mr_codec_api_m0_remaining.md`) `hand_out`, `current`,
 //! `longest_lead` and `verify_plate`. Every call takes a network; `current`,
@@ -448,6 +448,59 @@ pub fn record_plates(
         );
     }
     Ok(out)
+}
+
+/// One spending path of a member, with the weight of an input that spends by
+/// it ([`input_weights`]).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct InputWeight {
+    /// The path: its keys by card seat, its locks at the member's epoch, and
+    /// whether it is a `tr()` key path.
+    pub path: crate::paths::Path,
+    /// The input's largest weight in WU, its outpoint, sequence and scriptSig
+    /// included: the value of `weight` in Bitcoin Core's `inputs` (`send`,
+    /// `walletcreatefundedpsbt`) or `input_weights` (`fundrawtransaction`).
+    pub weight_wu: u64,
+}
+
+/// The weight of an input that spends from member (`epoch`, `slot`) of
+/// `card`, one entry per spending path (API §3.13), so a caller can fund a
+/// spend Core cannot size itself, a taproot one by its script too. For a
+/// `thresh` it is the path's largest set of signatures. A Schnorr signature
+/// counts 65 bytes, its sighash byte included, and an ECDSA one 72, the
+/// largest standard one; with a hash lock its 32-byte preimage counts too.
+/// The caller picks the path it signs by, or the largest entry when it does
+/// not know: a smaller one than the path used pays too little fee.
+///
+/// `shape` is `mr member`'s `--shape` (`None`: 0). It reads no key and no
+/// seed, prints nothing and hands nothing out, so no guardrail runs; it
+/// refuses a card, a shape or a member `mr member --for-spend` refuses.
+pub fn input_weights(
+    card: Vec<String>,
+    shape: Option<usize>,
+    epoch: u64,
+    slot: usize,
+    network: Network,
+) -> Result<Vec<InputWeight>, Failure> {
+    let c = crate::app::common::read_card(&card, network)?;
+    let shape = crate::app::common::card_shape(&c, shape)?;
+    let ev = shape.evaluator();
+    let m = ev.member(epoch, slot)?;
+    if let Some(e) = crate::guard::bare_sh_slot(ev, slot) {
+        return Err(e.into());
+    }
+    if !m.valid {
+        return Err(crate::Error::InvalidMember { epoch, slot }.into());
+    }
+    crate::guard::row_check(ev, slot, &[epoch])?;
+    let seats = shape.card_seat_map();
+    Ok(crate::cost::tree_max_weights(m.tree()?)?
+        .into_iter()
+        .map(|c| InputWeight {
+            path: seats.path_to_card(&c.path),
+            weight_wu: c.weight_wu,
+        })
+        .collect())
 }
 
 /// `mr address`: the address it derived (`None` when it refused).
