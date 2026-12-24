@@ -328,6 +328,29 @@ fn ms_sit_passphrase_prompts() {
     );
 }
 
+/// ST-PP-10: a passphrase with a space at an end is asked for again.
+#[test]
+fn ms_sit_passphrase_edge_space() {
+    let mut d = kc_drive()
+        .over("Use a BIP39 passphrase with this seed?", 0, &["y"])
+        .over("Type your seed passphrase now", 0, &["x \r", "x\r"]);
+    d.pass = vec![('C', "x".to_owned())];
+    let s = kc_with(&d);
+    let r = &s.run;
+    assert_eq!(r.code, 0, "{r:?}");
+    let line = "the passphrase from the prompt begins or ends with spaces, tabs or a byte-order mark, so it was not used. Remove them; or, if they are part of the passphrase, give --passphrase-exact.";
+    assert_eq!(
+        common::flat_in_order(r, &[line.to_owned(), ST_PP_03.to_owned()]),
+        Ok(()),
+        "{r:?}"
+    );
+    let h = read_hb(&s);
+    assert_eq!(
+        key_c(&h).fingerprint,
+        hex8(seed_c("x").master_fingerprint())
+    );
+}
+
 #[test]
 fn ms_sit_plate_mistyped() {
     // C's plate check is the second "type it from the paper" screen: a mistyped line, then `a`

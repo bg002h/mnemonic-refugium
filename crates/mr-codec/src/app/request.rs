@@ -158,6 +158,10 @@ pub struct CreateRequest {
     /// A seed's BIP-39 passphrase, by input position (`<n>=…`) or by a letter
     /// one given seed has.
     pub passphrase: Vec<String>,
+    /// Refuse a root's passphrase that begins or ends with a space (`mr
+    /// create` sets it unless `--passphrase-exact`; the seeds' passphrases
+    /// are judged where they are asked). Default: false.
+    pub refuse_edge_passphrase: bool,
     /// Accept 12-word seed n.
     pub accept_12_word: Vec<usize>,
     /// Leave out the Fingerprints TLV.
@@ -275,6 +279,7 @@ impl Default for CreateRequest {
             heir_card: Default::default(),
             seeds: Default::default(),
             passphrase: Default::default(),
+            refuse_edge_passphrase: Default::default(),
             accept_12_word: Default::default(),
             no_fingerprints: Default::default(),
             horizon: Default::default(),

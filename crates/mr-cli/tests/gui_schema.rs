@@ -268,9 +268,9 @@ fn gs_root_child_excluded() {
 }
 
 /// The snapshot, plus the file it is pinned to: the body and one line feed
-/// are the 20,961 bytes of `design/gui-schema-mr-expected.json` (20,799
+/// are the 21,119 bytes of `design/gui-schema-mr-expected.json` (20,799
 /// before errata E113 added `--accept-disproved-card` to `create` and
-/// `upgrade`).
+/// `upgrade`, 20,961 before errata E116 added `--passphrase-exact` there).
 #[test]
 fn gs_output_snapshot() {
     let out = raw();
@@ -284,7 +284,7 @@ fn gs_output_snapshot() {
         &file[..],
         "design/gui-schema-mr-expected.json"
     );
-    assert_eq!(file.len(), 20_961);
+    assert_eq!(file.len(), 21_119);
     insta::assert_snapshot!(out.trim_end_matches('\n'));
 }
 
@@ -406,11 +406,13 @@ fn public_flags() -> BTreeSet<(String, String)> {
             "--hot-parent-passphrase",
             "--hot-parent-fp",
             "--hot-cold-seed",
+            "--passphrase-exact",
         ],
     );
     add(
         "upgrade",
         &[
+            "--passphrase-exact",
             "--same-seed",
             "--seed-language",
             "--accept-seed-language",
@@ -454,7 +456,7 @@ fn looks_secret(name: &str, help: &str) -> bool {
 
 #[test]
 fn gs_secret_word_guard() {
-    assert_eq!(public_flags().len(), 28);
+    assert_eq!(public_flags().len(), 30);
     let d = doc();
     let root = mr_cli::Cli::command();
     let mut emitted_all = BTreeSet::new();

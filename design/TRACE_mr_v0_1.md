@@ -15720,3 +15720,12 @@ Spec §5d *Seating in a chain run* and §7 `verify`: in a chain run a key or see
 | §7 verify | L30874 | "of which at least one counts and at least one does not ends" | an addendum of a card with a hot seat, neither with xpubs or fingerprints, both given, the addendum's two seeds and records right and the hot parent, right or wrong: the "not everything" ending and the warning that names the seed | O | FIX | verify_chain_hot_parent_nothing_compares_is_named | GREEN |
 | §7 verify | L30867 | "seat check covers the key of every seat that card's shapes use" | A with N, both without xpubs, all four records and A's values: with N's value for @1: "verify: passed", and with another key at @1: exit 1; without N's value: the "not everything" ending | O | FIX | verify_chain_keys_compared_by_another_cards_seat_check | GREEN |
 | §7 verify | L30895 | "The endings for untied seats and for `--against` above come before these" | a first card with no xpub whose seats records fill, beside a record at no seat's path or for a seat only the other card uses: the line that names it, and the "only filled" ending | O | FIX | verify_not_compared_value_named_above_the_untied_ending | GREEN |
+
+## FIX edge-space (errata E116)
+
+| Spec | Line | Quote | Row | Kind | Phase | Test | Status |
+|---|---|---|---|---|---|---|---|
+| §5c | L17203 | "A passphrase with a space at an end" | `root` and `child` without `--check`: "TREZOR " and the other edges exit 8 with E116's sentence after one entry, no words printed; spaces only: the "held only" sentence with "answer with an empty line"; with `--passphrase-exact`: exit 0 and the fingerprint of the passphrase as typed | O | FIX | edge_space_root_and_child_refuse | GREEN |
+| §5c | L17207 | "every other verb takes it as typed" | `child --check` reads a passphrase with an edge space and matches the card's seats | O | FIX | edge_space_child_check_reads_as_typed | GREEN |
+| §5c | L17207 | "`--passphrase-exact` is given" | `create` and `upgrade` with `--passphrase 1=-`: exit 8, no card; spaces only: "leave out --passphrase 1=-"; with the flag `create` mints the card | O | FIX | edge_space_create_and_upgrade_refuse | GREEN |
+| §5c | L17205 | "begins or ends with a space, a tab or a byte-order" | `create --root -`: exit 8, no card; with the flag the card is minted | O | FIX | edge_space_create_root_refuses | GREEN |

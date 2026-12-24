@@ -1079,17 +1079,20 @@ pub fn passphrase_on_argv(k: usize) -> Failure {
 /// question); then, when `seeds_given` and no value was left to the run's
 /// own refusals (`root…` in `create`, `root_left`), each seed's passphrase
 /// is asked twice through [`ask_secret`], in flag order, and the value
-/// becomes `KEY=<answer>` in memory only.
+/// becomes `KEY=<answer>` in memory only. Unless `exact`
+/// (`--passphrase-exact`), a first answer that begins or ends with a space
+/// is refused (exit 8).
 pub fn ask_passphrases(
     values: &mut [String],
     seeds_given: bool,
     root_left: bool,
+    exact: bool,
 ) -> Result<(), Failure> {
     let keys = passphrase_keys(values, root_left)?;
     if !seeds_given || keys.iter().any(Option::is_none) {
         return Ok(());
     }
-    ask_passphrase_values(values, keys)
+    ask_passphrase_values(values, keys, exact)
 }
 
 /// The argv check of [`ask_passphrases`] alone: each value's key, `None`
@@ -1129,7 +1132,11 @@ pub fn passphrase_keys(values: &[String], root_left: bool) -> Result<Vec<Option<
     Ok(keys)
 }
 
-fn ask_passphrase_values(values: &mut [String], keys: Vec<Option<String>>) -> Result<(), Failure> {
+fn ask_passphrase_values(
+    values: &mut [String],
+    keys: Vec<Option<String>>,
+    exact: bool,
+) -> Result<(), Failure> {
     use zeroize::Zeroize;
     for (v, key) in values.iter_mut().zip(keys) {
         let key = key.expect("checked above");
@@ -1140,6 +1147,12 @@ fn ask_passphrase_values(values: &mut [String], keys: Vec<Option<String>>) -> Re
         };
         let first =
             ask_secret(&format!("seed {key}'s passphrase (not shown):"))?.ok_or_else(none)?;
+        if !exact {
+            let left_out = format!("leave out --passphrase {}", v.as_str());
+            if let Some(line) = mr_codec::app::root::passphrase_edge_line(&first, Some(&left_out)) {
+                return Err(Failure::refused(line));
+            }
+        }
         let again = ask_secret(&format!("seed {key}'s passphrase, typed a second time:"))?
             .ok_or_else(none)?;
         if *first != *again {

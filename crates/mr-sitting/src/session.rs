@@ -71,6 +71,23 @@ use steel::{Device, Steel};
 
 type R<T> = Result<T, Stop>;
 
+/// `sit --passphrase-exact`: a passphrase is taken as typed, a space at an
+/// end included. Set once, before the session.
+pub(crate) static PASSPHRASE_EXACT: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
+
+/// The line that refuses `pass` for a space at an end (ST-PP-10), unless
+/// [`PASSPHRASE_EXACT`]; `may_be_empty` as the question allows none.
+fn edge_line(pass: &str, may_be_empty: bool) -> Option<String> {
+    if PASSPHRASE_EXACT.load(std::sync::atomic::Ordering::Relaxed) {
+        return None;
+    }
+    mr_codec::app::root::passphrase_edge_line(
+        pass,
+        may_be_empty.then_some(mr_codec::app::root::EMPTY_LINE),
+    )
+}
+
 /// What `sit` hands the session after the start screen.
 pub struct Inputs<'a> {
     /// The plan (I1).
@@ -2090,6 +2107,10 @@ impl Session<'_, '_> {
                 ));
                 continue;
             }
+            if let Some(line) = edge_line(&a, false) {
+                self.say(&line);
+                continue;
+            }
             self.ui.task_heading("Confirm seed passphrase");
             self.say(ST_PP_03);
             let b = self.ask_hidden()?;
@@ -4060,6 +4081,10 @@ impl Session<'_, '_> {
                     }
                     let a = loop {
                         let secret = self.ask_hidden()?;
+                        if let Some(line) = edge_line(&secret, !explicit) {
+                            self.say(&line);
+                            continue;
+                        }
                         if !explicit || !secret.is_empty() {
                             break secret;
                         }

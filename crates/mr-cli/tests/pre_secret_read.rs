@@ -61,6 +61,7 @@ fn root_args() -> mr_cli::root::RootArgs {
     mr_cli::root::RootArgs {
         letters: vec!["B".to_owned()],
         from: mr_cli::root::From::Coins,
+        passphrase_exact: false,
     }
 }
 
