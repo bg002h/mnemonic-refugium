@@ -103,7 +103,7 @@ pub(super) struct MohB {
     pub steel_probe: bool,
 }
 
-/// The job id in `lp`'s "request id is <id>".
+/// The job id in `lp`'s `"request id is <id>"`.
 fn job_id(out: &str) -> Option<String> {
     let id = out
         .split("request id is ")
