@@ -427,6 +427,9 @@ pub struct ComparedChecks {
     /// check covers the key of every seat the card's shapes use, so a value
     /// that matches compares each of them.
     pub counted: Counted,
+    /// The seats, each with its card's place in the run, that carry no xpub
+    /// and whose given key or seed such a value covers.
+    pub seats: BTreeSet<(usize, u8)>,
 }
 
 /// `--seat-check` in a chain run (spec §5d *`--seat-check` in a chain run*,
@@ -492,6 +495,10 @@ pub fn other_cards_checks(
                 .counted
                 .extend(Counted::at_used_seats(&sc, &seating, &keys_c)?);
             compared.counted.values.extend(values);
+            let filled = (0u8..).zip(&seating.seats).filter(|(i, f)| {
+                f.is_some() && sc.keyed_xpub(*i).is_none() && !sc.chain.unused.contains(i)
+            });
+            compared.seats.extend(filled.map(|(i, _)| (c, i)));
         }
         for w in warnings {
             r.warn(w);
@@ -1176,7 +1183,7 @@ pub fn run(s: &SeatRun, r: &mut Report) -> Result<(SeatingCard, Seating), Failur
     if matches!(s.verb, SeatVerb::Member | SeatVerb::Address)
         && (!seating.untied.is_empty() || seating.deferred_unconfirmed.is_some())
     {
-        return Err(untied_refusal(s.card, &seating));
+        return Err(untied_refusal(s.card, s.network, &seating));
     }
     Ok((sc, seating))
 }
@@ -1190,8 +1197,9 @@ pub fn run(s: &SeatRun, r: &mut Report) -> Result<(SeatingCard, Seating), Failur
 /// `Filler::Key` is always a plate, since records there only confirm a
 /// seed's seat and never fill one (spec §5c). A verb whose records fill
 /// seats must not reuse it as it stands.
-fn untied_refusal(card: &Card, seating: &Seating) -> Failure {
+fn untied_refusal(card: &Card, network: Network, seating: &Seating) -> Failure {
     let id = card.set_id().to_hex();
+    let on = network.off_main_flag();
     let checks = seating.seat_checks();
     let mut lines: Vec<String> = seating
         .untied
@@ -1203,7 +1211,7 @@ fn untied_refusal(card: &Card, seating: &Seating) -> Failure {
                 .cloned()
                 .unwrap_or_default();
             format!(
-                "seat @{i}: filled by {}, but nothing on this card ties this key to this wallet: give the `--seat-check` value your kit notes give for set {id}, seat @{i} (for an extra plate, the value on its label); if seat @{i} is your own seed's, give the seed with `--seeds`, which ties it; otherwise, if the kit notes give no seat check for seat @{i} nor for any other seat of set {id}, they predate seat checks: re-print them from the kit's re-mint note (`create` or `upgrade` again, which gives the same card); if they give none for this seat only, compare this plate's seat check, {x}, with the seat holder's, and give the holder's (for a sealed or executor-mode heir's seat, which prints none: give the record form of the xpub on the heir's seat-key line, brought from the heir's kit, as HEIR_RECORD, with KIT_SEEDS and KIT_PLATES this kit's seeds and plates, to `mr verify MR1_CARD --seeds - --keys KIT_PLATES \"HEIR_RECORD\"` (at its seeds prompt, KIT_SEEDS) and read the seat check it prints, or re-mint the kit notes; a line with no fingerprint, on a card made with `--no-fingerprints`, gives the record `[00000000/PATH]XPUB`, 00000000 standing for the missing fingerprint)",
+                "seat @{i}: filled by {}, but nothing on this card ties this key to this wallet: give the `--seat-check` value your kit notes give for set {id}, seat @{i} (for an extra plate, the value on its label); if seat @{i} is your own seed's, give the seed with `--seeds`, which ties it; otherwise, if the kit notes give no seat check for seat @{i} nor for any other seat of set {id}, they predate seat checks: re-print them from the kit's re-mint note (`create` or `upgrade` again, which gives the same card); if they give none for this seat only, compare this plate's seat check, {x}, with the seat holder's, and give the holder's (for a sealed or executor-mode heir's seat, which prints none: give the record form of the xpub on the heir's seat-key line, brought from the heir's kit, as HEIR_RECORD, with KIT_SEEDS and KIT_PLATES this kit's seeds and plates, to `mr verify MR1_CARD{on} --seeds - --keys KIT_PLATES \"HEIR_RECORD\"` (at its seeds prompt, KIT_SEEDS) and read the seat check it prints, or re-mint the kit notes; a line with no fingerprint, on a card made with `--no-fingerprints`, gives the record `[00000000/PATH]XPUB`, 00000000 standing for the missing fingerprint)",
                 seating.untied_filler(i),
             )
         })

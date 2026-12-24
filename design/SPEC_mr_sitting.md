@@ -548,7 +548,7 @@ Nothing is written outside the RAM folder before step 7.
 
 Screen ST-NAME-03, then ST-BR-12 (E-SIT-49: the letter is read, the plan asks none, and which letters end the session),
 then the prompt ST-BR-01; input: words (12 or 24, separated by any whitespace,
-ASCII case folded, NFKD), one ms1 string, or one CompactSeedQR (32 or 64 hex digits from a scanner in hex mode; in the full-screen view, `raw12` or `raw24` then a binary scan), read as the seed's entropy. Refusals, each followed by the prompt again: a word
+ASCII case folded, NFKD), one ms1 string, or one CompactSeedQR (32 or 64 hex digits from a scanner in hex mode; in the full-screen view, `raw12` or `raw24` then a binary scan), read as the seed's entropy. A binary scan is taken when it is exactly as long as the seed and ends in CR, LF or CR LF; one whose last seed byte is itself CR or LF is taken only before CR LF, since a scan that lost a byte looks the same otherwise. Any other scan is asked for again, with the hex scan, the ms1 code and the words named as the other ways. Refusals, each followed by the prompt again: a word
 not in the English list, by position only (ST-BR-02; non-English seeds are refused this way, M8,
 UI L3435); a word count other than 12 or 24 (ST-BR-03); BIP-39 checksum (ST-BR-04); an ms1 string
 that does not read as a 16- or 32-byte `entr` secret (ST-BR-05). Nothing typed is echoed in a

@@ -211,8 +211,7 @@ impl Port for FdPort {
             if crate::wipe::stop_requested() {
                 return None;
             }
-            // An idle gap delimits one scan. The exact byte count plus the
-            // terminator distinguishes a truncated scan from payload CR/LF.
+            // An idle gap delimits one scan.
             if !poll0(if started { 500 } else { 20000 }).ok()? {
                 break;
             }
@@ -235,10 +234,17 @@ impl Port for FdPort {
                 frame.extend_from_slice(&chunk[..n]);
             }
         }
+        // A seed that lost a byte and a reader's CR LF are as long as a whole
+        // seed and one line end, so a last seed byte that is a line end is
+        // taken only before CR LF. Nothing else tells the two apart: a second
+        // scan by the same reader can lose the same byte.
+        let line_end = |b: Option<&u8>| matches!(b, Some(b'\r' | b'\n'));
         if !overflow
-            && frame
-                .get(length..)
-                .is_some_and(|end| matches!(end, b"\r" | b"\n" | b"\r\n"))
+            && match frame.get(length..) {
+                Some(b"\r\n") => true,
+                Some(b"\r" | b"\n") => !line_end(frame.get(length - 1)),
+                _ => false,
+            }
         {
             frame.truncate(length);
             return Some(frame);
@@ -1310,7 +1316,7 @@ impl<P: Port> Ui for Tui<P> {
                 ));
             }
             self.say(
-                "No complete binary scan. Type raw12 or raw24 to retry, or scan with hex output.",
+                "No complete binary scan, or its end was not clear: a lost byte would make another seed. Type raw12 or raw24 to retry. If this comes again, scan with hex output, scan the ms1 code, or type the words.",
             );
             self.valve_consent()?;
             line = self.line(false, false)?;
@@ -1969,6 +1975,89 @@ mod signal_stop_tests {
         );
         // SAFETY: the write end is ours and unused.
         unsafe { libc::close(fds[1]) };
+    }
+}
+
+#[cfg(test)]
+mod raw_scan_tests {
+    use super::*;
+
+    /// What the real reader makes of each frame of `frames`, sent to it on
+    /// fd 0 as one scan of a seed of `length` bytes.
+    fn scan(length: usize, frames: &[Vec<u8>]) -> Vec<Vec<u8>> {
+        let mut fds = [0i32; 2];
+        // SAFETY: a valid two-int out-buffer.
+        assert_eq!(unsafe { libc::pipe(fds.as_mut_ptr()) }, 0);
+        // SAFETY: fd 0 becomes the pipe's read end; the write end is held.
+        assert!(unsafe { libc::dup2(fds[0], 0) } >= 0);
+        let mut port = FdPort {
+            buf: Zeroizing::new(Vec::new()),
+            queue: std::collections::VecDeque::new(),
+            idle: 0,
+            previous_cr: false,
+        };
+        frames
+            .iter()
+            .map(|f| {
+                // SAFETY: the held write end and a valid buffer.
+                let n = unsafe { libc::write(fds[1], f.as_ptr().cast(), f.len()) };
+                assert_eq!(n, f.len() as isize);
+                port.raw_seed(length).expect("not stopped").to_vec()
+            })
+            .collect()
+    }
+
+    /// `n` payload bytes (none a line end), then `end`.
+    fn frame(n: usize, end: &[u8]) -> Vec<u8> {
+        let mut f: Vec<u8> = (0..n as u8).map(|b| 0x40 + b).collect();
+        f.extend_from_slice(end);
+        f
+    }
+
+    /// A scan that lost a byte is never another seed.
+    #[test]
+    fn raw_scan_one_byte_short_is_no_seed() {
+        for length in [16, 32] {
+            let short: Vec<Vec<u8>> = [
+                &b"\r\n"[..],
+                b"\nx",
+                b"\n\r",
+                b"\r\r",
+                b"\n\n",
+                b"\r",
+                b"\n",
+                b"",
+            ]
+            .iter()
+            .map(|end| frame(length - 1, end))
+            .collect();
+            for (f, got) in short.iter().zip(scan(length, &short)) {
+                assert!(got.is_empty(), "{length}: {:02x?}", &f[length - 1..]);
+            }
+        }
+    }
+
+    /// A whole scan is taken, line ends inside it too; one that ends in a
+    /// line end needs a reader that sends CR LF after it.
+    #[test]
+    fn raw_scan_whole_is_the_seed() {
+        for length in [16, 32] {
+            let mut frames: Vec<Vec<u8>> = [&b"\r"[..], b"\n", b"\r\n"]
+                .iter()
+                .map(|end| frame(length, end))
+                .collect();
+            let mut inner = frame(length, b"\n");
+            inner[length - 3..length - 1].copy_from_slice(b"\r\n");
+            frames.push(inner);
+            for last in [b'\r', b'\n'] {
+                let mut f = frame(length, b"\r\n");
+                f[length - 1] = last;
+                frames.push(f);
+            }
+            for (f, got) in frames.iter().zip(scan(length, &frames)) {
+                assert_eq!(got, f[..length], "{length}");
+            }
+        }
     }
 }
 

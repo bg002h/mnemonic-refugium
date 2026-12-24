@@ -1574,7 +1574,13 @@ fn ms_kit_view_refusals() {
     );
     // A good plan, no terminal: exit 32 and its own text; nothing on stdout.
     let r = dev(
-        &["kit-view", "--kit", plan.to_str().unwrap()],
+        &[
+            "kit-view",
+            "--kit",
+            plan.to_str().unwrap(),
+            "--network",
+            "signet",
+        ],
         Some(&rt.0),
         &fake.0,
         &[],
@@ -1597,7 +1603,13 @@ fn ms_kit_view_reads_public_kit() {
     let fake = FakeDir::new();
     let kit = common::fixture("public-kit-alice.txt");
     let r = dev(
-        &["kit-view", "--kit", kit.to_str().unwrap()],
+        &[
+            "kit-view",
+            "--kit",
+            kit.to_str().unwrap(),
+            "--network",
+            "signet",
+        ],
         Some(&rt.0),
         &fake.0,
         &[],
@@ -1672,6 +1684,125 @@ fn ms_kit_view_public_kit_parts_in_order() {
     }
     p.send("\x1b");
     assert_eq!(p.finish(), 0, "Esc closes the viewer with exit 0");
+}
+
+/// A public key plate of a mainnet key (the published BIP-32 test vector 1).
+const MAIN_PLATE: &str = "\
+mk1qpczrnpqqsqszqsrqs6yyxf7lcpcpqyqsqyqrq5qszqqspygkg0taadzlyzyv6uuerskr6txgzw222vxckz0ql5aeq0hxjfj0e5rn45da2dr
+mk1qpczrnpptkmg8slldmrmz5plqdtmlc0rg8gpc6072e2rpx2ke049z6pzlw52vqt58gqj57yka6xu9sy880psfgxj5t86qhhp352
+";
+
+/// The wallet card line of the public kit fixture, which decodes on every network.
+fn wallet_card() -> String {
+    let kit = std::fs::read_to_string(common::fixture("public-kit-alice.txt")).expect("fixture");
+    kit.lines()
+        .find(|l| l.starts_with("mr1"))
+        .expect("a wallet card")
+        .to_owned()
+}
+
+/// kit-view takes the network from the kit's key plates: a mainnet kit opened without
+/// `--network` is shown as a mainnet wallet.
+#[test]
+fn ms_kit_view_mainnet_kit_shown_as_mainnet() {
+    let rt = RuntimeDir::new();
+    let kit = rt.0.join("main.txt");
+    std::fs::write(
+        &kit,
+        format!("# Refugium public kit v1\n{}\n{MAIN_PLATE}", wallet_card()),
+    )
+    .unwrap();
+    let mut p = view_pty(&["kit-view", "--kit", kit.to_str().unwrap()], &rt.0);
+    let title = "Public kit  Card 1  Part 1/1";
+    p.wait_screen(title, |r| r.join("\n").contains(title));
+    p.send("d");
+    p.wait_screen("the network", |r| {
+        let s = r.join("\n");
+        assert!(!s.contains("(signet)"), "{s}");
+        s.contains("Wallet card (main)")
+    });
+    p.send("\x1b");
+    assert_eq!(p.finish(), 0, "Esc closes the viewer with exit 0");
+}
+
+/// Where the key plates do not tell the network, kit-view asks for it; where they contradict
+/// the one given, or each other, it refuses. A kit without a wallet card needs none.
+#[test]
+fn ms_kit_view_network_asked_for_never_assumed() {
+    let rt = RuntimeDir::new();
+    let fake = FakeDir::new();
+    let alice = std::fs::read_to_string(common::fixture("public-kit-alice.txt")).unwrap();
+    let card = wallet_card();
+    let p = rt.0.join("kit.txt");
+    let shown = p.display().to_string();
+    let run = |kit: &str, network: &[&str]| {
+        std::fs::write(&p, kit).unwrap();
+        let mut args = vec!["kit-view", "--kit", p.to_str().unwrap()];
+        args.extend_from_slice(network);
+        let r = dev(&args, Some(&rt.0), &fake.0, &[]);
+        assert!(r.out.is_empty(), "{}", r.out);
+        (r.code, r.err.trim_end().to_owned())
+    };
+    let opened = (
+        32,
+        "mr-sitting: kit-view needs an interactive terminal".to_owned(),
+    );
+    assert_eq!(
+        run(&alice, &[]),
+        (
+            2,
+            format!(
+                "mr-sitting: kit-view: the key plates in {shown} are for a test network, but do not say which one: add --network signet, --network testnet or --network regtest, the network this wallet was made for"
+            )
+        )
+    );
+    assert_eq!(run(&alice, &["--network", "testnet"]), opened);
+    assert_eq!(
+        run(&alice, &["--network", "main"]),
+        (
+            8,
+            format!(
+                "mr-sitting: kit-view: --network main does not fit the key plates in {shown}, which are for a test network: give signet, testnet or regtest, the network this wallet was made for"
+            )
+        )
+    );
+    let main = format!("# Refugium public kit v1\n{card}\n{MAIN_PLATE}");
+    assert_eq!(run(&main, &[]), opened);
+    assert_eq!(run(&main, &["--network", "main"]), opened);
+    assert_eq!(
+        run(&main, &["--network", "signet"]),
+        (
+            8,
+            format!(
+                "mr-sitting: kit-view: --network signet does not fit the key plates in {shown}, which are for mainnet: give --network main, or leave --network out"
+            )
+        )
+    );
+    let bare = format!("# Refugium public kit v1\n{card}\n");
+    assert_eq!(
+        run(&bare, &[]),
+        (
+            2,
+            format!(
+                "mr-sitting: kit-view: no key plate in {shown} says which network its wallet card is for: add --network main, --network signet, --network testnet or --network regtest, the network this wallet was made for"
+            )
+        )
+    );
+    assert_eq!(run(&bare, &["--network", "main"]), opened);
+    let mixed = format!("{}\n{MAIN_PLATE}", alice.trim_end());
+    for network in [&[][..], &["--network", "main"]] {
+        assert_eq!(
+            run(&mixed, network),
+            (
+                2,
+                format!(
+                    "mr-sitting: kit-view: {shown} holds key plates of mainnet and of a test network, so they are not of one wallet: export the kit file again from mr-gui"
+                )
+            )
+        );
+    }
+    let plates = format!("# Refugium public kit v1\n{MAIN_PLATE}");
+    assert_eq!(run(&plates, &[]), opened);
 }
 
 /// F5: the refusals of a file that is neither kind, a public kit of another version, a

@@ -4197,8 +4197,6 @@ pub fn hot_cold_guard_card(
     accept: bool,
     ctx: &Ctx,
 ) -> Result<Vec<String>, Error> {
-    use crate::hot::same_seed;
-    use crate::paths::{Rate, within_threshold};
     use md_codec::tree::InternalKey;
     if let Some(h) = hot_seat {
         let hk = seats.get(usize::from(h)).cloned().unwrap_or_default();
@@ -4224,6 +4222,69 @@ pub fn hot_cold_guard_card(
             }
         }
     }
+    hot_cold_verdict(hot_cold_hits(shapes, seats, ctx)?, accept)
+}
+
+/// `--hot-cold-seed`'s test over the live chain (owner ruling 2026-11-24): a
+/// new addendum's shapes `new` with those of the live cards given, `given`.
+/// What the given cards have by themselves was accepted when they were made
+/// and is not asked for again. A given shape with no receivable epoch left
+/// takes no part: nothing new is received on it. Seats are card seats, which
+/// a chain's cards share.
+pub fn hot_cold_guard_chain(
+    given: &[(&Evaluator, Vec<u8>)],
+    new: &[(&Evaluator, Vec<u8>)],
+    seats: &[crate::hot::SeatKey],
+    accept: bool,
+    ctx: &Ctx,
+) -> Result<Vec<String>, Error> {
+    let mut shapes: Vec<(&Evaluator, Vec<u8>)> = Vec::new();
+    for (ev, map) in given {
+        match first_epochs(ev, ctx) {
+            Ok(_) => shapes.push((*ev, map.clone())),
+            Err(Error::NoReceivableEpoch) => {}
+            Err(e) => return Err(e),
+        }
+    }
+    let before = hot_cold_hits(&shapes, seats, ctx)?;
+    shapes.extend(new.iter().cloned());
+    let mut hits = hot_cold_hits(&shapes, seats, ctx)?;
+    hits.retain(|h| !before.contains(h));
+    hot_cold_verdict(hits, accept)
+}
+
+/// The refusal of the first of `hits`, or each one's line when the consent
+/// is given.
+fn hot_cold_verdict(hits: Vec<HotColdHit>, accept: bool) -> Result<Vec<String>, Error> {
+    let mut lines = Vec::new();
+    for (a, b, when) in hits {
+        if !accept {
+            return Err(Error::HotColdSeed {
+                single: a,
+                quorum: b,
+                when,
+            });
+        }
+        lines.push(format!(
+            "`--hot-cold-seed`: seat @{a}'s seed alone spends {when}, and the same seed sits in a \
+             multi-key quorum at seat @{b}: whoever holds its device holds that quorum key too"
+        ));
+    }
+    Ok(lines)
+}
+
+/// A seat whose seed alone spends soon, the quorum seat with the same seed,
+/// and when the first can spend.
+type HotColdHit = (u8, u8, String);
+
+/// Every [`HotColdHit`] of `shapes` taken together, by the single-key seat.
+fn hot_cold_hits(
+    shapes: &[(&Evaluator, Vec<u8>)],
+    seats: &[crate::hot::SeatKey],
+    ctx: &Ctx,
+) -> Result<Vec<HotColdHit>, Error> {
+    use crate::hot::same_seed;
+    use crate::paths::{Rate, within_threshold};
     let none = BTreeSet::new();
     let mut singles: Vec<(u8, i128, String)> = Vec::new();
     let mut quorum: BTreeSet<u8> = BTreeSet::new();
@@ -4266,7 +4327,7 @@ pub fn hot_cold_guard_card(
         }
     }
     singles.sort_by_key(|(seat, _, _)| *seat);
-    let mut lines = Vec::new();
+    let mut hits = Vec::new();
     for (a, _, when) in &singles {
         let Some(sa) = seats.get(usize::from(*a)) else {
             continue;
@@ -4281,17 +4342,7 @@ pub fn hot_cold_guard_card(
         let Some(b) = hit else {
             continue;
         };
-        if !accept {
-            return Err(Error::HotColdSeed {
-                single: *a,
-                quorum: b,
-                when: when.clone(),
-            });
-        }
-        lines.push(format!(
-            "`--hot-cold-seed`: seat @{a}'s seed alone spends {when}, and the same seed sits in a \
-             multi-key quorum at seat @{b}: whoever holds its device holds that quorum key too"
-        ));
+        hits.push((*a, b, when.clone()));
     }
-    Ok(lines)
+    Ok(hits)
 }

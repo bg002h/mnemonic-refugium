@@ -1112,3 +1112,4 @@
 ["m11_member_flag_next", "not printed"]
 ["pr_a_passed_date_is_open_now", "not printed"]
 ["pr_the_cosigner_pages_registration_command_runs", "printed"]
+["heir_command_runs_as_printed", "printed"]

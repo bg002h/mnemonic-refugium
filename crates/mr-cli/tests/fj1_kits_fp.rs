@@ -117,6 +117,8 @@ fn ahs_output_with(hs: &Made, alice_role: &str, extra: &[&str]) -> std::process:
     let mut all = vec![alice_role, "bob=heir:D", "dan=cosigner:H"];
     all.extend_from_slice(extra);
     v.extend(roles(&all));
+    // @0 spends alone on HS and sits in a quorum here.
+    v.push("--hot-cold-seed".to_owned());
     create_output(&v)
 }
 

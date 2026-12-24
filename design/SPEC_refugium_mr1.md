@@ -17316,8 +17316,11 @@ the header cleaner than a must-be-0 flag would. With it goes
   fingerprint is another seat's is that seat's, r26 M1, and is never
   compared here; *default*, E50 reading 1). The same holds for a seat
   a device record fills (`verify`; in `member` and `address` a record
-  only confirms a seed, and one that disagrees leaves the seat
-  unconfirmed).
+  only confirms a seed, and one that disagrees with what fills the seat
+  is refused, exit 1, whether or not the card declares a fingerprint for
+  the seat, and `--accept-unconfirmed-seeds` does not lift it; so is one
+  that gives the seat's key another master fingerprint than the seed or
+  plate that fills it).
   (b) **With a Fingerprints TLV**, a lettered seat takes the given seed
   of its letter whose master fingerprint (with its passphrase) equals
   the seat's, in every verb; a given seed that matches no seat's
@@ -17894,9 +17897,12 @@ the header cleaner than a must-be-0 flag would. With it goes
     `member` and `address` ("seat <i>: seed <n> and plate <k> give
     different keys: a wrong plate, a wrong seed or a wrong passphrase;
     drop one or fix it", "record <k>" and "a wrong record" when a device
-    record fills the seat, in `verify`: in `member` and `address` a record
-    only confirms a seed, and one that disagrees leaves the seat
-    unconfirmed; *default*, E50 reading 1, review r1 N3), and are a loud
+    record fills the seat, in `verify`; in `member` and `address`, where a
+    record only confirms: "seat <i>: seed <n> and record <k> give
+    different keys: a wrong record, a wrong seed or a wrong passphrase, so
+    nothing is given out; check the seed words and its passphrase (no
+    passphrase was given), or, if record <k> is not of this wallet, leave
+    it out"; *default*, E50 reading 1, review r1 N3), and are a loud
     warning in `export` and `member --for-spend` (r22 M2; "seat <i>: seed
     <n> and plate <k> give different keys: the plate fills the seat"): by
     precedence (a) **the plate fills the seat**; `export` also scans the
@@ -17990,6 +17996,7 @@ the header cleaner than a must-be-0 flag would. With it goes
     HEIR_RECORD, with KIT_SEEDS and KIT_PLATES this kit's seeds and
     plates, to
     `mr verify MR1_CARD --seeds KIT_SEEDS --keys KIT_PLATES "HEIR_RECORD"`
+    (off mainnet with ` --network <net>` after MR1_CARD)
     and read the seat check it prints, or re-mint the kit notes)" (the
     command's `--seeds` and the clause after it *default*, journeys r7
     R7-2, review r233 M-3, as built, errata E57 "Spec PR 59 build: R7-1
@@ -22242,7 +22249,8 @@ J-B5, J-C5).
   SEAT the seat (`@0`, `@1`, …) and RECORD the device record this
   kit keeps for that seat, never a new export; it must end with "verify:
   passed", or with "verify: passed, but not everything you gave was
-  compared" or a line that begins "verify: passed, but seat" (a seat none
+  compared" or a line that begins "verify: passed, but seat" or "verify:
+  passed, but no plate, record or seed was compared" (a seat none
   of these seeds fills: before you register, check its key as that line
   says), where no line above says "in no shape of this card" of a seat
   you added a record for (add none for such a seat; a seed and a record
@@ -23018,8 +23026,8 @@ build of J2 follows this section where it names a §5d sentence:
    and changes no byte of the card (today's `create`; an `--open-slot`
    no row needs sets no consent bit). A successor holds every shape on
    one card and runs §6's guardrails on them together, at its own tip
-   (`--hot-cold-seed` stays card-wide, §6 *Per shape*, and no chain-wide
-   check tests it), and the refused run stopped at step 7, before its
+   (`--hot-cold-seed` too, §6 *Per shape*; an addendum's run tests it with
+   the live chain's shapes), and the refused run stopped at step 7, before its
    guardrails, so the successor may need a flag that neither the run nor
    any card was given: RS2A's, RH's addendum's and AHN0's successors
    need `--hot-cold-seed`, each added shape putting @0, which spends
@@ -25457,7 +25465,13 @@ Every refusal below names its override flag and prints why it exists.
   for byte as before (build readings of fold I, item (1)). There is no
   weaker-shape line (item (4)); `address` prints the neutral shape
   summary instead (§7 `address`; batch 1, item (1)). `--hot-cold-seed`
-  stays card-wide.
+  stays card-wide, and `create --addendum-to` also tests the new card's
+  shapes together with those of the live cards of its chain (owner ruling
+  2026-11-24): a seat whose seed alone spends soon on one of them and
+  that sits in a multi-key quorum on another needs the flag. What the
+  cards given already have among themselves, with the same opening time,
+  is not asked for again. The refusal reads "this card and the live cards
+  of its set together: seat @<i>'s seed alone spends …".
 - **Opening times.** The guardrails below compare *paths*. A path of a
   member is one way to satisfy its script; it corresponds to the path of
   slot 0 that satisfies the same template leaves (keys, hashes and
@@ -30936,7 +30950,9 @@ register the `-tr` members
   key that its own value ties); for a
   sealed or executor-mode heir's seat, the seat check printed by `mr
   verify MR1_CARD --seeds KIT_SEEDS --keys KIT_PLATES "HEIR_RECORD"`
-  (HEIR_RECORD the record form of the xpub on the heir's seat-key line,
+  (off mainnet with ` --network <net>` after MR1_CARD, as every command
+  `mr` prints for a card names its network;
+  HEIR_RECORD the record form of the xpub on the heir's seat-key line,
   brought from the heir's kit, and KIT_SEEDS and KIT_PLATES this kit's
   seeds and plates), or re-minted kit notes)" ("seats @<i>,
   @<j> are only filled: … ties their keys … compare their seat checks
@@ -31021,7 +31037,27 @@ register the `-tr` members
   a later card; but it ends "verify: passed" when the first card is the
   predecessor, by successor links alone, of a card such a value was
   compared with: each successor names its predecessor's card digest, which
-  covers every byte of it. The endings for untied seats and for
+  covers every byte of it. The bare "verify: passed" also says that a
+  given plate, record or seed was compared at every seat. A passing run
+  that would end so, but compared none at some seat a shape of the first
+  card uses, or of another live card where the first does not use the
+  same seat, ends "verify: passed, but no plate, record or seed was
+  compared at seat @<i>: a wrong or missing key plate there would not
+  show here. To check that seat too, add its mk1 plate or device record
+  with --keys, or its seed with --seeds" ("at seats @<i>, @<j>: … To check
+  those seats too, add their mk1 plates or device records with --keys, or
+  their seeds with --seeds"), a seat of another card named "@<i> of card
+  <n>", <n> its place in the run, and exits 0. A digest, a set id, an md1
+  card and a `--seat-check` value compare no plate. Two cards use the
+  same seat only where both give it one letter and path and declare the
+  same key there (xpub, fingerprint and hot child, or none of them). At
+  another card's seat a key or seed is compared only where it has the
+  xpub that card carries there; where the card carries none, only a seed
+  of the fingerprint it declares there, or a key or seed that a matching
+  `--seat-check` value of that card covers. Beside another ending
+  that follows a comparison, those seats are named on the line before
+  it: "no plate, record or seed was compared at seats @<i>, @<j>". The
+  endings for untied seats and for
   `--against` above come before these.
   Seeds are given as in
   §5c (passphrases by position, merged duplicates; `verify`, `member`,
@@ -31148,7 +31184,8 @@ register the `-tr` members
   fingerprints and another wallet's xpubs against a fingerprint-only
   md1, passed bare, though the trigger above already covered it). When the
   two cards carry an xpub at no seat, a fingerprint-only comparison
-  keeps the bare "verify: passed": no xpub is left unchecked there.
+  adds none of these lines: no xpub is left unchecked there (the seats no
+  plate, record or seed was compared at are named as above).
 - `mr verify --network <net> --seat-lines <lines> --seeds …
   [--seed-language <n>=<lang> …] [--accept-seed-language <n> …] [--passphrase-stdin <n> …] [--passphrase-file <n>=<path> …]` (no
   card; the passphrase flags, §18) — the seat-key check of a sealed or executor-mode heir's kit

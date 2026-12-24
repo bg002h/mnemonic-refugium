@@ -7,6 +7,20 @@ use crate::b3_items::{clause_verify, co_pair};
 use crate::fj1_common::*;
 use crate::p13s_items::{s2_rb, s2_rb_typo};
 
+/// [`crate::fj1_common::add_seats_args`] with `--hot-cold-seed`: the base
+/// cards here give @0 a path alone, and the addendum puts it in a quorum.
+fn add_seats_args(
+    base: &Made,
+    cards: &[&Made],
+    keep: (char, u8),
+    seats: &[(char, u8)],
+    rs: &[&str],
+) -> Vec<String> {
+    let mut v = crate::fj1_common::add_seats_args(base, cards, keep, seats, rs);
+    v.push("--hot-cold-seed".to_owned());
+    v
+}
+
 // ---- item 1: verify's only-filled line names the kept record -------------
 
 const SINGULAR: &str = "or on its device record's line (where this card declares no master fingerprint for that seat, only the device record this kit keeps for it, never a new export: nothing checks a new export's passphrase there, and a wrong one gives another key that its own value ties); for a sealed or executor-mode heir's seat";

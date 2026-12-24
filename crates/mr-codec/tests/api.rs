@@ -309,6 +309,8 @@ fn typed_ra(base: &MintedCard, file: &TypedShapes) -> CreateRequest {
     r.no_other_cards_on_these_paths = true;
     r.root_letters = vec![(None, [1, 3].into_iter().collect())];
     r.role = s(&["alice=creator:B,D", "bob=heir:D", "gina=cosigner:G"]);
+    // @0 spends alone on the base card and sits in a quorum here.
+    r.hot_cold_seed = true;
     r.keys.keys = vec![
         typed_record(&typed_child(TYPED_ROOT1, 'B'), 0),
         typed_record(&g, 2),

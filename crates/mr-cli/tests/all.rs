@@ -136,8 +136,12 @@ mod grade_cli;
 mod gs_items;
 #[path = "gui_schema.rs"]
 mod gui_schema;
+#[path = "heir_command.rs"]
+mod heir_command;
 #[path = "held_position.rs"]
 mod held_position;
+#[path = "hot_cold_chain.rs"]
+mod hot_cold_chain;
 #[path = "in_dash_stdin.rs"]
 mod in_dash_stdin;
 #[path = "item_position.rs"]
@@ -352,6 +356,8 @@ mod pr52_build;
 mod pr54_build;
 #[path = "printed_roads.rs"]
 mod printed_roads;
+#[path = "record_compared.rs"]
+mod record_compared;
 #[path = "sch_alias.rs"]
 mod sch_alias;
 #[path = "sec_export_shape0.rs"]
