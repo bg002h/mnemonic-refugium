@@ -744,13 +744,88 @@ pub(crate) fn describe_card(records: &[String], network: mr_codec::Network) -> S
     }
 }
 
+/// The network to decode the kit's wallet card for: `given`, or the one the kit's key plates name
+/// (a mainnet key names mainnet; a test key only a test network). `Err`: the exit code and why it
+/// is not known, or `given` is not the plates'. `None`: no wallet card, so none is needed.
+fn view_network(
+    kit: &Path,
+    items: &[Shown],
+    given: Option<mr_codec::Network>,
+) -> Result<Option<mr_codec::Network>, (u8, String)> {
+    use mr_codec::Network;
+    let kit = kit.display();
+    let cards = || {
+        items.iter().filter_map(|i| match &i.about {
+            About::Card(records) => Some(records),
+            About::Fixed(_) => None,
+        })
+    };
+    let keys: Vec<bool> = cards()
+        .filter(|r| r[0].starts_with("mk1"))
+        .filter_map(|r| {
+            let refs: Vec<&str> = r.iter().map(String::as_str).collect();
+            mr_codec::plates::read_key(1, &refs).ok()
+        })
+        .map(|key| key.xpub.network.is_mainnet())
+        .collect();
+    let (main, test) = (keys.contains(&true), keys.contains(&false));
+    if main && test {
+        return Err((
+            X::INVALID,
+            format!(
+                "{kit} holds key plates of mainnet and of a test network, so they are not of one wallet: export the kit file again from mr-gui"
+            ),
+        ));
+    }
+    match given {
+        Some(n) if main && n != Network::Main => Err((
+            X::REFUSED,
+            format!(
+                "--network {n} does not fit the key plates in {kit}, which are for mainnet: give --network main, or leave --network out"
+            ),
+        )),
+        Some(Network::Main) if test => Err((
+            X::REFUSED,
+            format!(
+                "--network main does not fit the key plates in {kit}, which are for a test network: give signet, testnet or regtest, the network this wallet was made for"
+            ),
+        )),
+        Some(n) => Ok(Some(n)),
+        None if !cards().any(|r| r[0].starts_with("mr1")) => Ok(None),
+        None if main => Ok(Some(Network::Main)),
+        None if test => Err((
+            X::INVALID,
+            format!(
+                "the key plates in {kit} are for a test network, but do not say which one: add --network signet, --network testnet or --network regtest, the network this wallet was made for"
+            ),
+        )),
+        None => Err((
+            X::INVALID,
+            format!(
+                "no key plate in {kit} says which network its wallet card is for: add --network main, --network signet, --network testnet or --network regtest, the network this wallet was made for"
+            ),
+        )),
+    }
+}
+
 /// Read-only paper backup viewer for a public kit exported by the wallet, or a kit payload plan.
-pub fn kit_view(kit: &Path, network: mr_codec::Network) -> u8 {
+pub fn kit_view(kit: &Path, network: Option<mr_codec::Network>) -> u8 {
     use crate::tui::backup::Exit;
     use std::io::IsTerminal;
     let items = match load_view(kit) {
         Ok(v) => v,
         Err(code) => return code,
+    };
+    let network = match on_codec_stack(|| view_network(kit, &items, network)) {
+        // A kit with no wallet card shows nothing that depends on it.
+        Some(Ok(n)) => n.unwrap_or(mr_codec::Network::Main),
+        Some(Err((code, why))) => return err(code, format!("mr-sitting: kit-view: {why}")),
+        None => {
+            return err(
+                X::IO,
+                "mr-sitting: kit-view: there is no memory to read the key plates".into(),
+            );
+        }
     };
     if !std::io::stdin().is_terminal() || !std::io::stderr().is_terminal() {
         return err(
