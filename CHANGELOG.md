@@ -2,10 +2,13 @@
 
 ## Unreleased
 
-- `mr-sitting`: printing a seed page or the recovery sheet now says when the print job's number was not reported, so that
-  job cannot be purged, and how to find and cancel it. Before, nothing was said and the job stayed in the print queue.
+- `mr-sitting`: when the print job of a seed page or of the recovery sheet gets no job number, `mr-sitting` cannot purge
+  it, and now says so: on a screen of its own, again with the last backup list and when the run ends, with how to find
+  and cancel each job. Before, nothing was said and the job stayed in the print queue.
 - `mr-sitting`: a stop made when no more memory could be locked could end in an abort, and nothing held that abort
   back until the wipe was done. The stop's timer is now started in a way that reports a refusal instead of aborting.
+- `mr-sitting`: a thread started while no more memory could be locked could abort the program in the middle of a
+  sitting, with no wipe. No signal stacks are made now. A stack overflow still ends the program, with no message.
 
 ## mr [0.1.0-alpha.5] — 2026-12-24
 

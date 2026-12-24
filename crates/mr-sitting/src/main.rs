@@ -326,6 +326,71 @@ static VALVE: valve::Valve = valve::Valve;
 #[unsafe(link_section = ".init_array")]
 static PROBE: extern "C" fn() = mr_cli::out::probe_std_fds;
 
+/// No signal stacks. std maps one for every thread it starts and aborts the process when the
+/// mapping is refused (at the memory-lock limit, in mid-sitting: no wipe, no stop text). It makes
+/// none when `SIGSEGV` and `SIGBUS` already have a handler at program start. This handler puts the
+/// default back, so a fault or a stack overflow still ends the process, with no message.
+#[cfg(target_os = "linux")]
+#[used]
+#[unsafe(link_section = ".init_array")]
+static NO_SIGNAL_STACKS: extern "C" fn() = {
+    extern "C" fn fault(sig: libc::c_int) {
+        // SAFETY: async-signal-safe; the fault repeats and ends the process.
+        unsafe {
+            libc::signal(sig, libc::SIG_DFL);
+        }
+    }
+    extern "C" fn set() {
+        let f = fault as extern "C" fn(libc::c_int);
+        // SAFETY: a valid handler for two valid signals, before any thread exists.
+        unsafe {
+            libc::signal(libc::SIGSEGV, f as libc::sighandler_t);
+            libc::signal(libc::SIGBUS, f as libc::sighandler_t);
+        }
+    }
+    set
+};
+
+/// No signal stacks: a thread's stack overflow still ends the process, and says nothing.
+#[cfg(all(test, target_os = "linux"))]
+mod signal_stack_tests {
+    /// Recurses past the stack's end.
+    #[allow(unconditional_recursion)]
+    fn deeper(n: u64) -> u64 {
+        let pad = std::hint::black_box([n; 512]);
+        deeper(n + 1) + pad[7]
+    }
+
+    #[test]
+    fn ms_eos_stack_overflow_still_ends_the_process() {
+        use std::os::unix::process::ExitStatusExt;
+        if std::env::var_os("MS_OVERFLOW_CHILD").is_some() {
+            let none = libc::rlimit {
+                rlim_cur: 0,
+                rlim_max: 0,
+            };
+            // SAFETY: a valid limit; no core file of the child.
+            unsafe { libc::setrlimit(libc::RLIMIT_CORE, &raw const none) };
+            let t = std::thread::Builder::new()
+                .stack_size(1 << 17)
+                .spawn(|| deeper(0))
+                .expect("spawn");
+            let _ = t.join();
+            return;
+        }
+        let out = std::process::Command::new(std::env::current_exe().expect("own path"))
+            .args([
+                "--exact",
+                "signal_stack_tests::ms_eos_stack_overflow_still_ends_the_process",
+                "--nocapture",
+            ])
+            .env("MS_OVERFLOW_CHILD", "1")
+            .output()
+            .expect("run the child");
+        assert_eq!(out.status.signal(), Some(libc::SIGSEGV), "{out:?}");
+    }
+}
+
 /// Writes `text` on stdout through `mr`'s writer: a write error (a closed
 /// or read-only stdout, a full disk; not a closed pipe) prints `mr`'s
 /// "cannot write the output" line and adds 32 to `code` (errata E105, as

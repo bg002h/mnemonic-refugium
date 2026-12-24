@@ -204,7 +204,7 @@ fn ms_hard_valve_gate_not_fired_silent() {
 /// Each live-dice call site reads dice rolls (seed entropy) only through the
 /// gated `Session::dice_live`: on `main`, the valve fired, `no` at the first
 /// dice screen is the typed stop and the screen is never drawn. One row per
-/// call site (review mr#267 s2 I1): the wrapper row above proves the wrapper,
+/// call site: the wrapper row above proves the wrapper,
 /// these prove the sit's own paths go through it.
 fn dice_site_refused(drive: impl FnOnce(&mut Session<'_, '_>) -> bool, answers: &[&str]) {
     crate::hardening::note_network("main");
@@ -430,7 +430,7 @@ fn duplicate_conflicting_foreign_and_bad_records_keep_prior_matches() {
 
 /// The camera's consent gate, line mode: the valve fires once the camera is
 /// chosen (while the camera's buffers are prepared), the phrase is asked before
-/// any frame is read, and `no` is the typed stop (review mr#274 round 2 s2 I4).
+/// any frame is read, and `no` is the typed stop.
 #[test]
 fn ms_hard_valve_gate_camera_line_mode_before_frame() {
     crate::hardening::note_network("main");
@@ -624,7 +624,7 @@ fn scan(lines: &[&str], fired_before: bool) -> (Option<String>, String, usize, u
 /// The words of ST-HARD-13 that no other line holds, short enough not to wrap.
 const GATE: &str = "can no longer keep";
 
-/// S-1 (mr#272 review): the valve fires during a binary scan that fails; the retry read asks the
+/// The valve fires during a binary scan that fails; the retry read asks the
 /// phrase first, and takes the seed line only after it.
 #[test]
 fn ms_hard_valve_gate_raw_retry() {
@@ -634,7 +634,7 @@ fn ms_hard_valve_gate_raw_retry() {
     assert_eq!((scans, left), (1, 0));
 }
 
-/// mr#273 review s2 I3: a refused phrase at the retry gate stops; the seed line is not read.
+/// A refused phrase at the retry gate stops; the seed line is not read.
 #[test]
 fn ms_hard_valve_gate_raw_retry_refused() {
     let (got, drawn, scans, left) = scan(&["no", "seed line"], false);
@@ -643,7 +643,7 @@ fn ms_hard_valve_gate_raw_retry_refused() {
     assert_eq!((scans, left), (1, 1));
 }
 
-/// mr#273 review s2 I2: the valve fired while the holder's line was awaited; no scan starts
+/// The valve fired while the holder's line was awaited; no scan starts
 /// before the consent.
 #[test]
 fn ms_hard_valve_gate_raw_first_scan() {

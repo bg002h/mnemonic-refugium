@@ -1363,6 +1363,19 @@ pub fn keep_text(text: &str) {
         .push(text.to_owned());
 }
 
+/// What the holder is told when `lp` took a page with a seed and reported no job number.
+pub const UNTRACKED_PRINT: &str = "A page with a seed was printed and its print job's number was not reported, so mr-sitting cannot purge it. Before you leave this computer, in another terminal, run lpstat -W all -o, then cancel -x <job> for each of your jobs it lists.";
+
+/// Such a job was made: the signal fallback and the emergency stop say it too.
+pub fn untracked_print() {
+    keep_text(UNTRACKED_PRINT);
+    EM_UNTRACKED_PRINT.store(true, std::sync::atomic::Ordering::SeqCst);
+}
+
+/// [`untracked_print`] was called: the emergency stop says it.
+static EM_UNTRACKED_PRINT: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
+
 fn stop_on_signal() -> ! {
     use std::io::Write;
     crate::tui::restore_terminal();
@@ -1731,12 +1744,42 @@ fn emergency_body(head: &[u8], report: &[u8]) {
     em_write(head);
     em_wipe();
     em_write(report);
+    if EM_UNTRACKED_PRINT.load(std::sync::atomic::Ordering::SeqCst) {
+        em_write(UNTRACKED_PRINT.as_bytes());
+        em_write(b"\n");
+    }
 }
 
 /// Ruling 1's build row: the emergency stop's body (all but `_exit`) allocates nothing and
 /// wipes the folder.
 #[cfg(test)]
 mod emergency_tests {
+    /// The emergency stop says an untracked print job of a seed page, after its report.
+    #[test]
+    fn ms_eos_emergency_says_untracked_print_job() {
+        const NAME: &str = "wipe::emergency_tests::ms_eos_emergency_says_untracked_print_job";
+        if std::env::var_os("MS_EM_PRINT_CHILD").is_some() {
+            super::SESSION.store(true, std::sync::atomic::Ordering::SeqCst);
+            super::leak_into(&super::EM_HEAD, b"HEAD\n".to_vec());
+            super::untracked_print();
+            crate::valve::arm_reserve().expect("the reserve");
+            let v: Vec<u8> = Vec::with_capacity(std::hint::black_box(isize::MAX as usize / 2));
+            std::hint::black_box(v);
+            std::process::exit(0);
+        }
+        let out = std::process::Command::new(std::env::current_exe().expect("exe"))
+            .args(["--exact", NAME, "--nocapture", "--test-threads", "1"])
+            .env("MS_EM_PRINT_CHILD", "1")
+            .output()
+            .expect("the child");
+        let err = String::from_utf8_lossy(&out.stderr);
+        assert!(
+            err.contains(super::UNTRACKED_PRINT),
+            "{:?}: {err}",
+            out.status
+        );
+    }
+
     /// An allocation larger than the reserve (its retry after the reserve is freed fails too) takes
     /// the emergency stop, never the allocator's abort: exit 32, the RAM folder gone.
     #[test]

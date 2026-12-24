@@ -2440,7 +2440,7 @@ fn moh_b12_sheet_print() {
                 text: "ms1 test tile two",
             },
         ];
-        s.moh_print_sheet(&tiles);
+        let _ = s.moh_print_sheet(&tiles);
         let _ = s.moh_b13_for_test();
         drop(s);
         drop(tui);
@@ -2460,7 +2460,7 @@ fn moh_b12_sheet_print() {
 }
 
 /// What is said when `lp` takes a job and reports no number.
-const NO_JOB_ID: &str = "Printing: the print job's number was not reported, so it cannot be purged. After you leave this page run lpstat -W all -o, then cancel -x <job> for your job.";
+const NO_JOB_ID: &str = "A page with a seed was printed and its print job's number was not reported, so mr-sitting cannot purge it. Before you leave this computer, in another terminal, run lpstat -W all -o, then cancel -x <job> for each of your jobs it lists.";
 
 /// Makes the stub `lp` of `tools` succeed and report no job number.
 fn lp_reports_no_job(tools: &Path) {
@@ -2476,7 +2476,8 @@ fn lp_reports_no_job(tools: &Path) {
 fn moh_b8_print_untracked_job_is_said() {
     let tools = stub_tools("t30u", true, false, false);
     lp_reports_no_job(&tools);
-    let mut keys = vec![Key::Enter, Key::Byte(b'p'), Key::Enter];
+    // The third key leaves the print-queue screen; the fourth, the backup page.
+    let mut keys = vec![Key::Enter, Key::Byte(b'p'), Key::Enter, Key::Enter];
     keys.extend(entry(&words_of(0x11)));
     keys.push(Key::Enter); // B9c
     let ram = shm("ram-untracked");
@@ -2489,8 +2490,13 @@ fn moh_b8_print_untracked_job_is_said() {
     drop(s);
     drop(tui);
     let _ = std::fs::remove_dir_all(&ram);
-    let all = fold(&plain(&frames));
-    assert!(all.contains(NO_JOB_ID), "B8 does not say it: {all}");
+    // Only the frames drawn before B13: B13 says it too.
+    let b8: String = frames.borrow()[..before_b13]
+        .iter()
+        .map(|f| strip(f))
+        .collect::<Vec<_>>()
+        .join("\n");
+    assert!(fold(&b8).contains(NO_JOB_ID), "B8 does not say it: {b8}");
     let after: String = frames.borrow()[before_b13..]
         .iter()
         .map(|f| strip(f))
@@ -2524,7 +2530,7 @@ fn moh_b12_sheet_untracked_job_is_said() {
             text: "ms1 test tile two",
         },
     ];
-    s.moh_print_sheet(&tiles);
+    let _ = s.moh_print_sheet(&tiles);
     let said = fold(&plain(&frames));
     drop(s);
     drop(tui);
