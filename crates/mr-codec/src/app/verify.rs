@@ -1021,7 +1021,7 @@ pub fn run(
         if let Some(q) = qualified {
             r.warn(q);
         }
-        r.line(closing_line(&untied));
+        r.line(closing_line(&untied, network));
         return Ok(crate::app::exit_codes::SUCCESS);
     }
     if let Some(q) = qualified {
@@ -1615,19 +1615,26 @@ fn other_card_seat_checks(
 }
 
 /// The heir clause both forms of [`closing_line`] end with (spec §7
-/// `verify`, review r204 M-1, M-2).
-const HEIR_FALLBACK: &str = "for a sealed or executor-mode heir's seat, the seat check printed by `mr verify MR1_CARD --seeds - --keys KIT_PLATES \"HEIR_RECORD\"` (at its seeds prompt, KIT_SEEDS; HEIR_RECORD the record form of the xpub on the heir's seat-key line, brought from the heir's kit, and KIT_SEEDS and KIT_PLATES this kit's seeds and plates), or re-minted kit notes; a line with no fingerprint, on a card made with `--no-fingerprints`, gives the record `[00000000/PATH]XPUB`, 00000000 standing for the missing fingerprint)";
+/// `verify`, review r204 M-1, M-2), its command with the card's network off
+/// mainnet.
+fn heir_fallback(network: Network) -> String {
+    let on = network.off_main_flag();
+    format!(
+        "for a sealed or executor-mode heir's seat, the seat check printed by `mr verify MR1_CARD{on} --seeds - --keys KIT_PLATES \"HEIR_RECORD\"` (at its seeds prompt, KIT_SEEDS; HEIR_RECORD the record form of the xpub on the heir's seat-key line, brought from the heir's kit, and KIT_SEEDS and KIT_PLATES this kit's seeds and plates), or re-minted kit notes; a line with no fingerprint, on a card made with `--no-fingerprints`, gives the record `[00000000/PATH]XPUB`, 00000000 standing for the missing fingerprint)"
+    )
+}
 
 /// `verify`'s closing line on a run that passes with untied seats (spec §7
 /// `verify`, journeys r6 R6-1).
-fn closing_line(untied: &[u8]) -> String {
+fn closing_line(untied: &[u8], network: Network) -> String {
+    let heir = heir_fallback(network);
     if let [i] = untied {
         format!(
-            "verify: passed, but seat @{i} is only filled: nothing on this card ties its key to this wallet; compare its seat check with its holder's, and give your kit notes' `--seat-check` value for it, or, for an extra plate, the value on its label (if they give none, the value `mr verify` with that seat's seed prints on its seed line, or on its device record's line (where this card declares no master fingerprint for that seat, only the device record this kit keeps for it, never a new export: nothing checks a new export's passphrase there, and a wrong one gives another key that its own value ties); {HEIR_FALLBACK}"
+            "verify: passed, but seat @{i} is only filled: nothing on this card ties its key to this wallet; compare its seat check with its holder's, and give your kit notes' `--seat-check` value for it, or, for an extra plate, the value on its label (if they give none, the value `mr verify` with that seat's seed prints on its seed line, or on its device record's line (where this card declares no master fingerprint for that seat, only the device record this kit keeps for it, never a new export: nothing checks a new export's passphrase there, and a wrong one gives another key that its own value ties); {heir}"
         )
     } else {
         format!(
-            "verify: passed, but seats {} are only filled: nothing on this card ties their keys to this wallet; compare their seat checks with their holders', and give your kit notes' `--seat-check` values for them, or, for extra plates, the values on their labels (if they give none, the values `mr verify` with those seats' seeds prints on their seed lines, or on their device records' lines (where this card declares no master fingerprint for a seat, only the device record this kit keeps for it, never a new export: nothing checks a new export's passphrase there, and a wrong one gives another key that its own value ties); {HEIR_FALLBACK}",
+            "verify: passed, but seats {} are only filled: nothing on this card ties their keys to this wallet; compare their seat checks with their holders', and give your kit notes' `--seat-check` values for them, or, for extra plates, the values on their labels (if they give none, the values `mr verify` with those seats' seeds prints on their seed lines, or on their device records' lines (where this card declares no master fingerprint for a seat, only the device record this kit keeps for it, never a new export: nothing checks a new export's passphrase there, and a wrong one gives another key that its own value ties); {heir}",
             untied
                 .iter()
                 .map(|i| format!("@{i}"))

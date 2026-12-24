@@ -136,6 +136,8 @@ mod grade_cli;
 mod gs_items;
 #[path = "gui_schema.rs"]
 mod gui_schema;
+#[path = "heir_command.rs"]
+mod heir_command;
 #[path = "held_position.rs"]
 mod held_position;
 #[path = "in_dash_stdin.rs"]
