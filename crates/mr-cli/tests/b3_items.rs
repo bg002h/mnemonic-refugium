@@ -8,9 +8,9 @@
 use std::process::Output;
 
 use crate::fj1_common::{
-    Cmd, Made, address_lines, all, at4_line, at5_line, check_args, err, exit, fill, has_line,
-    holds, key, kit_fills, lacks, lines_starting, made_from, mk_cmd_of, ms1, out, plate_of, rec,
-    run, seed, span_args, words, xpub_of,
+    Cmd, Made, address_lines, all, ap, at4_line, at5_line, check_args, err, exit, fill, has_line,
+    holds, key, kit_fills, lacks, lines_starting, made_from, mk_cmd_of, ms1, np, out, plate_of,
+    rec, run, seed, span_args, words, xpub_of,
 };
 use crate::jf_items::THREE_OF_FIVE_HEIRS;
 use crate::jf8_pr64::{child_of, parentage_fixture, seed_a, sitting_on};
@@ -54,7 +54,7 @@ const AT5_LINE: &str = "to sign for shape 0 with the signer holding seat @{seat}
 /// Spec section 18 item 10 (h): the sentence AT5 prints only on a card
 /// without the Fingerprints TLV, `{card}` and `{chain}` the printed
 /// `mr verify`'s (each `\"` read as `"`).
-const AT5_NOFP: &str = "; this card carries no fingerprints, so only a `--seat-check` value checks that passphrase here (`mr member --for-spend` takes no record and refuses no unconfirmed seed): where this kit's notes give no `--seat-check` value, first run `mr verify {card} --network testnet {chain}` with this command's `--seeds`, passphrase flags, `--keys` and `--seat-check` values, and \"SEAT=RECORD\" added to `--keys` for each seat this command's seeds fill that they leave unconfirmed, SEAT the seat (`@0`, `@1`, …) and RECORD the device record this kit keeps for that seat, never a new export; it must end with \"verify: passed\", or with \"verify: passed, but not everything you gave was compared\" where the lines above name none of the seats you added a record for (a seed and a record that give different keys are refused); then add `--seat-check SEAT=sc:X` to this command for each such seat, X from that run's \"record K → seat SEAT, sc:X\" line, kept nowhere; where this kit keeps no such record, register no policy here with that seed";
+const AT5_NOFP: &str = "; this card carries no fingerprints, so only a `--seat-check` value checks that passphrase here (`mr member --for-spend` takes no record and refuses no unconfirmed seed): where this kit's notes give no `--seat-check` value, first run `mr verify {card} --network testnet {chain}` with this command's `--seeds`, passphrase flags, `--keys` and `--seat-check` values, and \"SEAT=RECORD\" added to `--keys` for each seat this command's seeds fill that they leave unconfirmed, SEAT the seat (`@0`, `@1`, …) and RECORD the device record this kit keeps for that seat, never a new export; it must end with \"verify: passed\", or with \"verify: passed, but not everything you gave was compared\" where no line above says \"in no shape of this card\" of a seat you added a record for (add none for such a seat; a seed and a record that give different keys are refused); then add `--seat-check SEAT=sc:X` to this command for each such seat, X from that run's \"record K → seat SEAT, sc:X\" line, kept nowhere; where this kit keeps no such record, register no policy here with that seed";
 
 /// Spec section 18 item 10 (g): the sentence AT4 prints only on a card
 /// without the Fingerprints TLV.
@@ -282,13 +282,39 @@ fn b3_at5_verify_step_endings() {
         crate::m13a_common::run_with_stdin(&v, "pp-test\n")
     };
     let last = |o: &Output| out(o).lines().last().unwrap_or_default().to_owned();
+    let end = "verify: passed, but not everything you gave was compared";
+    let unused = "in no shape of this card";
+    holds(
+        &line,
+        &format!(
+            "it must end with \"verify: passed\", or with \"{end}\" where no line above says \"{unused}\" of a seat you added a record for (add none for such a seat; "
+        ),
+    );
+    // The step as its reader judges it: whether the run ends so, with a
+    // record added for each of `seats`.
+    let through = |o: &Output, seats: &[u8]| {
+        o.status.success()
+            && (last(o) == "verify: passed"
+                || last(o).starts_with(end)
+                    && !all(o).lines().any(|l| {
+                        l.contains(unused)
+                            && seats.iter().any(|i| {
+                                l.starts_with(&format!("seat @{i}:"))
+                                    || l.starts_with(&format!("seat @{i} "))
+                            })
+                    }))
+    };
     // Every value right: the seed at the parent card's seat alone is named,
     // and neither seat with an added record is.
     let o = step(&[&b, &c, &f], &[&rb, &rf]);
     exit(&o, 0);
-    let end = "verify: passed, but not everything you gave was compared";
     assert!(last(&o).starts_with(end), "{}", all(&o));
-    holds(&line, &format!("or with \"{end}\" where"));
+    assert!(through(&o, &[0, 2]), "{}", all(&o));
+    // A record for that seat too: the run says to add none.
+    let rc = key('C', 1, 0);
+    let more = step(&[&b, &c, &f], &[&rb, &rc, &rf]);
+    exit(&more, 0);
+    assert!(!through(&more, &[0, 1, 2]), "{}", all(&more));
     let not_compared: Vec<String> = all(&o)
         .lines()
         .filter(|l| {
@@ -325,6 +351,67 @@ fn b3_at5_verify_step_endings() {
         has_line(&out(&o), &format!("seat @{seat}: unconfirmed"));
         holds(&err(&o), &format!("mr: seat @{seat} is not confirmed"));
     }
+    // One forgotten and the unused seat's given; both forgotten.
+    let o = step(&[&b, &c, &f], &[&rb, &rc]);
+    exit(&o, 2);
+    holds(&err(&o), "mr: seat @2 is not confirmed");
+    let o = step(&[&b, &c, &f], &[&rc]);
+    exit(&o, 2);
+    holds(&err(&o), "mr: seats @0, @2 are not confirmed");
+    // A wrong record, or seed B without its passphrase or with another.
+    let bad = format!("@0={}", s2_rb_typo());
+    let o = step(&[&b, &c, &f], &[&bad, &rf]);
+    exit(&o, 1);
+    let differ = "mr: seat 0: seed 1 and record 1 give different keys";
+    holds(&err(&o), differ);
+    let v = clause_verify_args(
+        &line,
+        &[b.clone(), c.clone(), f.clone()],
+        &[rb.clone(), rf.clone()],
+    );
+    let o = run(&v);
+    exit(&o, 1);
+    holds(&err(&o), differ);
+    let mut v = v;
+    v.extend(["--passphrase-stdin".to_owned(), "1".to_owned()]);
+    let o = crate::m13a_common::run_with_stdin(&v, "pp-tset\n");
+    exit(&o, 1);
+    holds(&err(&o), differ);
+    // Another seed at the seat this card does not use: refused beside that
+    // seat's record; without it nothing here compares the seed, and the
+    // policy the step guards is the same, byte for byte.
+    let c9 = words('C', 9);
+    let o = step(&[&b, &c9, &f], &[&rb, &rc, &rf]);
+    exit(&o, 1);
+    holds(
+        &err(&o),
+        "mr: seat 1: seed 2 and record 2 give different keys",
+    );
+    let o = step(&[&b, &c9, &f], &[&rb, &rf]);
+    assert!(through(&o, &[0, 2]), "{}", all(&o));
+    let policy = |c: &String| {
+        let given = [format!("@0=sc:{COSA_SC0}"), format!("@2=sc:{COSA_SC2}")];
+        let seeds = [b.clone(), c.clone(), f.clone()];
+        let mut w = fill(
+            &span_args(&line, "mr member "),
+            &kit_fills(&seeds, &[], &given),
+        );
+        w.extend(["--passphrase-stdin".to_owned(), "1".to_owned()]);
+        let o = crate::m13a_common::run_with_stdin(&w, "pp-test\n");
+        exit(&o, 0);
+        out(&o)
+    };
+    assert_eq!(policy(&c9), policy(&c));
+    // The step of an addendum over @0 and @3 whose seeds have no passphrase.
+    let ap = ap(&np());
+    let line = at5_line(&ap, 0, 0);
+    let seeds = [b, c, f, words('G', 3)];
+    let (kb, kg) = (key('B', 0, 0), key('G', 3, 0));
+    let o = run(&clause_verify_args(&line, &seeds, &[kb.clone(), kg]));
+    assert!(through(&o, &[0, 3]), "{}", all(&o));
+    let o = run(&clause_verify_args(&line, &seeds, &[kb]));
+    exit(&o, 2);
+    holds(&err(&o), "mr: seat @3 is not confirmed");
 }
 
 #[test]
