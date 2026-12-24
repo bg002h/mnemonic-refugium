@@ -3738,7 +3738,9 @@ fn run_numbered(
     // Spec §5c: the hot/cold guardrail on this template (the hot letter on
     // another seat, the hot internal key, and `--hot-cold-seed`'s test), and
     // the per-slot hot-path warnings.
-    // `--hot-cold-seed` stays card-wide (spec §6 *Per shape*).
+    // `--hot-cold-seed` runs over the card's shapes (spec §6 *Per shape*),
+    // and an addendum's with those of its live chain (owner ruling
+    // 2026-11-24).
     // Owner ruling 2026-10-01: a declared `00000000` decides nothing in the
     // hot/cold guardrail; it is read as no fingerprint.
     let hc_keys: Vec<SeatKey> = seat_keys
@@ -3748,17 +3750,70 @@ fn run_numbered(
             ..k.clone()
         })
         .collect();
-    let hot_cold_lines = if more.is_empty() && shape0_seats.len() == seat_keys.len() {
+    let mut card_shapes: Vec<(&Evaluator, Vec<u8>)> = vec![(&ev, shape0_seats.clone())];
+    card_shapes.extend(
+        more.iter()
+            .zip(&more_evs)
+            .map(|(x, e)| (e, x.mapping.clone())),
+    );
+    let mut hot_cold_lines = if more.is_empty() && shape0_seats.len() == seat_keys.len() {
         hot::hot_cold_guard(&ev, &hc_keys, hot_seat, a.hot_cold_seed, &ctx)?
     } else {
-        let mut all: Vec<(&Evaluator, Vec<u8>)> = vec![(&ev, shape0_seats.clone())];
-        all.extend(
-            more.iter()
-                .zip(&more_evs)
-                .map(|(x, e)| (e, x.mapping.clone())),
-        );
-        guard::hot_cold_guard_card(&all, &hc_keys, hot_seat, a.hot_cold_seed, &ctx)?
+        guard::hot_cold_guard_card(&card_shapes, &hc_keys, hot_seat, a.hot_cold_seed, &ctx)?
     };
+    if let Some(ch) = chain
+        .as_ref()
+        .filter(|c| c.kind == chainrun::Kind::Addendum)
+    {
+        let live: Vec<&Card> = (0..ch.cards.len())
+            .filter(|&i| !ch.chain.is_retired(i) && ch.chain.dup_of(i).is_none())
+            .map(|i| &ch.cards[i].card)
+            .collect();
+        let mut given_shapes: Vec<(&Evaluator, Vec<u8>)> = Vec::new();
+        // The chain's seats: this card's, then those only another card has.
+        let mut chain_keys = hc_keys.clone();
+        for c in live {
+            for k in 0..c.shape_count() {
+                let shape = c.shape(k)?;
+                given_shapes.push((shape.evaluator(), shape.seats()));
+            }
+            for i in chain_keys.len()..c.seat_letters.len() {
+                chain_keys.push(SeatKey {
+                    letter: Some(c.seat_letters[i]),
+                    fingerprint: c
+                        .card_seats()
+                        .fingerprints
+                        .get(i)
+                        .copied()
+                        .flatten()
+                        .filter(|f| *f != Fingerprint::from([0u8; 4])),
+                    xpub: None,
+                });
+            }
+        }
+        let lines = guard::hot_cold_guard_chain(
+            &given_shapes,
+            &card_shapes,
+            &chain_keys,
+            a.hot_cold_seed,
+            &ctx,
+        )
+        .map_err(|e| {
+            let f = Failure::from(e);
+            Failure {
+                message: format!(
+                    "this card and the live cards of its set together: {}",
+                    f.message
+                ),
+                ..f
+            }
+        })?;
+        for l in lines {
+            if !hot_cold_lines.contains(&l) {
+                hot_cold_lines.push(l);
+            }
+        }
+    }
     // A consent the template did not need is said, not taken in silence
     // (journey r4 J4 N4).
     if a.hot_cold_seed && hot_cold_lines.is_empty() {

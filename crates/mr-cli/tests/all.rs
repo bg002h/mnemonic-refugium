@@ -140,6 +140,8 @@ mod gui_schema;
 mod heir_command;
 #[path = "held_position.rs"]
 mod held_position;
+#[path = "hot_cold_chain.rs"]
+mod hot_cold_chain;
 #[path = "in_dash_stdin.rs"]
 mod in_dash_stdin;
 #[path = "item_position.rs"]

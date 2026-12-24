@@ -252,10 +252,12 @@ pub fn ra_args(rn: &Made, extra: &[&str]) -> Vec<String> {
         "bob=heir:D",
         "gina=cosigner:G",
     ]));
+    // @0 spends alone on RN and sits in a quorum here.
     a.extend(s(&[
         "--root-letters",
         "B,D",
         "--no-other-cards-on-these-paths",
+        "--hot-cold-seed",
     ]));
     a.extend(s(extra));
     a
@@ -353,10 +355,12 @@ pub fn rsa_args(rs: &Made, rn: &Made, extra: &[&str]) -> Vec<String> {
     ]);
     a.extend([fxkey(&FX1, 'B', 0, 0), key('G', 2, 0)]);
     a.extend(roles(&["alice=creator:B", "bob=heir:H", "gina=cosigner:G"]));
+    // @0 spends alone on RS and sits in a quorum here.
     a.extend(s(&[
         "--root-letters",
         "B,D",
         "--no-other-cards-on-these-paths",
+        "--hot-cold-seed",
     ]));
     a.extend(s(extra));
     a

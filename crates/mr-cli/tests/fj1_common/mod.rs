@@ -761,6 +761,8 @@ pub fn ah_args(hn: &Made, extra: &[&str]) -> Vec<String> {
         "bob=heir:D",
         "dan=cosigner:G",
     ]));
+    // @0 spends alone on HN and sits in a quorum here.
+    v.push("--hot-cold-seed".to_owned());
     v.extend(s(extra));
     v
 }

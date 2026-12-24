@@ -752,13 +752,16 @@ fn hot_chain(fps: bool) -> (Made, Made) {
         }
     }
     let hs = create(&v);
-    let ahs = create(&crate::fj1_common::add_seats_args(
+    let mut v = crate::fj1_common::add_seats_args(
         &hs,
         &[],
         ('B', 0),
         &[('C', 3)],
         &["alice=creator:B,D,E", "bob=heir:D", "dan=cosigner:C"],
-    ));
+    );
+    // @0 spends alone on the first card and sits in a quorum here.
+    v.push("--hot-cold-seed".to_owned());
+    let ahs = create(&v);
     (hs, ahs)
 }
 
