@@ -180,7 +180,7 @@ pub(super) fn run(
                         format!("Passphrase for {label} (hidden; Enter for none):")
                     }
                     crate::native_restore::Prompt::SeatCheck { seat, set } => format!(
-                        "Independent seat check for @{seat} of set {set}. Scan the previously confirmed value from the holder or kit notes:"
+                        "Independent seat check for @{seat} of set {set}. Scan the previously confirmed value from the holder or kit notes. If your kit gives none for this seat (kits of a card without fingerprints give none for their own seats), press Enter twice to stop and run `mr export` with the same card, seeds and plates and `--accept-unconfirmed-seeds`:"
                     ),
                 };
                 ui.say(&message);
