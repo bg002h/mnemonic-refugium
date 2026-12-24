@@ -1083,3 +1083,7 @@
 ["jf3_3_spend_recipe_destination_kinds", "not printed"]
 ["m11_member_for_spend_mainnet_destination_kinds", "not printed"]
 ["m11_member_for_spend_test_networks_no_destination_kinds", "not printed"]
+# verify-chain-keys: rows about `verify`'s refusals and last line; the lines name flags, no command to run.
+["verify_chain_wrong_key_at_another_cards_seat_refused_as_alone", "not printed"]
+["verify_chain_key_no_given_card_keys_compares_nothing", "not printed"]
+["verify_chain_only_another_card_compared_names_the_first", "not printed"]

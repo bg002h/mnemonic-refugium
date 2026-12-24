@@ -725,17 +725,23 @@ pub fn run(
     let inputs_given = !keys.is_empty() || seeds.is_some();
     let keys_given: Vec<mr_codec::plates::KeyInput> = keys.inputs.clone();
     let seeds_given: Option<Vec<mr_codec::seeds::Seed>> = seeds.as_ref().map(|s| s.seeds.clone());
+    // The cards after the first that some given value was compared with.
+    let mut others = std::collections::BTreeSet::new();
     if cards.len() > 1 {
-        remove_other_cards_inputs(&cards, network, &mut keys, &mut seeds)?;
+        let f = ChainFills::new(&cards, network)?;
+        let met = compare_other_cards_inputs(&f, &ch, network, &keys, seeds.as_ref(), r)?;
+        remove_other_cards_inputs(&f, &mut keys, &mut seeds, &met.seeds);
+        others = met.cards;
     }
     // The untied seats (spec §5c, journeys r6 R6-1): a plate or record
     // alone fills each, and nothing on the card ties its key to this
     // wallet; the run then ends "verify: passed, but …", exit 0.
     let mut untied: Vec<u8> = Vec::new();
-    // Whether the card was compared with anything: without it the pass says
-    // that only the card was read. A `--seat-check` value that checks
-    // nothing does not count; the branch below adds what one did compare.
-    let mut compared = a.set_id.is_some() || a.digest.is_some() || md1.is_some() || inputs_given;
+    // Whether the first card was compared with anything. A
+    // `--seat-check` value that checks nothing, and a key or seed at no seat
+    // a shape of the card uses, do not count; the branches below add what
+    // the others did compare.
+    let mut compared = a.set_id.is_some() || a.digest.is_some() || md1.is_some();
     if inputs_given {
         let run = SeatRun {
             card: &card,
@@ -800,10 +806,12 @@ pub fn run(
         r.lines(seed_lines);
         // The `--seat-check` values (spec §5c, §7): a differing one fails
         // the run, a matching one ties its seat.
-        for w in seating
+        let warnings = seating
             .apply_seat_checks(&checks, false)
-            .map_err(Failure::no)?
-        {
+            .map_err(Failure::no)?;
+        // One warning per value that checks nothing, none per compared one.
+        compared |= warnings.len() < checks.len() || fills_a_used_seat(&run_sc, &seating, &keys)?;
+        for w in warnings {
             r.warn(w);
         }
         // The other cards' `--seat-check` values (spec §13 item (1)): a seat
@@ -834,7 +842,7 @@ pub fn run(
                 &keys_given,
             )?);
         }
-        other?;
+        others.extend(other?.1);
         untied.extend(seating.untied.iter().copied());
         // Every seed-supplied seat must be confirmed (spec §7 `verify`).
         let unconfirmed = seat::unconfirmed_seed_seats(&seating);
@@ -928,7 +936,7 @@ pub fn run(
             return Err(Failure::no(v.wallet.join("\n")));
         }
         compared |= v.keyless.is_none() && !held.is_empty();
-        compared |= other_card_seat_checks(&cards, &all_checks, network, &[], None, r)?.1;
+        others.extend(other_card_seat_checks(&cards, &all_checks, network, &[], None, r)?.1);
     }
 
     for k in 0..card.shape_count() {
@@ -958,14 +966,126 @@ pub fn run(
         r.line(format!("verify: passed, but {q}"));
         return Ok(crate::app::exit_codes::SUCCESS);
     }
-    r.line(if compared {
+    let value_given = inputs_given || !a.seat_checks.seat_check.is_empty();
+    if cards.len() > 1 && !compared && others.is_empty() && value_given {
+        r.lines(nothing_compared_lines(
+            &ChainFills::new(&cards, network)?,
+            &keys_given,
+            seeds_given.as_deref().unwrap_or(&[]),
+        ));
+    }
+    let several = cards.len() > 1;
+    r.line(if compared || digest_names_first(&ch, &cards, &others) {
         "verify: passed"
-    } else if cards.len() > 1 {
-        CARDS_ONLY_PASS
+    } else if !others.is_empty() {
+        FIRST_CARD_PASS
     } else {
-        CARD_ONLY_PASS
+        match (value_given, several) {
+            (false, false) => CARD_ONLY_PASS,
+            (false, true) => CARDS_ONLY_PASS,
+            (true, false) => CARD_NOTHING_PASS,
+            (true, true) => CARDS_NOTHING_PASS,
+        }
     });
     Ok(crate::app::exit_codes::SUCCESS)
+}
+
+/// `verify`'s pass when only cards after the first were compared with a
+/// given value, and nothing proves the first card ([`digest_names_first`]).
+const FIRST_CARD_PASS: &str = "verify: passed, but the first card itself was compared with nothing: add --digest with its card digest from your kit notes";
+
+/// `verify`'s pass when values were given and one card, compared with none
+/// of them; a line or warning above names each.
+const CARD_NOTHING_PASS: &str = "verify: passed, but only the card itself was read: nothing you gave was compared with it. The lines above say why";
+
+/// [`CARD_NOTHING_PASS`] for a run given several cards (`--card`).
+const CARDS_NOTHING_PASS: &str = "verify: passed, but only the cards themselves were read: nothing you gave was compared with them. The lines above say why";
+
+/// Whether a card of `others` proves the first card: a successor names its
+/// predecessor by the predecessor's digest, which covers every byte of it,
+/// so a first card reached from a compared card by such links alone is the
+/// card that one names. An addendum names its parent's set id only, which a
+/// changed card can keep, and nothing names a later card.
+fn digest_names_first(
+    ch: &mr_codec::chain::Chain,
+    cards: &[mr_codec::card::Card],
+    others: &std::collections::BTreeSet<usize>,
+) -> bool {
+    others.iter().any(|&c| {
+        let mut at = ch.dup_of(c).unwrap_or(c);
+        // No card links back to itself: at most one step per card.
+        for _ in 0..cards.len() {
+            if at == 0 {
+                return true;
+            }
+            match ch.link_of(at) {
+                Some(older) if cards[at].header.is_successor() => at = older,
+                _ => return false,
+            }
+        }
+        false
+    })
+}
+
+/// Whether a given key or seed fills, or agrees with what fills, a seat
+/// some shape of the card uses.
+fn fills_a_used_seat(
+    sc: &mr_codec::seating::SeatingCard,
+    seating: &mr_codec::seating::Seating,
+    keys: &crate::app::keys::Keys,
+) -> Result<bool, Failure> {
+    let used = |i: usize| !sc.chain.unused.contains(&(i as u8));
+    let by_seed = seating.seed_seats.iter().any(|x| used(x.seat.into()));
+    let paths = sc.paths()?;
+    let by_key = seating.seats.iter().enumerate().any(|(i, f)| {
+        let at = |x: &bitcoin::bip32::Xpub| {
+            keys.inputs
+                .iter()
+                .any(|k| paths.get(i) == Some(&k.path) && seat::same_xpub(&k.xpub, x))
+        };
+        used(i) && f.as_ref().is_some_and(|f| at(&f.xpub))
+    });
+    Ok(by_seed || by_key)
+}
+
+/// The lines that name each given key and seed of a chain run compared with
+/// nothing that seating does not name: one that fills no seat of the first
+/// card, but a seat of another ([`remove_other_cards_inputs`]).
+fn nothing_compared_lines(
+    f: &ChainFills,
+    keys: &[mr_codec::plates::KeyInput],
+    seeds: &[mr_codec::seeds::Seed],
+) -> Vec<String> {
+    let line = |what: String, fills: &dyn Fn(usize, usize) -> bool| {
+        let seats = |c: usize| (0..f.cards[c].seat_letters.len()).filter(move |&i| fills(c, i));
+        if seats(0).next().is_some() {
+            return None;
+        }
+        let all: Vec<(usize, usize)> = (1..f.cards.len())
+            .flat_map(|c| seats(c).map(move |i| (c, i)))
+            .collect();
+        let used = all.iter().find(|&&(c, i)| f.uses(c, i));
+        let &(c, i) = used.or(all.first())?;
+        // On a path several keyed seats share: set aside there, and named.
+        if used.is_some() && f.scs[c].keyed_xpub(i as u8).is_some() {
+            return None;
+        }
+        let digest = used.map(|_| f.cards[c].digest().to_hex());
+        Some(mr_codec::chain_text::input_checks_nothing(
+            i as u8,
+            &what,
+            digest.as_deref(),
+        ))
+    };
+    let of_keys = keys
+        .iter()
+        .filter_map(|k| line(k.label(), &|c, i| f.key_fills(c, i, k)));
+    let of_seeds = seeds.iter().filter_map(|s| {
+        line(format!("seed {}", s.position()), &|c, i| {
+            f.seed_fills(c, i, s)
+        })
+    });
+    of_keys.chain(of_seeds).collect()
 }
 
 /// `verify`'s pass when one card was given and compared with nothing.
@@ -1039,20 +1159,136 @@ impl<'c> ChainFills<'c> {
             })
             .collect()
     }
+
+    /// Whether some shape of card `c` uses seat `i`.
+    fn uses(&self, c: usize, i: usize) -> bool {
+        !self.shapes_using(c, i).is_empty()
+    }
+}
+
+/// What [`compare_other_cards_inputs`] compared.
+struct Met {
+    /// The cards, by run order.
+    cards: std::collections::BTreeSet<usize>,
+    /// The seeds, by position, compared with a card's xpub.
+    seeds: std::collections::BTreeSet<usize>,
+}
+
+/// Spec §5d *Seating in a chain run*: a key or seed at no seat a shape of
+/// the positional card uses, but at a seat a shape of another card uses, is
+/// compared with that card's xpub there, and a different key refused, as
+/// `verify` of that card alone does it ([`seat::compare_as_alone`]). A key
+/// is at a seat by its origin path, a seed by its letter, the parent's for
+/// the hot seat. At a seat the other card carries no xpub for, only a seed
+/// whose master fingerprint is the one that card declares there counts as
+/// compared.
+fn compare_other_cards_inputs(
+    f: &ChainFills,
+    ch: &mr_codec::chain::Chain,
+    network: Network,
+    keys: &crate::app::keys::Keys,
+    seeds: Option<&mr_codec::seeds::SeedSet>,
+    r: &mut Report,
+) -> Result<Met, Failure> {
+    let mut met = Met {
+        cards: Default::default(),
+        seeds: Default::default(),
+    };
+    let seats = |c: usize| (0..f.cards[c].seat_letters.len()).filter(move |&i| f.uses(c, i));
+    let letter = |c: usize, i: usize| f.cards[c].seat_letters[i];
+    let first: Vec<usize> = seats(0).collect();
+    let seeds: Vec<&mr_codec::seeds::Seed> = seeds
+        .iter()
+        .flat_map(|s| &s.seeds)
+        .filter(|s| {
+            !first.iter().any(|&i| letter(0, i) == s.letter())
+                && f.scs[0].hot.is_none_or(|h| h.parent != s.letter())
+        })
+        .collect();
+    for c in (1..f.cards.len()).filter(|&c| ch.dup_of(c).is_none()) {
+        let only: Vec<usize> = seats(c)
+            .filter(|&i| !first.iter().any(|&j| f.paths[0][j] == f.paths[c][i]))
+            .collect();
+        let (keyed, keyless): (Vec<usize>, Vec<usize>) = only
+            .into_iter()
+            .partition(|&i| f.scs[c].keyed_xpub(i as u8).is_some());
+        if seeds.iter().any(|s| {
+            keyless.iter().any(|&i| {
+                f.seed_fills(c, i, s)
+                    && f.scs[c].fingerprint(i as u8) == Some(s.master_fingerprint())
+            })
+        }) {
+            met.cards.insert(c);
+        }
+        let mine: Vec<&mr_codec::plates::KeyInput> = keys
+            .inputs
+            .iter()
+            .filter(|k| keyed.iter().any(|&i| f.paths[c][i] == k.path))
+            .collect();
+        let hot_parent = f.scs[c]
+            .hot
+            .filter(|h| keyed.iter().any(|&i| letter(c, i) == h.child_letter))
+            .map(|h| h.parent);
+        let its: Vec<mr_codec::seeds::Seed> = seeds
+            .iter()
+            .filter(|s| {
+                hot_parent == Some(s.letter()) || keyed.iter().any(|&i| letter(c, i) == s.letter())
+            })
+            .map(|s| (*s).clone())
+            .collect();
+        if mine.is_empty() && its.is_empty() {
+            continue;
+        }
+        let at: Vec<usize> = its.iter().map(|s| s.position()).collect();
+        let given = crate::app::keys::Keys {
+            bindings: keys
+                .bindings
+                .iter()
+                .filter(|&(&i, p)| {
+                    mine.iter().any(|k| {
+                        k.position == *p && f.paths[c].get(usize::from(i)) == Some(&k.path)
+                    })
+                })
+                .map(|(&i, &p)| (i, p))
+                .collect(),
+            inputs: mine.iter().map(|k| (*k).clone()).collect(),
+            ..Default::default()
+        };
+        let set = (!its.is_empty()).then(|| mr_codec::seeds::SeedSet {
+            seeds: its,
+            ..Default::default()
+        });
+        seat::compare_as_alone(f.cards, c, network, &given, set, r)?;
+        // A key a shared path leaves to no seat is set aside, not compared.
+        let same = |k: &mr_codec::plates::KeyInput| {
+            keyed.iter().any(|&i| {
+                f.paths[c][i] == k.path
+                    && f.scs[c]
+                        .keyed_xpub(i as u8)
+                        .is_some_and(|x| seat::same_xpub(&x, &k.xpub))
+            })
+        };
+        if !at.is_empty() || given.inputs.iter().any(same) {
+            met.cards.insert(c);
+        }
+        met.seeds.extend(at);
+    }
+    Ok(met)
 }
 
 /// X5.1: a key not bound by `@i=` that fills no seat of the positional card
 /// but fills a seat of another card given, and a seed whose letter is on no
 /// seat of the positional card (and is not its hot parent's) but fills a
-/// seat of another card, are removed from the run's inputs, to be reported
-/// by AT12 (`Keys::inputs` keeps each key's position as typed).
+/// seat of another card or was compared with one (`met`, seed positions:
+/// another card's hot parent), are removed from the run's inputs, to be
+/// reported by AT12 (`Keys::inputs` keeps each key's position as typed).
 fn remove_other_cards_inputs(
-    cards: &[mr_codec::card::Card],
-    network: Network,
+    f: &ChainFills,
     keys: &mut crate::app::keys::Keys,
     seeds: &mut Option<mr_codec::seeds::SeedSet>,
-) -> Result<(), Failure> {
-    let f = ChainFills::new(cards, network)?;
+    met: &std::collections::BTreeSet<usize>,
+) {
+    let cards = f.cards;
     let m0 = cards[0].seat_letters.len();
     let elsewhere = |fills: &dyn Fn(usize, usize) -> bool| {
         (1..cards.len()).any(|c| (0..cards[c].seat_letters.len()).any(|i| fills(c, i)))
@@ -1068,10 +1304,9 @@ fn remove_other_cards_inputs(
         set.seeds.retain(|sd| {
             cards[0].seat_letters.contains(&sd.letter())
                 || hot_parent == Some(sd.letter())
-                || !elsewhere(&|c, i| f.seed_fills(c, i, sd))
+                || !(met.contains(&sd.position()) || elsewhere(&|c, i| f.seed_fills(c, i, sd)))
         });
     }
-    Ok(())
 }
 
 /// AT11 (spec §5d *Verify's seat-and-shape lines*): for each seat of the
@@ -1176,7 +1411,7 @@ fn other_card_seat_checks(
     keys_given: &[mr_codec::plates::KeyInput],
     seeds_given: Option<&[mr_codec::seeds::Seed]>,
     r: &mut Report,
-) -> Result<(Vec<seat::Tie>, bool), Failure> {
+) -> Result<(Vec<seat::Tie>, std::collections::BTreeSet<usize>), Failure> {
     if cards.len() > 1 {
         return seat::other_cards_checks(
             cards,
@@ -1188,7 +1423,7 @@ fn other_card_seat_checks(
             r,
         );
     }
-    Ok((Vec::new(), false))
+    Ok((Vec::new(), Default::default()))
 }
 
 /// The heir clause both forms of [`closing_line`] end with (spec §7

@@ -6,10 +6,19 @@ Pre-release; not v0.1.0. This is unfinished alpha software and not for use: neve
 key or passphrase, and never keep bitcoin with what it makes. It has not been audited and it has known, unfixed
 defects (see the caution in the README).
 
-- `mr verify` no longer ends in a bare "verify: passed" when nothing was given to compare the card with: no `--set-id`,
-  `--digest`, `--against`, key or seed, and no `--seat-check` value compared with a key of a given card (one that is
-  only warned about, "checks nothing", does not count). The last line then says that only the card was read (with
-  `--card`, only the cards) and names `--digest`. The exit status stays 0.
+- **`mr verify` with `--card` could pass a wrong key or seed.** A key, plate or seed for a seat that only another given
+  card uses was accepted without being compared with that card's key: the run ended "verify: passed", exit status 0,
+  where `mr verify` of that card alone refuses. This affects 0.1.0-alpha.4. It is now compared with that card, and a
+  different key is refused with the same words and exit status as that card alone gives, after "card 2: " (the card's
+  place in the run). If you checked a key, plate or seed in a run with `--card`, check it again.
+- `mr verify` no longer ends in a bare "verify: passed" when the card was compared with nothing. The exit status stays 0,
+  and the last line says which case it is:
+  - nothing was given to compare: only the card was read (with `--card`, only the cards), and `--digest` is named;
+  - keys, seeds or `--seat-check` values were given, but none was compared with a card (a seat no shape uses, a seat no
+    given card has a key for, a `--seat-check` value that "checks nothing"): nothing you gave was compared, and a line
+    above names each value and why;
+  - with `--card`, only another card's key was compared: the first card itself was compared with nothing, and `--digest`
+    is named. The bare line stays when a compared card names the first card by its digest, as a successor does.
 
 ## mr [0.1.0-alpha.4] — 2026-12-23
 

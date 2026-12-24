@@ -22011,10 +22011,21 @@ r2 M-F).
   digest, stubs, seating, the "no seed and no plate given" check) on the
   positional card, with one change: a given seed, plate or record that
   fills no seat of the positional card but fills a seat of another card
-  given is neither refused nor named by today's lines; AT12 reports it
+  given is left out of those checks; AT12 reports it
   at each seat it fills on a card given some shape of which uses that
   seat, and no line names it at a seat it fills only on cards whose
-  shapes do not use it (review r4 I-1).
+  shapes do not use it (review r4 I-1), except as §7 `verify` says of a
+  run that compared nothing. Before those checks, a key or seed that is
+  at no seat a shape of the positional card uses is compared with each
+  other card given that keys a seat (its Pubkeys TLV) which the input is
+  at and a shape of that card uses, as `verify` of that card alone
+  compares it: a different key is refused with the same text and exit
+  code, led by "card <n>: ", <n> that card's place in the run (the
+  positional card is card 1), the first such card in the order given; a
+  seat of that card given no key or seed is not refused. A plate or
+  record is at a seat by its origin path, a seed by its letter, and at
+  the hot seat by the letter of the hot parent. A line that names what is
+  set aside there is led the same way.
 - **`--seat-check` in a chain run** (review r1 I-5; `verify`, `member`
   and `address`). In a chain run a `--seat-check` value is checked
   against the card its set id names, at that card's seats, rounds and
@@ -30832,16 +30843,44 @@ register the `-tr` members
   carries the card's fingerprint and another
   wallet's xpub had passed, and `address` had handed out that wallet's
   addresses).
-  A passing run that compared the card with nothing (no `--set-id`,
-  `--digest`, `--against`, key or seed; no `--seat-check` value compared
-  with a key a given card carries, the positional one or a `--card` one,
-  which a value that draws only a "checks nothing" warning is not) ends
+  A passing run given no value to compare (no `--set-id`, `--digest`,
+  `--against`, key, seed or `--seat-check` value) ends
   "verify: passed, but only the card itself was read: nothing was given to
   compare it with. To check that it is the right card, add --digest with
   the card digest from your kit notes", or, given several cards (`--card`),
   "verify: passed, but only the cards themselves were read: nothing was
   given to compare them with. To check that the first is the right card,
   add --digest with its card digest from your kit notes", and exits 0.
+  A given value counts as compared with the
+  first card when it is `--set-id`, `--digest` or `--against`, a key or
+  seed that fills, or agrees with what fills, a seat a shape of that card
+  uses, or a `--seat-check` value of that card that draws no "checks
+  nothing" warning; and with another card given (`--card`) when it is a
+  key or seed compared with that card's key (§5d *Seating in a chain
+  run*), a seed whose master fingerprint is the one that card declares
+  for a seat it does not key, or such a `--seat-check` value of that
+  card. A key or seed at a seat no given card's shape uses, or only at
+  seats of other cards that carry no key for it, does not count. A
+  passing run given values of which none counts ends "verify: passed, but
+  only the card itself was read: nothing you gave was compared with it.
+  The lines above say why", or, given several cards, "verify: passed, but
+  only the cards themselves were read: nothing you gave was compared with
+  them. The lines above say why", and exits 0. In that run a line names
+  each key or seed that fills a seat of another card and none of the
+  first and that no other line explains: "seat @<i>: in no shape of this
+  card, and card <d> carries no key for it, so <input> checks nothing",
+  <d> the digest of the first card given that uses the seat, or, where no
+  shape of a card given uses it, "seat @<i>: in no shape of any card
+  given, so <input> checks nothing", <input> "record <k>", "plate <k>" or
+  "seed <n>". A passing run in which only values of other cards count ends
+  "verify: passed, but the first card itself was compared with nothing:
+  add --digest with its card digest from your kit notes", and exits 0,
+  since an addendum names its parent by the set id alone and nothing names
+  a later card; but it ends "verify: passed" when the first card is the
+  predecessor, by successor links alone, of a card such a value was
+  compared with: each successor names its predecessor's card digest, which
+  covers every byte of it. The endings for untied seats and for
+  `--against` above come before these.
   Seeds are given as in
   §5c (passphrases by position, merged duplicates; `verify`, `member`,
   `address` and `export` take them with `--passphrase-stdin <n>` and

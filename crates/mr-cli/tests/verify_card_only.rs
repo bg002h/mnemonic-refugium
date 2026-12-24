@@ -2,11 +2,22 @@
 //! 0, and its last line says that only the card was read, never the bare
 //! "verify: passed".
 
-use crate::fj1_common::{Cmd, Made, a, a_args, create, n, sheet_value, uk};
-use crate::m11_common::{Fx, all, args, code, err, mr, out};
+use crate::fj1_common::{
+    Cmd, DEVICE, Made, NET, NO_SEAT, a, a_args, child, create, fp, hand, has_line, key, lacks,
+    made_from, n, path, plate_of, rec, record_of, roles, s, seed, shapes, sheet_value, stubs_of,
+    swap, tip, uk, word1, words, x, xpub_bytes, xpub_of,
+};
+use crate::m11_common::{Fx, all, args, code, err, mr, out, scratch};
 use crate::m12_common::MULTI;
+use mr_codec::header::CardLink;
 
 use std::process::Output;
+
+const ONE_NOTHING: &str = "verify: passed, but only the card itself was read: nothing you gave was compared with it. The lines above say why";
+
+const SEVERAL_NOTHING: &str = "verify: passed, but only the cards themselves were read: nothing you gave was compared with them. The lines above say why";
+
+const FIRST_NOTHING: &str = "verify: passed, but the first card itself was compared with nothing: add --digest with its card digest from your kit notes";
 
 const ONE_CARD: &str = "verify: passed, but only the card itself was read: nothing was given to compare it with. To check that it is the right card, add --digest with the card digest from your kit notes";
 
@@ -68,7 +79,7 @@ fn verify_card_only_seat_check_at_an_unfilled_seat_compares_nothing() {
     let fx = Fx::new(MULTI);
     let value = format!("@0={}", fx.sc(0));
     let o = verify(&fx, &["--seat-check", &value]);
-    ends(&o, ONE_CARD);
+    ends(&o, ONE_NOTHING);
     assert!(
         err(&o).contains("seat @0: nothing fills it, so `--seat-check` value 1 checks nothing"),
         "{}",
@@ -82,7 +93,7 @@ fn verify_card_only_seat_check_on_a_partly_keyed_card_compares_nothing() {
     fx.keyed = vec![0];
     let value = format!("@0={}", fx.sc(0));
     let o = verify(&fx, &["--seat-check", &value]);
-    ends(&o, ONE_CARD);
+    ends(&o, ONE_NOTHING);
     assert!(err(&o).contains("checks nothing"), "{}", all(&o));
 }
 
@@ -118,13 +129,19 @@ fn changed(value: &str) -> String {
 #[test]
 fn verify_card_only_seat_check_at_another_cards_keyed_seat_passes() {
     let (uk, ak, value) = keyed_chain();
-    let o = Cmd::new("verify")
-        .card(&ak)
-        .net()
-        .flag_card(&uk)
-        .with(&["--seat-check", &value])
-        .go();
-    ends(&o, "verify: passed");
+    let run = || {
+        Cmd::new("verify")
+            .card(&ak)
+            .net()
+            .flag_card(&uk)
+            .with(&["--seat-check", &value])
+    };
+    ends(&run().go(), FIRST_NOTHING);
+    // The advised flag, with the first card's digest.
+    ends(
+        &run().with(&["--digest", &ak.digest]).go(),
+        "verify: passed",
+    );
 }
 
 #[test]
@@ -151,7 +168,7 @@ fn verify_card_only_seat_check_at_another_cards_unfilled_seat_compares_nothing()
         .flag_card(&n)
         .with(&["--seat-check", &value])
         .go();
-    ends(&o, SEVERAL_CARDS);
+    ends(&o, SEVERAL_NOTHING);
     assert!(
         err(&o).contains("seat @1: nothing fills it, so `--seat-check` value 1 checks nothing"),
         "{}",
@@ -173,7 +190,7 @@ fn verify_card_only_one_compared_and_one_warned_seat_check_passes() {
             .flag_card(&uk)
             .with(&["--seat-check", &warned, "--seat-check", &value])
             .go();
-        ends(&o, "verify: passed");
+        ends(&o, FIRST_NOTHING);
         assert!(err(&o).contains("checks nothing"), "{}", all(&o));
     }
 }
@@ -186,4 +203,526 @@ fn verify_card_only_addendum_chain_says_only_the_cards_were_read() {
     ends(&run().go(), SEVERAL_CARDS);
     // The advised flag, with the first card's digest.
     ends(&run().with(&["--digest", &a.digest]).go(), "verify: passed");
+}
+
+/// `mr verify` of `cards` on testnet, the first positional.
+fn chain(cards: &[&Made]) -> Cmd {
+    let first = Cmd::new("verify").card(cards[0]).net();
+    cards[1..].iter().fold(first, |c, o| c.flag_card(o))
+}
+
+/// Seed `l`'s record at `seat`, round `round`, with seed K's key there.
+fn wrong(l: char, seat: u8, round: u32) -> String {
+    let good = rec(l, seat, round);
+    let head = good.split_once(']').expect("a record").0;
+    format!("{head}]{}", xpub_of(&rec('K', seat, round)))
+}
+
+/// The plate of `card`'s set that carries `record`'s key for seed `l`'s seat.
+fn plate(card: &Made, l: char, seat: u8, record: &str) -> String {
+    plate_of(&format!(
+        "mk encode --xpub {} --origin-fingerprint {} --origin-path \"{}\" --policy-id-stub {}",
+        xpub_of(record),
+        fp(&seed(l, usize::from(seat))),
+        path(seat, 0),
+        stubs_of(card)[0],
+    ))
+}
+
+/// The one refusal of `o`, without its "mr: ".
+#[track_caller]
+fn refusal(o: &Output) -> String {
+    code(o, 1);
+    assert!(!out(o).contains("verify: passed"), "{}", all(o));
+    err(o)
+        .lines()
+        .find_map(|l| l.strip_prefix("mr: "))
+        .unwrap_or_else(|| panic!("no refusal in:\n{}", all(o)))
+        .to_owned()
+}
+
+/// `chained` is refused with the refusal of `alone`, a run of the chain's
+/// card `n` alone, which it names.
+#[track_caller]
+fn refused_as_alone(chained: &Cmd, n: usize, alone: &Cmd) {
+    let want = format!("card {n}: {}", refusal(&alone.go()));
+    assert_eq!(refusal(&chained.go()), want);
+}
+
+/// Seed `l` of another seat: the letter of `l`, another seed.
+fn other_words(l: char, seat: usize) -> String {
+    words(l, seat + 8)
+}
+
+/// UK, its addendum AK over @0 and the new seat @3, and AK2 over @1 and @3;
+/// each keys the seats its shape uses.
+fn three() -> (Made, Made, Made) {
+    let uk = uk();
+    let ak = create(&a_args(&uk, &[]));
+    let mut v = s(&[
+        "--addendum-to",
+        &uk.value(),
+        "--card",
+        &ak.value(),
+        "--shapes",
+        &shapes(&["wsh(multi(2,@1,@3))"]),
+        "--keys",
+    ]);
+    v.extend([key('C', 1, 0), key('G', 3, 0)]);
+    v.extend(roles(&crate::fj1_common::A2_ROLES));
+    let ak2 = create(&v);
+    (uk, ak, ak2)
+}
+
+/// A hand-built addendum of `parent` over the new seats @3 (G) and @4 (J),
+/// with no xpub; `fps`: it declares both seats' fingerprints.
+fn keyless_addendum(parent: &Made, fps: bool) -> Made {
+    let p = parent.card();
+    let card = hand::Hand {
+        link: Some(CardLink::Addendum {
+            parent_set_id: *p.set_id().as_bytes(),
+            sigma_base: 1,
+            n_new: 2,
+        }),
+        letters: crate::fj1_common::letter_values(&['B', 'C', 'F', 'G', 'J']),
+        s_total: p.header.s_total(),
+        shapes: vec![("wsh(multi(2,@0,@1))", vec![3, 4])],
+        rounds: None,
+        axis: mr_codec::eval::EpochAxis::none(),
+        horizon: None,
+        bundle: None,
+    }
+    .card(&|i| {
+        let l = if i == 3 { 'G' } else { 'J' };
+        fps.then(|| seed(l, usize::from(i)).master_fingerprint().to_bytes())
+    });
+    let d = card.shape(0).expect("shape 0").descriptor().clone();
+    Made {
+        args: Vec::new(),
+        stdout: String::new(),
+        stderr: String::new(),
+        strings: mr_codec::chunked::encode_card_shapes(&card.header, &[d], NET).expect("writes"),
+        digest: card.digest().to_hex(),
+        set_id: card.set_id().to_hex(),
+    }
+}
+
+/// A card made by `mr upgrade` of `template` over three seats, every seat
+/// keyed with its record's xpub, `extra` appended.
+fn upgraded(template: &str, seats: [(&str, [u8; 4]); 3], fps: bool, extra: &[&str]) -> Made {
+    use mr_codec::corpus_m6 as c6;
+    let decl = mr_codec::card::convention_path_decl(3, None, NET).expect("the convention");
+    let mut d = c6::with_decl(&c6::raw_keyless(template), decl);
+    let at = || seats.iter().zip(0u8..);
+    d.tlv.fingerprints = fps.then(|| at().map(|((_, f), i)| (i, *f)).collect());
+    d.tlv.pubkeys = Some(at().map(|((r, _), i)| (i, xpub_bytes(r))).collect());
+    let mut v = s(&["upgrade"]);
+    v.extend(mr_codec::card::md1_card(&d).expect("md1 card").strings);
+    v.extend(s(&[
+        "--network",
+        "testnet",
+        "--room",
+        "4",
+        "--preset",
+        "none",
+        "--no-other-cards-on-these-paths",
+    ]));
+    v.extend(s(extra));
+    v.extend(tip());
+    let o = crate::m13a_common::run_with_stdin(&v, DEVICE);
+    made_from(&v, &o)
+}
+
+fn fp_bytes(l: char, seat: usize) -> [u8; 4] {
+    seed(l, seat).master_fingerprint().to_bytes()
+}
+
+/// A wrong key or plate at a seat only UK uses is refused as UK alone
+/// refuses it, however it is given, and `--digest` of the first card does
+/// not lift it.
+#[test]
+fn verify_chain_wrong_key_at_another_cards_seat_refused_as_alone() {
+    let (uk, ak, _) = three();
+    let bad = wrong('C', 1, 0);
+    let bound = format!("@1={bad}");
+    let plate = plate(&uk, 'C', 1, &bad);
+    for k in [bad.clone(), bound, plate.clone()] {
+        let k = [k];
+        refused_as_alone(&chain(&[&ak, &uk]).keys(&k), 2, &chain(&[&uk]).keys(&k));
+        refused_as_alone(
+            &chain(&[&ak, &uk]).keys(&k).with(&["--digest", &ak.digest]),
+            2,
+            &chain(&[&uk]).keys(&k),
+        );
+    }
+    for (name, text) in [("record", bad), ("plate", plate)] {
+        let file = scratch(&format!("chain-key-{name}"), &format!("{text}\n"));
+        let f = ["--keys-file", &file];
+        refused_as_alone(&chain(&[&ak, &uk]).with(&f), 2, &chain(&[&uk]).with(&f));
+    }
+    // Beside a right key of the first card.
+    let two = [rec('B', 0, 0), wrong('C', 1, 0)];
+    refused_as_alone(&chain(&[&ak, &uk]).keys(&two), 2, &chain(&[&uk]).keys(&two));
+    // A seat the first card does not have.
+    let k = [wrong('G', 3, 0)];
+    refused_as_alone(&chain(&[&uk, &ak]).keys(&k), 2, &chain(&[&ak]).keys(&k));
+}
+
+/// The same at a seat a retired or a newer base card uses alone.
+#[test]
+fn verify_chain_wrong_key_at_a_retired_cards_seat_refused_as_alone() {
+    let uk = uk();
+    let sk = successor(&uk, 'H');
+    let k = [wrong('F', 2, 0)];
+    refused_as_alone(&chain(&[&sk, &uk]).keys(&k), 2, &chain(&[&uk]).keys(&k));
+    let k = [wrong('H', 2, 1)];
+    refused_as_alone(&chain(&[&uk, &sk]).keys(&k), 2, &chain(&[&sk]).keys(&k));
+}
+
+/// A wrong seed at a seat only the other card uses, on cards with and
+/// without a Fingerprints TLV.
+#[test]
+fn verify_chain_wrong_seed_at_another_cards_seat_refused_as_alone() {
+    let (uk, ak, _) = three();
+    let c = [other_words('C', 1)];
+    refused_as_alone(&chain(&[&ak, &uk]).seeds(&c), 2, &chain(&[&uk]).seeds(&c));
+    let g = [other_words('G', 3)];
+    refused_as_alone(&chain(&[&uk, &ak]).seeds(&g), 2, &chain(&[&ak]).seeds(&g));
+    let (un, an) = no_fingerprints();
+    refused_as_alone(&chain(&[&an, &un]).seeds(&c), 2, &chain(&[&un]).seeds(&c));
+    // Beside a right seed of the first card.
+    let o = chain(&[&uk, &ak])
+        .seeds(&[words('B', 0), other_words('G', 3)])
+        .go();
+    let r = refusal(&o);
+    assert!(r.starts_with("card 2: seat @3, letter G: "), "{r}");
+}
+
+/// UK and AK without a Fingerprints TLV.
+fn no_fingerprints() -> (Made, Made) {
+    let (b, c, f) = (rec('B', 0, 0), rec('C', 1, 0), rec('F', 2, 0));
+    let mut extra = vec!["--seat-map", "B,C,F", "--no-fingerprints"];
+    for at in ["@0", "@1", "@2"] {
+        extra.extend(["--accept-typed-letter", at]);
+    }
+    for r in crate::fj1_common::N_ROLES {
+        extra.extend(["--role", r]);
+    }
+    let un = upgraded(
+        "wsh(multi(2,@0,@1,@2))",
+        [(&b, [0; 4]), (&c, [0; 4]), (&f, [0; 4])],
+        false,
+        &extra,
+    );
+    let an = create(&a_args(&un, &[]));
+    (un, an)
+}
+
+/// The hot seat of the other card: its parent's words (a letter no seat has)
+/// and its child's record.
+#[test]
+fn verify_chain_hot_seat_of_another_card_compared() {
+    let e = seed('E', NO_SEAT);
+    let y = child(&e, 0);
+    let yr = record_of(&y, &path(2, 0), NET);
+    let (b, c) = (rec('B', 0, 0), rec('C', 1, 0));
+    let e_words = words('E', NO_SEAT);
+    let uh = upgraded(
+        "wsh(or_d(multi(2,@0,@1),and_v(v:pk(@2),older(52560))))",
+        [
+            (&b, fp_bytes('B', 0)),
+            (&c, fp_bytes('C', 1)),
+            (&yr, y.master_fingerprint().to_bytes()),
+        ],
+        true,
+        &[
+            "--seat-map",
+            "B,C,hot",
+            "--hot-child",
+            "E:24",
+            "--hot",
+            "@2",
+            "--first-hot-child",
+            "E",
+            "--seeds",
+            &e_words,
+            "--role",
+            "alice=creator:B,E",
+            "--role",
+            "bob=heir:C",
+        ],
+    );
+    let mut v = s(&[
+        "--addendum-to",
+        &uh.value(),
+        "--no-other-addenda",
+        "--shapes",
+        &shapes(&["wsh(multi(2,@0,@3))"]),
+        "--word1",
+        &format!("@3={}", word1('D', 3)),
+        "--keys",
+    ]);
+    v.extend([key('B', 0, 0), key('D', 3, 0)]);
+    v.extend(roles(&[
+        "alice=creator:B,E",
+        "bob=heir:C",
+        "dan=cosigner:D",
+    ]));
+    let ah = create(&v);
+    // Right: compared with UH, and no line says it was not checked.
+    let o = chain(&[&ah, &uh])
+        .seeds(std::slice::from_ref(&e_words))
+        .go();
+    ends(&o, FIRST_NOTHING);
+    lacks(&all(&o), "not checked here");
+    ends(
+        &chain(&[&ah, &uh]).keys(std::slice::from_ref(&yr)).go(),
+        FIRST_NOTHING,
+    );
+    ends(
+        &chain(&[&ah, &uh]).seeds(&[words('B', 0), e_words]).go(),
+        "verify: passed",
+    );
+    // Wrong.
+    let head = yr.split_once(']').expect("a record").0;
+    let k = [format!("{head}]{}", xpub_of(&rec('K', 2, 0)))];
+    refused_as_alone(&chain(&[&ah, &uh]).keys(&k), 2, &chain(&[&uh]).keys(&k));
+    let e = [other_words('E', 1)];
+    refused_as_alone(&chain(&[&ah, &uh]).seeds(&e), 2, &chain(&[&uh]).seeds(&e));
+    let o = chain(&[&ah, &uh])
+        .seeds(&[words('B', 0), other_words('E', 1)])
+        .go();
+    let r = refusal(&o);
+    assert!(r.starts_with("card 2: seed 2 (letter E, "), "{r}");
+}
+
+/// Three cards: the refusal names the card that keys the seat, in the order
+/// the cards are given.
+#[test]
+fn verify_chain_of_three_wrong_key_refused_as_alone() {
+    let (uk, ak, ak2) = three();
+    let c = [wrong('C', 1, 0)];
+    let f = [wrong('F', 2, 0)];
+    let b = [wrong('B', 0, 0)];
+    let g = [wrong('G', 3, 0)];
+    for (cards, k, n) in [
+        ([&ak, &ak2, &uk], &c, 2),
+        ([&ak, &uk, &ak2], &c, 2),
+        ([&ak, &ak2, &uk], &f, 3),
+        ([&ak2, &uk, &ak], &b, 2),
+        ([&ak2, &ak, &uk], &b, 2),
+        ([&uk, &ak2, &ak], &g, 2),
+    ] {
+        refused_as_alone(&chain(&cards).keys(k), n, &chain(&[cards[n - 1]]).keys(k));
+    }
+    let seeds = [other_words('F', 2)];
+    refused_as_alone(
+        &chain(&[&ak, &ak2, &uk]).seeds(&seeds),
+        3,
+        &chain(&[&uk]).seeds(&seeds),
+    );
+    ends(
+        &chain(&[&ak, &ak2, &uk]).keys(&[rec('F', 2, 0)]).go(),
+        FIRST_NOTHING,
+    );
+}
+
+/// A right key or seed at a seat only the other card uses compares nothing
+/// with the first card, which the addendum link does not prove: another
+/// addendum of the same set passes too, another set's card does not.
+#[test]
+fn verify_chain_only_another_card_compared_names_the_first() {
+    let (uk, ak, _) = three();
+    let mut v = swap(a_args(&uk, &[]), &key('G', 3, 0), &key('H', 3, 0));
+    v = swap(
+        v,
+        &format!("@3={}", word1('G', 3)),
+        &format!("@3={}", word1('H', 3)),
+    );
+    let other = create(&swap(v, "dan=cosigner:G", "dan=cosigner:H"));
+    assert_ne!(other.digest, ak.digest);
+    let k = [rec('C', 1, 0)];
+    let p = [plate(&uk, 'C', 1, &k[0])];
+    for first in [&ak, &other] {
+        ends(&chain(&[first, &uk]).keys(&k).go(), FIRST_NOTHING);
+        ends(&chain(&[first, &uk]).keys(&p).go(), FIRST_NOTHING);
+        ends(
+            &chain(&[first, &uk]).seeds(&[words('C', 1)]).go(),
+            FIRST_NOTHING,
+        );
+    }
+    ends(
+        &chain(&[&uk, &ak]).keys(&[rec('G', 3, 0)]).go(),
+        FIRST_NOTHING,
+    );
+    // The advised flag tells the two apart.
+    let digest = ["--digest", &ak.digest];
+    ends(
+        &chain(&[&ak, &uk]).keys(&k).with(&digest).go(),
+        "verify: passed",
+    );
+    refusal(&chain(&[&other, &uk]).keys(&k).with(&digest).go());
+    // Another set's card is not linked.
+    code(&chain(&[&x(), &uk]).keys(&k).go(), 2);
+    // A key of the first card beside it.
+    ends(
+        &chain(&[&ak, &uk])
+            .keys(&[rec('B', 0, 0), rec('C', 1, 0)])
+            .go(),
+        "verify: passed",
+    );
+}
+
+/// UK's successor with seed `l` in place of F at @2.
+fn successor(uk: &Made, l: char) -> Made {
+    let mut v = s(&[
+        "--supersedes",
+        &uk.value(),
+        "--no-other-addenda",
+        "--replace",
+        "@2",
+        "--word1",
+        &format!("@2={}", word1(l, 2)),
+        "--keys",
+    ]);
+    v.extend([key('B', 0, 0), key('C', 1, 0), key(l, 2, 1)]);
+    let carol = format!("carol=cosigner:{l}");
+    v.extend(roles(&["alice=creator:B", "bob=heir:C", &carol]));
+    create(&v)
+}
+
+/// A successor names its predecessor by its digest, every byte of it: a
+/// first card that is the predecessor of a compared card is that card. A
+/// first card that is the successor is named by nothing.
+#[test]
+fn verify_chain_first_card_named_by_digest_passes() {
+    let uk = uk();
+    let (sk, sj) = (successor(&uk, 'H'), successor(&uk, 'J'));
+    ends(
+        &chain(&[&uk, &sk]).keys(&[rec('H', 2, 1)]).go(),
+        "verify: passed",
+    );
+    for first in [&sk, &sj] {
+        ends(
+            &chain(&[first, &uk]).keys(&[rec('F', 2, 0)]).go(),
+            FIRST_NOTHING,
+        );
+    }
+}
+
+/// A key or seed at a seat no shape of the one card uses.
+#[test]
+fn verify_card_only_key_at_an_unused_seat_compares_nothing() {
+    let (uk, ak, _) = three();
+    let unused = "seat @1: in no shape of this card, which needs no key there; check this seat's seed or plate with a card that uses it";
+    for k in [rec('C', 1, 0), wrong('C', 1, 0)] {
+        let o = chain(&[&ak]).keys(&[k]).go();
+        ends(&o, ONE_NOTHING);
+        has_line(&out(&o), unused);
+        has_line(&out(&o), "record 1 → seat @1");
+    }
+    for w in [words('C', 1), other_words('C', 1)] {
+        let o = chain(&[&ak]).seeds(&[w]).go();
+        ends(&o, ONE_NOTHING);
+        has_line(&out(&o), unused);
+    }
+    // Beside a key that is compared.
+    let o = chain(&[&ak]).keys(&[rec('B', 0, 0), rec('C', 1, 0)]).go();
+    ends(&o, "verify: passed");
+    // At no seat's path.
+    let stray = [rec('G', 7, 0)];
+    let named = format!("record at {}: no seat of this card", path(7, 0));
+    let o = chain(&[&uk]).keys(&stray).go();
+    ends(&o, ONE_NOTHING);
+    has_line(&out(&o), &named);
+    let o = chain(&[&uk, &ak]).keys(&stray).go();
+    ends(&o, SEVERAL_NOTHING);
+    has_line(&out(&o), &named);
+}
+
+/// A key at a seat only a card without its xpub uses, or at a seat no shape
+/// of any card given uses: a line names it.
+#[test]
+fn verify_chain_key_no_given_card_keys_compares_nothing() {
+    let uk = uk();
+    let (k, kn) = (keyless_addendum(&uk, true), keyless_addendum(&uk, false));
+    let line = |c: &Made, i: u8, what: &str| {
+        format!(
+            "seat @{i}: in no shape of this card, and card {} carries no key for it, so {what} checks nothing",
+            c.digest
+        )
+    };
+    for c in [&k, &kn] {
+        for r in [rec('G', 3, 0), wrong('G', 3, 0)] {
+            let o = chain(&[&uk, c]).keys(std::slice::from_ref(&r)).go();
+            ends(&o, SEVERAL_NOTHING);
+            has_line(&out(&o), &line(c, 3, "record 1"));
+            let p = plate(c, 'G', 3, &r);
+            let o = chain(&[&uk, c]).keys(&[p]).go();
+            ends(&o, SEVERAL_NOTHING);
+            has_line(&out(&o), &line(c, 3, "plate 1"));
+        }
+        let both = [rec('G', 3, 0), rec('J', 4, 0)];
+        let o = chain(&[&uk, c]).keys(&both).go();
+        ends(&o, SEVERAL_NOTHING);
+        has_line(&out(&o), &line(c, 3, "record 1"));
+        has_line(&out(&o), &line(c, 4, "record 2"));
+        // Beside a key that is compared: as before, no line of its own.
+        let o = chain(&[&uk, c])
+            .keys(&[rec('B', 0, 0), rec('G', 3, 0)])
+            .go();
+        ends(&o, "verify: passed");
+        lacks(&out(&o), "checks nothing");
+    }
+    // Without fingerprints a seed there is compared with nothing either.
+    for w in [words('G', 3), other_words('G', 3)] {
+        let o = chain(&[&uk, &kn]).seeds(&[w]).go();
+        ends(&o, SEVERAL_NOTHING);
+        has_line(&out(&o), &line(&kn, 3, "seed 1"));
+    }
+    // With them its fingerprint is the card's.
+    let o = chain(&[&uk, &k]).seeds(&[words('G', 3)]).go();
+    ends(&o, FIRST_NOTHING);
+    // A retired card's seat that no shape of a card given uses: F's round-0
+    // seat @2 of the addendum, with the successor.
+    let (_, ak, _) = three();
+    let sk = successor(&uk, 'H');
+    let o = chain(&[&sk, &ak]).keys(&[rec('F', 2, 0)]).go();
+    ends(&o, SEVERAL_NOTHING);
+    has_line(
+        &out(&o),
+        "seat @2: in no shape of any card given, so record 1 checks nothing",
+    );
+}
+
+/// A first card without xpubs whose seats the given keys fill ends as
+/// before; a wrong key of the other card's seat is refused beside them.
+#[test]
+fn verify_chain_keyless_first_card_ends_as_before() {
+    let uk = uk();
+    let k = keyless_addendum(&uk, true);
+    let own = vec![rec('G', 3, 0), rec('J', 4, 0)];
+    let last = |keys: &[String]| {
+        let o = chain(&[&k, &uk]).keys(keys).go();
+        code(&o, 0);
+        out(&o).lines().last().expect("a last line").to_owned()
+    };
+    let want = last(&own);
+    assert!(
+        want.starts_with("verify: passed, but seats @3, @4 are only filled: "),
+        "{want}"
+    );
+    let with = |r: String| [own.clone(), vec![r]].concat();
+    assert_eq!(last(&with(rec('C', 1, 0))), want);
+    let r = refusal(&chain(&[&k, &uk]).keys(&with(wrong('C', 1, 0))).go());
+    assert!(
+        r.starts_with("card 2: seat 1: the card carries its xpub and record 3 derives another"),
+        "{r}"
+    );
+    let n = n();
+    let a = a(&n);
+    let o = chain(&[&a, &n])
+        .seeds(&[words('B', 0), words('G', 3), words('C', 1)])
+        .go();
+    ends(&o, "verify: passed");
 }

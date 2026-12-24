@@ -7,7 +7,7 @@ use mr_codec::seating::{self, Confirmation, Filler, Seating, SeatingCard, Seatin
 use mr_codec::seatkey::CutFp;
 use mr_codec::seeds::{SeedLanguage, SeedOptions, SeedSet};
 use mr_codec::{Error, Network};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 impl SeatCheckRequest {
     /// Resolves the values against the run's cards, each its set id and
@@ -375,8 +375,9 @@ pub fn apply_ties(seating: &mut Seating, sc: &SeatingCard, ties: &[Tie]) -> Resu
 /// `address` call this before they seat the positional card, so a value that
 /// differs is refused by its half before the positional card's untied
 /// refusal. A record is taken as `verb` takes it: a key in `verify`, a
-/// confirmer in `member` and `address`. Returned with the ties: whether
-/// some value was compared with a key of its card (not only warned about).
+/// confirmer in `member` and `address`. Returned with the ties: the cards
+/// (by run order) some value was compared with a key of, not only warned
+/// about.
 pub fn other_cards_checks(
     cards: &[Card],
     all: &[mr_codec::seatcheck::CardChecks],
@@ -385,9 +386,9 @@ pub fn other_cards_checks(
     keys_given: &[KeyInput],
     seeds_given: Option<&[mr_codec::seeds::Seed]>,
     r: &mut Report,
-) -> Result<(Vec<Tie>, bool), Failure> {
+) -> Result<(Vec<Tie>, BTreeSet<usize>), Failure> {
     let mut ties = Vec::new();
-    let mut compared = false;
+    let mut compared = BTreeSet::new();
     for (c, checks_c) in all.iter().enumerate().skip(1) {
         if checks_c.is_empty() {
             continue;
@@ -417,7 +418,9 @@ pub fn other_cards_checks(
             .apply_seat_checks(checks_c, false)
             .map_err(Failure::no)?;
         // One warning per value that checks nothing, none per compared one.
-        compared |= warnings.len() < checks_c.len();
+        if warnings.len() < checks_c.len() {
+            compared.insert(c);
+        }
         for w in warnings {
             r.warn(w);
         }
@@ -440,6 +443,65 @@ pub fn other_cards_checks(
         }
     }
     Ok((ties, compared))
+}
+
+/// Compares `keys` and `seeds`, inputs of a chain run that only card `c`
+/// uses at seats it keys, with that card's xpubs, as `verify` of that card
+/// alone does (spec §5d *Seating in a chain run*): its refusals, each text
+/// led by "card \<n\>: " (`c` + 1, as a card that does not decode is named).
+/// A seat of the card given no key or seed is no finding: the run need not
+/// hold that card's whole kit. The lines of what is set aside there are
+/// printed, led the same way.
+pub fn compare_as_alone(
+    cards: &[Card],
+    c: usize,
+    network: Network,
+    keys: &Keys,
+    mut seeds: Option<SeedSet>,
+    r: &mut Report,
+) -> Result<(), Failure> {
+    let named = |t: String| format!("card {}: {t}", c + 1);
+    let refuse = |mut f: Failure| {
+        f.message = named(f.message);
+        f
+    };
+    language_fold(&mut seeds, &[&cards[c]], network, keys, SeatVerb::Verify, r).map_err(refuse)?;
+    let sc = crate::app::common::chain_seating_card(cards, c, network);
+    let slots = slots(&sc)?;
+    let run = SeatRun {
+        card: &cards[c],
+        cards,
+        network,
+        keys,
+        seeds: seeds.as_ref(),
+        verb: SeatVerb::Verify,
+        accept_stub_mismatch: false,
+        accept_unconfirmed: false,
+        seat_checks: None,
+        ties: &[],
+    };
+    if let Some(f) = plate_without_fingerprint(&sc, &slots, &run) {
+        return Err(refuse(f));
+    }
+    let mut inputs = SeatingInputs::new(SeatVerb::Verify);
+    inputs.seeds = seeds.as_ref();
+    inputs.keys = &keys.inputs;
+    let (warnings, set_aside, refusal) = match seating::seat_reporting(&sc, &inputs) {
+        Ok(x) => {
+            check_bindings(&sc, &x, &keys.bindings, &keys.inputs, &slots).map_err(refuse)?;
+            (x.warnings, x.set_aside, None)
+        }
+        // Seating refuses a missing seat last, after every comparison.
+        Err(f) if matches!(f.error, Error::SeatMissing { .. }) => (f.warnings, f.set_aside, None),
+        Err(f) => (f.warnings, f.set_aside, Some(verify_text(f.error))),
+    };
+    for w in warnings {
+        r.warn(named(w));
+    }
+    for l in set_aside {
+        r.line(named(l));
+    }
+    refusal.map_or(Ok(()), |f| Err(refuse(f)))
 }
 
 /// Whether the card's Pubkeys TLV keys every seat (spec thread's answer to
@@ -674,6 +736,49 @@ fn plate_seat_check(
     Ok(mr_codec::render::seat_check_xpubs(&sc.set_id, seat, &all))
 }
 
+/// `verify`'s refusal of a plate without an origin fingerprint on a card
+/// that declares fingerprints (spec §4), if `s` holds one.
+fn plate_without_fingerprint(sc: &SeatingCard, slots: &[Slot], s: &SeatRun) -> Option<Failure> {
+    if !sc.has_fingerprints() {
+        return None;
+    }
+    let k = s.keys.inputs.iter().find(|k| {
+        k.is_plate()
+            && k.fingerprint.is_none()
+            && !surplus_without_fingerprint(slots, &s.keys.inputs, k)
+    })?;
+    // Never the card's fingerprint copied onto it: that would launder
+    // another wallet's key (spec §4, journeys r7 R7-1); the plate's seat
+    // check at each seat at its path that declares a fingerprint no given
+    // key carries, as data, then the seat-key pointer (spec fold "Seat
+    // advice simplified", review r275 I-2).
+    let real = |f: &bitcoin::bip32::Fingerprint| f.to_bytes() != [0u8; 4];
+    let open: Vec<u8> = slots
+        .iter()
+        .filter(|sl| {
+            sl.path == k.path
+                && sl.fingerprint.as_ref().is_some_and(real)
+                && !s
+                    .keys
+                    .inputs
+                    .iter()
+                    .any(|o| o.path == k.path && o.fingerprint == sl.fingerprint)
+        })
+        .map(|sl| sl.seat)
+        .collect();
+    let check = |seat: u8, x: &bitcoin::bip32::Xpub| plate_seat_check(sc, slots, s, seat, x);
+    let values = if open.is_empty() {
+        String::new()
+    } else {
+        format!("; {}", plates::compare_texts(&check, &open, &k.xpub))
+    };
+    Some(Failure::no(format!(
+        "{} carries no origin fingerprint, and this card declares fingerprints: md cannot seat it, and it may be another wallet's plate{values}; {}",
+        k.label(),
+        mr_codec::error::SEAT_KEY_POINTER
+    )))
+}
+
 /// Runs seating (spec §5c) with the CLI's own checks around it:
 /// - the wrong-network note (spec §7), printed whatever seating decides;
 /// - `verify`: a plate without an origin fingerprint on a card that
@@ -719,43 +824,9 @@ pub fn run(s: &SeatRun, r: &mut Report) -> Result<(SeatingCard, Seating), Failur
     if let Some(note) = note {
         r.warn(note);
     }
-    if s.verb == SeatVerb::Verify && sc.has_fingerprints() {
-        if let Some(k) = s.keys.inputs.iter().find(|k| {
-            k.is_plate()
-                && k.fingerprint.is_none()
-                && !surplus_without_fingerprint(&slots, &s.keys.inputs, k)
-        }) {
-            // Never the card's fingerprint copied onto it: that would
-            // launder another wallet's key (spec §4, journeys r7 R7-1); the
-            // plate's seat check at each seat at its path that declares a
-            // fingerprint no given key carries, as data, then the seat-key
-            // pointer (spec fold "Seat advice simplified", review r275 I-2).
-            let real = |f: &bitcoin::bip32::Fingerprint| f.to_bytes() != [0u8; 4];
-            let open: Vec<u8> = slots
-                .iter()
-                .filter(|sl| {
-                    sl.path == k.path
-                        && sl.fingerprint.as_ref().is_some_and(real)
-                        && !s
-                            .keys
-                            .inputs
-                            .iter()
-                            .any(|o| o.path == k.path && o.fingerprint == sl.fingerprint)
-                })
-                .map(|sl| sl.seat)
-                .collect();
-            let check =
-                |seat: u8, x: &bitcoin::bip32::Xpub| plate_seat_check(&sc, &slots, s, seat, x);
-            let values = if open.is_empty() {
-                String::new()
-            } else {
-                format!("; {}", plates::compare_texts(&check, &open, &k.xpub))
-            };
-            return Err(Failure::no(format!(
-                "{} carries no origin fingerprint, and this card declares fingerprints: md cannot seat it, and it may be another wallet's plate{values}; {}",
-                k.label(),
-                mr_codec::error::SEAT_KEY_POINTER
-            )));
+    if s.verb == SeatVerb::Verify {
+        if let Some(f) = plate_without_fingerprint(&sc, &slots, s) {
+            return Err(f);
         }
     }
     // A binding to a seat the card does not have comes first, before any
@@ -1167,6 +1238,6 @@ pub fn seats_text(v: &[u8]) -> String {
 }
 
 /// Whether two extended public keys are the same key.
-fn same_xpub(a: &bitcoin::bip32::Xpub, b: &bitcoin::bip32::Xpub) -> bool {
+pub fn same_xpub(a: &bitcoin::bip32::Xpub, b: &bitcoin::bip32::Xpub) -> bool {
     a.public_key == b.public_key && a.chain_code == b.chain_code
 }

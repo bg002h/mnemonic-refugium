@@ -1293,6 +1293,20 @@ pub fn unused_parent_seat(i: u8) -> String {
     )
 }
 
+/// `verify` on a chain compared with nothing: the line for an input (`what`:
+/// "record 1", "plate 2", "seed 1") at seat `i`, which no shape of the first
+/// card uses; `card` the digest of a card given that uses the seat and
+/// carries no key for it, `None` when no shape of a card given uses it
+/// (spec §7 `verify`).
+pub fn input_checks_nothing(i: u8, what: &str, card: Option<&str>) -> String {
+    match card {
+        Some(d) => format!(
+            "seat @{i}: in no shape of this card, and card {d} carries no key for it, so {what} checks nothing"
+        ),
+        None => format!("seat @{i}: in no shape of any card given, so {what} checks nothing"),
+    }
+}
+
 /// The warning for a `--seat-check` value naming an addendum's unused
 /// parent seat (spec §5d, L20472-20476), `<p>` the value's position as in
 /// the warning for a value naming no card given.
