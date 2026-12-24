@@ -2100,7 +2100,7 @@ fn create_edge(extra: &[&str]) -> Output {
     run_with_stdin(&a, &format!("{}\n\nTREZOR \nTREZOR \n", FX1.words))
 }
 
-/// Errata E116.
+/// Errata E120.
 #[test]
 fn edge_space_create_root_refuses() {
     let o = create_edge(&[]);
@@ -2114,7 +2114,7 @@ fn edge_space_create_root_refuses() {
     code(&create_edge(&["--passphrase-exact"]), 0);
 }
 
-/// Errata E116: `child --check` makes nothing, so it reads the passphrase as
+/// Errata E120: `child --check` makes nothing, so it reads the passphrase as
 /// typed, with no flag.
 #[test]
 fn edge_space_child_check_reads_as_typed() {

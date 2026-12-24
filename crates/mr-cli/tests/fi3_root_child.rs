@@ -549,7 +549,7 @@ fn fi_mr_root_passphrase_never_from_a_draws_line() {
     assert!(!err(&o).contains(&fp_if_read), "{}", err(&o));
 }
 
-/// Errata E116's two sentences.
+/// Errata E120's two sentences.
 const EDGE: &str = "the passphrase from the prompt begins or ends with spaces, tabs or a byte-order mark, so it was not used. Remove them; or, if they are part of the passphrase, give --passphrase-exact.";
 const EDGE_ONLY: &str = "the passphrase from the prompt held only spaces, tabs or a byte-order mark. To use them as the passphrase, give --passphrase-exact; for no passphrase, answer with an empty line.";
 

@@ -17200,7 +17200,7 @@ the header cleaner than a must-be-0 flag would. With it goes
   r1-N-3). Every verb that takes `--seeds` also takes
   `--seed-language <n>=<lang>` and `--accept-seed-language <n>` (§1a,
   "Which language typed words are in" above, r33 M-2 to M-4). The creator gives them to `member` and `address` too.
-  **A passphrase with a space at an end** (E116): `create`, `upgrade`,
+  **A passphrase with a space at an end** (E120): `create`, `upgrade`,
   `root` and `child` (not `child --check`) refuse a seed's or root's
   passphrase that begins or ends with a space, a tab or a byte-order
   mark, or holds nothing else (exit 8), before its second entry, unless

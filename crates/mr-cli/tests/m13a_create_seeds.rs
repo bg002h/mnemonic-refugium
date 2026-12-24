@@ -551,7 +551,7 @@ fn fix_pp_create_argv_value_refused() {
     }
 }
 
-/// Errata E116.
+/// Errata E120.
 #[test]
 fn edge_space_create_and_upgrade_refuse() {
     let edge = "the passphrase from the prompt begins or ends with spaces, tabs or a byte-order mark, so it was not used. Remove them; or, if they are part of the passphrase, give --passphrase-exact.";
