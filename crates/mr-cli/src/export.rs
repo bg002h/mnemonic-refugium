@@ -1079,14 +1079,16 @@ fn parse_epochs(s: &str) -> Result<(u64, u64), String> {
 
 /// `--next`: the library's reason, without the value (errata E47).
 fn parse_next(s: &str) -> Result<Next, String> {
-    ex::parse_next(s).map_err(|e| {
-        let t = e.to_string();
-        // "export: `--next <value>`: <why>" → "<why>".
-        match t.rsplit_once("`: ") {
-            Some((_, why)) => why.to_owned(),
-            None => "not a window number with an optional target".to_owned(),
-        }
-    })
+    ex::parse_next(s).map_err(next_reason)
+}
+
+/// "export: `--next <value>`: <why>" → "<why>".
+pub(crate) fn next_reason(e: mr_codec::Error) -> String {
+    let t = e.to_string();
+    match t.split_once("`: ") {
+        Some((_, why)) => why.to_owned(),
+        None => "not a window number with an optional target".to_owned(),
+    }
 }
 
 /// The descriptor namespaces D8 reads an input path through (FIX stdio

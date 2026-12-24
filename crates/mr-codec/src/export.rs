@@ -47,6 +47,44 @@ pub fn quick_range(k: u64) -> [u64; 2] {
     [lo, lo.saturating_add(QUICK_WINDOW - 1)]
 }
 
+/// The most indexes one entry of Bitcoin Core's `importdescriptors` takes.
+pub const IMPORT_SPAN_MAX: u64 = 1_000_000;
+
+/// The range `mr member --for-spend --next k` imports: every index from 0 to
+/// window k's end, so that a coin of an earlier window is in the wallet too;
+/// past [`IMPORT_SPAN_MAX`] indexes, the last that many.
+pub fn spend_range(k: u64) -> [u64; 2] {
+    let [_, hi] = quick_range(k);
+    [(hi + 1).saturating_sub(IMPORT_SPAN_MAX), hi]
+}
+
+/// The `--next` of an `export` run's `mr member --for-spend` lines: the
+/// window of 1,000 that holds the run's indexes (window `k` of the quick
+/// scan, or of the address-index output of a `--history` run); empty in
+/// window 0, `member`'s default.
+pub fn spend_next(k: u64, history: bool) -> String {
+    let w = if history {
+        history_range(k)[1] / QUICK_WINDOW
+    } else {
+        k
+    };
+    if w == 0 {
+        String::new()
+    } else {
+        format!(" --next {w}")
+    }
+}
+
+/// `mr member --next <k>`: a window number, no target.
+pub fn parse_member_window(s: &str) -> Result<u64, Error> {
+    if s.contains(':') {
+        return Err(Error::Export(format!(
+            "`--next {s}`: `member` takes a window number alone (1, 2, …): `--epoch`, `--slot` and `--shape` name the member"
+        )));
+    }
+    parse_next(s).map(|n| n.k)
+}
+
 /// Window k's probe: k·1000 + 900 … k·1000 + 999.
 pub fn probe_range(k: u64) -> [u64; 2] {
     let [_, hi] = quick_range(k);
@@ -363,7 +401,7 @@ pub const HIT_TO_MEMBER: &str = "to spend what a call finds: each output it find
 
 /// The line after [`HIT_TO_MEMBER`]: how to run a spend line (errata E54
 /// R4-1; review JF4-importants-r1 M1, N2).
-pub const SPEND_LINE_HOW: &str = "then run the command on the line after each `spend line of` header of that member's card (and seating), as one line, with EPOCH and SLOT replaced by E and S, HEIGHT and TIME by the current tip (`blocks` and `mediantime` in your node's `getblockchaininfo`) and a PLATE_N by the Nth plate given to `--keys`, and type at its seeds prompt the seeds its header names, in the header's order, one seed per line (GIVEN_SEED_N is the Nth seed given to `--seeds` in this export): `mr member --for-spend` prints the spend's recipe; a bundle or discovery account's funds are restored as its line above says";
+pub const SPEND_LINE_HOW: &str = "then run the command on the line after each `spend line of` header of that member's card (and seating), as one line, with EPOCH and SLOT replaced by E and S, HEIGHT and TIME by the current tip (`blocks` and `mediantime` in your node's `getblockchaininfo`) and a PLATE_N by the Nth plate given to `--keys`, and type at its seeds prompt the seeds its header names, in the header's order, one seed per line (GIVEN_SEED_N is the Nth seed given to `--seeds` in this export): `mr member --for-spend` prints the spend's recipe (for a member of an open slot it asks for `--open-slot`: add that to the line); a bundle or discovery account's funds are restored as its line above says";
 
 /// The name of the `n`th seed given to `--seeds` in a spend line
 /// (`GIVEN_SEED_n`; review JF4-importants-r1 N7): zero-padded to two digits
@@ -640,7 +678,7 @@ pub fn next_line_history(entry: &EntryRef) -> String {
 /// The heir file's window rule, in a form that needs no tool (spec §7
 /// `--heir-file`).
 pub fn window_rule(history: bool) -> String {
-    let mut s = "if a probe call returns any unspent output, or the window is empty (no main or probe call returns one: higher indexes may still hold funds), search the next window k, and stop after two empty windows in a row (past them, run `--history`): copy window 0's main and probe calls for window k: in the main calls replace every `[0, 999]` by [k·1000, k·1000 + 999]; in the probe calls replace every `[900, 999]` by [k·1000 + 900, k·1000 + 999]; the descriptors are ranged, so nothing else changes".to_owned();
+    let mut s = "if a probe call returns any unspent output, or the window is empty (no main or probe call returns one: higher indexes may still hold funds), search the next window k, and stop after two empty windows in a row (past them, run `--history`): copy window 0's main and probe calls for window k: in the main calls replace every `[0, 999]` by [k·1000, k·1000 + 999]; in the probe calls replace every `[900, 999]` by [k·1000 + 900, k·1000 + 999]; the descriptors are ranged, so nothing else changes; to spend what window k finds, add `--next k` to the spend line".to_owned();
     if history {
         s.push_str("; for the address-index output, check indexes [k·20, k·20 + 19] of each descriptor while any of the last 20 has history; the Core rescan needs no edit, only the repeated rescans");
     }
