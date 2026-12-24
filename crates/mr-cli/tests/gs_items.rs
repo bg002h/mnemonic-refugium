@@ -15,6 +15,9 @@
 //! check its first `mr address --shape 0` on the screen", spec §7 `create`
 //! *Root mode: day-0 checks*). Nothing else differs.
 //!
+//! The last line of the verify stdout snapshot was re-pinned again: a card
+//! compared with nothing now says that only the card was read.
+//!
 //! The decode and verify cards are minted at test time by the head library
 //! (`m11_common::Fx`), as phase PE's are. So those two goldens pin the output
 //! *for that card*, not the card's bytes; the vector corpus's drift gate pins

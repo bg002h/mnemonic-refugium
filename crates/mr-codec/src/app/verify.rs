@@ -732,6 +732,10 @@ pub fn run(
     // alone fills each, and nothing on the card ties its key to this
     // wallet; the run then ends "verify: passed, but …", exit 0.
     let mut untied: Vec<u8> = Vec::new();
+    // Whether the card was compared with anything: without it the pass says
+    // that only the card was read. A `--seat-check` value that checks
+    // nothing does not count; the branch below adds what one did compare.
+    let mut compared = a.set_id.is_some() || a.digest.is_some() || md1.is_some() || inputs_given;
     if inputs_given {
         let run = SeatRun {
             card: &card,
@@ -923,6 +927,7 @@ pub fn run(
         } else if !v.wallet.is_empty() {
             return Err(Failure::no(v.wallet.join("\n")));
         }
+        compared |= v.keyless.is_none() && !held.is_empty();
         other_card_seat_checks(&cards, &all_checks, network, &[], None, r)?;
     }
 
@@ -953,9 +958,21 @@ pub fn run(
         r.line(format!("verify: passed, but {q}"));
         return Ok(crate::app::exit_codes::SUCCESS);
     }
-    r.line("verify: passed");
+    r.line(if compared {
+        "verify: passed"
+    } else if cards.len() > 1 {
+        CARDS_ONLY_PASS
+    } else {
+        CARD_ONLY_PASS
+    });
     Ok(crate::app::exit_codes::SUCCESS)
 }
+
+/// `verify`'s pass when one card was given and compared with nothing.
+const CARD_ONLY_PASS: &str = "verify: passed, but only the card itself was read: nothing was given to compare it with. To check that it is the right card, add --digest with the card digest from your kit notes";
+
+/// [`CARD_ONLY_PASS`] for a run given several cards (`--card`).
+const CARDS_ONLY_PASS: &str = "verify: passed, but only the cards themselves were read: nothing was given to compare them with. To check that the first is the right card, add --digest with its card digest from your kit notes";
 
 /// How a chain run's cards read the given inputs (spec §5d *Verify's
 /// seat-and-shape lines*): each card's seating view, origin paths and the
