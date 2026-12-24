@@ -427,6 +427,9 @@ pub struct ComparedChecks {
     /// check covers the key of every seat the card's shapes use, so a value
     /// that matches compares each of them.
     pub counted: Counted,
+    /// The seats, each with its card's place in the run, that carry no xpub
+    /// and whose given key or seed such a value covers.
+    pub seats: BTreeSet<(usize, u8)>,
 }
 
 /// `--seat-check` in a chain run (spec §5d *`--seat-check` in a chain run*,
@@ -492,6 +495,10 @@ pub fn other_cards_checks(
                 .counted
                 .extend(Counted::at_used_seats(&sc, &seating, &keys_c)?);
             compared.counted.values.extend(values);
+            let filled = (0u8..).zip(&seating.seats).filter(|(i, f)| {
+                f.is_some() && sc.keyed_xpub(*i).is_none() && !sc.chain.unused.contains(i)
+            });
+            compared.seats.extend(filled.map(|(i, _)| (c, i)));
         }
         for w in warnings {
             r.warn(w);

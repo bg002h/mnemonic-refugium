@@ -135,6 +135,136 @@ fn verify_chain_names_the_uncompared_seats_of_another_card() {
     ends(&o, &uncompared(&["@1", "@2", "@3 of card 2"]));
 }
 
+/// UK's hand-built successor over the same letters, @2 at `round`: its xpubs
+/// (`keyed`) are those of `owners`, its fingerprints those of `fps`.
+fn next_of_uk(
+    uk: &Made,
+    round: u32,
+    owners: &[mr_codec::seeds::Seed; 3],
+    keyed: bool,
+    fps: Option<&[mr_codec::seeds::Seed; 3]>,
+) -> Made {
+    use mr_codec::corpus_m6 as c6;
+    let template = "wsh(multi(2,@0,@1,@2))";
+    let rounds = (round > 0).then(|| vec![mr_codec::header::SeatRound { seat: 2, round }]);
+    let decl = mr_codec::card::convention_path_decl(3, rounds.as_deref(), NET).expect("paths");
+    let mut d = c6::with_decl(&c6::raw_keyless(template), decl);
+    let at = || (0u8..).zip(owners);
+    d.tlv.fingerprints = fps.map(|f| {
+        (0u8..)
+            .zip(f)
+            .map(|(i, s)| (i, s.master_fingerprint().to_bytes()))
+            .collect()
+    });
+    d.tlv.pubkeys = keyed.then(|| {
+        at().map(|(i, s)| {
+            let r = if i == 2 { round } else { 0 };
+            (i, xpub_bytes(&record_of(s, &path(i, r), NET)))
+        })
+        .collect()
+    });
+    let mut h = Fx::new(template).header(&d, &crate::fj1_common::letter_values(&['B', 'C', 'F']));
+    h.path_convention = true;
+    h.rounds = rounds;
+    h.room = 4;
+    let p = uk.card();
+    h.link = Some(CardLink::Successor {
+        pred_digest: *p.digest().as_bytes(),
+        pred_set_id: *p.set_id().as_bytes(),
+    });
+    let strings = mr_codec::chunked::encode_card_shapes(&h, &[d], NET).expect("writes");
+    made(&mr_codec::chunked::decode_strings(&strings, NET).expect("decodes"))
+}
+
+/// A seed of the first card that has the letter of a later card's seat, but
+/// not its key, was not compared there: the seat is named.
+#[test]
+fn verify_chain_seed_that_fits_a_later_seat_by_letter_only_is_not_compared() {
+    let uk = uk();
+    let right = || [seed('B', 0), seed('C', 1), seed('F', 2)];
+    let other_f = [seed('B', 0), seed('C', 1), seed('F', 10)];
+    let given = [words('B', 0), words('C', 1), words('F', 2)];
+    let run = |c: &Made| chain(&[&uk, c]).seeds(&given).go();
+    let there = uncompared(&["@2 of card 2"]);
+    // Keyed with another F's xpub: no fingerprints, the given F's, its own.
+    for fps in [None, Some(&right()), Some(&other_f)] {
+        ends(&run(&next_of_uk(&uk, 1, &other_f, true, fps)), &there);
+    }
+    // Keyed with the given F's xpub at the new round, with and without
+    // fingerprints: compared.
+    for fps in [None, Some(&right())] {
+        let c = next_of_uk(&uk, 1, &right(), true, fps);
+        ends(&run(&c), "verify: passed");
+    }
+    // No xpub: compared by the fingerprint, where it is the seed's.
+    let c = next_of_uk(&uk, 1, &right(), false, Some(&right()));
+    ends(&run(&c), "verify: passed");
+    let c = next_of_uk(&uk, 1, &right(), false, Some(&other_f));
+    ends(&run(&c), &there);
+    // Neither xpub nor fingerprint: nothing there to compare with.
+    let c = next_of_uk(&uk, 1, &right(), false, None);
+    let none = uncompared(&["@0 of card 2", "@1 of card 2", "@2 of card 2"]);
+    ends(&run(&c), &none);
+}
+
+/// A later card's seat of the first card's letter and path is the same seat
+/// only where both cards declare the same key there.
+#[test]
+fn verify_chain_later_card_with_another_key_at_the_same_seat_is_named() {
+    let uk = uk();
+    let owners = [seed('B', 0), seed('C', 9), seed('F', 2)];
+    let c = next_of_uk(&uk, 0, &owners, true, None);
+    let want = uncompared(&["@1 of card 2"]);
+    let seeds = [words('B', 0), words('C', 1), words('F', 2)];
+    ends(&chain(&[&uk, &c]).seeds(&seeds).go(), &want);
+    let keys = [rec('B', 0, 0), rec('C', 1, 0), rec('F', 2, 0)];
+    ends(&chain(&[&uk, &c]).keys(&keys).go(), &want);
+}
+
+/// A hot parent's letter alone compares no later card's hot seat.
+#[test]
+fn verify_chain_later_hot_seat_is_compared_by_its_child() {
+    let given = [words('B', 0), words('D', 1), words('E', NO_SEAT)];
+    let (hs, _) = hot_chain(true);
+    let args = crate::fj1_common::hn1_args(&hs, &HOT_ROLES, &[]);
+    let args = swap(args, "B:24", "E:24");
+    let right = create(&swap(args, &words('B', 0), &words('E', NO_SEAT)));
+    let run = |c: &Made| chain(&[&hs, c]).seeds(&given).go();
+    ends(&run(&right), "verify: passed");
+    // The later card with other fingerprints.
+    type Fps = Option<Vec<(u8, [u8; 4])>>;
+    let with = |change: &dyn Fn(&mut Fps)| {
+        let card = right.card();
+        let ds: Vec<_> = (0..card.shape_count())
+            .map(|k| {
+                let mut d = card.shape(k).expect("shape").descriptor().clone();
+                change(&mut d.tlv.fingerprints);
+                d
+            })
+            .collect();
+        let strings =
+            mr_codec::chunked::encode_card_shapes(&card.header, &ds, NET).expect("writes");
+        made(&mr_codec::chunked::decode_strings(&strings, NET).expect("decodes"))
+    };
+    // The hot seat's is that of another E's child.
+    let child_of = |seat| {
+        let y = child(&seed('E', seat), 1);
+        y.master_fingerprint().to_bytes()
+    };
+    let (its, other) = (child_of(NO_SEAT), child_of(9));
+    let c = with(&|f| {
+        for (_, x) in f.iter_mut().flatten().filter(|(_, x)| *x == its) {
+            *x = other;
+        }
+    });
+    assert_ne!(c.digest, right.digest);
+    ends(&run(&c), &uncompared(&["@2 of card 2"]));
+    // None: nothing there to compare with.
+    let c = with(&|f| *f = None);
+    let none = uncompared(&["@0 of card 2", "@1 of card 2", "@2 of card 2"]);
+    ends(&run(&c), &none);
+}
+
 #[test]
 fn verify_card_only_differing_digest_fails() {
     let fx = Fx::new(MULTI);

@@ -30981,7 +30981,13 @@ register the `-tr` members
   those seats too, add their mk1 plates or device records with --keys, or
   their seeds with --seeds"), a seat of another card named "@<i> of card
   <n>", <n> its place in the run, and exits 0. A digest, a set id, an md1
-  card and a `--seat-check` value compare no plate. Beside another ending
+  card and a `--seat-check` value compare no plate. Two cards use the
+  same seat only where both give it one letter and path and declare the
+  same key there (xpub, fingerprint and hot child, or none of them). At
+  another card's seat a key or seed is compared only where it has the
+  xpub that card carries there; where the card carries none, only a seed
+  of the fingerprint it declares there, or a key or seed that a matching
+  `--seat-check` value of that card covers. Beside another ending
   that follows a comparison, those seats are named on the line before
   it: "no plate, record or seed was compared at seats @<i>, @<j>". The
   endings for untied seats and for

@@ -754,6 +754,8 @@ pub fn run(
     // The first card's seats at which a given plate, record or seed was
     // compared (or fills the seat).
     let mut met_here = std::collections::BTreeSet::new();
+    // The other cards' seats a `--seat-check` value covers.
+    let mut by_value = std::collections::BTreeSet::new();
     if inputs_given {
         let run = SeatRun {
             card: &card,
@@ -889,6 +891,7 @@ pub fn run(
             )?);
         }
         let other = other?.1;
+        by_value = other.seats;
         others.extend(other.cards);
         counted.extend(other.counted);
         untied.extend(seating.untied.iter().copied());
@@ -1032,10 +1035,10 @@ pub fn run(
         &ChainFills::new(&cards, network)?,
         &ch,
         &met_here,
-        &counted,
+        &by_value,
         &keys_given,
         seeds_given.as_deref().unwrap_or(&[]),
-    );
+    )?;
     let passes = some_left || !untied.is_empty() || qualified.is_some();
     let any_met = compared || !others.is_empty() || !untied.is_empty();
     let first_met = compared || digest_names_first(&ch, &cards, &others);
@@ -1087,63 +1090,85 @@ pub fn run(
 /// The seats some shape of the first card or of another live card uses and at
 /// which no given plate, record or seed was compared: the first card's as
 /// "@1" (`met_here` holds its others), another card's, where the first card
-/// does not use the same seat, as "@3 of card 2", its place in the run.
-/// `counted` holds what the other cards' seats were compared with. A
-/// `--seat-check` value, a digest or an md1 card compares no plate.
+/// does not use the same seat, as "@3 of card 2", its place in the run. A
+/// seat of two cards is the same only where both have its letter and path and
+/// declare the same key there. Another card's seat is compared where a given
+/// key or seed has the xpub the card carries for it or, where it carries
+/// none, a seed has the fingerprint it declares; `by_value` holds the seats a
+/// matching `--seat-check` value of that card covers. Such a value alone, a
+/// digest or an md1 card compares no plate.
 fn seats_without_a_key(
     f: &ChainFills,
     ch: &mr_codec::chain::Chain,
     met_here: &std::collections::BTreeSet<u8>,
-    counted: &Counted,
+    by_value: &std::collections::BTreeSet<(usize, u8)>,
     keys: &[mr_codec::plates::KeyInput],
     seeds: &[mr_codec::seeds::Seed],
-) -> Vec<String> {
-    let place = |c: usize, i: usize| (i, &f.cards[c].seat_letters[i], &f.paths[c][i]);
-    let key_met = |c: usize, i: usize| {
-        let own = f.scs[c].keyed_xpub(i as u8);
-        let fp = f.scs[c]
-            .fingerprint(i as u8)
-            .filter(|fp| fp.to_bytes() != [0u8; 4]);
-        keys.iter().any(|k| {
-            counted.keys.contains(&k.position)
-                && k.path == f.paths[c][i]
-                && match (own, fp) {
-                    (Some(x), _) => seat::same_xpub(&x, &k.xpub),
-                    (None, Some(fp)) => k.fingerprint == Some(fp),
-                    (None, None) => true,
-                }
-        })
-    };
-    let seed_met = |c: usize, i: usize| {
+) -> Result<Vec<String>, Failure> {
+    let hot = |c: usize, i: usize| {
         let letter = f.cards[c].seat_letters[i];
-        let parent = f.scs[c]
-            .hot
-            .filter(|h| h.child_letter == letter)
-            .map(|h| h.parent);
-        seeds.iter().any(|s| {
-            s.positions().iter().any(|p| counted.seeds.contains(p))
-                && (f.seed_fills(c, i, s) || parent == Some(s.letter()))
-        })
+        f.scs[c].hot.filter(|h| h.child_letter == letter)
+    };
+    let same = |(c, i): (usize, usize), (d, j): (usize, usize)| {
+        let at = |c: usize, i: usize| {
+            let sc = &f.scs[c];
+            (sc.keyed_xpub(i as u8), sc.fingerprint(i as u8))
+        };
+        let ((x, x_fp), (y, y_fp)) = (at(c, i), at(d, j));
+        i == j
+            && f.cards[c].seat_letters[i] == f.cards[d].seat_letters[j]
+            && f.paths[c][i] == f.paths[d][j]
+            && hot(c, i) == hot(d, j)
+            && x_fp == y_fp
+            && match (x, y) {
+                (Some(x), Some(y)) => seat::same_xpub(&x, &y),
+                (x, y) => x.is_none() && y.is_none(),
+            }
+    };
+    let met = |c: usize, i: usize| -> Result<bool, Failure> {
+        let (sc, path, seat) = (&f.scs[c], &f.paths[c][i], i as u8);
+        let own = sc.keyed_xpub(seat);
+        if by_value.contains(&(c, seat))
+            || own.is_some_and(|x| {
+                keys.iter()
+                    .any(|k| k.path == *path && seat::same_xpub(&x, &k.xpub))
+            })
+        {
+            return Ok(true);
+        }
+        let slot = [mr_codec::plates::Slot {
+            seat,
+            path: path.clone(),
+            fingerprint: sc.fingerprint(seat),
+        }];
+        for s in seeds {
+            if seat::is_at_one_of(sc, f.network, s, &slot)? {
+                return Ok(true);
+            }
+        }
+        Ok(false)
     };
     let mut out = Vec::new();
-    let mut seen = Vec::new();
+    let mut seen: Vec<(usize, usize)> = Vec::new();
     for c in 0..f.cards.len() {
         if c > 0 && (ch.is_retired(c) || ch.dup_of(c).is_some()) {
             continue;
         }
         for i in (0..f.cards[c].seat_letters.len()).filter(|&i| f.uses(c, i)) {
-            if seen.contains(&place(c, i)) {
+            if seen.iter().any(|&s| same(s, (c, i))) {
                 continue;
             }
-            seen.push(place(c, i));
-            if c == 0 && !met_here.contains(&(i as u8)) {
-                out.push(format!("@{i}"));
-            } else if c > 0 && !key_met(c, i) && !seed_met(c, i) {
+            seen.push((c, i));
+            if c == 0 {
+                if !met_here.contains(&(i as u8)) {
+                    out.push(format!("@{i}"));
+                }
+            } else if !met(c, i)? {
                 out.push(format!("@{i} of card {}", c + 1));
             }
         }
     }
-    out
+    Ok(out)
 }
 
 /// "seat @1", or "seats @1, @2".
@@ -1270,6 +1295,7 @@ const CARDS_ONLY_PASS: &str = "verify: passed, but only the cards themselves wer
 /// stubs of every card given.
 struct ChainFills<'c> {
     cards: &'c [mr_codec::card::Card],
+    network: Network,
     scs: Vec<mr_codec::seating::SeatingCard>,
     paths: Vec<Vec<bitcoin::bip32::DerivationPath>>,
     stubs: Vec<mr_codec::plates::CardStubSet>,
@@ -1290,6 +1316,7 @@ impl<'c> ChainFills<'c> {
             .collect::<Result<Vec<_>, _>>()?;
         Ok(ChainFills {
             cards,
+            network,
             scs,
             paths,
             stubs,
