@@ -585,3 +585,39 @@ fn moh_pty_untracked_job_is_said_by_the_signal_fallback() {
     let end = end_text(&p, code);
     assert!(end.contains(NO_JOB), "the fallback does not say it: {end}");
 }
+
+/// SIGTERM while the sheet's second `lp` does not return; the first job has no number.
+#[test]
+fn moh_pty_sheet_signal_during_second_tile() {
+    use common::drive::{screen_with, step};
+    let rt = RuntimeDir::new();
+    let tools = Tools::new("sheet-second-tile", LP_SILENT, "exec sleep 30");
+    let (_seam, mut p, root) = root_page(&rt, &tools, &["--best-effort-memory"]);
+    p.send("\r");
+    step(&mut p, "Scan the ms1 QR on root 1's page", "");
+    p.send(&format!("{root}\r\r"));
+    step(&mut p, "its passphrase, as alice types it", "\r");
+    step(&mut p, "Checked: root 1's backup page matches", "\r");
+    screen_with(&mut p, "Seed B fingerprint:");
+    p.send("\r");
+    step(&mut p, "Is Carol's signing device here?", "\r");
+    let page = common::drive::page_words(&screen_with(&mut p, "SEED C"));
+    p.send("\r");
+    step(&mut p, "Scan the ms1 QR on seed C's page", "");
+    p.send(&format!("{page}\r\r"));
+    step(&mut p, "its passphrase, as carol types it", "\r");
+    step(&mut p, "Checked: seed C's backup page matches", "\r");
+    screen_with(&mut p, "Seed C fingerprint:");
+    p.send("\r");
+    step(&mut p, "Also show one recovery sheet", "sheet\r");
+    screen_with(&mut p, "ALL HOLDERS' SECRETS");
+    p.send("p");
+    tools.wait_runs(2);
+    // SAFETY: a signal to the child this test started.
+    let r = unsafe { libc::kill(i32::try_from(p.pid()).expect("pid"), libc::SIGTERM) };
+    assert_eq!(r, 0);
+    let code = p.finish();
+    assert_eq!(p.signal(), Some(libc::SIGTERM), "code {code}");
+    let end = end_text(&p, code);
+    assert!(end.contains(NO_JOB), "the fallback does not say it: {end}");
+}

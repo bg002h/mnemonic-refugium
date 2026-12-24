@@ -961,7 +961,14 @@ impl Session<'_, '_> {
             match self.moh_tool("lp", &["-t", "Refugium page"], Some(&pdf)) {
                 Some((true, out, _)) => match job_id(&out) {
                     Some(id) => self.moh_b.jobs.push((usize::MAX - n, id)),
-                    None => untracked = true,
+                    None => {
+                        // Marked at once: a signal or a stop during a later tile's `lp` says it.
+                        if !self.moh_b.untracked {
+                            wipe::untracked_print();
+                        }
+                        self.moh_b.untracked = true;
+                        untracked = true;
+                    }
                 },
                 other => {
                     let why = other
