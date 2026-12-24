@@ -17,6 +17,8 @@ use std::collections::{BTreeMap, BTreeSet};
 #[derive(Clone)]
 pub(super) struct Template {
     pub walk: Walk,
+    /// How the card turned a later refuge's leaves, when it did.
+    pub turn: Option<create::shapes::Turn>,
     pub local_to_stored: Vec<u8>,
     pub catalogue: bool,
 }
@@ -192,10 +194,15 @@ fn templates(req: &PlanRequest, network: Network) -> (Vec<PlanFact<Template>>, B
                 _ => at0,
             };
             let raw = template_text(t);
-            let text = if i == 0 {
+            let typed = if i == 0 {
                 raw.to_owned()
             } else {
-                create::shapes::later_template_text(raw, &first)
+                create::shapes::later_typed_text(raw, &first)
+            };
+            let text = if i == 0 {
+                typed.clone()
+            } else {
+                create::shapes::canonical_order(&typed)
             };
             match template::parse_template(&text, Keys::Synthetic, network) {
                 Err(e) => {
@@ -241,8 +248,24 @@ fn templates(req: &PlanRequest, network: Network) -> (Vec<PlanFact<Template>>, B
                             for (&typed, &local) in &parsed.typed_to_stored {
                                 map[usize::from(local)] = if i == 0 { local } else { typed as u8 };
                             }
+                            let turn = if i == 0 {
+                                None
+                            } else {
+                                match create::shapes::Turn::of(&typed, network) {
+                                    Ok(turn) => turn,
+                                    Err(e) => {
+                                        issues.invalid(
+                                            at,
+                                            PlanIssueCode::InvalidTemplate,
+                                            e.message,
+                                        );
+                                        None
+                                    }
+                                }
+                            };
                             Some(Template {
                                 walk,
+                                turn,
                                 local_to_stored: map,
                                 catalogue: matches!(t, PlanTemplate::Catalogue(_)),
                             })
@@ -464,7 +487,7 @@ pub(super) fn normalize(req: &PlanRequest, network: Network) -> Normalized {
             _ => loc("refuges.slots"),
         };
         let mut lines = Vec::new();
-        let parsed_rows = slots.and_then(|slots| match slots {
+        let mut parsed_rows = slots.and_then(|slots| match slots {
             PlanSlots::None => Some(Vec::new()),
             PlanSlots::Classic => template.map(|t| rows::Preset::Classic.rows(&t.walk.units)),
             PlanSlots::Rows(text) => {
@@ -502,10 +525,20 @@ pub(super) fn normalize(req: &PlanRequest, network: Network) -> Normalized {
                     }
                 }
             }
-            if let Some(t) = template {
-                if let Err(e) = rows::canonical_table(&t.walk.units, rows.clone()) {
-                    row_error(&mut issues, row_at, e, &lines);
-                }
+        }
+        // A rows text is written in the units of the template as typed.
+        if let (Some(PlanSlots::Rows(_)), Some(turn)) =
+            (slots, template.and_then(|t| t.turn.as_ref()))
+        {
+            parsed_rows = parsed_rows.and_then(|rows| {
+                turn.stored_rows(rows)
+                    .map_err(|e| row_error(&mut issues, row_at, e, &lines))
+                    .ok()
+            });
+        }
+        if let (Some(rows), Some(t)) = (&parsed_rows, template) {
+            if let Err(e) = rows::canonical_table(&t.walk.units, rows.clone()) {
+                row_error(&mut issues, row_at, e, &lines);
             }
         }
         if let Some(a) = axis_input {

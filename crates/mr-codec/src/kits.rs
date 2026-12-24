@@ -1053,6 +1053,18 @@ pub struct NewKitPart {
     pub ms1: Vec<String>,
 }
 
+/// The rows of a `--shapes` block whose leaves the card turned, for the
+/// re-mint sheet.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TurnedRows {
+    /// The block's number.
+    pub block: usize,
+    /// The file its `slots` line names on the sheet.
+    pub file: String,
+    /// Its rows as the card stores them.
+    pub rows: Vec<String>,
+}
+
 /// The run's inputs the re-mint note names that the card does not hold
 /// (spec §7 kit notes, journeys r4 R4-2 and its review r121 M6: "the roles,
 /// seat map, preset name, consent flags and sibling flag"). Each list is
@@ -1124,6 +1136,12 @@ pub struct RemintInputs {
     /// The `--shapes` file as it was given, every block verbatim (spec §7
     /// re-mint lines, fold I); `None`: the run was given a template.
     pub shapes_file: Option<String>,
+    /// Whether [`Self::shapes_file`] holds a template as the card stores it
+    /// and not as the run was given it.
+    pub stored_shapes: bool,
+    /// Each block whose leaves the card turned and whose table is a rows
+    /// file.
+    pub turned_rows: Vec<TurnedRows>,
     /// `--room`, when it is not the default (spec §7 re-mint lines).
     pub room: Option<u16>,
     /// A later card's chain inputs (J1 plan Q4); `None` on a first card and
@@ -4841,8 +4859,12 @@ fn remint_lines(
     ];
     if let Some(file) = &card.remint.shapes_file {
         out.push(
-            "the shapes file, in full, every block verbatim (give it to `create` as `--shapes FILE`):"
-                .to_owned(),
+            if card.remint.stored_shapes {
+                "the shapes file, in full, each template as the card stores it (give it to `create` as `--shapes FILE`):"
+            } else {
+                "the shapes file, in full, every block verbatim (give it to `create` as `--shapes FILE`):"
+            }
+            .to_owned(),
         );
         out.extend(file.lines().map(|l| {
             if l.trim().is_empty() {
@@ -4851,6 +4873,13 @@ fn remint_lines(
                 format!("  {l}")
             }
         }));
+        for t in &card.remint.turned_rows {
+            out.push(format!(
+                "the rows file `{}` of block {}, in the order of its template as printed above (write these rows, not the ones the run was given):",
+                t.file, t.block
+            ));
+            out.extend(t.rows.iter().map(|r| format!("  {r}")));
+        }
     }
     out.extend(seat_sources(card, r, bag)?);
     if root_creator {

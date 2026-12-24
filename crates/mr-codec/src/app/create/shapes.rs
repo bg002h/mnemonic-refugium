@@ -22,8 +22,12 @@
 use std::path::PathBuf;
 
 use crate::api::typed::FailureKind;
-use crate::app::common::Failure;
+use crate::app::common::{Failure, template_failure};
 use crate::app::io::Io;
+use mr_codec::Network;
+use mr_codec::eval::Row;
+use mr_codec::template::{self, Keys as TemplateKeys};
+use mr_codec::walk::{Walk, leaf_units, unit_walk};
 
 /// The most shapes a card holds (spec §3 *Shapes*: K = 1 … 8).
 pub const MAX_SHAPES: usize = 8;
@@ -298,14 +302,89 @@ pub fn renumber(text: &str, f: impl Fn(u32) -> u32) -> String {
 }
 
 /// The actual first-card numbering rule for later shapes: known typed seats
-/// translate through shape0; new numbers remain literal card seats.
-pub(crate) fn later_template_text(
+/// translate through shape0; new numbers remain literal card seats. A later block's text in card seats, in the typed order: the order a rows
+/// file is written for ([`Turn`]).
+pub(crate) fn later_typed_text(text: &str, first: &std::collections::BTreeMap<u32, u8>) -> String {
+    renumber(text, |j| first.get(&j).map_or(j, |i| u32::from(*i)))
+}
+
+/// The block's template as the card stores it, when that is not how it was
+/// typed (spaces aside): `typed` is its text in card seats.
+pub(crate) fn stored_otherwise(typed: &str) -> Option<String> {
+    let bare = |t: &str| t.replace(char::is_whitespace, "");
+    let stored = canonical_order(typed);
+    (bare(&stored) != bare(typed)).then_some(stored)
+}
+
+/// What a block of the `--shapes` file reads where the card stores it
+/// otherwise than typed.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub(crate) struct StoredBlock {
+    /// Its template.
+    pub template: String,
+    /// The name of a rows file with its rows in the card's order, when its
+    /// table is a rows file and its leaves were turned.
+    pub rows_file: Option<String>,
+}
+
+/// The name of the rows file that holds block `k`'s rows as the card stores
+/// them: never the name of the file the run was given, whose rows are in the
+/// typed order.
+pub(crate) fn stored_rows_name(given: &std::path::Path, k: usize) -> String {
+    format!("{}.stored{k}", given.display())
+}
+
+/// The `--shapes` file's text with the `template` line of each block in
+/// `stored`, and its `slots` line where the block has a rows file of its own
+/// there, as the card stores them; every other line as given.
+pub(crate) fn stored_file(
     text: &str,
-    first: &std::collections::BTreeMap<u32, u8>,
+    stored: &std::collections::BTreeMap<usize, StoredBlock>,
 ) -> String {
-    canonical_order(&renumber(text, |j| {
-        first.get(&j).map_or(j, |i| u32::from(*i))
-    }))
+    let mut out = Vec::new();
+    // The blocks as [`parse`] counts them: a comment line is in none.
+    let (mut k, mut inside) = (0, false);
+    for raw in text.lines() {
+        let l = raw.trim();
+        if l.starts_with('#') {
+            out.push(raw.to_owned());
+            continue;
+        }
+        if l.is_empty() {
+            k += usize::from(inside);
+            inside = false;
+            out.push(raw.to_owned());
+            continue;
+        }
+        inside = true;
+        let key = l.split_once(char::is_whitespace).map_or(l, |(key, _)| key);
+        out.push(match (key, stored.get(&k)) {
+            ("template", Some(b)) => format!("template {}", b.template),
+            (
+                "slots",
+                Some(StoredBlock {
+                    rows_file: Some(f), ..
+                }),
+            ) => format!("slots {f}"),
+            _ => raw.to_owned(),
+        });
+    }
+    let mut out = out.join("\n");
+    out.push('\n');
+    out
+}
+
+/// The report's line for a block the card stores otherwise than typed.
+pub(crate) fn stored_line(k: usize, stored: &str, turn: Option<&Turn>) -> String {
+    match turn {
+        Some(t) => format!(
+            "shape {k}: the card stores this template as {stored} (the leaf with the lowest seat first): {}. Each row's operations moved with their units, so a row does what it says of the template as typed; every template, unit and row of this shape printed from here on is the stored one",
+            t.units()
+        ),
+        None => format!(
+            "shape {k}: the card stores this template as {stored}; every template of this shape printed from here on is the stored one"
+        ),
+    }
 }
 
 /// Complete create's first-card numbering after all later shapes are parsed.
@@ -335,22 +414,109 @@ pub(crate) fn extend_first_numbering(
 /// lower card seat first (a keyless subtree after one with a key). The
 /// leaves keep their text, so the units follow the tap-leaf order.
 pub fn canonical_order(text: &str) -> String {
+    canonical_leaves(text).0
+}
+
+/// [`canonical_order`], with the leaves' order: entry i is the place, in the
+/// text as typed, of the leaf the card stores at place i. Empty without a tap
+/// tree.
+fn canonical_leaves(text: &str) -> (String, Vec<usize>) {
     let t = sort_sortedmulti(text);
     match t.find("tr(") {
         Some(at) if at == 0 || !t.as_bytes()[at - 1].is_ascii_alphanumeric() => {
             let open = at + 3;
             let Some(close) = matching(&t, open - 1) else {
-                return t;
+                return (t, Vec::new());
             };
             let inner = &t[open..close];
             match top_split(inner) {
                 Some((key, tree)) => {
-                    format!("{}{key},{}{}", &t[..open], order_tree(tree), &t[close..])
+                    let (tree, leaves) = order_tree(tree, &mut 0);
+                    (format!("{}{key},{tree}{}", &t[..open], &t[close..]), leaves)
                 }
-                None => t,
+                None => (t, Vec::new()),
             }
         }
-        _ => t,
+        _ => (t, Vec::new()),
+    }
+}
+
+/// How the card turned a block's tap leaves ([`canonical_order`]): the walk of
+/// the template as typed, and the typed unit each stored unit was. A rows
+/// file is written in the typed units (`mr units` on the text as typed), so
+/// each row is turned with the leaves.
+#[derive(Debug, Clone)]
+pub(crate) struct Turn {
+    /// The walk of the template as typed.
+    pub typed: Walk,
+    /// Entry u: the typed unit that is stored unit u.
+    from: Vec<usize>,
+}
+
+impl Turn {
+    /// The turn of a block whose template, as typed and in card seats, is
+    /// `text`; `None` when every unit keeps its number.
+    pub fn of(text: &str, network: Network) -> Result<Option<Turn>, Failure> {
+        let (_, leaves) = canonical_leaves(text);
+        if leaves.iter().enumerate().all(|(i, t)| i == *t) {
+            return Ok(None);
+        }
+        let t = template::parse_template(text, TemplateKeys::Synthetic, network).map_err(
+            template_failure(
+                text,
+                "not a template",
+                "a template is a descriptor such as wsh(multi(2,@0,@1,@2))",
+            ),
+        )?;
+        let typed = unit_walk(&t.descriptor)?;
+        let counts = leaf_units(&typed);
+        let mut starts = Vec::with_capacity(counts.len());
+        let mut at = 0;
+        for c in &counts {
+            starts.push(at);
+            at += c;
+        }
+        // The leaves of the text and of the parsed tree are the same ones.
+        if counts.len() != leaves.len() || at != typed.units.len() {
+            return Err(Failure::from(mr_codec::Error::Md(
+                "the units of a turned tap tree do not match its leaves (a bug in `mr`; no card is made)"
+                    .to_owned(),
+            )));
+        }
+        let from = leaves
+            .iter()
+            .flat_map(|&l| starts[l]..starts[l] + counts[l])
+            .collect();
+        Ok(Some(Turn { typed, from }))
+    }
+
+    /// A row in typed units as the card stores it.
+    pub fn stored(&self, row: &Row) -> Row {
+        Row(self.from.iter().map(|&t| row.0[t]).collect())
+    }
+
+    /// The rows of the file, turned; a row the template refuses is refused
+    /// first, by its typed unit.
+    pub fn stored_rows(&self, rows: Vec<Row>) -> Result<Vec<Row>, mr_codec::Error> {
+        for (i, row) in rows.iter().enumerate() {
+            mr_codec::rows::check_row(&self.typed.units, i + 1, row)?;
+        }
+        Ok(rows.iter().map(|r| self.stored(r)).collect())
+    }
+
+    /// Each typed unit with its number on the card, in typed order.
+    pub fn units(&self) -> String {
+        let mut to: Vec<(usize, usize)> = self
+            .from
+            .iter()
+            .enumerate()
+            .map(|(stored, typed)| (*typed, stored))
+            .collect();
+        to.sort_unstable();
+        to.iter()
+            .map(|(typed, stored)| format!("typed unit {typed} is unit {stored}"))
+            .collect::<Vec<_>>()
+            .join(", ")
     }
 }
 
@@ -386,15 +552,20 @@ fn top_split(t: &str) -> Option<(&str, &str)> {
     None
 }
 
-fn order_tree(tree: &str) -> String {
+/// `tree` in rule 9's order, with the place each of its leaves had in the
+/// text (`next` numbers them, left to right).
+fn order_tree(tree: &str, next: &mut usize) -> (String, Vec<usize>) {
     let tree = tree.trim();
-    let Some(inner) = tree.strip_prefix('{').and_then(|x| x.strip_suffix('}')) else {
-        return tree.to_owned();
+    let split = tree
+        .strip_prefix('{')
+        .and_then(|x| x.strip_suffix('}'))
+        .and_then(top_split);
+    let Some((a, b)) = split else {
+        *next += 1;
+        return (tree.to_owned(), vec![*next - 1]);
     };
-    let Some((a, b)) = top_split(inner) else {
-        return tree.to_owned();
-    };
-    let (a, b) = (order_tree(a), order_tree(b));
+    let (a, mut a_leaves) = order_tree(a, next);
+    let (b, mut b_leaves) = order_tree(b, next);
     let low = |x: &str| seats_named(x).into_iter().min();
     let swap = match (low(&a), low(&b)) {
         (Some(x), Some(y)) => y < x,
@@ -402,9 +573,11 @@ fn order_tree(tree: &str) -> String {
         _ => false,
     };
     if swap {
-        format!("{{{b},{a}}}")
+        b_leaves.append(&mut a_leaves);
+        (format!("{{{b},{a}}}"), b_leaves)
     } else {
-        format!("{{{a},{b}}}")
+        a_leaves.append(&mut b_leaves);
+        (format!("{{{a},{b}}}"), a_leaves)
     }
 }
 
@@ -468,6 +641,66 @@ mod tests {
         assert_eq!(
             canonical_order("tr(@1,{pk(@2),and_v(v:pk(@0),older(5))})"),
             "tr(@1,{and_v(v:pk(@0),older(5)),pk(@2)})"
+        );
+    }
+
+    #[test]
+    fn hmr_stored_file_changes_template_lines_only() {
+        let text = "# mine\ntemplate wsh(pk(@0))\nslots none\n\n\n# two\n\n  template  tr(@0,{pk(@2),pk(@1)})\nname template x\nslots rows\n";
+        let stored = [(
+            1,
+            StoredBlock {
+                template: "tr(@0,{pk(@1),pk(@2)})".to_owned(),
+                rows_file: Some(stored_rows_name(std::path::Path::new("rows"), 1)),
+            },
+        )]
+        .into();
+        assert_eq!(
+            stored_file(text, &stored),
+            text.replace(
+                "  template  tr(@0,{pk(@2),pk(@1)})",
+                "template tr(@0,{pk(@1),pk(@2)})"
+            )
+            .replace("slots rows", "slots rows.stored1")
+        );
+        assert_eq!(stored_otherwise("tr(@0,{ pk(@1), pk(@2) })"), None);
+        assert_eq!(
+            stored_otherwise("wsh(sortedmulti(1,@2,@1))").as_deref(),
+            Some("wsh(sortedmulti(1,@1,@2))")
+        );
+    }
+
+    #[test]
+    fn hmr_turn_moves_every_unit_with_its_leaf() {
+        // Leaves of two units, one unit and one unit; the whole tree turns.
+        let text =
+            "tr(@0,{{or_d(pk(@4),and_v(v:pk(@5),older(5))),pk(@3)},and_v(v:pk(@1),after(9))})";
+        let turn = Turn::of(text, Network::Testnet).unwrap().unwrap();
+        // Stored: the @1 leaf, then @3's, then the two units of @4's.
+        assert_eq!(turn.from, [3, 2, 0, 1]);
+        let row: Row = "off keep add-wait:7 open".parse().unwrap();
+        assert_eq!(turn.stored(&row).to_string(), "open add-wait:7 off keep");
+        let stored = template::parse_template(
+            &canonical_order(text),
+            TemplateKeys::Synthetic,
+            Network::Testnet,
+        )
+        .unwrap();
+        let stored = unit_walk(&stored.descriptor).unwrap();
+        for (u, t) in turn.from.iter().enumerate() {
+            assert_eq!(
+                stored.units[u].older_kinds,
+                turn.typed.units[*t].older_kinds
+            );
+            assert_eq!(
+                stored.units[u].after_kinds,
+                turn.typed.units[*t].after_kinds
+            );
+        }
+        assert!(
+            Turn::of(&canonical_order(text), Network::Testnet)
+                .unwrap()
+                .is_none()
         );
     }
 }

@@ -138,6 +138,8 @@ mod gs_items;
 mod gui_schema;
 #[path = "held_position.rs"]
 mod held_position;
+#[path = "hmr_rows_turned.rs"]
+mod hmr_rows_turned;
 #[path = "in_dash_stdin.rs"]
 mod in_dash_stdin;
 #[path = "item_position.rs"]

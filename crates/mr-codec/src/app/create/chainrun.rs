@@ -439,7 +439,9 @@ fn block_mapping(spec: &ShapeSpec, network: Network) -> Result<Vec<u8>, Failure>
 
 /// A block's slot count (spec §5d step 7: the helpers `run_numbered` uses).
 fn block_slots(spec: &ShapeSpec, network: Network, verb: &str) -> Result<u16, Failure> {
-    let text = shapes::canonical_order(&shapes::renumber(&spec.template, |j| j));
+    // The count alone: the leaves in the typed order, which the rows are
+    // written for.
+    let text = shapes::renumber(&spec.template, |j| j);
     let tk = template::parse_template(&text, TemplateKeys::Synthetic, network).map_err(
         crate::app::common::template_failure(
             &text,
@@ -448,7 +450,7 @@ fn block_slots(spec: &ShapeSpec, network: Network, verb: &str) -> Result<u16, Fa
         ),
     )?;
     let walk = mr_codec::walk::unit_walk(&tk.descriptor)?;
-    let (rows, _, _) = super::slots_of(&spec.slots, &walk, verb)?;
+    let (rows, _, _) = super::slots_of(&spec.slots, &walk, None, verb)?;
     let axis = mr_codec::eval::EpochAxis {
         delta_height: spec
             .delta_blocks
