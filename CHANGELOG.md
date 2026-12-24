@@ -1,6 +1,10 @@
 # Changelog
 
-## mr [Unreleased]
+## mr [0.1.0-alpha.6] — 2026-12-24
+
+Pre-release; not v0.1.0. This is unfinished alpha software and not for use: never give it a real seed phrase, private
+key or passphrase, and never keep bitcoin with what it makes. It has not been audited and it has known, unfixed
+defects (see the caution in the README).
 
 - **`mr upgrade` minted a kit from keys of the wrong network.** With `--network main` and test-network keys (tpub), or
   the reverse, it exited 0 and printed a whole kit whose own mk1 plates `mr verify` and `mr export` then set aside, so an
