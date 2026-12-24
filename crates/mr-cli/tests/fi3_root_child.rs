@@ -564,6 +564,9 @@ fn edge_space_root_and_child_refuse() {
         ("TREZOR\t", EDGE),
         ("TREZOR\u{a0}", EDGE),
         ("\u{feff}TREZOR", EDGE),
+        ("TREZOR\u{feff}", EDGE),
+        ("TREZOR \u{feff}", EDGE),
+        ("\u{feff}\u{feff}", EDGE_ONLY),
         ("  ", EDGE_ONLY),
     ] {
         for o in [

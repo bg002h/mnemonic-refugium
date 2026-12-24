@@ -566,7 +566,12 @@ fn edge_space_create_and_upgrade_refuse() {
             .with(extra)
             .run_in(&format!("{typed}\n{typed}\n"))
     };
-    for (typed, line) in [(pw, edge), ("\u{feff}x", edge), (" \t", only)] {
+    for (typed, line) in [
+        (pw, edge),
+        ("\u{feff}x", edge),
+        ("x\u{feff}", edge),
+        (" \t", only),
+    ] {
         let o = create(&[], typed);
         code(&o, 8);
         has(&o, line);

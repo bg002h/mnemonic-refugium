@@ -69,16 +69,13 @@ pub const EMPTY_LINE: &str = "answer with an empty line";
 /// NFKD form is exactly U+0020, judged before NFKD, so a leading U+00B4 is
 /// none. The line shows nothing of the passphrase.
 pub fn passphrase_edge_line(pass: &str, none: Option<&str>) -> Option<String> {
-    let kept = pass
-        .strip_prefix('\u{feff}')
-        .unwrap_or(pass)
-        .trim_matches(|c| {
-            matches!(
-                c,
-                '\t' | ' ' | '\u{a0}' | '\u{2000}'
-                    ..='\u{200a}' | '\u{202f}' | '\u{205f}' | '\u{3000}'
-            )
-        });
+    let kept = pass.trim_matches(|c| {
+        matches!(
+            c,
+            '\t' | ' ' | '\u{a0}' | '\u{2000}'
+                ..='\u{200a}' | '\u{202f}' | '\u{205f}' | '\u{3000}' | '\u{feff}'
+        )
+    });
     if kept.len() == pass.len() {
         None
     } else if kept.is_empty() {
