@@ -15780,3 +15780,36 @@ Spec §5d *Seating in a chain run* and §7 `verify`: in a chain run a key or see
 | §5c | L17207 | "every other verb takes it as typed" | `child --check` reads a passphrase with an edge space and matches the card's seats | O | FIX | edge_space_child_check_reads_as_typed | GREEN |
 | §5c | L17207 | "`--passphrase-exact` is given" | `create` and `upgrade` with `--passphrase 1=-`: exit 8, no card; spaces only: "leave out --passphrase 1=-"; with the flag `create` mints the card | O | FIX | edge_space_create_and_upgrade_refuse | GREEN |
 | §5c | L17205 | "begins or ends with a space, a tab or a byte-order" | `create --root -`: exit 8, no card; with the flag the card is minted | O | FIX | edge_space_create_root_refuses | GREEN |
+
+## FIX what was not compared (errata E-CMP)
+
+Rows above whose expected ending this changes. Where a row's run compares no
+plate, record or seed at some seat, its bare "verify: passed" is now E-CMP-6's
+line: `jf7_i_5_against_with_fingerprints_on_both_sides_keeps_the_bare_pass`
+(bare with a seed at every seat), `jf7_r71_against_fingerprint_only_line`,
+`ssv_card_check_first_create`, `ssv_card_check_runs_on_remint`,
+`ssv_card_check_upgrade`, `p13s_move_step2_text`,
+`p13s_move_step2_cosigner_runs`, `p13s_addition_step2_runs`,
+`p13s_successor_step2_runs`, `b3_at5_verify_step_endings` and the rows of
+`verify_card_only.rs`. `b3_at4_kept_record_runs` and
+`p13s_at4_passphrase_unchecked_runs`: a seed and a record that disagree exit 1
+(E-CMP-1), not 8. The addenda AH, RA and RSA are made with `--hot-cold-seed`
+(E-CMP-4).
+
+| Spec | Line | Quote | Row | Kind | Phase | Test | Status |
+|---|---|---|---|---|---|---|---|
+| §5c | L17310 | "is refused, exit 1, whether or not the card declares a fingerprint for" | a card without fingerprints, a wrong seed and the right record at seat @1: `address` and `member` exit 1 with no address and no descriptor printed, with and without `--accept-unconfirmed-seeds`; the right seed: exit 0 | P | FIX | record_disproves_seed_on_a_card_without_fingerprints | GREEN |
+| §5c | L17310 | "is refused, exit 1, whether or not the card declares a fingerprint for" | the right seed with a wrong passphrase: the same, "a passphrase was given" | P | FIX | record_disproves_passphrase_on_a_card_without_fingerprints | GREEN |
+| §5c | L17310 | "gives the seat's key another master fingerprint than the seed or" | the right key with another fingerprint: exit 1; with 00000000: exit 0 | P | FIX | record_with_another_fingerprint_than_the_seed_refused | GREEN |
+| §5c | L17310 | "gives the seat's key another master fingerprint than the seed or" | a plate fills the seat: a record of another key, or of the key with another fingerprint: exit 1 | P | FIX | record_compared_with_the_plate_that_fills_the_seat | GREEN |
+| §5c | L17310 | "is refused, exit 1, whether or not the card declares a fingerprint for" | a hot child's seat, the record of another child: exit 1 | P | FIX | record_disproves_the_hot_child | GREEN |
+| §5c | L17310 | "is refused, exit 1, whether or not the card declares a fingerprint for" | a card with fingerprints, a record of another key and fingerprint: exit 1 | P | FIX | record_of_another_key_beside_a_declared_fingerprint_refused | GREEN |
+| §5c | L17310 | "is refused, exit 1, whether or not the card declares a fingerprint for" | two seats on one path: records in either order pass; the key of neither: exit 1 | P | FIX | record_on_a_shared_path_compared_with_every_seat_there | GREEN |
+| §7 `verify` | L30886 | "(off mainnet with ` --network <net>` after MR1_CARD" | the heir's command `verify`, `address` and `member` print, run as printed on signet, testnet and mainnet cards: exit 0 | O | FIX | heir_command_runs_as_printed | GREEN |
+| §6 | L25453 | "shapes together with those of the live cards of its chain" | a seed alone on the card and in a quorum on the addendum, or the reverse: exit 8, no card; with `--hot-cold-seed`: minted, the accepted line printed | P | FIX | hot_cold_seed_asked_for_over_a_card_and_its_addendum | GREEN |
+| §6 | L25453 | "shapes together with those of the live cards of its chain" | alone on one addendum and in a quorum on the next: the same | P | FIX | hot_cold_seed_asked_for_across_two_addenda | GREEN |
+| §6 | L25453 | "is not asked for again" | a card made with the flag, and its addendum: no flag needed | O | FIX | hot_cold_seed_not_asked_again_for_what_a_given_card_was_made_with | GREEN |
+| §6 | L25453 | "shapes together with those of the live cards of its chain" | alone on both cards: no flag needed | O | FIX | hot_cold_seed_not_asked_for_where_no_seed_is_both | GREEN |
+| §7 `verify` | L30977 | "passed, but no plate, record or seed was" | a keyed card, a digest alone or one seat's key: exit 0 and the line naming the other seats; a key at every seat: "verify: passed" | O | FIX | verify_names_the_seats_nothing_was_compared_at | GREEN |
+| §7 `verify` | L30977 | "those seats are named on the line before" | beside another ending: the line above it | O | FIX | verify_names_the_uncompared_seats_above_another_ending | GREEN |
+| §7 `verify` | L30977 | "<n> its place in the run, and exits 0" | a chain, the first card's seats compared: the other card's seat is named "of card 2" | O | FIX | verify_chain_names_the_uncompared_seats_of_another_card | GREEN |
