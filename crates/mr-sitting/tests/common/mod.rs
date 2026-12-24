@@ -1993,7 +1993,17 @@ pub fn sit_approval_in(
     d: &drive::Drive,
     opts: &Opts<'_>,
 ) -> (PathBuf, Run) {
-    sit_approval_run(rt, name, &[], false, false, prefix, d, opts)
+    sit_approval_run(rt, name, &[], Road::Once, prefix, d, opts)
+}
+
+#[derive(PartialEq)]
+enum Road {
+    /// One sitting, to its end.
+    Once,
+    /// The holder stops it at `d`'s last screen.
+    Stop,
+    /// A second sitting after a stopped one.
+    Again,
 }
 
 /// [`sit_approval_in`] stopped by the holder: `d` ends at its `until` screen, which is kept in the
@@ -2004,7 +2014,7 @@ pub fn sit_approval_stop_in(
     d: &drive::Drive,
     opts: &Opts<'_>,
 ) -> (PathBuf, Run) {
-    sit_approval_run(rt, name, &[], false, true, "", d, opts)
+    sit_approval_run(rt, name, &[], Road::Stop, "", d, opts)
 }
 
 /// [`sit_approval_in`] a second time in the same `rt` after a stopped sitting: the same plan and
@@ -2016,15 +2026,14 @@ pub fn sit_approval_again_in(
     d: &drive::Drive,
     opts: &Opts<'_>,
 ) -> (PathBuf, Run) {
-    sit_approval_run(rt, name, flags, true, false, "", d, opts)
+    sit_approval_run(rt, name, flags, Road::Again, "", d, opts)
 }
 
 fn sit_approval_run(
     rt: &RuntimeDir,
     name: &str,
     flags: &[&str],
-    after_a_stop: bool,
-    stop: bool,
+    road: Road,
     prefix: &str,
     d: &drive::Drive,
     opts: &Opts<'_>,
@@ -2041,7 +2050,7 @@ fn sit_approval_run(
         hb.to_str().expect("utf-8"),
     ]);
     let mut p = Pty::start(&seam.bin(), &argv, opts);
-    if after_a_stop {
+    if road == Road::Again {
         p.wait_for("Press Enter to go on.");
         p.send("\r");
     }
@@ -2051,7 +2060,7 @@ fn sit_approval_run(
     } else {
         Vec::new()
     };
-    if stop {
+    if road == Road::Stop {
         bodies.push(p.term_last().body());
         p.send("\u{3}");
         p.settle();
