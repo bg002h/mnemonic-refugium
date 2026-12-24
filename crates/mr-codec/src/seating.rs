@@ -319,6 +319,10 @@ pub struct SeatingInputs<'a> {
     /// the seeds' seats before the unconfirmed-seed refusal or warning
     /// (journeys r8 R8-5).
     pub seat_checks: Option<&'a crate::seatcheck::CardChecks>,
+    /// The `@i=` bindings (seat to key position), for `verify`: a bound
+    /// record that is no keyed seat's at its path is left to the binding's
+    /// own refusal, an unbound one is refused here.
+    pub bindings: Option<&'a BTreeMap<u8, usize>>,
 }
 
 impl<'a> SeatingInputs<'a> {
@@ -334,6 +338,7 @@ impl<'a> SeatingInputs<'a> {
             witness: false,
             accept_unconfirmed: false,
             seat_checks: None,
+            bindings: None,
         }
     }
 }
@@ -1788,6 +1793,24 @@ impl Seating {
         }
         self.confirm_seeds_by_values(&v.matched);
         Ok(warnings)
+    }
+
+    /// The positions of the `checks` values that
+    /// [`Seating::apply_seat_checks`], when it does not refuse, compared
+    /// with a seat's key: those it warns of ("checks nothing") are left out.
+    pub fn compared_checks(&self, checks: &crate::seatcheck::CardChecks) -> BTreeSet<usize> {
+        let held: crate::seatcheck::CardChecks = checks
+            .iter()
+            .filter(|&(i, _)| {
+                !self.unused.contains(i) && matches!(self.seats.get(usize::from(*i)), Some(Some(_)))
+            })
+            .map(|(&i, v)| (i, v.clone()))
+            .collect();
+        let v = value_check(&self.seats, &self.set_id, &held, false, &self.unused);
+        if v.keyless.is_some() {
+            return BTreeSet::new();
+        }
+        held.values().map(|(p, _)| *p).collect()
     }
 
     /// A value that matches in both halves covers every seat's key, so it
@@ -3372,10 +3395,17 @@ impl<'c, 'i> Seater<'c, 'i> {
         // left to fill, is none of their keys ((a0) took every plate with
         // the card's key): the keyless card fails it as a surplus plate, so
         // does a keyed one, naming the path's seats (errata E53 batch N1,
-        // M-e; journey J5 M-1; spec §4 "every key is used once").
+        // M-e; journey J5 M-1; spec §4 "every key is used once"). In
+        // `verify` so does a record there that no `@i=` binds.
+        let bound = |k: &KeyInput| {
+            self.inputs
+                .bindings
+                .is_some_and(|b| b.values().any(|p| *p == k.position))
+        };
+        let refused = |k: &KeyInput| k.is_plate() || (self.verb == SeatVerb::Verify && !bound(k));
         let mut foreign: Vec<&KeyInput> = Vec::new();
         refs.retain(|k| {
-            let keyed_here = k.is_plate()
+            let keyed_here = refused(k)
                 && self.paths.contains(&k.path)
                 && !slots.iter().any(|s| s.path == k.path);
             if keyed_here {

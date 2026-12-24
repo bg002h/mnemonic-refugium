@@ -1088,3 +1088,4 @@
 ["verify_chain_key_no_given_card_keys_compares_nothing", "not printed"]
 ["verify_chain_only_another_card_compared_names_the_first", "not printed"]
 ["verify_wrong_key_at_a_keyed_seat_refused_with_a_seat_missing", "not printed"]
+["verify_unbound_record_on_a_shared_path_refused_as_a_plate", "not printed"]

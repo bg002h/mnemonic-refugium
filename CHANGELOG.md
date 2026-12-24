@@ -13,8 +13,13 @@ defects (see the caution in the README).
   place in the run). If you checked a key, plate or seed in a run with `--card`, check it again.
 - `mr verify` names a wrong key bound `@i=` at a seat the card has a key for, exit status 1, also when another seat is
   given nothing. Where two such seats share an origin path it named only the missing seat, exit status 2.
-- `mr verify` no longer ends in a bare "verify: passed" when the card was compared with nothing. The exit status stays 0,
-  and the last line says which case it is:
+- `mr verify` refuses a record, exit status 1, at an origin path that several seats the card has keys for share, when it
+  is the key of none of them, as it refuses an mk1 plate there. It was only named ("no seat of this card") and the run
+  could pass.
+- A bare "verify: passed" now says that every key, seed, plate and value you gave was compared with something. In every
+  other run that passes the exit status stays 0, and the last line says which case it is:
+  - something you gave was compared and something was not: "verify: passed, but not everything you gave was compared: the
+    lines above name what was not". A right key can be among those, where no card given has anything to compare it with;
   - nothing was given to compare: only the card was read (with `--card`, only the cards), and `--digest` is named;
   - keys, seeds or `--seat-check` values were given, but none was compared with a card (a seat no shape uses, a seat no
     given card has a key for, a `--seat-check` value that "checks nothing"): nothing you gave was compared, and a line

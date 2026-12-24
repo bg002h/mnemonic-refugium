@@ -5,7 +5,7 @@ use crate::app::common::read_card;
 use crate::app::io::Io;
 use crate::app::request::VerifyRequest;
 use crate::app::seat;
-use crate::app::seat::SeatRun;
+use crate::app::seat::{Counted, SeatRun};
 use md_codec::Descriptor;
 use mr_codec::card::resolved_paths;
 use mr_codec::header::OwnMark;
@@ -727,11 +727,16 @@ pub fn run(
     let seeds_given: Option<Vec<mr_codec::seeds::Seed>> = seeds.as_ref().map(|s| s.seeds.clone());
     // The cards after the first that some given value was compared with.
     let mut others = std::collections::BTreeSet::new();
+    let mut counted = Counted::default();
+    // The first card's unused seats whose report line does not send the
+    // holder to another card.
+    let mut silent = std::collections::BTreeSet::new();
     if cards.len() > 1 {
         let f = ChainFills::new(&cards, network)?;
         let met = compare_other_cards_inputs(&f, &ch, network, &keys, seeds.as_ref(), r)?;
-        remove_other_cards_inputs(&f, &mut keys, &mut seeds, &met.seeds);
+        remove_other_cards_inputs(&f, &mut keys, &mut seeds, &met.counted.seeds);
         others = met.cards;
+        counted = met.counted;
     }
     // The untied seats (spec §5c, journeys r6 R6-1): a plate or record
     // alone fills each, and nothing on the card ties its key to this
@@ -809,8 +814,10 @@ pub fn run(
         let warnings = seating
             .apply_seat_checks(&checks, false)
             .map_err(Failure::no)?;
-        // One warning per value that checks nothing, none per compared one.
-        compared |= warnings.len() < checks.len() || fills_a_used_seat(&run_sc, &seating, &keys)?;
+        let mut first = Counted::at_used_seats(&run_sc, &seating, &keys.inputs)?;
+        first.values = seating.compared_checks(&checks);
+        compared |= first.any();
+        counted.extend(first);
         for w in warnings {
             r.warn(w);
         }
@@ -829,7 +836,15 @@ pub fn run(
         if let Ok((ties, _)) = &other {
             seat::apply_ties(&mut seating, &run_sc, ties)?;
         }
-        r.lines(seating.confirmation_report());
+        let report = seating.confirmation_report();
+        silent = (0..n)
+            .filter(|i| {
+                run_sc.chain.unused.contains(i)
+                    && report.get(usize::from(*i))
+                        != Some(&mr_codec::chain_text::unused_parent_seat(*i))
+            })
+            .collect();
+        r.lines(report);
         // Spec §5d *Verify's seat-and-shape lines*: AT11, then (a chain run)
         // AT12's seat lines, then the other cards' `--seat-check` values.
         r.lines(at11_lines(&card, &seating));
@@ -842,7 +857,9 @@ pub fn run(
                 &keys_given,
             )?);
         }
-        others.extend(other?.1);
+        let other = other?.1;
+        others.extend(other.cards);
+        counted.extend(other.counted);
         untied.extend(seating.untied.iter().copied());
         // Every seed-supplied seat must be confirmed (spec §7 `verify`).
         let unconfirmed = seat::unconfirmed_seed_seats(&seating);
@@ -935,8 +952,13 @@ pub fn run(
         } else if !v.wallet.is_empty() {
             return Err(Failure::no(v.wallet.join("\n")));
         }
-        compared |= v.keyless.is_none() && !held.is_empty();
-        others.extend(other_card_seat_checks(&cards, &all_checks, network, &[], None, r)?.1);
+        if v.keyless.is_none() {
+            compared |= !held.is_empty();
+            counted.values.extend(held.values().map(|(p, _)| *p));
+        }
+        let other = other_card_seat_checks(&cards, &all_checks, network, &[], None, r)?.1;
+        others.extend(other.cards);
+        counted.extend(other.counted);
     }
 
     for k in 0..card.shape_count() {
@@ -949,6 +971,28 @@ pub fn run(
     }
     if failed {
         return Ok(crate::app::exit_codes::NO);
+    }
+    // What was given and compared with nothing: a line above, or one here,
+    // names each.
+    let left_keys: Vec<&mr_codec::plates::KeyInput> = keys_given
+        .iter()
+        .filter(|k| !counted.keys.contains(&k.position))
+        .collect();
+    let left_seeds: Vec<&mr_codec::seeds::Seed> = seeds_given
+        .iter()
+        .flatten()
+        .filter(|s| !s.positions().iter().any(|p| counted.seeds.contains(p)))
+        .collect();
+    let some_left = !left_keys.is_empty()
+        || !left_seeds.is_empty()
+        || counted.values.len() < a.seat_checks.seat_check.len();
+    if !left_keys.is_empty() || !left_seeds.is_empty() {
+        r.lines(nothing_compared_lines(
+            &ChainFills::new(&cards, network)?,
+            &left_keys,
+            &left_seeds,
+            &silent,
+        ));
     }
     if !untied.is_empty() {
         // Nothing failed, but nothing ties these seats' keys to this
@@ -967,15 +1011,10 @@ pub fn run(
         return Ok(crate::app::exit_codes::SUCCESS);
     }
     let value_given = inputs_given || !a.seat_checks.seat_check.is_empty();
-    if cards.len() > 1 && !compared && others.is_empty() && value_given {
-        r.lines(nothing_compared_lines(
-            &ChainFills::new(&cards, network)?,
-            &keys_given,
-            seeds_given.as_deref().unwrap_or(&[]),
-        ));
-    }
     let several = cards.len() > 1;
-    r.line(if compared || digest_names_first(&ch, &cards, &others) {
+    r.line(if some_left && (compared || !others.is_empty()) {
+        NOT_EVERYTHING_PASS
+    } else if compared || digest_names_first(&ch, &cards, &others) {
         "verify: passed"
     } else if !others.is_empty() {
         FIRST_CARD_PASS
@@ -989,6 +1028,11 @@ pub fn run(
     });
     Ok(crate::app::exit_codes::SUCCESS)
 }
+
+/// `verify`'s pass when some given value was compared and another was
+/// compared with nothing; a line or warning above names each such one.
+const NOT_EVERYTHING_PASS: &str =
+    "verify: passed, but not everything you gave was compared: the lines above name what was not";
 
 /// `verify`'s pass when only cards after the first were compared with a
 /// given value, and nothing proves the first card ([`digest_names_first`]).
@@ -1027,50 +1071,32 @@ fn digest_names_first(
     })
 }
 
-/// Whether a given key or seed fills, or agrees with what fills, a seat
-/// some shape of the card uses.
-fn fills_a_used_seat(
-    sc: &mr_codec::seating::SeatingCard,
-    seating: &mr_codec::seating::Seating,
-    keys: &crate::app::keys::Keys,
-) -> Result<bool, Failure> {
-    let used = |i: usize| !sc.chain.unused.contains(&(i as u8));
-    let by_seed = seating.seed_seats.iter().any(|x| used(x.seat.into()));
-    let paths = sc.paths()?;
-    let by_key = seating.seats.iter().enumerate().any(|(i, f)| {
-        let at = |x: &bitcoin::bip32::Xpub| {
-            keys.inputs
-                .iter()
-                .any(|k| paths.get(i) == Some(&k.path) && seat::same_xpub(&k.xpub, x))
-        };
-        used(i) && f.as_ref().is_some_and(|f| at(&f.xpub))
-    });
-    Ok(by_seed || by_key)
-}
-
-/// The lines that name each given key and seed of a chain run compared with
-/// nothing that seating does not name: one that fills no seat of the first
-/// card, but a seat of another ([`remove_other_cards_inputs`]).
+/// The lines that name each of `keys` and `seeds`, compared with nothing,
+/// that seating does not name: one that fills no seat of the first card,
+/// but a seat of another ([`remove_other_cards_inputs`]), or a seat of the
+/// first that no shape uses and whose report line says it is confirmed
+/// (`silent`: a seed and a key there agree with each other).
 fn nothing_compared_lines(
     f: &ChainFills,
-    keys: &[mr_codec::plates::KeyInput],
-    seeds: &[mr_codec::seeds::Seed],
+    keys: &[&mr_codec::plates::KeyInput],
+    seeds: &[&mr_codec::seeds::Seed],
+    silent: &std::collections::BTreeSet<u8>,
 ) -> Vec<String> {
     let line = |what: String, fills: &dyn Fn(usize, usize) -> bool| {
         let seats = |c: usize| (0..f.cards[c].seat_letters.len()).filter(move |&i| fills(c, i));
-        if seats(0).next().is_some() {
+        let own: Vec<usize> = seats(0).collect();
+        let quiet = own.iter().find(|&&i| silent.contains(&(i as u8)));
+        if !own.is_empty() && quiet.is_none() {
             return None;
         }
-        let all: Vec<(usize, usize)> = (1..f.cards.len())
+        let mut all: Vec<(usize, usize)> = (1..f.cards.len())
             .flat_map(|c| seats(c).map(move |i| (c, i)))
             .collect();
-        let used = all.iter().find(|&&(c, i)| f.uses(c, i));
-        let &(c, i) = used.or(all.first())?;
-        // On a path several keyed seats share: set aside there, and named.
-        if used.is_some() && f.scs[c].keyed_xpub(i as u8).is_some() {
-            return None;
-        }
-        let digest = used.map(|_| f.cards[c].digest().to_hex());
+        all.extend(quiet.map(|&i| (0, i)));
+        let keyless = |c: usize, i: usize| f.scs[c].keyed_xpub(i as u8).is_none();
+        let used = all.iter().find(|&&(c, i)| f.uses(c, i) && keyless(c, i));
+        let &(_, i) = used.or(all.first())?;
+        let digest = used.map(|&(c, _)| f.cards[c].digest().to_hex());
         Some(mr_codec::chain_text::input_checks_nothing(
             i as u8,
             &what,
@@ -1170,8 +1196,8 @@ impl<'c> ChainFills<'c> {
 struct Met {
     /// The cards, by run order.
     cards: std::collections::BTreeSet<usize>,
-    /// The seeds, by position, compared with a card's xpub.
-    seeds: std::collections::BTreeSet<usize>,
+    /// The keys and seeds.
+    counted: Counted,
 }
 
 /// Spec §5d *Seating in a chain run*: a key or seed at no seat a shape of
@@ -1192,7 +1218,7 @@ fn compare_other_cards_inputs(
 ) -> Result<Met, Failure> {
     let mut met = Met {
         cards: Default::default(),
-        seeds: Default::default(),
+        counted: Counted::default(),
     };
     let seats = |c: usize| (0..f.cards[c].seat_letters.len()).filter(move |&i| f.uses(c, i));
     let letter = |c: usize, i: usize| f.cards[c].seat_letters[i];
@@ -1212,13 +1238,14 @@ fn compare_other_cards_inputs(
         let (keyed, keyless): (Vec<usize>, Vec<usize>) = only
             .into_iter()
             .partition(|&i| f.scs[c].keyed_xpub(i as u8).is_some());
-        if seeds.iter().any(|s| {
-            keyless.iter().any(|&i| {
+        for s in &seeds {
+            if keyless.iter().any(|&i| {
                 f.seed_fills(c, i, s)
                     && f.scs[c].fingerprint(i as u8) == Some(s.master_fingerprint())
-            })
-        }) {
-            met.cards.insert(c);
+            }) {
+                met.cards.insert(c);
+                met.counted.seeds.insert(s.position());
+            }
         }
         let mine: Vec<&mr_codec::plates::KeyInput> = keys
             .inputs
@@ -1259,7 +1286,7 @@ fn compare_other_cards_inputs(
             ..Default::default()
         });
         seat::compare_as_alone(f.cards, c, network, &given, set, r)?;
-        // A key a shared path leaves to no seat is set aside, not compared.
+        // A key a shared path leaves to a seat with no xpub is not compared.
         let same = |k: &mr_codec::plates::KeyInput| {
             keyed.iter().any(|&i| {
                 f.paths[c][i] == k.path
@@ -1268,10 +1295,17 @@ fn compare_other_cards_inputs(
                         .is_some_and(|x| seat::same_xpub(&x, &k.xpub))
             })
         };
-        if !at.is_empty() || given.inputs.iter().any(same) {
+        let met_keys: Vec<usize> = given
+            .inputs
+            .iter()
+            .filter(|k| same(k))
+            .map(|k| k.position)
+            .collect();
+        if !at.is_empty() || !met_keys.is_empty() {
             met.cards.insert(c);
         }
-        met.seeds.extend(at);
+        met.counted.keys.extend(met_keys);
+        met.counted.seeds.extend(at);
     }
     Ok(met)
 }
@@ -1411,7 +1445,7 @@ fn other_card_seat_checks(
     keys_given: &[mr_codec::plates::KeyInput],
     seeds_given: Option<&[mr_codec::seeds::Seed]>,
     r: &mut Report,
-) -> Result<(Vec<seat::Tie>, std::collections::BTreeSet<usize>), Failure> {
+) -> Result<(Vec<seat::Tie>, seat::ComparedChecks), Failure> {
     if cards.len() > 1 {
         return seat::other_cards_checks(
             cards,

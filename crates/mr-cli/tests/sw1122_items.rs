@@ -86,7 +86,16 @@ fn sw1122_verify_only_filled_kept_record_runs() {
         &out(&o),
         "seat @0: filled by record 1, tied by `--seat-check`",
     );
-    assert_eq!(last_line(&o), "verify: passed");
+    // Seed C fills only the parent card's seat @1, where neither card has an
+    // xpub or a fingerprint to compare it with.
+    has_line(
+        &out(&o),
+        "seat @1: in no shape of this card, which needs no key there; check this seat's seed or plate with a card that uses it",
+    );
+    assert_eq!(
+        last_line(&o),
+        "verify: passed, but not everything you gave was compared: the lines above name what was not"
+    );
 }
 
 // ---- item 2: an addendum refuses an heir that lists the hot parent -------

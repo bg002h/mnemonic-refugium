@@ -22015,7 +22015,7 @@ r2 M-F).
   at each seat it fills on a card given some shape of which uses that
   seat, and no line names it at a seat it fills only on cards whose
   shapes do not use it (review r4 I-1), except as §7 `verify` says of a
-  run that compared nothing. Before those checks, a key or seed that is
+  value compared with nothing. Before those checks, a key or seed that is
   at no seat a shape of the positional card uses is compared with each
   other card given that keys a seat (its Pubkeys TLV) which the input is
   at and a shape of that card uses, as `verify` of that card alone
@@ -22024,7 +22024,9 @@ r2 M-F).
   positional card is card 1), the first such card in the order given; a
   seat of that card given no key or seed is not refused. With one card or
   several, `verify` refuses a wrong key bound `@i=` at a keyed seat before
-  it refuses a seat given no key or seed. A plate or
+  it refuses a seat given no key or seed; and at an origin path several
+  keyed seats share and no other seat has, it refuses a record bound to no
+  seat whose key is none of theirs, as it refuses such a plate. A plate or
   record is at a seat by its origin path, a seed by its letter, and at
   the hot seat by the letter of the hot parent. A line that names what is
   set aside there is led the same way.
@@ -30862,19 +30864,28 @@ register the `-tr` members
   run*), a seed whose master fingerprint is the one that card declares
   for a seat it does not key, or such a `--seat-check` value of that
   card. A key or seed at a seat no given card's shape uses, or only at
-  seats of other cards that carry no key for it, does not count. A
+  seats of other cards that carry no key for it, does not count, except
+  at the seats of another card of which a `--seat-check` value counts: a
+  seat check covers the key of every seat that card's shapes use. A
   passing run given values of which none counts ends "verify: passed, but
   only the card itself was read: nothing you gave was compared with it.
   The lines above say why", or, given several cards, "verify: passed, but
   only the cards themselves were read: nothing you gave was compared with
-  them. The lines above say why", and exits 0. In that run a line names
-  each key or seed that fills a seat of another card and none of the
-  first and that no other line explains: "seat @<i>: in no shape of this
+  them. The lines above say why", and exits 0. A passing run given values
+  of which at least one counts and at least one does not ends "verify:
+  passed, but not everything you gave was compared: the lines above name
+  what was not", and exits 0, whichever card the values that count were
+  compared with: the bare "verify: passed" says that every value given was
+  compared with something. In a run with a value that does not count a
+  line names
+  each key or seed that does not, that fills a seat of another card and none of the
+  first (or a seat of the first that no shape uses, where a seed and a key
+  agree) and that no other line explains: "seat @<i>: in no shape of this
   card, and card <d> carries no key for it, so <input> checks nothing",
   <d> the digest of the first card given that uses the seat, or, where no
   shape of a card given uses it, "seat @<i>: in no shape of any card
   given, so <input> checks nothing", <input> "record <k>", "plate <k>" or
-  "seed <n>". A passing run in which only values of other cards count ends
+  "seed <n>". A passing run in which only values of other cards count, and every value given does, ends
   "verify: passed, but the first card itself was compared with nothing:
   add --digest with its card digest from your kit notes", and exits 0,
   since an addendum names its parent by the set id alone and nothing names

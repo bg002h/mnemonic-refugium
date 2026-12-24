@@ -360,6 +360,75 @@ pub fn apply_ties(seating: &mut Seating, sc: &SeatingCard, ties: &[Tie]) -> Resu
     Ok(())
 }
 
+/// The given inputs of a `verify` run that were compared with something, by
+/// position.
+#[derive(Debug, Default)]
+pub struct Counted {
+    /// The keys.
+    pub keys: BTreeSet<usize>,
+    /// The seeds.
+    pub seeds: BTreeSet<usize>,
+    /// The `--seat-check` values.
+    pub values: BTreeSet<usize>,
+}
+
+impl Counted {
+    /// The given keys and seeds that fill, or agree with what fills, a seat
+    /// some shape of the card uses.
+    pub fn at_used_seats(
+        sc: &SeatingCard,
+        seating: &Seating,
+        keys: &[KeyInput],
+    ) -> Result<Counted, Failure> {
+        let used = |i: usize| !sc.chain.unused.contains(&(i as u8));
+        let paths = sc.paths()?;
+        let fills = |k: &KeyInput| {
+            seating.seats.iter().enumerate().any(|(i, f)| {
+                used(i)
+                    && paths.get(i) == Some(&k.path)
+                    && f.as_ref().is_some_and(|f| same_xpub(&k.xpub, &f.xpub))
+            })
+        };
+        Ok(Counted {
+            keys: keys
+                .iter()
+                .filter(|k| fills(k))
+                .map(|k| k.position)
+                .collect(),
+            seeds: seating
+                .seed_seats
+                .iter()
+                .filter(|x| used(x.seat.into()))
+                .map(|x| x.seed)
+                .collect(),
+            values: BTreeSet::new(),
+        })
+    }
+
+    /// Whether any was.
+    pub fn any(&self) -> bool {
+        !(self.keys.is_empty() && self.seeds.is_empty() && self.values.is_empty())
+    }
+
+    /// Adds `other`'s.
+    pub fn extend(&mut self, other: Counted) {
+        self.keys.extend(other.keys);
+        self.seeds.extend(other.seeds);
+        self.values.extend(other.values);
+    }
+}
+
+/// What [`other_cards_checks`] compared.
+#[derive(Debug, Default)]
+pub struct ComparedChecks {
+    /// The cards some value was compared with, by run order.
+    pub cards: BTreeSet<usize>,
+    /// The values, and the keys and seeds at those cards' seats: a seat
+    /// check covers the key of every seat the card's shapes use, so a value
+    /// that matches compares each of them.
+    pub counted: Counted,
+}
+
 /// `--seat-check` in a chain run (spec §5d *`--seat-check` in a chain run*,
 /// X4): for each card after the positional one whose values `all` (one
 /// [`mr_codec::seatcheck::CardChecks`] per card, in run order) are not
@@ -375,9 +444,8 @@ pub fn apply_ties(seating: &mut Seating, sc: &SeatingCard, ties: &[Tie]) -> Resu
 /// `address` call this before they seat the positional card, so a value that
 /// differs is refused by its half before the positional card's untied
 /// refusal. A record is taken as `verb` takes it: a key in `verify`, a
-/// confirmer in `member` and `address`. Returned with the ties: the cards
-/// (by run order) some value was compared with a key of, not only warned
-/// about.
+/// confirmer in `member` and `address`. Returned with the ties: what was
+/// compared, not only warned about.
 pub fn other_cards_checks(
     cards: &[Card],
     all: &[mr_codec::seatcheck::CardChecks],
@@ -386,9 +454,9 @@ pub fn other_cards_checks(
     keys_given: &[KeyInput],
     seeds_given: Option<&[mr_codec::seeds::Seed]>,
     r: &mut Report,
-) -> Result<(Vec<Tie>, BTreeSet<usize>), Failure> {
+) -> Result<(Vec<Tie>, ComparedChecks), Failure> {
     let mut ties = Vec::new();
-    let mut compared = BTreeSet::new();
+    let mut compared = ComparedChecks::default();
     for (c, checks_c) in all.iter().enumerate().skip(1) {
         if checks_c.is_empty() {
             continue;
@@ -417,9 +485,13 @@ pub fn other_cards_checks(
         let warnings = seating
             .apply_seat_checks(checks_c, false)
             .map_err(Failure::no)?;
-        // One warning per value that checks nothing, none per compared one.
-        if warnings.len() < checks_c.len() {
-            compared.insert(c);
+        let values = seating.compared_checks(checks_c);
+        if !values.is_empty() {
+            compared.cards.insert(c);
+            compared
+                .counted
+                .extend(Counted::at_used_seats(&sc, &seating, &keys_c)?);
+            compared.counted.values.extend(values);
         }
         for w in warnings {
             r.warn(w);
@@ -486,6 +558,7 @@ pub fn compare_as_alone(
     let mut inputs = SeatingInputs::new(SeatVerb::Verify);
     inputs.seeds = seeds.as_ref();
     inputs.keys = &keys.inputs;
+    inputs.bindings = Some(&keys.bindings);
     let (warnings, set_aside, refusal) = match seating::seat_reporting(&sc, &inputs) {
         Ok(x) => {
             check_bindings(&sc, &x, &keys.bindings, &keys.inputs, &slots).map_err(refuse)?;
@@ -856,6 +929,7 @@ pub fn run(s: &SeatRun, r: &mut Report) -> Result<(SeatingCard, Seating), Failur
     inputs.accept_stub_mismatch = s.accept_stub_mismatch;
     inputs.accept_unconfirmed = s.accept_unconfirmed;
     inputs.seat_checks = s.seat_checks;
+    inputs.bindings = Some(&s.keys.bindings);
     let mut seating = match seating::seat_reporting(&sc, &inputs) {
         Ok(x) => x,
         Err(f) => {

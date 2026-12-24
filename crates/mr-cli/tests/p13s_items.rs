@@ -1802,10 +1802,15 @@ fn p13s_at53_after_move_runs() {
     exit(&o, 0);
     has_line(&out(&o), &s3_link_addendum(&ya.digest, &y.digest));
     has_line(&out(&o), "verify: passed");
-    // With H, his old seed, in THEIR_SEEDS (accepted).
+    // With H, his old seed, in THEIR_SEEDS (accepted, and named as not
+    // compared: no card given has a seat of it).
     let o = fill(&[&y], vec![s3_ms1('G'), s3_ms1('H')], mine());
     exit(&o, 0);
-    has_line(&out(&o), "verify: passed");
+    has_line(
+        &out(&o),
+        "verify: passed, but not everything you gave was compared: the lines above name what was not",
+    );
+    holds(&err(&o), "warning: seed 2 (letter H, ");
     // RED, today's text followed literally: every card in his kit.
     let o = fill(&[&y, &x], vec![s3_ms1('G')], mine());
     exit(&o, 2);
