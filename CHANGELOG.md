@@ -14,6 +14,8 @@ defects (see the caution in the README).
 - `mr verify` with `--card` compares the hot child's parent, or the hot child's own ms1 plate, with the fingerprint that
   another given card without xpubs declares for its hot seat. Another seed is refused as that card alone refuses it,
   after "card 2: "; a wrong parent was only named ("not checked here") and the run could pass.
+- `mr verify` given an addendum and its parent's successor, but not the parent card, asks for the parent card, exit status
+  2, when it meets a right mk1 plate minted for the parent. With the successor first it said to mint that plate again.
 - On a card without fingerprints, the step that `mr create` prints for registering a policy (first run `mr verify` ...)
   now says that this run may also end "verify: passed, but not everything you gave was compared", and when.
 - `mr verify` names a wrong key bound `@i=` at a seat the card has a key for, exit status 1, also when another seat is

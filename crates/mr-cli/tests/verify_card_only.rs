@@ -457,6 +457,13 @@ fn behind_an_addendum(p: &Made, fps: bool) -> Vec<Made> {
     if p.card().header.path_convention {
         return vec![keyless_addendum(p, fps), copy];
     }
+    let next = keyless_successor(p, fps);
+    vec![keyless_addendum(&next, fps), next, copy]
+}
+
+/// A hand-built successor of `p`, a card over B, C and F, with no xpub;
+/// `fps`: it declares the seats' fingerprints.
+fn keyless_successor(p: &Made, fps: bool) -> Made {
     let c = p.card();
     let next = hand::Hand {
         link: Some(CardLink::Successor {
@@ -475,8 +482,7 @@ fn behind_an_addendum(p: &Made, fps: bool) -> Vec<Made> {
         let i = usize::from(i);
         fps.then(|| fp_bytes(['B', 'C', 'F'][i], i))
     });
-    let next = made(&next);
-    vec![keyless_addendum(&next, fps), next, copy]
+    made(&next)
 }
 
 /// Seed K's own record at seat @1's path: another key, another fingerprint.
@@ -1279,6 +1285,85 @@ fn verify_stray_key_beside_a_compared_seat_check() {
             .go();
         ends(&o, NOT_EVERYTHING);
     }
+}
+
+/// An addendum given beside its parent's successor, without the parent: a
+/// plate of the parent's set with the key a given card has for the seat is
+/// right, so the run asks for the parent card, in both orders. Another key's plate
+/// keeps the refusal it had.
+#[test]
+fn verify_plate_of_a_parent_not_given_asks_for_the_parent() {
+    let asks = |o: &Output, lead: &str, seat: u8| {
+        code(o, 2);
+        lacks(&all(o), "re-mint");
+        has_line(
+            &err(o),
+            &format!(
+                "mr: {lead}seat @{seat}'s plate carries no stub of this addendum's shapes: it was minted for the parent card; give the parent card with `--card`"
+            ),
+        );
+    };
+    let not_bound = |o: &Output| {
+        let r = refusal(o);
+        assert!(
+            r.contains("verify fails: the mk1 plates are not bound to this card"),
+            "{r}"
+        );
+    };
+    let (uk, ak, _) = three();
+    let sk = successor(&uk, 'H');
+    let right = |l: char, i: u8| plate(&uk, l, i, &rec(l, i, 0));
+    for (l, i) in [('B', 0), ('C', 1)] {
+        let k = [right(l, i)];
+        for (cards, lead) in [([&ak, &sk], ""), ([&sk, &ak], "card 2: ")] {
+            asks(&chain(&cards).keys(&k).go(), lead, i);
+            // As advised.
+            let o = chain(&[cards[0], cards[1], &uk]).keys(&k).go();
+            code(&o, 0);
+        }
+    }
+    // Beside another key's plate the right one is still not to be minted
+    // again.
+    let bad = plate(&uk, 'C', 1, &wrong('C', 1, 0));
+    let both = [right('B', 0), bad.clone()];
+    asks(&chain(&[&sk, &ak]).keys(&both).go(), "card 2: ", 0);
+    // Another key's plate, with the seat's fingerprint and with its own.
+    let foreign = plate(&uk, 'K', 1, &foreign());
+    for k in [bad, foreign.clone()] {
+        for cards in [[&ak, &sk], [&sk, &ak]] {
+            not_bound(&chain(&cards).keys(std::slice::from_ref(&k)).go());
+        }
+    }
+    // The right key's plate without an origin fingerprint is refused for that
+    // where the cards declare fingerprints, as before; the parent is asked
+    // for where they do not.
+    let bare = |p: &Made, l: char, i: u8| {
+        plate_of(&format!(
+            "mk encode --xpub {} --origin-path \"{}\" --policy-id-stub {}",
+            xpub_of(&rec(l, i, 0)),
+            path(i, 0),
+            stubs_of(p)[0],
+        ))
+    };
+    for i in [0, 1] {
+        let k = [bare(&uk, ['B', 'C'][usize::from(i)], i)];
+        for cards in [[&ak, &sk], [&sk, &ak]] {
+            let r = refusal(&chain(&cards).keys(&k).go());
+            assert!(r.contains("plate 1 carries no origin fingerprint"), "{r}");
+        }
+    }
+    let (un, an) = no_fingerprints();
+    let next = keyless_successor(&un, false);
+    let k = [bare(&un, 'B', 0)];
+    asks(&chain(&[&an, &next]).keys(&k).go(), "", 0);
+    asks(&chain(&[&next, &an]).keys(&k).go(), "card 2: ", 0);
+    // Cards without xpubs that declare fingerprints: the plate's is the
+    // seat's, or it is not.
+    let (a, next) = (keyless_addendum(&uk, true), keyless_successor(&uk, true));
+    let k = [right('C', 1)];
+    asks(&chain(&[&a, &next]).keys(&k).go(), "", 1);
+    asks(&chain(&[&next, &a]).keys(&k).go(), "card 2: ", 1);
+    not_bound(&chain(&[&next, &a]).keys(&[foreign]).go());
 }
 
 /// Right keys of the whole chain, each bound `@i=` to the first card's seats.

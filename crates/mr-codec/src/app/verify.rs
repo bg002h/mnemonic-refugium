@@ -733,6 +733,7 @@ pub fn run(
     let mut silent = std::collections::BTreeSet::new();
     if cards.len() > 1 {
         let f = ChainFills::new(&cards, network)?;
+        refuse_parents_plate(&f, &keys)?;
         let met = compare_other_cards_inputs(&f, &ch, network, &keys, seeds.as_ref(), r)?;
         remove_other_cards_inputs(&f, &mut keys, &mut seeds, &met.taken);
         others = met.cards;
@@ -1195,6 +1196,64 @@ impl<'c> ChainFills<'c> {
     fn uses(&self, c: usize, i: usize) -> bool {
         !self.shapes_using(c, i).is_empty()
     }
+}
+
+/// AT10 in a run given an addendum and another card, but not the addendum's
+/// parent (spec §5d *The stub check across a chain*): a plate at a seat's
+/// path of that addendum that carries no stub of a card given, but the key a
+/// given card carries for a seat there (where none carries one, the master
+/// fingerprint one declares), is the parent's plate, and right: the parent
+/// card is asked for, never a new plate. Led by the addendum's place when it
+/// is not the first card. Another such plate meets §2's stub check.
+fn refuse_parents_plate(f: &ChainFills, keys: &crate::app::keys::Keys) -> Result<(), Failure> {
+    use mr_codec::plates::{KeyInput, KeySource};
+    let given = |k: &KeyInput| match &k.source {
+        KeySource::Plate { stubs } => f.stubs.iter().any(|s| s.matched_by(stubs)),
+        KeySource::Record => false,
+    };
+    // One that another plate at its path makes surplus is set aside, and one
+    // without an origin fingerprint is refused for that (spec §4) where a
+    // card declares fingerprints.
+    let fps = f.scs.iter().any(|sc| sc.has_fingerprints());
+    let failing: Vec<&KeyInput> = keys
+        .inputs
+        .iter()
+        .filter(|k| k.is_plate() && !given(k) && (k.fingerprint.is_some() || !fps))
+        .filter(|k| !keys.inputs.iter().any(|o| given(o) && o.path == k.path))
+        .collect();
+    let is_a_seats = |k: &KeyInput| {
+        let at: Vec<(usize, u8)> = (0..f.cards.len())
+            .flat_map(|c| (0..f.paths[c].len()).map(move |i| (c, i)))
+            .filter(|&(c, i)| f.paths[c][i] == k.path)
+            .map(|(c, i)| (c, i as u8))
+            .collect();
+        let xpubs: Vec<_> = at
+            .iter()
+            .filter_map(|&(c, i)| f.scs[c].keyed_xpub(i))
+            .collect();
+        if xpubs.is_empty() {
+            at.iter()
+                .filter_map(|&(c, i)| f.scs[c].fingerprint(i))
+                .any(|d| d.to_bytes() != [0u8; 4] && k.fingerprint == Some(d))
+        } else {
+            xpubs.iter().any(|x| seat::same_xpub(x, &k.xpub))
+        }
+    };
+    for c in (0..f.cards.len()).filter(|&c| f.scs[c].chain.parent_missing) {
+        let seat = (0..f.paths[c].len()).find(|&i| {
+            failing
+                .iter()
+                .any(|k| k.path == f.paths[c][i] && is_a_seats(k))
+        });
+        if let Some(i) = seat {
+            let mut e = Failure::from(mr_codec::Error::AddendumPlateNoStub(i as u8));
+            if c > 0 {
+                e.message = format!("card {}: {}", c + 1, e.message);
+            }
+            return Err(e);
+        }
+    }
+    Ok(())
 }
 
 /// What [`compare_other_cards_inputs`] compared.

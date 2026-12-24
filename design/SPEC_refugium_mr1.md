@@ -21899,8 +21899,19 @@ I-3).
   origin path passes, does not count; a plate at no seat's path is §4's
   set-aside, "no seat of this card", and never meets AT10). With the
   parent card given, a plate that fails the stub check meets §2's stub
-  check, not AT10. New seats' plates are minted with the stubs of the
-  shapes that use them. Every other rule of §2's stub check stands.
+  check, not AT10. `verify` given an addendum and its parent's successor,
+  in either order, but not the parent, refuses with AT10 before it
+  compares any key: a plate that fails the stub check at the path of a
+  seat of the addendum is the parent's, and right, when its key is the
+  one a card given carries for a seat at that path or, where no card
+  given carries one there, its master fingerprint is the one a card given
+  declares there. AT10 then names the lowest seat with such a plate, led
+  by "card <n>: ", <n> the addendum's place in the run, when the addendum
+  is not the positional card. Another plate that fails the stub check
+  there, and, where a card given declares fingerprints, a plate without
+  an origin fingerprint (§4), is refused as without this rule. New
+  seats' plates are minted with the stubs of the shapes that use them.
+  Every other rule of §2's stub check stands.
 - **Reports** (R-Q7; review r1 N2). `decode SUCC --card PRED …` and
   `create --supersedes` print, on stdout, one line per shape of the
   successor and per chain shape it drops, in the successor's shape order
