@@ -419,6 +419,11 @@ fn made(card: &mr_codec::card::Card) -> Made {
 /// A base card over B, C and F that keys @0 and @1 alone; `shared`: @0 sits
 /// at @1's origin path (such a card is off the path convention).
 fn partly_keyed(shared: bool, fps: bool) -> Made {
+    partly_keyed_with(&seed('C', 1), shared, fps)
+}
+
+/// [`partly_keyed`] with seed `c` at seat @1.
+fn partly_keyed_with(c: &mr_codec::seeds::Seed, shared: bool, fps: bool) -> Made {
     use md_codec::origin_path::PathDeclPaths;
     use mr_codec::corpus_m6 as c6;
     let template = "wsh(multi(2,@0,@1,@2))";
@@ -427,10 +432,15 @@ fn partly_keyed(shared: bool, fps: bool) -> Made {
         p[0] = p[1].clone();
     }
     let mut d = c6::with_decl(&c6::raw_keyless(template), decl);
-    let owners = [('B', 0), ('C', 1), ('F', 2)];
-    d.tlv.fingerprints = fps.then(|| (0u8..).zip(owners.map(|(l, i)| fp_bytes(l, i))).collect());
+    let owners = [
+        fp_bytes('B', 0),
+        c.master_fingerprint().to_bytes(),
+        fp_bytes('F', 2),
+    ];
+    d.tlv.fingerprints = fps.then(|| (0u8..).zip(owners).collect());
     let b = record_of(&seed('B', 0), &path(u8::from(shared), 0), NET);
-    d.tlv.pubkeys = Some(vec![(0, xpub_bytes(&b)), (1, xpub_bytes(&rec('C', 1, 0)))]);
+    let c = record_of(c, &path(1, 0), NET);
+    d.tlv.pubkeys = Some(vec![(0, xpub_bytes(&b)), (1, xpub_bytes(&c))]);
     let letters = crate::fj1_common::letter_values(&['B', 'C', 'F']);
     let mut h = Fx::new(template).header(&d, &letters);
     h.path_convention = !shared;
@@ -1220,6 +1230,207 @@ fn verify_chain_key_no_given_card_keys_compares_nothing() {
         &out(&o),
         "seat @2: in no shape of any card given, so record 1 checks nothing",
     );
+}
+
+/// A `--seat-check` value naming a seat no shape of the first card uses, which
+/// a record fills there, checks nothing: the run never ends bare.
+#[test]
+fn verify_chain_seat_check_at_an_unused_filled_seat_checks_nothing() {
+    let (uk, ak, value) = keyed_chain();
+    let digits = value.split_once('=').expect("a value").1;
+    let unused = format!("{}:@1={digits}", ak.set_id);
+    let o = chain(&[&ak, &uk])
+        .keys(&[rec('C', 1, 0)])
+        .with(&["--seat-check", &unused])
+        .go();
+    ends(&o, NOT_EVERYTHING);
+    assert!(err(&o).contains("checks nothing"), "{}", all(&o));
+}
+
+/// A plate without an origin fingerprint at a seat only the other card has is
+/// refused as that card alone refuses it.
+#[test]
+fn verify_chain_plate_without_fingerprint_refused_as_alone() {
+    let (uk, ak, _) = three();
+    let bare = |card: &Made, l: char, seat: u8| {
+        [plate_of(&format!(
+            "mk encode --xpub {} --origin-path \"{}\" --policy-id-stub {}",
+            xpub_of(&rec(l, seat, 0)),
+            path(seat, 0),
+            stubs_of(card)[0],
+        ))]
+    };
+    // A seat the first card does not have: nothing else reads the plate.
+    let k = bare(&ak, 'G', 3);
+    refused_as_alone(&chain(&[&uk, &ak]).keys(&k), 2, &chain(&[&ak]).keys(&k));
+    let k = bare(&uk, 'C', 1);
+    refused_as_alone(&chain(&[&ak, &uk]).keys(&k), 2, &chain(&[&uk]).keys(&k));
+}
+
+/// A key at no seat beside another card's `--seat-check` value that matches:
+/// something was compared, and the stray key was not.
+#[test]
+fn verify_stray_key_beside_a_compared_seat_check() {
+    let (uk, ak, value) = keyed_chain();
+    for cards in [vec![&uk], vec![&ak, &uk]] {
+        let o = chain(&cards)
+            .keys(&[rec('G', 7, 0)])
+            .with(&["--seat-check", &value])
+            .go();
+        ends(&o, NOT_EVERYTHING);
+    }
+}
+
+/// Right keys of the whole chain, each bound `@i=` to the first card's seats.
+#[test]
+fn verify_chain_bound_right_keys_pass() {
+    let (uk, ak, _) = three();
+    let keys = [
+        key('B', 0, 0),
+        key('C', 1, 0),
+        key('F', 2, 0),
+        key('G', 3, 0),
+    ];
+    ends(&chain(&[&ak, &uk]).keys(&keys).go(), "verify: passed");
+}
+
+/// Two shared-path seats, both keyed, one bound to the other's key, every seat
+/// of the card filled: behind other cards too the binding is named.
+#[test]
+fn verify_chain_swapped_binding_refused_as_alone() {
+    let p = {
+        use md_codec::origin_path::PathDeclPaths;
+        use mr_codec::corpus_m6 as c6;
+        let template = "wsh(multi(2,@0,@1,@2))";
+        let mut decl = mr_codec::card::convention_path_decl(3, None, NET).expect("the convention");
+        if let PathDeclPaths::Divergent(p) = &mut decl.paths {
+            p[0] = p[1].clone();
+        }
+        let mut d = c6::with_decl(&c6::raw_keyless(template), decl);
+        let at_one = record_of(&seed('B', 0), &path(1, 0), NET);
+        let all = [at_one, rec('C', 1, 0), rec('F', 2, 0)];
+        d.tlv.pubkeys = Some((0u8..).zip(all.iter().map(|r| xpub_bytes(r))).collect());
+        let letters = crate::fj1_common::letter_values(&['B', 'C', 'F']);
+        let mut h = Fx::new(template).header(&d, &letters);
+        h.path_convention = false;
+        h.room = 0;
+        let strings = mr_codec::chunked::encode_card_shapes(&h, &[d], NET).expect("writes");
+        made(&mr_codec::chunked::decode_strings(&strings, NET).expect("decodes"))
+    };
+    let cards = behind_an_addendum(&p, false);
+    let cards: Vec<&Made> = cards.iter().collect();
+    let b = record_of(&seed('B', 0), &path(1, 0), NET);
+    let keys = [format!("@1={b}"), rec('C', 1, 0), rec('F', 2, 0)];
+    let want = refusal(&chain(&[&p]).keys(&keys).go());
+    assert_eq!(
+        refusal(&chain(&cards).keys(&keys).go()),
+        format!("card {}: {want}", cards.len())
+    );
+}
+
+/// The first card is named through two successor links.
+#[test]
+fn verify_chain_first_card_named_through_two_successors() {
+    let uk = uk();
+    let sk = successor(&uk, 'H');
+    let mut v = s(&[
+        "--supersedes",
+        &sk.value(),
+        "--card",
+        &uk.value(),
+        "--no-other-retired-cards",
+        "--no-other-addenda",
+        "--replace",
+        "@2",
+        "--word1",
+        &format!("@2={}", word1('J', 2)),
+        "--keys",
+    ]);
+    v.extend([key('B', 0, 0), key('C', 1, 0), key('J', 2, 2)]);
+    v.extend(roles(&[
+        "alice=creator:B",
+        "bob=heir:C",
+        "carol=cosigner:J",
+    ]));
+    let sj = create(&v);
+    ends(
+        &chain(&[&uk, &sk, &sj]).keys(&[rec('J', 2, 2)]).go(),
+        "verify: passed",
+    );
+}
+
+/// A warning of the comparison with another card is printed, led by that
+/// card's place, as its set-aside lines are.
+#[test]
+fn verify_chain_warning_at_another_card_led_by_its_place() {
+    let (hs, ahs) = hot_chain(true);
+    let warned = |o: &Output, lead: &str| -> Vec<String> {
+        let lead = format!("warning: {lead}seed 1 has letter E but its child 24/0 has letter ");
+        err(o)
+            .lines()
+            .filter_map(|l| l.strip_prefix(&lead).map(str::to_owned))
+            .collect()
+    };
+    let e = [words('E', 9)];
+    let want = warned(&chain(&[&hs]).seeds(&e).go(), "");
+    assert_eq!(want.len(), 1, "{want:?}");
+    let o = chain(&[&ahs, &hs]).seeds(&e).go();
+    assert_eq!(warned(&o, "card 2: "), want, "{}", all(&o));
+}
+
+/// An ms1 plate for another card's seat, whose words in another list have
+/// the fingerprint that card declares: refused with the card's own hint.
+#[test]
+fn verify_chain_plate_in_another_word_list_refused_as_alone() {
+    let c = seed('C', 1);
+    let french = c
+        .in_language(mr_codec::seeds::SeedLanguage::French)
+        .expect("the French reading");
+    let p = partly_keyed_with(&french, false, true);
+    let cards = behind_an_addendum(&p, true);
+    let cards: Vec<&Made> = cards.iter().collect();
+    let plate = [ms1(&c)];
+    let alone = chain(&[&p]).seeds(&plate);
+    let r = refusal(&alone.go());
+    assert!(r.contains("French"), "{r}");
+    refused_as_alone(&chain(&cards).seeds(&plate), cards.len(), &alone);
+    // The flags the hint names, beside the first card's own records.
+    let o = chain(&cards)
+        .seeds(&plate)
+        .keys(&[rec('G', 3, 0), rec('J', 4, 0)])
+        .with(&["--seed-language", "1=french", "--accept-seed-language", "1"])
+        .go();
+    code(&o, 0);
+    lacks(&all(&o), "not checked here");
+}
+
+/// A key bound at a keyed seat that the card's key differs from is named
+/// before a missing seat by `verify` alone: `member` and `address` name the
+/// missing seat, as they did.
+#[test]
+fn verify_wrong_bound_key_before_a_missing_seat_is_verify_alone() {
+    let p = partly_keyed(true, false);
+    let k = [format!("@1={}", wrong('C', 1, 0))];
+    let r = refusal(&chain(&[&p]).keys(&k).go());
+    assert!(
+        r.starts_with("seat 1: the card carries its xpub and "),
+        "{r}"
+    );
+    for (verb, more) in [
+        ("member", &["--epoch", "0", "--slot", "0"][..]),
+        (
+            "address",
+            &["--epoch", "0", "--slot", "0", "--index", "0"][..],
+        ),
+    ] {
+        let o = Cmd::new(verb).card(&p).net().keys(&k).with(more).tip().go();
+        code(&o, 2);
+        assert!(
+            err(&o).contains("mr: seat @2, letter F: no seed and no plate given"),
+            "{verb}: {}",
+            all(&o)
+        );
+    }
 }
 
 /// A first card without xpubs whose seats the given keys fill ends as
