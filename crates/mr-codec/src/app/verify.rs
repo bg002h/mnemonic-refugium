@@ -734,7 +734,7 @@ pub fn run(
     if cards.len() > 1 {
         let f = ChainFills::new(&cards, network)?;
         let met = compare_other_cards_inputs(&f, &ch, network, &keys, seeds.as_ref(), r)?;
-        remove_other_cards_inputs(&f, &mut keys, &mut seeds, &met.counted.seeds);
+        remove_other_cards_inputs(&f, &mut keys, &mut seeds, &met.taken);
         others = met.cards;
         counted = met.counted;
     }
@@ -1095,6 +1095,11 @@ fn nothing_compared_lines(
         all.extend(quiet.map(|&i| (0, i)));
         let keyless = |c: usize, i: usize| f.scs[c].keyed_xpub(i as u8).is_none();
         let used = all.iter().find(|&&(c, i)| f.uses(c, i) && keyless(c, i));
+        // A seat a shape uses and its card keys: the input was set aside
+        // there, and the line that says so names it.
+        if used.is_none() && all.iter().any(|&(c, i)| f.uses(c, i)) {
+            return None;
+        }
         let &(_, i) = used.or(all.first())?;
         let digest = used.map(|&(c, _)| f.cards[c].digest().to_hex());
         Some(mr_codec::chain_text::input_checks_nothing(
@@ -1198,6 +1203,8 @@ struct Met {
     cards: std::collections::BTreeSet<usize>,
     /// The keys and seeds.
     counted: Counted,
+    /// The seeds those cards took, one set aside there included.
+    taken: std::collections::BTreeSet<usize>,
 }
 
 /// Spec §5d *Seating in a chain run*: a key or seed at no seat a shape of
@@ -1220,6 +1227,7 @@ fn compare_other_cards_inputs(
     let mut met = Met {
         cards: Default::default(),
         counted: Counted::default(),
+        taken: Default::default(),
     };
     let seats = |c: usize| (0..f.cards[c].seat_letters.len()).filter(move |&i| f.uses(c, i));
     let letter = |c: usize, i: usize| f.cards[c].seat_letters[i];
@@ -1246,6 +1254,7 @@ fn compare_other_cards_inputs(
             }) {
                 met.cards.insert(c);
                 met.counted.seeds.insert(s.position());
+                met.taken.insert(s.position());
             }
         }
         let mine: Vec<&mr_codec::plates::KeyInput> = keys
@@ -1278,7 +1287,7 @@ fn compare_other_cards_inputs(
         if mine.is_empty() && its.is_empty() {
             continue;
         }
-        let at: Vec<usize> = its.iter().map(|s| s.position()).collect();
+        met.taken.extend(its.iter().map(|s| s.position()));
         let given = crate::app::keys::Keys {
             bindings: keys
                 .bindings
@@ -1297,7 +1306,7 @@ fn compare_other_cards_inputs(
             seeds: its,
             ..Default::default()
         });
-        seat::compare_as_alone(f.cards, c, network, &given, set, r)?;
+        let met_seeds = seat::compare_as_alone(f.cards, c, network, &given, set, r)?;
         // A key a shared path leaves to a seat with no xpub is not compared.
         let same = |k: &mr_codec::plates::KeyInput| {
             keyed.iter().any(|&i| {
@@ -1313,11 +1322,11 @@ fn compare_other_cards_inputs(
             .filter(|k| same(k))
             .map(|k| k.position)
             .collect();
-        if !at.is_empty() || !met_keys.is_empty() {
+        if !met_seeds.is_empty() || !met_keys.is_empty() {
             met.cards.insert(c);
         }
         met.counted.keys.extend(met_keys);
-        met.counted.seeds.extend(at);
+        met.counted.seeds.extend(met_seeds);
     }
     Ok(met)
 }

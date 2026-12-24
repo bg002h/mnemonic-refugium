@@ -899,6 +899,40 @@ fn no_fingerprints() -> (Made, Made) {
     (un, an)
 }
 
+/// Two seeds of one letter at another card's seat, no fingerprint on the
+/// card: the one that derives the card's xpub is compared, the other is set
+/// aside, compared with nothing.
+#[test]
+fn verify_chain_seed_set_aside_at_another_card_is_not_compared() {
+    let (un, an) = no_fingerprints();
+    let (good, bad) = (words('G', 3), other_words('G', 3));
+    for (seeds, right, aside) in [
+        ([good.clone(), bad.clone()], 1, 2),
+        ([bad.clone(), good.clone()], 2, 1),
+    ] {
+        for digest in [None, Some(&un.digest)] {
+            let run = chain(&[&un, &an]).seeds(&seeds);
+            let o = match digest {
+                Some(d) => run.with(&["--digest", d]).go(),
+                None => run.go(),
+            };
+            ends(&o, NOT_EVERYTHING);
+            has_line(
+                &out(&o),
+                &format!(
+                    "card 2: seed {aside}: seed {right} derives seat 3's xpub and is letter G's seed: set aside"
+                ),
+            );
+            lacks(&all(&o), "checks nothing");
+        }
+    }
+    let o = chain(&[&un, &an])
+        .seeds(&[good])
+        .with(&["--digest", &un.digest])
+        .go();
+    ends(&o, "verify: passed");
+}
+
 /// The hot seat of the other card: its parent's words (a letter no seat has)
 /// and its child's record.
 #[test]

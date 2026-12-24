@@ -523,7 +523,9 @@ pub fn other_cards_checks(
 /// led by "card \<n\>: " (`c` + 1, as a card that does not decode is named).
 /// A seat of the card given no key or seed is no finding: the run need not
 /// hold that card's whole kit. The lines of what is set aside there are
-/// printed, led the same way.
+/// printed, led the same way. Returns the positions of the seeds that are
+/// the card's at some seat ([`is_at_a_seat`]): a seed set aside there is
+/// compared with nothing.
 pub fn compare_as_alone(
     cards: &[Card],
     c: usize,
@@ -531,7 +533,7 @@ pub fn compare_as_alone(
     keys: &Keys,
     mut seeds: Option<SeedSet>,
     r: &mut Report,
-) -> Result<(), Failure> {
+) -> Result<BTreeSet<usize>, Failure> {
     let named = |t: String| format!("card {}: {t}", c + 1);
     let refuse = |mut f: Failure| {
         f.message = named(f.message);
@@ -578,7 +580,44 @@ pub fn compare_as_alone(
     for l in set_aside {
         r.line(named(l));
     }
-    refusal.map_or(Ok(()), |f| Err(refuse(f)))
+    if let Some(f) = refusal {
+        return Err(refuse(f));
+    }
+    let mut met = BTreeSet::new();
+    for s in seeds.iter().flat_map(|s| &s.seeds) {
+        if is_at_a_seat(&sc, network, s)? {
+            met.insert(s.position());
+        }
+    }
+    Ok(met)
+}
+
+/// Whether `seed`, or the hot child it is the parent of, derives the xpub
+/// the card carries for a seat or, where it carries none, has the master
+/// fingerprint the card declares there.
+fn is_at_a_seat(
+    sc: &SeatingCard,
+    network: Network,
+    seed: &mr_codec::seeds::Seed,
+) -> Result<bool, Failure> {
+    let child = match sc.hot {
+        Some(h) if h.parent == seed.letter() => Some(seed.bip85_child(h.length, h.index)?),
+        _ => None,
+    };
+    for sl in slots(sc)? {
+        for s in std::iter::once(seed).chain(&child) {
+            let is_its = match sc.keyed_xpub(sl.seat) {
+                Some(x) => same_xpub(&x, &s.xpub_at(&sl.path, network)?),
+                None => sl
+                    .fingerprint
+                    .is_some_and(|f| f.to_bytes() != [0u8; 4] && f == s.master_fingerprint()),
+            };
+            if is_its {
+                return Ok(true);
+            }
+        }
+    }
+    Ok(false)
 }
 
 /// Whether the card's Pubkeys TLV keys every seat (spec thread's answer to
