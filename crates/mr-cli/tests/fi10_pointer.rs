@@ -908,6 +908,11 @@ fn fi_t20_wrong_signer_written_fingerprint_takes_same_fp() {
 // ---- (8) the seed rehearsal line ----------------------------------------------------
 
 const LOOSE_FP: &str = "the master fingerprint `mr decode MR1_CARD` lists for its seat (a hot child's parent that fills no seat: the one these notes give for it)";
+/// [`LOOSE_FP`] in a testnet kit: the command names the network (errata
+/// E119).
+fn loose_fp_testnet() -> String {
+    LOOSE_FP.replace("MR1_CARD`", "MR1_CARD --network testnet`")
+}
 const CLOSED_FP: &str = "the master fingerprint this kit's seat-key line for its seat gives, never the card in the bag (or with the executor)";
 const CLOSED_NOFP: &str = "the xpub the signer shows at each of this kit's seat-key lines' origin path, matched against that line";
 
@@ -973,7 +978,7 @@ fn fi_seed_rehearsal_line_by_kit_mode() {
     };
     let roles = ["alice=creator:A,B", "bob=heir:C", "carol=helper"];
     let o = plain(&[], &roles);
-    let want = rehearsal(false, LOOSE_FP, &p);
+    let want = rehearsal(false, &loose_fp_testnet(), &p);
     assert_text(&notes(&o, "alice").join("\n"), &want);
     assert_eq!(rehearsal_in(&notes(&o, "alice")), Some(want));
     let want = rehearsal(false, CLOSED_FP, &p);
@@ -1045,7 +1050,40 @@ fn fi_seed_rehearsal_line_identical_with_and_without_passphrase() {
     code(&o1, 0);
     let (x, y) = (line(&o0, "alice"), line(&o1, "alice"));
     assert_eq!(x, y);
-    assert_text(&x, &rehearsal(false, LOOSE_FP, &p));
+    assert_text(&x, &rehearsal(false, &loose_fp_testnet(), &p));
+}
+
+/// TRACE `fi_seed_rehearsal_decode_runs_on_the_kits_network` (errata E119):
+/// the `mr decode` line of a testnet kit, run as printed on the run's card,
+/// shows the card on testnet; without the network it was shown as a mainnet
+/// card. A mainnet kit's line names no network (the row above, J1c).
+#[test]
+fn fi_seed_rehearsal_decode_runs_on_the_kits_network() {
+    let o = c13::Cr::preset("owner-heir").seeds_of(&[0, 1]).run();
+    code(&o, 0);
+    let line = rehearsal_in(&notes(&o, "alice")).expect("the line");
+    let command = line
+        .split('`')
+        .find(|t| t.starts_with("mr decode "))
+        .expect("the decode command");
+    let card = c13::card_strings(&o);
+    let args: Vec<String> = command
+        .split_whitespace()
+        .skip(1)
+        .flat_map(|t| {
+            if t == "MR1_CARD" {
+                card.clone()
+            } else {
+                vec![t.to_owned()]
+            }
+        })
+        .collect();
+    let d = m11_common::mr(&args);
+    code(&d, 0);
+    let text = out(&d);
+    assert!(text.contains("network: testnet, coin type 1"), "{text}");
+    assert!(text.contains("/270028'/1'/"), "{text}");
+    assert!(!text.contains("/270028'/0'/"), "{text}");
 }
 
 // ---- T22's seed form ------------------------------------------------------------------

@@ -19495,7 +19495,7 @@ the header cleaner than a must-be-0 flag would. With it goes
     fix; errata E60 item 8: FOLLOWUPS
     ST-C11, the same failure as `create`'s coin lead), <a>, <b> and <k> counting the
     `--hot-key` values from 1 (*default*, the build's texts; build
-    readings of PRs 45 and 47, item 17); then, in `create` only, records whose xpub is of the other network's kind, every one named in value order, "`--hot-key` record <k>'s xpub is for <mainnet | signet, testnet and regtest>[; `--hot-key` record <m>'s xpub is for …], but `--network` is <net>: export the hot child's records again with its signer set to <a test network (tpubs, at the same paths) | mainnet (xpubs, at the same paths)>, then rerun" (*default*, errata E87, xr item U; `upgrade` and `verify`'s parentage check do not run it). (e) One fingerprint across
+    readings of PRs 45 and 47, item 17); then, in `create` only, records whose xpub is of the other network's kind, every one named in value order, "`--hot-key` record <k>'s xpub is for <mainnet | signet, testnet and regtest>[; `--hot-key` record <m>'s xpub is for …], but `--network` is <net>: export the hot child's records again with its signer set to <a test network (tpubs, at the same paths) | mainnet (xpubs, at the same paths)>, then rerun" (*default*, errata E87, xr item U; `upgrade` refuses such a record earlier, with its other keys and its own remedy, §7 `upgrade`, errata E116; `verify`'s parentage check does not run it). (e) One fingerprint across
     every `--hot-key` record, not `00000000`, else "`--hot-key` records
     1 and <k> carry master fingerprints <f> and <g>: the records are one
     child's, with one fingerprint: export them again from the child on
@@ -27412,7 +27412,15 @@ cards, the card's tag after "warning: ", §4). `upgrade` of an md1 whose
 explicit paths carry the other coin type warns "warning: the md1 card's
 origin paths carry coin type 0' (mainnet), but --network is signet: the
 new card keeps the md1's paths as written and gives signet keys and
-addresses; every verb that reads it warns the same way". An md1 that is
+addresses; every verb that reads it warns the same way". Where the
+explicit paths do not all carry one coin type and some carry the one
+`--network` does not use, under a purpose that has a coin type (44', 48',
+49', 84', 86', 87', 352' or 270028'), the same verbs and `upgrade` print
+one line for each such seat, in seat order: "warning: seat @1's origin
+path carries coin type 1' (signet, testnet and regtest), but --network is
+main: the card keeps the path as written and gives main keys and
+addresses". It names no rerun, since no one network fits such a card
+(errata E118). An md1 that is
 the path convention written out for the other coin type is still refused
 (§3) (*default*, E51 item 10 review r1-I-2). `member --for-spend`
 therefore prints the network and coin type it used, and gives no TLV-based
@@ -28256,7 +28264,9 @@ Under that ruling, the build's bounds and mechanisms are adopted as
   a seed's passphrase">". <REFERENCE> (data, by kit mode) is, in a kit
   that holds its card loose (the creator, a co-signer, an open heir):
   "the master fingerprint `mr decode MR1_CARD` lists for its seat (a hot
-  child's parent that fills no seat: the one these notes give for it)";
+  child's parent that fills no seat: the one these notes give for it)",
+  the command ending with `--network <network>` when the card is not for
+  main (errata E119);
   in a sealed or executor-mode heir's kit: "the master fingerprint this
   kit's seat-key line for its seat gives, never the card in the bag (or
   with the executor)"; on a card without fingerprints, by kit (only a
@@ -30013,7 +30023,31 @@ register the `-tr` members
   §5c); `--role` names each shared-letter seed as `letter#fingerprint`,
   and the kits are made per seed (r21 I2, §5c). Like `create`, it
   refuses a seat whose master fingerprint no input gives, unless given
-  `--no-fingerprints` (r21 I4). A cold seat the md1 does not key and
+  `--no-fingerprints` (r21 I4). Like `create`, it refuses, exit 8,
+  the keys whose xpub is of the other network's kind, after its path and
+  binding checks and before any card or kit line is printed (the
+  template and the tip are echoed first, as before every key refusal):
+  every key given with
+  `--keys` or `--keys-file` (the `--hot` seat's too), every `--hot-key`
+  record, and every key of the `--witness-descriptor`. One refusal names
+  them all, joined by "; ": the seats as `create` names them, then
+  "`--hot-key` record <k>'s xpub is for …", then "the
+  --witness-descriptor's key <n>'s xpub is for …" (<n> from 1, as
+  written); then ", but `--network` is <net>: " and one remedy. `upgrade`
+  works on a wallet that exists and its default is mainnet, so the remedy
+  is its own and names the rerun first: on main "if this wallet is on
+  signet, testnet or regtest, change no key: rerun with `--network
+  signet`, `--network testnet` or `--network regtest` and that network's
+  tip in `--height` and `--time`. Only if the wallet is on mainnet: export
+  each key named again with its signer set to mainnet (an xpub, at the
+  same path), then rerun"; on another network "if this wallet is on
+  mainnet, change no key: rerun with `--network main` and a mainnet tip in
+  `--height` and `--time`. Only if the wallet is on <net>: export each key
+  named again with its signer set to a test network (a tpub, at the same
+  path), then rerun"; ", and give this wallet's descriptor for <net>"
+  stands before ", then rerun" when a key of the `--witness-descriptor` is
+  named. A key in an md1 card has no version and is not checked (errata
+  E116). A cold seat the md1 does not key and
   no `--keys @<i>=` binding fills is refused "@<i> has no key: the md1
   card carries no xpub for it, so give it as `--keys @<i>=KEY`, KEY its
   mk1 plate or the `[fingerprint/path]xpub` record its signer exports
@@ -33426,6 +33460,13 @@ at slot 0 draws none (*default*, E53 M-v, batch N3 choice 3). Without
   its written form when lowered: a checked form over the limit whose
   written form fits is still skipped, the row check having refused it,
   and is printed with its descriptors, which Core may then take.
+  **On a card of two or more shapes** all of this is per shape (errata
+  E117): the "skipped:" line is one for each shape and slot, "of card <d8>,
+  shape <k> (id <id>), at epochs <runs>"; a `--next` target names its
+  member in every shape that has it, each with its own head, its <tag>
+  ending "…, shape <k> (id <id>)]", and its own descriptors; and a card
+  named by its targets' causes gives "(<e>, <s>) of shape <k> (id <id>)
+  <cause>".
   **"`mr export` on it finds nothing"**, wherever this spec keeps an
   old card, its plates or its md1 until then (§4, §5c, §7 `create`,
   §7a), is a property of the card, not of one run: a card any of whose

@@ -513,10 +513,19 @@ pub fn privacy(skipped: bool) -> String {
 /// card digest's first 8 hex digits, &lt;runs&gt; the epochs in runs, &lt;cause&gt;
 /// the row check's text for the first such member. `short` ends it at
 /// "may hold funds" (the heir file, and a run whose `--next` targets
-/// include every skipped member of that slot in the run).
-pub fn row_check_skip_line(s: usize, d8: &str, runs: &str, cause: &str, short: bool) -> String {
+/// include every skipped member of that slot in the run). `shape` is the
+/// shape's label on a card of two or more shapes (errata E117).
+pub fn row_check_skip_line(
+    s: usize,
+    d8: &str,
+    shape: Option<&str>,
+    runs: &str,
+    cause: &str,
+    short: bool,
+) -> String {
+    let of_shape = shape.map_or(String::new(), |l| format!(", {l},"));
     let mut line = format!(
-        "skipped: slot {s} of card {d8} at epochs {runs} (owner policy, which `create` refuses: {cause}): no call here takes them; keep this card: its skipped members may hold funds"
+        "skipped: slot {s} of card {d8}{of_shape} at epochs {runs} (owner policy, which `create` refuses: {cause}): no call here takes them; keep this card: its skipped members may hold funds"
     );
     if !short {
         line.push_str(&format!(

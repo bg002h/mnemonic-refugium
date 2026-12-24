@@ -8181,7 +8181,7 @@ FIX `design/FIX_create_key_kind.md` (errata E87). Phase **XRKK**; the rows are i
 | §7 `create` | L27703 | "whose xpub is of the other network's kind (an xpub on signet, testnet or regtest; a tpub on mainnet)" | mainnet `create`, public keys only, record 2 a tpub-version key at m/270028'/0'/1': exit 1, "mr: seat @1: record 2's xpub is for signet, testnet and regtest, but `--network` is main: export each key named again with its signer set to mainnet (an xpub, at the same path), then rerun"; the control with xpub-version keys exits 0 | P | XRKK | xrkk_keys_tpub_on_main_refused | |
 | §7 `create` | L27703 | "Then, when no key is refused so, `create` refuses (exit 1)" | signet `create` with the two keys at each other's seat paths, one an xpub-version key: exit 1, the off-path refusal's line unchanged, no "xpub is for" | P | XRKK | xrkk_off_path_before_kind | |
 | §5c | L19413 | "then, in `create` only, records whose xpub is of the other network's kind, every one named in value order" | the owner-heir hot record run (signet) with `--hot-key` record 5 at main's version: exit 1, "mr: `--hot-key` record 5's xpub is for mainnet, but `--network` is signet: export the hot child's records again with its signer set to a test network (tpubs, at the same paths), then rerun"; record 2 (an account) the same with "record 2"; records 2 and 5: both named, "; " joined; the control mints | P | XRKK | xrkk_hot_key_other_kind_refused | |
-| §5c | L19413 | "`upgrade` and `verify`'s parentage check do not run it" | `upgrade` of the hot record run (testnet) with `--hot-key` record 5 at main's version: exit 0 as the control, stderr holds no "xpub is for" | P | XRKK | xrkk_hot_key_upgrade_unchanged | |
+| §5c | L19498 | "`upgrade` refuses such a record earlier, with its other keys and its own remedy" | `upgrade` of the hot record run (testnet) with `--hot-key` record 5 at main's version: exit 8, "mr: `--hot-key` record 5's xpub is for mainnet, but `--network` is testnet: if this wallet is on mainnet, change no key: …", stdout only the template and tip echo; records 2 and 5, seat @1's key and the witness's key 2 together: one refusal, seat, records, witness; the control mints | P | XRKK | xrkk_hot_key_upgrade_refused | |
 | §7 `create` | L27703 | "naming every such key in stored seat order, the hot seat's in its place" | the hot record run with `--keys` `@0=` (the hot seat's) at main's version before the run's own `@1=`: exit 1, "mr: seat @0: record 1's xpub is for mainnet, but `--network` is signet: …"; the control with the key unchanged mints | P | XRKK | xrkk_hot_seat_key_other_kind | |
 | §7 `create` | L27703 | "in a `--root -` or `--root-record` run before the seeds and the record check" | J1 `--root-record` (signet) with seat @1's `--keys` record at main's version: exit 1, "mr: seat @1: record 2's xpub is for mainnet, but …" (not the record check's refusal); the `--root -` run the same; the control mints | P | XRKK | xrkk_root_record_key_other_kind | |
 
@@ -14881,6 +14881,57 @@ Spec §3 *Shapes*, §7 `export` *Members the row check refuses*: a refused `--ne
 |---|---|---|---|---|---|---|---|
 | §7 | L33182 | "A member's descriptors are printed only for a `--next` member target the row check refuses, per seating" | N on signet, its addendum (shape 0 `@0`, `@1` at card seats 0, 3; slot 1 timelock mixing), seeds B@0 and G@3 only, `--next 0:<d8>:0/1`: exit 0; under the head "member (0, 1) [card <d8>] is skipped (owner policy, which `create` refuses: <mixing cause>); its descriptors, for a recovery by hand with other tools:" the receive and change lines' keys are exactly member (0, 0)'s (B's at `/270028h/1h/0h`, G's at `/270028h/1h/3h`) | O | FIX | sec_export_next_shape0_seats_shape_seeds | GREEN |
 | §3 | L11089 | "Only an addendum writes shape 0's mapping" | the same run with every card seat's seed (B@0, C@1, F@2, G@3): exit 0; the same head; the receive and change lines' keys are exactly member (0, 0)'s, never C's key at shape 0's `@1` | O | FIX | sec_export_next_shape0_seats_every_seed | GREEN |
+
+## FIX sec-export-shape-k-refused-targets (errata E117)
+
+Rows in `crates/mr-cli/tests/sec_export_shapek.rs` (signet; the addendum hand-written: one template at card seats 0, 3 and at 2, 3, slot 1 a row `create` refuses in shape 1, and in shape 0 where the row says so).
+
+| Spec § | Line | Quote | Rule (short) | Kind | Phase | Test-row prefix | Gate |
+|---|---|---|---|---|---|---|---|
+| §7 | L33447 | "a `--next` target names its member in every shape that has it, each with its own head" | both shapes refuse slot 1, every seed, `--next 0:<d8>:0/1`: exit 0; a head and a pair for each shape, each pair's keys its own shape's (0, 0)'s | O | FIX | sec_export_shapek_target_every_shape | GREEN |
+| §7 | L33447 | "a `--next` target names its member in every shape that has it, each with its own head" | shape 0 has slot 0 alone: exit 0, shape 1's head and pair (it was "nothing to export") | O | FIX | sec_export_shapek_target_shape1_alone | GREEN |
+| §7 | L33447 | "named by its targets' causes gives" | the same without seat @2's seed: refused; the head names "seat @2 missing" and the card's cause names shape 1 | O | FIX | sec_export_shapek_target_seat_missing | GREEN |
+| §7 | L33447 | "the \"skipped:\" line is one for each shape and slot" | a plain run with `--heir-file`: one line for each refused shape on stdout and stderr, and in the file, there ending at "may hold funds"; the closing "is not scanned … keep this card" line prints when only shape 1 refuses | O | FIX | sec_export_shapek_skip_line_every_shape | GREEN |
+
+## FIX upgrade key kind (errata E116)
+
+Rows in `crates/mr-cli/tests/upgrade_key_kind.rs` (synthetic seeds; testnet unless the row says main).
+
+| Spec § | Line | Quote | Rule (short) | Kind | Phase | Test-row prefix | Gate |
+|---|---|---|---|---|---|---|---|
+| §7 `upgrade` | L30026 | "whose xpub is of the other network's kind, after its path and binding checks and before any card or kit line is printed" | one, then both `--keys` records at main's version: exit 8, each named by seat and record, stdout only the template and tip echo; the control mints | P | FIX | upkk_keys_other_kind_refused | GREEN |
+| §7 `upgrade` | L30026 | "every key given with `--keys` or `--keys-file`" | main, tpub records at main paths: exit 8, stdout only the template and tip echo; the xpub control mints | P | FIX | upkk_tpub_on_main_refused | GREEN |
+| §7 `upgrade` | L30026 | "every key given with `--keys` or `--keys-file`" | an mk1 plate made from the other version is named "plate 2" | P | FIX | upkk_plate_other_kind_refused | GREEN |
+| §7 `upgrade` | L30026 | "A key in an md1 card has no version and is not checked" | a fully keyed md1 mints with no key given and with the right one; a given key of the other kind at a keyed seat is refused | P | FIX | upkk_keyed_seat | GREEN |
+| §7 `upgrade` | L30026 | "works on a wallet that exists and its default is mainnet, so the remedy is its own and names the rerun first" | a signet wallet's tpub keys and tpub descriptor with `--network` left out: exit 8, stdout only the template and tip echo, both seats and both witness keys in one line, the remedy beginning "if this wallet is on signet, testnet or regtest, change no key"; the same with `--network signet` mints | P | FIX | upkk_no_network_flag_names_the_rerun | GREEN |
+| §7 `upgrade` | L30026 | "and every key of the `--witness-descriptor`" | right `--keys`, the witness with its second key, then both, at main's version: exit 8, each named by its place, stdout only the template and tip echo; the control mints | P | FIX | upkk_witness_descriptor_other_kind_refused | GREEN |
+| §7 `upgrade` | L30026 | "after its path and binding checks" | seat @1 given seat @0's key at main's version: exit 2, the binding check's refusal | P | FIX | upkk_binding_before_kind | GREEN |
+| §7 `upgrade` | L30026 | "every key given with `--keys` or `--keys-file`" | the hot record run (testnet) with `--keys` `@0=` (the hot seat's) at main's version: exit 8, naming seat @0 and record 1, stdout only the template and tip echo; the control with the key unchanged mints | P | FIX | xrkk_hot_seat_key_upgrade_refused | GREEN |
+
+## FIX mixed coin types and the kit's decode line (errata E118, E119)
+
+Rows in `crates/mr-cli/tests/mixed_coin_type.rs` and `fi10_pointer.rs`.
+
+| Spec § | Line | Quote | Rule (short) | Kind | Phase | Test-row prefix | Gate |
+|---|---|---|---|---|---|---|---|
+| §7 `--network` | L27417 | "print one line for each such seat, in seat order" | main, paths `m/48'/0'/0'/2'` and `m/48'/1'/0'/2'`: `upgrade` and `decode` exit 0 with the one line for seat @1, `decode` with no `--network` too; on signet the line names seat @0 | P | FIX | mixed_coin_type_names_the_seat | GREEN |
+| §7 `--network` | L27417 | "print one line for each such seat, in seat order" | three seats, @0 and @2 odd: `upgrade` and `decode` print a line for @0, then one for @2 | P | FIX | mixed_coin_type_several_seats | GREEN |
+| §7 `--network` | L27417 | "under a purpose that has a coin type" | both paths at coin type 1' on main: today's line alone; `m/48'/0'/…` beside `m/45'/1'/…`: none | P | FIX | mixed_coin_type_controls | GREEN |
+| §7 `create` *Root mode: kits* | L28260 | "the command ending with `--network <network>` when the card is not for main" | a testnet kit's `mr decode` line, run as printed on the run's card: exit 0, coin type 1 and testnet paths, no mainnet path | O | FIX | fi_seed_rehearsal_decode_runs_on_the_kits_network | GREEN |
+
+## FIX mr-api-input-weight (API §3.13)
+
+Rows in `crates/mr-codec/tests/api_input_weights.rs`.
+
+| Spec § | Line | Quote | Rule (short) | Kind | Phase | Test-row prefix | Gate |
+|---|---|---|---|---|---|---|---|
+| API §3.13 | — | (API input weights: taproot) | a `tr()` member: key path 231, leaf with `after(1260000)` 305, the leaf in a row that opens the lock 302; `multi_a(2,…3)` under NUMS 437, no key path | A | FIX | api_input_weights_taproot | GREEN |
+| API §3.13 | — | (API input weights: wsh) | the owner-heir `wsh()` member at epoch 3: 307 and 342 | A | FIX | api_input_weights_wsh | GREEN |
+| API §3.13 | — | (API input weights: shape seats) | shape 1 of a two-shape card: its member's weight, its keys by card seat | A | FIX | api_input_weights_shape_seats | GREEN |
+| API §3.13 | — | (API input weights: refusals) | a slot, an epoch and a shape the card has not, and a string that is no card: code 2, no figure | A | FIX | api_input_weights_refusals | GREEN |
+| API §3.13 | — | (API input weights: bare sh) | a bare `sh()` body Core does not parse: code 2 by that cause, also where the member is invalid | A | FIX | api_input_weights_bare_sh | GREEN |
+| API §3.13 | — | (API input weights: invalid member) | a slot past its last valid epoch on a card another slot outlives it on: code 2, no figure | A | FIX | api_input_weights_invalid_member | GREEN |
+| API §3.13 | — | (API input weights: row check) | a valid member whose row mixes timelocks: code 2, no figure | A | FIX | api_input_weights_row_check | GREEN |
 
 ## FIX sec-timelock-mtp-strict (errata E102)
 

@@ -1832,6 +1832,42 @@ work are `api::record_plates`' plates with the Mint's seat checks (row
 spec (coordinator report `agent-reports/spec-mr-api-member-policy.md`,
 STOP-1).
 
+### 3.13 Input weights (`api::input_weights`)
+
+**Status.** Built. The names and the shape below are proposed.
+Rows in `crates/mr-codec/tests/api_input_weights.rs`.
+
+**Why.** Bitcoin Core cannot size an input it has no solving data for, a taproot script path above all, so a caller
+that funds a spend from a member must give each input's weight, and a figure that is too small pays too little fee.
+
+**The call** (in `crates/mr-codec/src/api.rs`, after `record_plates`):
+
+```rust
+pub struct InputWeight {
+    pub path: crate::paths::Path,
+    pub weight_wu: u64,
+}
+
+pub fn input_weights(
+    card: Vec<String>,
+    shape: Option<usize>,
+    epoch: u64,
+    slot: usize,
+    network: Network,
+) -> Result<Vec<InputWeight>, Failure>;
+```
+
+One entry per spending path of member (`epoch`, `slot`), in the order `mr member` lists them, its keys by card seat.
+`weight_wu` is the whole input: outpoint, sequence, scriptSig and witness, the value Core's `inputs[].weight` takes
+("The maximum weight for this input, including the weight of the outpoint and sequence number"). It is the largest a
+standard signature gives: a Schnorr signature 65 bytes, its sighash byte included (BIP 341), one more than the figure
+`mr member` prints; an ECDSA signature 72 bytes (low S); for a `thresh` the largest set of signatures. The caller picks
+the path it signs by, or the largest entry.
+
+The call takes no key and no seed, prints nothing and hands nothing out, so no guardrail runs. It refuses what `mr
+member --for-spend` refuses of the card, the shape and the member. `mr`'s printed text does not change. It runs on a
+caller thread of at least `par::STACK_BYTES` (section 2.5).
+
 ## 4. `mr` rebuilt on the API
 
 ### 4.1 The twins

@@ -81,6 +81,25 @@ pub fn path_limit(e: &ENode) -> Result<(), Error> {
 /// self-check against `max_weight_to_satisfy()` (for a member with a
 /// `thresh`, the one-sided [`thresh_backstop`]).
 pub fn tree_costs(tree: &Node) -> Result<Vec<PathCost>, Error> {
+    Ok(tree_weights(tree)?.into_iter().map(|(c, _)| c).collect())
+}
+
+/// Every path's largest input weight of a member's md1 tree, in path order:
+/// [`tree_costs`]' figure with a sighash byte on every Schnorr signature
+/// (65 bytes, BIP 341), which a signer that names its sighash type writes. An
+/// ECDSA signature is 72 bytes in both, the largest with a low S.
+pub fn tree_max_weights(tree: &Node) -> Result<Vec<PathCost>, Error> {
+    Ok(tree_weights(tree)?
+        .into_iter()
+        .map(|(c, max)| PathCost {
+            weight_wu: max,
+            ..c
+        })
+        .collect())
+}
+
+/// [`tree_costs`]' figures, each with [`tree_max_weights`]' beside it.
+fn tree_weights(tree: &Node) -> Result<Vec<(PathCost, u64)>, Error> {
     let mut ids = Ids(0);
     let mut e = crate::tree::from_md1(tree, &mut ids)?;
     let value = |k: AbsKind, v: AfterVal| match v {
@@ -164,28 +183,28 @@ pub fn tree_costs(tree: &Node) -> Result<Vec<PathCost>, Error> {
         // holds: it weighs what its largest subset weighs (a planner given
         // the union of the group's keys would pick the cheapest).
         let lock_ids = |q: &Path| -> BTreeSet<u32> { q.locks.iter().map(|l| l.node).collect() };
-        let weight_wu = subset_wu
+        let (weight_wu, max_wu) = subset_wu
             .iter()
             .filter(|(q, _, _)| {
                 lock_ids(q) == lock_ids(&p)
                     && q.key_path == p.key_path
                     && q.leaves.is_subset(&p.leaves)
             })
-            .map(|(_, w, _)| *w)
-            .max()
+            .map(|(_, w, s)| (*w, w.saturating_add(*s)))
+            .reduce(|a, b| (a.0.max(b.0), a.1.max(b.1)))
             .ok_or_else(|| {
                 Error::CostPlan(format!(
                     "internal: the {} path has no satisfying subset",
                     p.keys_text()
                 ))
             })?;
-        out.push(PathCost { path: p, weight_wu });
+        out.push((PathCost { path: p, weight_wu }, max_wu));
     }
     // The self-check is exact only without `thresh`; with one, the
     // one-sided backstop (errata E28). The exact check compares in
     // `max_weight_to_satisfy()`'s convention: each Schnorr signature with
     // its sighash byte (errata E52 R2-4).
-    if let Some(largest) = out.iter().map(|c| c.weight_wu).max() {
+    if let Some(largest) = out.iter().map(|(c, _)| c.weight_wu).max() {
         let mw = desc
             .max_weight_to_satisfy()
             .map_err(|err| Error::CostPlan(err.to_string()))?

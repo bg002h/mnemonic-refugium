@@ -275,8 +275,19 @@ pub fn no_mr_sheet() -> Vec<String> {
 
 /// The seed rehearsal line's reference in a kit that holds its card loose
 /// (the creator, a co-signer, an open heir) on a card with fingerprints
-/// (spec §7 `create` *Root mode: kits*, `<REFERENCE>`, by kit mode).
-pub const REHEARSAL_REF_LOOSE: &str = "the master fingerprint `mr decode MR1_CARD` lists for its seat (a hot child's parent that fills no seat: the one these notes give for it)";
+/// (spec §7 `create` *Root mode: kits*, `<REFERENCE>`, by kit mode), `net`
+/// the card's network. Off mainnet the command names it (errata E119): run
+/// without it, `mr decode` shows the card as a mainnet card.
+pub fn rehearsal_ref_loose(net: crate::Network) -> String {
+    let on = if net == crate::Network::Main {
+        String::new()
+    } else {
+        format!(" --network {net}")
+    };
+    format!(
+        "the master fingerprint `mr decode MR1_CARD{on}` lists for its seat (a hot child's parent that fills no seat: the one these notes give for it)"
+    )
+}
 
 /// The reference in a sealed or executor-mode heir's kit, on a card with
 /// fingerprints.
