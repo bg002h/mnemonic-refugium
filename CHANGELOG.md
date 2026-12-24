@@ -1,5 +1,24 @@
 # Changelog
 
+## mr [Unreleased]
+
+- **`mr upgrade` minted a kit from keys of the wrong network.** With `--network main` and test-network keys (tpub), or
+  the reverse, it exited 0 and printed a whole kit whose own mk1 plates `mr verify` and `mr export` then set aside, so an
+  heir with that kit finds no wallet. It now refuses such keys, exit status 8, and prints no card. Checked are the keys of
+  `--keys` and `--keys-file`, the `--hot` seat's key, the `--hot-key` records, and every key in `--witness-descriptor`;
+  one refusal names them all, and says first which `--network` to rerun with (without `--network`, `mr` uses mainnet), so
+  a test wallet's owner changes no key. If you made a kit with `mr upgrade`, run `mr verify` on it with its plates.
+- `mr export` names the members it skips in every shape of a card. On a card of two or more shapes, members that
+  `mr create` refuses today (a card of another release, or one made by hand) were left out with no word when they stood
+  in a later shape, and `--next` printed no descriptor for them. The "skipped:" line, the `--next` target's descriptors
+  and the advice to keep the card are now given for each shape, and name it.
+- `mr upgrade`, and every verb that reads a card, warn when some of a card's origin paths are for the other network, one
+  line for each such seat. The warning was given only when every path was.
+- The kit notes of a signet, testnet or regtest card print `mr decode MR1_CARD --network <network>`. Without the
+  network the command showed the card as a mainnet card.
+- Library: `mr_codec::api::input_weights` gives the weight of an input that spends from a member, for each spending
+  path, taproot included, as Bitcoin Core's `weight` takes it.
+
 ## mr [0.1.0-alpha.5] — 2026-12-24
 
 Pre-release; not v0.1.0. This is unfinished alpha software and not for use: never give it a real seed phrase, private
