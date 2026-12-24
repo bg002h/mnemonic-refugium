@@ -4,8 +4,8 @@
 
 use crate::fj1_common::{
     Cmd, DEVICE, Made, NET, NO_SEAT, a, a_args, child, create, fp, hand, has_line, key, lacks,
-    made_from, n, path, plate_of, rec, record_of, roles, s, seed, shapes, sheet_value, stubs_of,
-    swap, tip, uk, word1, words, x, xpub_bytes, xpub_of,
+    made_from, ms1, n, path, plate_of, rec, record_of, roles, s, seed, shapes, sheet_value,
+    stubs_of, swap, tip, uk, word1, words, x, xpub_bytes, xpub_of,
 };
 use crate::m11_common::{Fx, all, args, code, err, mr, out, scratch};
 use crate::m12_common::MULTI;
@@ -716,10 +716,21 @@ fn verify_seat_check_that_checks_nothing_beside_a_digest() {
     assert!(err(&o).contains("`--seat-check` value 1 checks nothing"));
 }
 
-/// A wrong hot parent for the hot seat of another card that has no xpub.
-#[test]
-fn verify_chain_hot_parent_nothing_compares_is_named() {
-    let hs = crate::fj1_common::hs();
+/// The roles of [`hot_chain`]'s first card.
+const HOT_ROLES: [&str; 2] = ["alice=creator:B,D,E", "bob=heir:D"];
+
+/// A card with no xpub whose seat @2 is child 24/0 of seed E, which fills no
+/// seat, and its addendum over @0 and the new seat @3 (C), which does not
+/// use @2; `fps`: with fingerprints.
+fn hot_chain(fps: bool) -> (Made, Made) {
+    let mut v = crate::fj1_common::hs_args(&HOT_ROLES);
+    if !fps {
+        v.extend(s(&["--no-fingerprints"]));
+        for at in ["@0", "@1"] {
+            v.extend(s(&["--accept-typed-letter", at]));
+        }
+    }
+    let hs = create(&v);
     let ahs = create(&crate::fj1_common::add_seats_args(
         &hs,
         &[],
@@ -727,11 +738,100 @@ fn verify_chain_hot_parent_nothing_compares_is_named() {
         &[('C', 3)],
         &["alice=creator:B,D,E", "bob=heir:D", "dan=cosigner:C"],
     ));
-    let o = chain(&[&ahs, &hs])
-        .seeds(&[words('B', 0), words('C', 3), words('E', 9)])
-        .go();
-    ends(&o, NOT_EVERYTHING);
-    assert!(err(&o).contains("seed 3 (letter E, "), "{}", all(&o));
+    (hs, ahs)
+}
+
+/// The ms1 plate of child 24/`index` of E, and one of another seed of its
+/// letter.
+fn hot_plates(index: u32) -> (String, String) {
+    let y = child(&seed('E', NO_SEAT), index);
+    let l = mr_codec::header::letter_char(y.letter());
+    (ms1(&y), ms1(&seed(l, 9)))
+}
+
+/// A hot parent whose child nothing compares: another card's hot seat with
+/// neither xpub nor fingerprint. Right and wrong, the seed is named.
+#[test]
+fn verify_chain_hot_parent_nothing_compares_is_named() {
+    let (hs, ahs) = hot_chain(false);
+    for e in [words('E', NO_SEAT), words('E', 9)] {
+        let o = chain(&[&ahs, &hs])
+            .seeds(&[words('B', 0), words('C', 3), e])
+            .keys(&[rec('B', 0, 0), rec('C', 3, 0)])
+            .go();
+        ends(&o, NOT_EVERYTHING);
+        assert!(err(&o).contains("seed 3 (letter E, "), "{}", all(&o));
+    }
+}
+
+/// The hot seat of another card that has no xpub but declares its
+/// fingerprint: the parent's child, or the child's own ms1 plate, is
+/// compared with it, and another seed refused as that card alone refuses it.
+#[test]
+fn verify_chain_hot_seat_of_a_card_without_xpubs_compared() {
+    let (hs, ahs) = hot_chain(true);
+    let e = words('E', NO_SEAT);
+    let (y, bad_y) = hot_plates(0);
+    let every = |w: &String| [words('B', 0), words('D', 1), words('C', 3), w.clone()];
+    // Right, in both orders: nothing is left uncompared.
+    for cards in [[&ahs, &hs], [&hs, &ahs]] {
+        for w in [&e, &y] {
+            let o = chain(&cards).seeds(&every(w)).go();
+            ends(&o, "verify: passed");
+            lacks(&all(&o), "not checked here");
+        }
+    }
+    // The parent alone: compared, and the first card's own seats are missing.
+    let o = chain(&[&ahs, &hs]).seeds(std::slice::from_ref(&e)).go();
+    code(&o, 2);
+    assert!(
+        err(&o).contains("mr: seat @0, letter B: no seed and no plate given"),
+        "{}",
+        all(&o)
+    );
+    // Wrong, alone and beside right seeds.
+    let bad_e = words('E', 9);
+    for w in [&bad_e, &bad_y] {
+        for seeds in [vec![w.clone()], every(w).to_vec()] {
+            let alone = chain(&[&hs]).seeds(&seeds);
+            refused_as_alone(&chain(&[&ahs, &hs]).seeds(&seeds), 2, &alone);
+            // The positional card is not named.
+            let o = chain(&[&hs, &ahs]).seeds(&seeds).go();
+            assert_eq!(refusal(&o), refusal(&alone.go()));
+        }
+    }
+    // `--digest` of the first card does not lift it.
+    let seeds = every(&bad_e);
+    refused_as_alone(
+        &chain(&[&ahs, &hs])
+            .seeds(&seeds)
+            .with(&["--digest", &ahs.digest]),
+        2,
+        &chain(&[&hs]).seeds(&seeds),
+    );
+}
+
+/// The same where the first card has another hot child at the seat: the
+/// other card's child by its own ms1 plate, whose letter the first lacks.
+#[test]
+fn verify_chain_replaced_hot_childs_plate_compared() {
+    let (hs, _) = hot_chain(true);
+    let args = crate::fj1_common::hn1_args(&hs, &HOT_ROLES, &[]);
+    let args = swap(args, "B:24", "E:24");
+    let next = create(&swap(args, &words('B', 0), &words('E', NO_SEAT)));
+    for (cards, own, other) in [([&next, &hs], 1, 0), ([&hs, &next], 0, 1)] {
+        let (mine, _) = hot_plates(own);
+        let (y, bad) = hot_plates(other);
+        let every = |w: String| [words('B', 0), words('D', 1), mine.clone(), w];
+        ends(&chain(&cards).seeds(&every(y)).go(), "verify: passed");
+        for seeds in [vec![bad.clone()], every(bad).to_vec()] {
+            refused_as_alone(
+                &chain(&cards).seeds(&seeds),
+                2,
+                &chain(&[cards[1]]).seeds(&seeds),
+            );
+        }
+    }
 }
 
 /// The endings for untied seats and for `--against` keep their place (spec

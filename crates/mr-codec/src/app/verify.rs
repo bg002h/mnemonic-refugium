@@ -1207,7 +1207,8 @@ struct Met {
 /// is at a seat by its origin path, a seed by its letter, the parent's for
 /// the hot seat. At a seat the other card carries no xpub for, only a seed
 /// whose master fingerprint is the one that card declares there counts as
-/// compared.
+/// compared; at such a hot seat the parent's child, or the child's own seed,
+/// is compared with that fingerprint, and another one refused the same way.
 fn compare_other_cards_inputs(
     f: &ChainFills,
     ch: &mr_codec::chain::Chain,
@@ -1252,14 +1253,25 @@ fn compare_other_cards_inputs(
             .iter()
             .filter(|k| keyed.iter().any(|&i| f.paths[c][i] == k.path))
             .collect();
-        let hot_parent = f.scs[c]
-            .hot
-            .filter(|h| keyed.iter().any(|&i| letter(c, i) == h.child_letter))
-            .map(|h| h.parent);
+        // The hot seat, compared by its xpub or, where the card has none, by
+        // the fingerprint it declares for the child: the parent's child, or
+        // the child's own seed.
+        let declared = |i: usize| {
+            f.scs[c]
+                .fingerprint(i as u8)
+                .is_some_and(|fp| fp.to_bytes() != [0u8; 4])
+        };
+        let hot = f.scs[c].hot.filter(|h| {
+            keyed.iter().any(|&i| letter(c, i) == h.child_letter)
+                || keyless
+                    .iter()
+                    .any(|&i| letter(c, i) == h.child_letter && declared(i))
+        });
         let its: Vec<mr_codec::seeds::Seed> = seeds
             .iter()
             .filter(|s| {
-                hot_parent == Some(s.letter()) || keyed.iter().any(|&i| letter(c, i) == s.letter())
+                hot.is_some_and(|h| [h.parent, h.child_letter].contains(&s.letter()))
+                    || keyed.iter().any(|&i| letter(c, i) == s.letter())
             })
             .map(|s| (*s).clone())
             .collect();

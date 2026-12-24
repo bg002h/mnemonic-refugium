@@ -54,7 +54,7 @@ const AT5_LINE: &str = "to sign for shape 0 with the signer holding seat @{seat}
 /// Spec section 18 item 10 (h): the sentence AT5 prints only on a card
 /// without the Fingerprints TLV, `{card}` and `{chain}` the printed
 /// `mr verify`'s (each `\"` read as `"`).
-const AT5_NOFP: &str = "; this card carries no fingerprints, so only a `--seat-check` value checks that passphrase here (`mr member --for-spend` takes no record and refuses no unconfirmed seed): where this kit's notes give no `--seat-check` value, first run `mr verify {card} --network testnet {chain}` with this command's `--seeds`, passphrase flags, `--keys` and `--seat-check` values, and \"SEAT=RECORD\" added to `--keys` for each seat this command's seeds fill that they leave unconfirmed, SEAT the seat (`@0`, `@1`, …) and RECORD the device record this kit keeps for that seat, never a new export; it must say \"verify: passed\" (a seed and a record that give different keys are refused); then add `--seat-check SEAT=sc:X` to this command for each such seat, X from that run's \"record K → seat SEAT, sc:X\" line, kept nowhere; where this kit keeps no such record, register no policy here with that seed";
+const AT5_NOFP: &str = "; this card carries no fingerprints, so only a `--seat-check` value checks that passphrase here (`mr member --for-spend` takes no record and refuses no unconfirmed seed): where this kit's notes give no `--seat-check` value, first run `mr verify {card} --network testnet {chain}` with this command's `--seeds`, passphrase flags, `--keys` and `--seat-check` values, and \"SEAT=RECORD\" added to `--keys` for each seat this command's seeds fill that they leave unconfirmed, SEAT the seat (`@0`, `@1`, …) and RECORD the device record this kit keeps for that seat, never a new export; it must end with \"verify: passed\", or with \"verify: passed, but not everything you gave was compared\" where the lines above name none of the seats you added a record for (a seed and a record that give different keys are refused); then add `--seat-check SEAT=sc:X` to this command for each such seat, X from that run's \"record K → seat SEAT, sc:X\" line, kept nowhere; where this kit keeps no such record, register no policy here with that seed";
 
 /// Spec section 18 item 10 (g): the sentence AT4 prints only on a card
 /// without the Fingerprints TLV.
@@ -264,6 +264,66 @@ fn b3_at5_unchecked_text() {
             &t,
             &format!("policy key @0: [1b2d827a/270028'/1'/0']{RB_TPUB}"),
         );
+    }
+}
+
+/// What AT5's `mr verify` step ends with, run as printed at COnA's seat @2
+/// (seed B with its passphrase).
+#[test]
+fn b3_at5_verify_step_endings() {
+    let (_, cona) = co_pair(true);
+    let line = at5_line(&cona, 0, 2);
+    let (b, c, f) = (words('B', 0), words('C', 1), words('F', 2));
+    let (rb, rf) = (format!("@0={}", s2_rb()), key('F', 2, 0));
+    let step = |seeds: &[&String], keys: &[&String]| {
+        let own = |v: &[&String]| v.iter().map(|x| (*x).clone()).collect::<Vec<_>>();
+        let mut v = clause_verify_args(&line, &own(seeds), &own(keys));
+        v.extend(["--passphrase-stdin".to_owned(), "1".to_owned()]);
+        crate::m13a_common::run_with_stdin(&v, "pp-test\n")
+    };
+    let last = |o: &Output| out(o).lines().last().unwrap_or_default().to_owned();
+    // Every value right: the seed at the parent card's seat alone is named,
+    // and neither seat with an added record is.
+    let o = step(&[&b, &c, &f], &[&rb, &rf]);
+    exit(&o, 0);
+    let end = "verify: passed, but not everything you gave was compared";
+    assert!(last(&o).starts_with(end), "{}", all(&o));
+    holds(&line, &format!("or with \"{end}\" where"));
+    let not_compared: Vec<String> = all(&o)
+        .lines()
+        .filter(|l| {
+            ["in no shape", "checks nothing", "not checked", "no seat of"]
+                .iter()
+                .any(|x| l.contains(x))
+        })
+        .map(str::to_owned)
+        .collect();
+    assert_eq!(
+        not_compared,
+        [
+            "seat @1: in no shape of this card, which needs no key there; check this seat's seed or plate with a card that uses it",
+            "seat @1 (letter C): sits in no shape of this card",
+        ]
+    );
+    // Without that seed.
+    let o = step(&[&b, &f], &[&rb, &rf]);
+    exit(&o, 0);
+    assert_eq!(last(&o), "verify: passed");
+    // A wrong seed at a seat with an added record.
+    let o = step(&[&b, &c, &words('F', 10)], &[&rb, &rf]);
+    exit(&o, 1);
+    lacks(&out(&o), "verify: passed");
+    holds(
+        &err(&o),
+        "mr: seat 2: seed 3 and record 2 give different keys",
+    );
+    // A seat whose record was forgotten: refused, and named.
+    for (keys, seat) in [([&rb], 2), ([&rf], 0)] {
+        let o = step(&[&b, &c, &f], &keys);
+        exit(&o, 2);
+        lacks(&out(&o), "verify: passed");
+        has_line(&out(&o), &format!("seat @{seat}: unconfirmed"));
+        holds(&err(&o), &format!("mr: seat @{seat} is not confirmed"));
     }
 }
 

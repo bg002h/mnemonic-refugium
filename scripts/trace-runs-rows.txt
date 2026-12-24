@@ -884,6 +884,7 @@
 ["b3_at4_kept_record_text", "printed"]
 ["b3_at5_unchecked_runs", "printed"]
 ["b3_at5_unchecked_text", "printed"]
+["b3_at5_verify_step_endings", "printed"]
 ["b3_extra_plate_later_card_guards", "printed"]
 ["b3_extra_plate_later_card_runs", "printed"]
 ["b3_rerun_tip_coin_warning_runs", "printed"]
