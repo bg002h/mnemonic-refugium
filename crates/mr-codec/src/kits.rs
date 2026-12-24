@@ -4897,7 +4897,7 @@ fn remint_note(
     if let Some(h) = later.and_then(|ch| ch.hot_kept) {
         // AT84 refuses `--hot-child` on this run (plan review r2 s9-10 I-1).
         have.push(format!(
-            "no `--hot-child` (seat @{h} keeps its hot child: give its key in `--keys` as `@{h}=` the `[fingerprint/path]xpub` record the hot device exports at seat @{h}'s origin path, as any kept seat's)"
+            "no `--hot-child` (seat @{h} keeps its hot child: give its key in `--keys` as `@{h}=` the `[fingerprint/path]xpub` record the hot device exports at seat @{h}'s origin path, or the seat's mk1 plate in a kit that holds one, as any kept seat's)"
         ));
     } else if let (Some(h), None) = (card.hot, plain) {
         let history = if inputs.hot_history.is_empty() {
