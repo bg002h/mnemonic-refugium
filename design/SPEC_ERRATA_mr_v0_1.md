@@ -16332,3 +16332,27 @@ cli-5; no shipped verb holds two, so no holder reaches it); neither changes othe
 ## E121 (erratum): `upgrade` refuses a witness that gives another fingerprint for a seat's key
 
 §7 `upgrade`, the witness. The witness was compared by its addresses (or, `--witness-md1`, its keys) alone, which no fingerprint changes: an md1 card with a mistyped master fingerprint, upgraded beside the wallet's own descriptor that shows the right one for the same key, gave a card with the mistyped one, exit 0, and no word that the two disagree. Now such a run is refused, exit 1, before any card or kit line, naming every such seat with both fingerprints. `mr` cannot tell which is wrong, so the text gives a step for each: without the witness where the md1 keys every seat, else a funded address in its place; and the seat-key procedure for the card's. `00000000` still decides nothing (§9 Q38), and a seat whose fingerprint a given seed or the derived hot child proves is not refused for a wrong witness. E98 stands: with no seed, no `@<i>=` record and no such witness, a keyed seat's fingerprint is taken as declared, and said to be. A witness shows no letters, so a wrong typed letter is not found by it.
+
+## E-HMA-1 (erratum): slot rows go with the leaves of a taproot block that the card stores in another order
+
+§3 *Shapes*, canonical rule 9; §7 `create`. For a later `--shapes` block, an addendum's shapes and a room successor's, `create` puts the tap leaves in rule 9's order, and it read the rows file afterwards, by position. So a row acted on another leaf than the one it was written for, exit 0 and with no word: `keep off` on `tr(UNSPENDABLE(liana),{pk(@2),pk(@0)})` was to take @0's key out and took @2's. The spec's reason for the reordering, that it "moves no address", does not hold for rows given by unit number, nor for the chain code of `UNSPENDABLE(liana)`, which hashes the keys in the stored order. Now the operations of each row move with their units, a refusal of a row names the typed unit, one line of the report says that the block is stored otherwise than typed, and the re-mint sheet prints the stored template with rows that fit it, under a rows file name of its own. Shape 0 of a first card and a template given on the command line keep the typed order and were right. A card made before this change does what its own rows and template say, which its slot table prints; only what the holder meant may differ. The plan analysis of the library had the same fault.
+
+## E-HMA-2 (erratum): the member row check runs on slot 0 too
+
+§5a *Rows must yield valid members*. The check ran on the rows alone, so a template that is itself malleable miniscript was made into a card, exit 0; `address` and `member` then refused it, and `export` put its descriptors into the calls, which Bitcoin Core refuses whole, with those of every other shape. `create` and `upgrade` now refuse it, exit 2, with the row check's text for slot 0; the recovery verbs name it, and `export` leaves such a member of an existing card out of its calls and names it, as any other slot's.
+
+## E-HMA-3 (erratum): a useless lock beside an `or_c` or an `andor` does not stop the cost check
+
+§7 *Spending cost*. `wsh(and_v(or_c(pk(@0),v:older(4320)),pk(@1)))` with the row `add-wait:4320 keep` stopped with the self-check's internal error, exit 101. The path of @0 and @1 waits as long as the path of @1 alone, so a signer leaves @0's signature out: 323 WU. `max_weight_to_satisfy()` knows no locks and counts both signatures, 394 WU with the 164. `mr`'s figure is what a signer makes, and is printed. The check stays exact wherever each path uses all its signatures and preimages.
+
+## E-HMA-4 (erratum): `upgrade` compares a witness key written with another origin, and says what it could not compare
+
+§7 `upgrade`, the witness (E121). A key whose origin was another full path, or that was written one step below its seat's path, was left out of the comparison with no word, so a contradicting witness passed. Both are now compared. Left out are only keys with no origin, with an origin without a path, or with another path and the xpub's own fingerprint. On a seat that the md1 does not key, a fingerprint that the witness does not show and no seed proves is said to be unchecked; and a witness that a seed disproves draws a warning with both fingerprints.
+
+## E-HMA-5 (erratum): `verify --against` compares the fingerprints of a seat both sides key
+
+§7 `verify`. Where the two did not key the same seats, a seat both key was compared by its xpub alone, so two cards that give one key two fingerprints passed. They now fail, exit 1.
+
+## E-HMA-6 (erratum): `create --addendum-to` takes the seeds of seats its shapes do not use
+
+§5c, §5d. With the hot child's parent seed among `--seeds`, the run was refused, "seat @0 is child 24/0 of seed A: a BIP-85 child may fill only the hot seat", although @0 is the base card's hot seat; with the seed of another unused seat, because "its key … is not the one given for that seat", although none was given. Both runs now make the card they make without those seeds.

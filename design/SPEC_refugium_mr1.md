@@ -11254,8 +11254,11 @@ their own seed and those plates.
   1, a tap-tree branch whose first subtree does not hold the lower card
   seat (a subtree's seat is the lowest card seat among its keys; a
   keyless subtree sorts after one with a key; two keyless subtrees
-  refused) — this reordering moves no address, since TapBranch hashes
-  its children sorted (BIP-341 L75–76); 10 two shapes with equal B_k;
+  refused) — this reordering alone moves no address of a tree whose
+  internal key is a seat's, since TapBranch hashes its children sorted
+  (BIP-341 L75–76); but it renumbers the units, so the rows go with the
+  leaves (below), and the chain code of `UNSPENDABLE(liana)` hashes the
+  keys in the stored order (errata E-HMA-1); 10 two shapes with equal B_k;
   11 for each TLV kind (Fingerprints, Pubkeys), a card seat's entry
   present in some shapes that use the seat and absent in others, or
   unequal between two shapes, compared as card seats, **text 30**
@@ -11265,7 +11268,21 @@ their own seed and those plates.
   since it writes its mapping (fold J, slice J1, §5d).
   `create` sorts `sortedmulti` keys and tap branches into rules 4 and
   9's order, renumbers units to tap-leaf order, then numbers local `@j`
-  by first occurrence as md1 requires.
+  by first occurrence as md1 requires. A rows file is written in the units
+  that `mr units` gives for the template **as typed**, so `create` moves
+  each row's operations with the leaves: a row does to a unit what it says
+  of the typed template, on every such shape (a later `--shapes` block,
+  each block of an addendum or of a room successor), and a row the template
+  refuses is refused by its typed unit. A preset's rows are made from the
+  stored units. For a block it stores otherwise than typed, `create`
+  prints one line, "shape <k>: the card stores this template as <template,
+  in card seats> (the leaf with the lowest seat first): typed unit <i> is
+  unit <j>[, …]. Each row's operations moved with their units, so a row
+  does what it says of the template as typed; every template, unit and row
+  of this shape printed from here on is the stored one" (where only the
+  keys of a `sortedmulti` were sorted: "shape <k>: the card stores this
+  template as <template>; every template of this shape printed from here on
+  is the stored one") (errata E-HMA-1).
   **Identity** (*default*; it replaces the preimages of *Identity* and
   *Card digest* below). Set id `SHA-256("mr1/set" ‖ B)` cut to 64 bits,
   B = the header re-encoded with the horizon, bundle, seat-letter and
@@ -13855,7 +13872,8 @@ once, whatever the locks; this row constrains only the script paths". `mr
 units` prints the same once per such template.
 
 **Rows must yield valid members (P).** `create` and `upgrade` build every
-row at epoch 0, at the first receivable epoch and at its slot's last
+row, slot 0 (the template as written) of every shape included (errata
+E-HMA-2), at epoch 0, at the first receivable epoch and at its slot's last
 valid epoch E_s (§5) and **refuse** the card
 unless each member is well-typed, non-malleable, has no same-type timelock
 mixing on a path (§4), stays within the script limits, has no
@@ -18158,7 +18176,8 @@ the header cleaner than a must-be-0 flag would. With it goes
   children, and **refuses**, with no override, a cold seat whose key's
   origin fingerprint, or whose xpub at the seat's origin, belongs to a
   child ("seat <i> is child <len>/<i> of seed <L>: a BIP-85 child may
-  fill only the hot seat"). Otherwise it prints "BIP-85 children cannot
+  fill only the hot seat"). On an addendum the hot seat is the live base
+  card's (errata E-HMA-6). Otherwise it prints "BIP-85 children cannot
   be detected: never put a BIP-85 child of a set's seed on a cold seat".
   Test vector: `--hot @3 --hot-child A:24 --first-hot-child A` (r42
   M-4) with A in a 2-of-3 passes
@@ -21166,6 +21185,9 @@ O7; review r1 C1):
   record fills such a seat by its origin path, as on any card. AT11
   reports a seat a seed fills by this rule "sits in no shape of this
   card".
+- **The seed of an unused parent seat** given to `create --addendum-to`
+  fills that seat by the fingerprint the chain declares for it, and is
+  checked as any other; the run is not refused for it (errata E-HMA-6).
 - **Its unused parent seats need no key** (the X-2 must-decide: owner
   ruling 2026-10-13, option (c), reversing review r3 I-2's ruling). The
   key at a parent seat that no shape of the addendum uses reaches no
@@ -29538,7 +29560,10 @@ register the `-tr` members
   **Re-mint lines on a shapes or root-mode card** (fold I, *default*).
   Recovery is `export`'s. The re-mint sheet carries **every input of
   the run**: the template or **the shapes file printed in full** (every
-  block verbatim) and `--room` when not the default, the roles as given,
+  block verbatim; a block the card stores otherwise than typed with its
+  stored template, and, where its table is a rows file whose rows moved, a
+  `slots` line that names `<FILE>.stored<k>` and those rows below the file,
+  errata E-HMA-1) and `--room` when not the default, the roles as given,
   the seat map as given (`--seat-map B,D,hot` where a seat is the hot
   seat), and per seat its letter and its key's source. **The re-mint
   sheet's first line**, **in the creator's kit notes of a `--root` card
@@ -29930,7 +29955,11 @@ register the `-tr` members
   figure counts BIP 341's 64-byte default-sighash signature, 65 with
   its push), the largest of these equal to 164 +
   `max_weight_to_satisfy()` within the function's 1-WU stack-count
-  convention (erratum, E52 R2-4: before it, a tap leaf of k ≥ 3
+  convention (where a path's witness leaves out one of its signatures or
+  preimages, since a lock the path waits for anyway opens the other side of
+  an `or_c` or an `andor`, the function, which knows no locks, counts a
+  heavier way that no signer takes: the figure is the signer's, and it may
+  only not exceed the function's, errata E-HMA-3) (erratum, E52 R2-4: before it, a tap leaf of k ≥ 3
   signatures was refused, its gap k − 1 WU; `wsh()` ECDSA is 73 bytes
   on both sides, so unaffected): at that rev the function is
   the weight a satisfaction adds to an unsatisfied input, witness only
@@ -30104,8 +30133,21 @@ register the `-tr` members
   else "give a funded address of this wallet in its place:
   `--funded-address ADDRESS --index I`". Not compared: `00000000` on either
   side (§9 Q38), a card without fingerprints, a descriptor key with no
-  origin or whose origin path is not its seat's, and a seat whose
+  origin, with an origin that has no path, or whose origin path is not its
+  seat's and whose fingerprint is its xpub's own (a wallet that knows only
+  the xpub writes that), and a seat whose
   fingerprint a given seed or the derived hot child proves (errata E121).
+  A key written below its seat's path is compared as its seat's. On a seat
+  that the md1 does not key and no seed proves, a fingerprint the witness
+  does not show is said, under the witness line: "seat @<i>: master
+  fingerprint <C> was not checked: the witness (<its flag>) shows none for
+  this key, so only the check by the seat's holder can find a wrong one".
+  Where a seed proves the card's fingerprint and the witness gives another,
+  the run goes on with a warning: "seat @<i>: the witness (<its flag>) gives
+  master fingerprint <W> for its key, but the seeds given here show that it
+  is <C>, as this card declares: the wallet that gave the witness holds a
+  wrong one, and a signer finds its key by it; correct it there" (errata
+  E-HMA-4).
   A typo is not an ambiguity, so the refusal names the flag where the
   witness shows one, and the fix of a new md1 card or `create` on a new
   account (below) stays where it is the fix (*default*, E51 item 16,
@@ -31000,8 +31042,8 @@ register the `-tr` members
   is the template id, which leaves out origin paths and fingerprints,
   §2), the template ids, then each seat the two do not key identically
   (between two keyless cards, every seat): its xpubs where both carry
-  one, else the fingerprints both declare (`00000000` declares none,
-  E47), and its origin paths as each card resolves them, so the same
+  one, and the fingerprints both declare (`00000000` declares none,
+  E47; errata E-HMA-5), and its origin paths as each card resolves them, so the same
   seed at another path, or a seat declared with another fingerprint,
   fails (*default*, journeys r5 R5-2: before it, two keyless cards
   were compared by template id alone, and an md1 at another path or

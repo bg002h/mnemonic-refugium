@@ -6,6 +6,26 @@
   card would declare for the same keys, and refuses when they differ, exit status 1. It took such a witness without a
   word about the fingerprints, so a fingerprint mistyped in the md1 card reached the new card although the wallet's own
   descriptor showed the right one. If the witness has the wrong one, the refusal says how to run without it.
+- **`mr create` could apply a slot row to the wrong taproot leaf.** In a second or later block of a `--shapes` file, and in
+  every shape of a card added to a set (`--addendum-to`) or of a room successor (`--supersedes … --room`), `mr` puts the
+  leaves of a `tr()` template in its own order, the leaf with the lowest seat number first. The rows of a `slots FILE`
+  were not moved with them, so `keep off` could remove another person's key than the one it named, with exit status 0 and
+  no warning. Each row now goes with its leaf, one line says when the order changed, and the sheet for making the card
+  again prints the order that the card has. If you have such a card, made from a rows file, with a leaf typed before one
+  of a lower seat: read its slot table with `mr decode` and compare it with what you meant. A template given on the
+  command line, a first block and `slots none` or `slots classic` were right.
+- `mr create` and `mr upgrade` refuse a template that is itself malleable miniscript, which Bitcoin Core refuses, exit
+  status 2. They made a card of it, and `mr export` then put its descriptors into the scan calls, so Core refused the scan
+  of every other shape too. `mr export` now leaves such a member of an existing card out and names it.
+- `mr create` and `mr upgrade` no longer stop with "spending cost self-check" (exit status 101) on an `or_c` or an `andor`
+  whose lock is no shorter than the other branch's.
+- `mr upgrade` compares a witness key also when its origin is written with another path or one step lower. On a seat that
+  the md1 card gives no key for, it says when the witness showed no fingerprint to compare. When a seed proves the card's
+  fingerprint and the witness gives another, it warns that the witness's wallet holds a wrong one.
+- `mr verify --against` fails when the two cards give one key two master fingerprints, also where they do not both give
+  every key. It passed such cards.
+- `mr create --addendum-to` takes the seeds of seats that the new shapes do not use, the parent of the hot child included.
+  It refused them with a reason that was not true.
 
 ## mr [0.1.0-alpha.6] — 2026-12-24
 

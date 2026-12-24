@@ -10852,7 +10852,7 @@ letters stop at P); each row had failed at RED.
 | Spec § | Line | Quote | Rule (short) | Kind | Phase | Test | Gate |
 |---|---|---|---|---|---|---|---|
 | §7 verify | L13460 | "prints "(0, 0) matches the md1 card: the same template, and" | (spec PR 43 (1), R5-2) two keyless cards compare origin paths: an md1 whose seat @1 is at another purpose fails, naming the path | O | M11 | pr43_against_keyless_path_differs |  |
-| §7 verify | L13439 | "one, else the fingerprints both declare (`00000000` declares none," | (spec PR 43 (1), R5-2) two keyless cards compare the fingerprints both declare: 7e987d64 against 7e987d63 fails, naming the fingerprint | O | M11 | pr43_against_keyless_fingerprint_differs |  |
+| §7 verify | L13439 | "one, and the fingerprints both declare (`00000000` declares none," | (spec PR 43 (1), R5-2) two keyless cards compare the fingerprints both declare: 7e987d64 against 7e987d63 fails, naming the fingerprint | O | M11 | pr43_against_keyless_fingerprint_differs |  |
 | §7 verify | L13445 | "payloads: `upgrade` may add fingerprints to a keyless md1 (§7" | (spec PR 43 (1), R5-2) not a byte comparison: a card `upgrade` issued with added fingerprints passes against its fingerprint-less md1, with the keyless pass line | O | M11 | pr43_against_upgraded_added_fingerprints_passes |  |
 | §7 verify | L13464 | "M-1, N-1; "and its origin path", *default*, journeys r5 review r164" | (spec PR 43 (1), r164 N-2) the across-forms pass line names each seat's origin path, pinned whole | O | M11 | pr43_against_across_forms_line_names_origin_path |  |
 | §6 | L10901 | ""THEIR_OWN_SEED" --seat-lines "THEIR_KIT_SEAT_LINES"` at their kit," | (spec PR 43 (2), R5-4(a)) the checklist's seat-line check quotes `--seat-lines "THEIR_KIT_SEAT_LINES"`; no bare form | O | M13a | pr43_seat_lines_placeholder_quoted |  |
@@ -14919,7 +14919,7 @@ Rows in `crates/mr-cli/tests/upgrade_witness_fp.rs` (synthetic seeds; testnet).
 | §7 `upgrade` | L30090 | "gives for a seat's key another master fingerprint than the new card would declare for that seat, is refused, exit 1" | the same with `--witness-md1`; the honest md1 mints | P | FIX | uwfp_witness_md1_refused | GREEN |
 | §7 `upgrade` | L30101 | "a card without fingerprints" | an md1 that declares none and a record with `deadbeef`: the card would declare the record's, so exit 1; with `--no-fingerprints` it mints | P | FIX | uwfp_md1_without_fingerprints_takes_the_records | GREEN |
 | §7 `upgrade` | L30102 | "a seat whose fingerprint a given seed or the derived hot child proves" | a right md1, `deadbeef` in the witness: with the seat's seed it mints the right card, without it exit 1 | P | FIX | uwfp_seed_proves_the_cards_fingerprint | GREEN |
-| §7 `upgrade` | L30101 | "a descriptor key with no origin or whose origin path is not its seat's" | `00000000` in the witness or on the card, a witness key without its origin, and one with another origin path: each mints | P | FIX | uwfp_nothing_to_compare_mints | GREEN |
+| §7 `upgrade` | L30101 | "a descriptor key with no origin, with an origin that has no path" | `00000000` in the witness or on the card, a witness key without its origin, and one with another origin path: each mints | P | FIX | uwfp_nothing_to_compare_mints | GREEN |
 
 ## FIX mixed coin types and the kit's decode line (errata E118, E119)
 
@@ -15793,3 +15793,28 @@ Spec §5d *Seating in a chain run* and §7 `verify`: in a chain run a key or see
 | §5c | L17207 | "every other verb takes it as typed" | `child --check` reads a passphrase with an edge space and matches the card's seats | O | FIX | edge_space_child_check_reads_as_typed | GREEN |
 | §5c | L17207 | "`--passphrase-exact` is given" | `create` and `upgrade` with `--passphrase 1=-`: exit 8, no card; spaces only: "leave out --passphrase 1=-"; with the flag `create` mints the card | O | FIX | edge_space_create_and_upgrade_refuse | GREEN |
 | §5c | L17205 | "begins or ends with a space, a tab or a byte-order" | `create --root -`: exit 8, no card; with the flag the card is minted | O | FIX | edge_space_create_root_refuses | GREEN |
+
+## FIX slot rows, slot 0 and given seeds (errata E-HMA-1 to E-HMA-6)
+
+Rows in `crates/mr-cli/tests/hmr_rows_turned.rs`, `hmr_member_rows.rs` and `hmr_seeds_and_fps.rs` (synthetic seeds; testnet).
+
+| Spec § | Line | Quote | Rule (short) | Kind | Phase | Test-row prefix | Gate |
+|---|---|---|---|---|---|---|---|
+| §3 *Shapes* | L11271 | "A rows file is written in the units that `mr units` gives for the template **as typed**" | six blocks and rows, five of them turned, as shape 1 of a first card: member (0, 1) is the one spelled by hand | D | FIX | hmr_turned_rows_on_a_later_shape | GREEN |
+| §3 *Shapes* | L11275 | "each block of an addendum or of a room successor" | the same six as the only shape of an addendum | D | FIX | hmr_turned_rows_on_an_addendum | GREEN |
+| §3 *Shapes* | L11275 | "each block of an addendum or of a room successor" | the same six as shape 1 of a room successor, and a turned shape 0 | D | FIX | hmr_turned_rows_on_a_room_successor | GREEN |
+| §3 *Shapes* | L11273 | "a row does to a unit what it says of the typed template" | five templates by four rows: the member as shape 1 is the one as shape 0 of a first card, whose order is the typed one, but for the order of the leaves | D | FIX | hmr_a_row_gives_the_same_script_on_shape_1_as_on_shape_0 | GREEN |
+| §3 *Shapes* | L11273 | "a row does to a unit what it says of the typed template" | the library's plan analysis (`w14s2_plan.rs`): the rows of a turned later refuge are the stored ones, a refused row names its typed unit | D | FIX | hmr_plan_rows_go_with_the_turned_leaves | GREEN |
+| §7 `create` *Re-mint lines on a shapes or root-mode card* | L29563 | "a block the card stores otherwise than typed with its stored template" | the line prints once and no typed template after it; the sheet's shapes file and rows, typed in again, give the same digest and no such line | P | FIX | hmr_turned_shape_says_so_and_prints_the_stored_one | GREEN |
+| §3 *Shapes* | L11275 | "a row the template refuses is refused by its typed unit" | `keep scale:-1` where typed unit 1 has no `older()`, on a first card and an addendum: exit 2, "slot 1, unit 1"; `scale:-1 keep` mints | D | FIX | hmr_turned_row_refusal_names_the_typed_unit | GREEN |
+| §5a | L13875 | "slot 0 (the template as written) of every shape included" | a malleable template alone and as shape 1: exit 2, no card | P | FIX | hmr_create_refuses_a_malleable_template | GREEN |
+| §5a | L13875 | "slot 0 (the template as written) of every shape included" | the same in an md1 card given to `upgrade`: exit 2, no card | P | FIX | hmr_upgrade_refuses_a_malleable_template | GREEN |
+| §5a | L13965 | "`export` names the skipped members by slot" | a card of an ordinary and a malleable shape, written by hand: exit 0, shape 1's slot 0 named on both streams and in no call; `--next` prints its descriptors apart | P | FIX | hmr_export_leaves_a_malleable_slot_0_out_and_names_it | GREEN |
+| §5a | L13918 | "A recovery verb names a slot whose row fails them in §4's warning" | the malleable shape alone: `decode` and `verify` name slot 0; `export` prints none of its descriptors and says that no member is scanned | P | FIX | hmr_readers_name_a_malleable_slot_0 | GREEN |
+| §7 `create` *Spending cost* | L29960 | "counts a heavier way that no signer takes" | five templates and rows with a useless lock beside an `or_c` or an `andor` mint | P | FIX | hmr_a_useless_lock_does_not_stop_create | GREEN |
+| §5c | L18179 | "On an addendum the hot seat is the live base card's" | an addendum of a hot-seat card with the hot parent's seed given: the card of the run without it; `verify` with that seed passes | P | FIX | hmr_addendum_takes_the_hot_parents_seed | GREEN |
+| §5d | L21189 | "fills that seat by the fingerprint the chain declares for it" | an addendum with the seed of a seat it does not use: the card of the run without it | P | FIX | hmr_addendum_takes_the_seed_of_an_unused_seat | GREEN |
+| §7 `upgrade` | L30140 | "A key written below its seat's path is compared as its seat's." | the wallet's descriptor with seat @0's key at another full path, then one step lower: with `deadbeef` on a keyed and an unkeyed seat exit 1; the right card mints | P | FIX | hmr_witness_with_another_origin_is_compared | GREEN |
+| §7 `upgrade` | L30144 | "so only the check by the seat's holder can find a wrong one" | an unkeyed md1, a witness key without its origin, then a funded address: the line for each such seat; none where the witness shows it, a seed proves it or the md1 keys the seat | P | FIX | hmr_witness_that_shows_no_fingerprint_is_said | GREEN |
+| §7 `upgrade` | L30148 | "the wallet that gave the witness holds a wrong one, and a signer finds its key by it; correct it there" | `deadbeef` in the witness and the seat's seed: the card, and the warning; the right witness: none | P | FIX | hmr_witness_a_seed_disproves_is_said | GREEN |
+| §7 `verify` | L31045 | "and the fingerprints both declare" | `deadbeef` on a card that keys @0 only against the full md1, and on the full card against an md1 that keys @0 only: exit 1; the right card passes | P | FIX | hmr_against_compares_both_fingerprints_of_one_key | GREEN |
