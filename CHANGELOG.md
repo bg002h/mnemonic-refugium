@@ -8,6 +8,10 @@
   `--keys` and `--keys-file`, the `--hot` seat's key, the `--hot-key` records, and every key in `--witness-descriptor`;
   one refusal names them all, and says first which `--network` to rerun with (without `--network`, `mr` uses mainnet), so
   a test wallet's owner changes no key. If you made a kit with `mr upgrade`, run `mr verify` on it with its plates.
+- `mr upgrade` compares the master fingerprints that `--witness-descriptor` or `--witness-md1` gives with the ones the new
+  card would declare for the same keys, and refuses when they differ, exit status 1. It took such a witness without a
+  word about the fingerprints, so a fingerprint mistyped in the md1 card reached the new card although the wallet's own
+  descriptor showed the right one. If the witness has the wrong one, the refusal says how to run without it.
 - `mr export` names the members it skips in every shape of a card. On a card of two or more shapes, members that
   `mr create` refuses today (a card of another release, or one made by hand) were left out with no word when they stood
   in a later shape, and `--next` printed no descriptor for them. The "skipped:" line, the `--next` target's descriptors

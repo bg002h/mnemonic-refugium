@@ -65,6 +65,7 @@ const NO: &[&str] = &[
     "SeedPlateDisagree",
     "StubMismatch",
     "StubMismatchVerify",
+    "UpgradeWitnessFingerprint",
     "UpgradeWitnessMismatch",
 ];
 const REFUSED: &[&str] = &[

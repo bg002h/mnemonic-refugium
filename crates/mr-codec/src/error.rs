@@ -4943,6 +4943,23 @@ pub enum Error {
         fix: String,
     },
 
+    /// A seating witness that gives another master fingerprint than the new
+    /// card would declare, for the same key (errata E121;
+    /// [`crate::upgrade::check_witness_fingerprints`]). `mr` cannot tell
+    /// which of the two is wrong.
+    #[error(
+        "the witness ({witness}) gives another master fingerprint than this card would declare, for the same key: {seats}. One of the two is wrong, and a signer finds its key by this fingerprint. If the witness's is wrong, {fix}. If the card's may be wrong, {pointer}",
+        pointer = SEAT_KEY_POINTER
+    )]
+    UpgradeWitnessFingerprint {
+        /// The witness, by its flag.
+        witness: String,
+        /// Each such seat with both fingerprints, joined by "; ".
+        seats: String,
+        /// What to do when the witness is the wrong one.
+        fix: &'static str,
+    },
+
     /// `export`: one scan or import object whose call alone is longer than
     /// [`crate::export::MAX_CALL_JSON_BYTES`], Core's request cap less room
     /// for the request (errata E51 item 4, review r1-N-1). With at most 32
@@ -5275,7 +5292,8 @@ impl Error {
             | E::SeatLineFingerprint { .. }
             | E::SeatLineXpub { .. }
             | E::SeatedXpubMismatch { .. }
-            | E::UpgradeWitnessMismatch { .. } => X::NO,
+            | E::UpgradeWitnessMismatch { .. }
+            | E::UpgradeWitnessFingerprint { .. } => X::NO,
             // Parts of one input that disagree are test 6, not a comparison
             // (the exit-code spec's ruling 4, errata E105): at `create` and
             // `upgrade` the template or md1 card, the keys, their bindings

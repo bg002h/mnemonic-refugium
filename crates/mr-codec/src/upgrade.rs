@@ -1001,6 +1001,82 @@ pub fn check_witness(
     })
 }
 
+/// Refuses a witness that gives, for a seat's key, another master
+/// fingerprint than the new card `c` declares for that seat
+/// ([`Error::UpgradeWitnessFingerprint`]; errata E121): the addresses agree
+/// whatever the fingerprints say, so [`check_witness`] does not see it. `xpubs` are
+/// the seats' keys, `proven` the seats whose fingerprint a given seed or the
+/// derived hot child proves (the witness's is then the wrong one). Not
+/// compared: `00000000` on either side (it decides nothing, §9 Q38), a card
+/// without fingerprints, a descriptor key with no origin or with another
+/// origin path than its seat's, and a funded address, which shows none.
+pub fn check_witness_fingerprints(
+    c: &Card,
+    xpubs: &[Xpub],
+    proven: &[bool],
+    md1: &Admitted,
+    w: &Witness,
+) -> Result<(), Error> {
+    let zero = Fingerprint::default();
+    let Some(declared) = &c.descriptor().tlv.fingerprints else {
+        return Ok(());
+    };
+    // Each seat's fingerprint as the witness gives it.
+    let mut shown: Vec<Option<Fingerprint>> = vec![None; xpubs.len()];
+    match w {
+        Witness::Md1(x) => {
+            for (i, f) in x.tlv.fingerprints.iter().flatten() {
+                if let Some(slot) = shown.get_mut(usize::from(*i)) {
+                    *slot = Some(Fingerprint::from(*f));
+                }
+            }
+        }
+        Witness::Descriptor(singles) => {
+            for s in singles {
+                s.for_each_key(|k| {
+                    if let DescriptorPublicKey::XPub(k) = k {
+                        if let Some((f, path)) = &k.origin {
+                            for (i, x) in xpubs.iter().enumerate() {
+                                if x.public_key == k.xkey.public_key
+                                    && x.chain_code == k.xkey.chain_code
+                                    && md1.paths.get(i) == Some(path)
+                                {
+                                    shown[i] = Some(*f);
+                                }
+                            }
+                        }
+                    }
+                    true
+                });
+            }
+        }
+        Witness::Funded { .. } => {}
+    }
+    let mut seats = Vec::new();
+    for (i, f) in declared {
+        let u = usize::from(*i);
+        let f = Fingerprint::from(*f);
+        let Some(g) = shown.get(u).copied().flatten() else {
+            continue;
+        };
+        if f != g && f != zero && g != zero && !proven.get(u).copied().unwrap_or(false) {
+            seats.push(format!("seat @{i}: {f} on the card, {g} in the witness"));
+        }
+    }
+    if seats.is_empty() {
+        return Ok(());
+    }
+    Err(Error::UpgradeWitnessFingerprint {
+        witness: w.name(),
+        seats: seats.join("; "),
+        fix: if md1.fully_keyed() {
+            "rerun without the witness: this md1 card carries every key"
+        } else {
+            "give a funded address of this wallet in its place: `--funded-address ADDRESS --index I`"
+        },
+    })
+}
+
 /// Whether `--keys`' `@i=` bindings could have chosen the seating `perm`
 /// (seat i holds key `perm[i]`; review r1-M-2 of errata E51 item 16):
 /// every moved seat could hold the key of the seat it takes

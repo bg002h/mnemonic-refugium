@@ -30087,6 +30087,20 @@ register the `-tr` members
   it" (*default*, E52 R2-26); `--witness-descriptor` accepts either
   chain of a split-chain pair. When a witness disagrees with the rule's
   seating, the refusal prints the witnessed seating beside the rule's.
+  A witness that fits, but gives for a seat's key another master
+  fingerprint than the new card would declare for that seat, is refused,
+  exit 1, before any card or kit line: "the witness (<its flag>) gives
+  another master fingerprint than this card would declare, for the same
+  key: seat @<i>: <C> on the card, <W> in the witness[; …]. One of the two
+  is wrong, and a signer finds its key by this fingerprint. If the
+  witness's is wrong, <fix>. If the card's may be wrong, <the seat-key
+  pointer>", every such seat named, <fix> being "rerun without the
+  witness: this md1 card carries every key" where the md1 keys every seat,
+  else "give a funded address of this wallet in its place:
+  `--funded-address ADDRESS --index I`". Not compared: `00000000` on either
+  side (§9 Q38), a card without fingerprints, a descriptor key with no
+  origin or whose origin path is not its seat's, and a seat whose
+  fingerprint a given seed or the derived hot child proves (errata E121).
   A typo is not an ambiguity, so the refusal names the flag where the
   witness shows one, and the fix of a new md1 card or `create` on a new
   account (below) stays where it is the fix (*default*, E51 item 16,

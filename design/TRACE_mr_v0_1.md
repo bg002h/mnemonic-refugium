@@ -14908,6 +14908,19 @@ Rows in `crates/mr-cli/tests/upgrade_key_kind.rs` (synthetic seeds; testnet unle
 | §7 `upgrade` | L30026 | "after its path and binding checks" | seat @1 given seat @0's key at main's version: exit 2, the binding check's refusal | P | FIX | upkk_binding_before_kind | GREEN |
 | §7 `upgrade` | L30026 | "every key given with `--keys` or `--keys-file`" | the hot record run (testnet) with `--keys` `@0=` (the hot seat's) at main's version: exit 8, naming seat @0 and record 1, stdout only the template and tip echo; the control with the key unchanged mints | P | FIX | xrkk_hot_seat_key_upgrade_refused | GREEN |
 
+## FIX upgrade witness fingerprints (errata E121)
+
+Rows in `crates/mr-cli/tests/upgrade_witness_fp.rs` (synthetic seeds; testnet).
+
+| Spec § | Line | Quote | Rule (short) | Kind | Phase | Test-row prefix | Gate |
+|---|---|---|---|---|---|---|---|
+| §7 `upgrade` | L30090 | "gives for a seat's key another master fingerprint than the new card would declare for that seat, is refused, exit 1" | a fully keyed md1 with a wrong fingerprint at one seat, then at both, and the wallet's right descriptor: exit 1, each seat named with both fingerprints, the remedy "rerun without the witness", no card or kit line; the honest md1 mints | P | FIX | uwfp_keyed_seat_descriptor_refused | GREEN |
+| §7 `upgrade` | L30090 | "gives for a seat's key another master fingerprint than the new card would declare for that seat, is refused, exit 1" | an unkeyed md1 and its seat's record both with `deadbeef`, the witness the receive, the change, then the `<0;1>` descriptor: exit 1, the remedy names `--funded-address`; run with a funded address, it mints | P | FIX | uwfp_unkeyed_seat_descriptor_refused | GREEN |
+| §7 `upgrade` | L30090 | "gives for a seat's key another master fingerprint than the new card would declare for that seat, is refused, exit 1" | the same with `--witness-md1`; the honest md1 mints | P | FIX | uwfp_witness_md1_refused | GREEN |
+| §7 `upgrade` | L30101 | "a card without fingerprints" | an md1 that declares none and a record with `deadbeef`: the card would declare the record's, so exit 1; with `--no-fingerprints` it mints | P | FIX | uwfp_md1_without_fingerprints_takes_the_records | GREEN |
+| §7 `upgrade` | L30102 | "a seat whose fingerprint a given seed or the derived hot child proves" | a right md1, `deadbeef` in the witness: with the seat's seed it mints the right card, without it exit 1 | P | FIX | uwfp_seed_proves_the_cards_fingerprint | GREEN |
+| §7 `upgrade` | L30101 | "a descriptor key with no origin or whose origin path is not its seat's" | `00000000` in the witness or on the card, a witness key without its origin, and one with another origin path: each mints | P | FIX | uwfp_nothing_to_compare_mints | GREEN |
+
 ## FIX mixed coin types and the kit's decode line (errata E118, E119)
 
 Rows in `crates/mr-cli/tests/mixed_coin_type.rs` and `fi10_pointer.rs`.

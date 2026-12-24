@@ -5839,6 +5839,11 @@ fn every_error() -> Vec<Error> {
             rule: s("@0=record 1 @1=record 2"),
             fix: s("add `--change`"),
         },
+        Error::UpgradeWitnessFingerprint {
+            witness: s("`--witness-descriptor`"),
+            seats: s("seat @0: deadbeef on the card, 472e815c in the witness"),
+            fix: "rerun without the witness: this md1 card carries every key",
+        },
         Error::CallObjectTooLarge { bytes: 100_001 },
         Error::CallNotShellSafe,
         Error::ShapeIndex { k: 3, shapes: 2 },

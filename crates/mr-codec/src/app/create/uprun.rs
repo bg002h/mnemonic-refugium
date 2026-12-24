@@ -700,13 +700,15 @@ pub fn same_key(a: &Xpub, b: &Xpub) -> bool {
 /// The (0, 0) proof and its prints (spec §7 `upgrade`), before any line
 /// of the card is printed: member (0, 0) decodes to the md1's descriptor,
 /// the witness (or, on a fully keyed md1, the md1's own addresses) shows
-/// the rule's seating, and P equals the md1's bits or the difference is
-/// said.
+/// the rule's seating and no other fingerprint for a seat's key (`proven`:
+/// the seats whose fingerprint a seed proves), and P equals the md1's bits
+/// or the difference is said.
 pub fn proof(
     up: &UpgradeIn,
     c: &Card,
     xpubs: &[Xpub],
     labels: &[String],
+    proven: &[bool],
     fingerprints_added: bool,
     network: Network,
 ) -> Result<Vec<String>, Failure> {
@@ -732,6 +734,7 @@ pub fn proof(
     }
     if let Some(w) = &up.witness {
         upgrade::check_witness(c, xpubs, labels, &up.md1, w, network)?;
+        upgrade::check_witness_fingerprints(c, xpubs, proven, &up.md1, w)?;
         out.push(format!(
             "witness: {} shows member (0, 0) under the seating rule's bindings",
             w.name()

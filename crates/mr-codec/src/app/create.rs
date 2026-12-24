@@ -3908,7 +3908,14 @@ fn run_numbered(
                     }
                 })
                 .collect();
-            uprun::proof(u, &c, &xpubs, &labels, fps_added, network)?
+            // A hot child from a public record is as typed: not proven.
+            let proven: Vec<bool> = (0..seats.len())
+                .map(|i| {
+                    letters.by_seed[i].is_some()
+                        || (Some(i as u8) == hot_seat && a.hot_record.is_empty())
+                })
+                .collect();
+            uprun::proof(u, &c, &xpubs, &labels, &proven, fps_added, network)?
         }
         None => Vec::new(),
     };

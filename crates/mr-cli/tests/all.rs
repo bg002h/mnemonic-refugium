@@ -441,5 +441,7 @@ fn every_test_file_is_listed() {
         "not listed in tests/all.rs: {missing:?}"
     );
 }
+#[path = "upgrade_witness_fp.rs"]
+mod upgrade_witness_fp;
 #[path = "versioning.rs"]
 mod versioning;
