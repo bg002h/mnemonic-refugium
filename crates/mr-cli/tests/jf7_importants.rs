@@ -978,13 +978,20 @@ const DEVICE_RECORD_ROUTE: &str = "with the one `mr verify --keys` prints for th
 fn jf7_i_r1_m1_keyed_shared_path_foreign_record_named_in_member_and_address() {
     // Review r1 M1: on a keyed card whose seats share a path, an unbound
     // record at that path that is neither the card's key nor the seat's
-    // fingerprint was ignored in silence by `member` and `address`;
-    // `verify` says "no seat of this card".
+    // fingerprint was ignored in silence by `member` and `address`, which
+    // now name it; `verify` refuses it, as it does a plate there.
     let fx = keyed_shared();
     let rec = foreign_record(&fx, 1);
     let want = format!("record at m/{}: no seat of this card", fx.path(1));
     let o = mr(&verify(&fx, &["--keys", &rec]));
-    has(&o, &want);
+    code(&o, 1);
+    has(
+        &o,
+        &format!(
+            "record 1 at m/{}: not the key of any seat there (the card carries the keys of seats @0, @1 and @2 for this path)",
+            fx.path(1)
+        ),
+    );
     for verb in ["member", "address"] {
         let o = mr(&hand(verb, &fx, &["--keys", &rec]));
         code(&o, 0);

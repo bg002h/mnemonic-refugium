@@ -21193,7 +21193,11 @@ O7; review r1 C1):
     fingerprint the seat takes, above: "seat @<i>: confirmed by the
     Fingerprints TLV"; a plate or record the seed agrees with: "seat
     @<i>: confirmed by seed <n> (record <k> agrees)", or "(plate <k>
-    agrees)"); a seed, plate or record line naming it ("seed <n> → seat
+    agrees)"); in a `verify` run that compared every key and seed given
+    for the seat with another given card a shape of which uses the same
+    seat (its letter and origin path), and at least one (§7 `verify`,
+    what counts as compared), the line ends after "which needs no key
+    there"; a seed, plate or record line naming it ("seed <n> → seat
     @<i>", "plate <k> → seat @<i>", "record <k> → seat @<i>", §7
     `verify`) ends with no ", sc:<x>", since it has no seat check; and,
     for the other seats' lines, "the run holds every seat's key" (§7
@@ -21888,7 +21892,7 @@ I-3).
   plates must still seat). A run on an addendum without its parent card
   among the cards given (the base card whose set id is the addendum's
   `parent_set_id`: no `--card`, or `--card` with only other cards of the
-  chain, such as the parent's successor) is refused, exit 1 (**AT10**),
+  chain, such as the parent's successor) is refused, exit 2 (**AT10**),
   when a plate at a seat's path fails the stub check: "seat @<i>'s plate
   carries no stub of this addendum's shapes: it was minted for the
   parent card; give the parent card with `--card`", <i> the lowest card
@@ -21899,8 +21903,19 @@ I-3).
   origin path passes, does not count; a plate at no seat's path is §4's
   set-aside, "no seat of this card", and never meets AT10). With the
   parent card given, a plate that fails the stub check meets §2's stub
-  check, not AT10. New seats' plates are minted with the stubs of the
-  shapes that use them. Every other rule of §2's stub check stands.
+  check, not AT10. `verify` given an addendum and its parent's successor,
+  in either order, but not the parent, refuses with AT10 before it
+  compares any key: a plate that fails the stub check at the path of a
+  seat of the addendum is the parent's, and right, when its key is the
+  one a card given carries for a seat at that path or, where no card
+  given carries one there, its master fingerprint is the one a card given
+  declares there. AT10 then names the lowest seat with such a plate, led
+  by "card <n>: ", <n> the addendum's place in the run, when the addendum
+  is not the positional card. Another plate that fails the stub check
+  there, and, where a card given declares fingerprints, a plate without
+  an origin fingerprint (§4), is refused as without this rule. New
+  seats' plates are minted with the stubs of the shapes that use them.
+  Every other rule of §2's stub check stands.
 - **Reports** (R-Q7; review r1 N2). `decode SUCC --card PRED …` and
   `create --supersedes` print, on stdout, one line per shape of the
   successor and per chain shape it drops, in the successor's shape order
@@ -22011,10 +22026,28 @@ r2 M-F).
   digest, stubs, seating, the "no seed and no plate given" check) on the
   positional card, with one change: a given seed, plate or record that
   fills no seat of the positional card but fills a seat of another card
-  given is neither refused nor named by today's lines; AT12 reports it
+  given is left out of those checks; AT12 reports it
   at each seat it fills on a card given some shape of which uses that
   seat, and no line names it at a seat it fills only on cards whose
-  shapes do not use it (review r4 I-1).
+  shapes do not use it (review r4 I-1), except as §7 `verify` says of a
+  value compared with nothing. Before those checks, a key or seed that is
+  at no seat a shape of the positional card uses is compared with each
+  other card given that keys a seat (its Pubkeys TLV) which the input is
+  at and a shape of that card uses, as `verify` of that card alone
+  compares it: a different key is refused with the same text and exit
+  code, led by "card <n>: ", <n> that card's place in the run (the
+  positional card is card 1), the first such card in the order given; a
+  seat of that card given no key or seed is not refused. With one card or
+  several, `verify` refuses a wrong key bound `@i=` at a keyed seat before
+  it refuses a seat given no key or seed; and at an origin path several
+  keyed seats share and no other seat has, it refuses a record bound to no
+  seat whose key is none of theirs, as it refuses such a plate. A plate or
+  record is at a seat by its origin path, a seed by its letter, and at
+  the hot seat by the letter of the hot parent. At a hot seat that card
+  does not key but declares a master fingerprint for, the hot parent's
+  child, or a seed of the hot child's own letter, is compared with that
+  fingerprint, and another one refused the same way. A line that names
+  what is set aside there is led the same way.
 - **`--seat-check` in a chain run** (review r1 I-5; `verify`, `member`
   and `address`). In a chain run a `--seat-check` value is checked
   against the card its set id names, at that card's seats, rounds and
@@ -22193,9 +22226,13 @@ J-B5, J-C5).
   `--keys` and `--seat-check` values, and "SEAT=RECORD" added to `--keys`
   for each seat this command's seeds fill that they leave unconfirmed,
   SEAT the seat (`@0`, `@1`, …) and RECORD the device record this
-  kit keeps for that seat, never a new export; it must say "verify:
-  passed" (a seed and a record that give different keys are refused);
-  then add `--seat-check SEAT=sc:X` to this command for each such seat,
+  kit keeps for that seat, never a new export; it must end with "verify:
+  passed", or with "verify: passed, but not everything you gave was
+  compared" or a line that begins "verify: passed, but seat" (a seat none
+  of these seeds fills: before you register, check its key as that line
+  says), where no line above says "in no shape of this card" of a seat
+  you added a record for (add none for such a seat; a seed and a record
+  that give different keys are refused); then add `--seat-check SEAT=sc:X` to this command for each such seat,
   X from that run's "record K → seat SEAT, sc:X" line, kept nowhere;
   where this kit keeps no such record, register no policy here with that
   seed, ask the creator for its `--epoch` and
@@ -30832,6 +30869,54 @@ register the `-tr` members
   carries the card's fingerprint and another
   wallet's xpub had passed, and `address` had handed out that wallet's
   addresses).
+  A passing run given no value to compare (no `--set-id`, `--digest`,
+  `--against`, key, seed or `--seat-check` value) ends
+  "verify: passed, but only the card itself was read: nothing was given to
+  compare it with. To check that it is the right card, add --digest with
+  the card digest from your kit notes", or, given several cards (`--card`),
+  "verify: passed, but only the cards themselves were read: nothing was
+  given to compare them with. To check that the first is the right card,
+  add --digest with its card digest from your kit notes", and exits 0.
+  A given value counts as compared with the
+  first card when it is `--set-id`, `--digest` or `--against`, a key or
+  seed that fills, or agrees with what fills, a seat a shape of that card
+  uses, or a `--seat-check` value of that card that draws no "checks
+  nothing" warning; and with another card given (`--card`) when it is a
+  key or seed compared with that card's key (§5d *Seating in a chain
+  run*), a seed whose master fingerprint, or, for a hot parent, whose
+  hot child's, is the one that card declares
+  for a seat it does not key, or such a `--seat-check` value of that
+  card. A key or seed at a seat no given card's shape uses, or only at
+  seats of other cards that carry no key for it, does not count, except
+  at the seats of another card of which a `--seat-check` value counts: a
+  seat check covers the key of every seat that card's shapes use. A
+  passing run given values of which none counts ends "verify: passed, but
+  only the card itself was read: nothing you gave was compared with it.
+  The lines above say why", or, given several cards, "verify: passed, but
+  only the cards themselves were read: nothing you gave was compared with
+  them. The lines above say why", and exits 0. A passing run given values
+  of which at least one counts and at least one does not ends "verify:
+  passed, but not everything you gave was compared: the lines above name
+  what was not", and exits 0, whichever card the values that count were
+  compared with: the bare "verify: passed" says that every value given was
+  compared with something. In a run with a value that does not count a
+  line names
+  each key or seed that does not, that fills a seat of another card and none of the
+  first (or a seat of the first that no shape uses, where a seed and a key
+  agree) and that no other line explains: "seat @<i>: in no shape of this
+  card, and card <d> carries no key for it, so <input> checks nothing",
+  <d> the digest of the first card given that uses the seat, or, where no
+  shape of a card given uses it, "seat @<i>: in no shape of any card
+  given, so <input> checks nothing", <input> "record <k>", "plate <k>" or
+  "seed <n>". A passing run in which only values of other cards count, and every value given does, ends
+  "verify: passed, but the first card itself was compared with nothing:
+  add --digest with its card digest from your kit notes or the kit sheet
+  it came with", and exits 0, since an addendum names its parent by the set id alone and nothing names
+  a later card; but it ends "verify: passed" when the first card is the
+  predecessor, by successor links alone, of a card such a value was
+  compared with: each successor names its predecessor's card digest, which
+  covers every byte of it. The endings for untied seats and for
+  `--against` above come before these.
   Seeds are given as in
   §5c (passphrases by position, merged duplicates; `verify`, `member`,
   `address` and `export` take them with `--passphrase-stdin <n>` and
@@ -39052,7 +39137,7 @@ section quotes and which now read as the row says.
 | (e) | §5c *Heir card modes*, a sealed heir's bag label and an open heir's kit notes (`kits.rs:4372-4378`, `passphrase_clause`; spec `SPEC_refugium_mr1.md:L16436-16448`) | "(a seed with a passphrase cannot fill its seats in `export` yet, as `mr` takes no passphrase: leave it out of `--seeds`, and drop `--seeds` when every seed you hold has one[; this bag holds no mk1 plate of seat @<i>…: … until `mr` takes passphrases])" | "(the clause)"; the bracketed tail is no longer printed (a seed given with its passphrase fills its seats) |
 | (f) | §5c *Heir card modes*, an executor-mode heir's kit notes (`kits.rs:3344`; spec `SPEC_refugium_mr1.md:L16621-16625`) | "(a seed with a passphrase cannot fill its seats in `export` yet, as `mr` takes no passphrase: leave it out of `--seeds`, since that kit's plates fill its seats; when every seed you hold has one, give no `--seeds`: the plates still find this set's funds, and you spend them with your signer)" | "(the clause)" |
 | (g) | §5d AT14, the later card's address step (`chain_text.rs:225`; spec `SPEC_refugium_mr1.md:L22091-22122`) | " (this kit holds no seed, or only seeds with a passphrase, below)"; and everything from "; a seed with a passphrase cannot be given here (`mr address` takes no passphrase yet): leave it out of KIT_SEEDS;" to "keep it as before, for the next `mr address`, `mr verify` and `mr member` run, where H and T are", <FP_SEATS> and the `verify` and `mk encode` route included | " (this kit holds no seed)"; and "; a seed with a passphrase adds `--passphrase-stdin N`, N its position in KIT_SEEDS, and its passphrase on the line after the empty line that ends the seeds; this card carries no fingerprints, so only a `--seat-check` value or a device record checks that passphrase here: where this kit's notes give no `--seat-check` value, add "SEAT=RECORD" to `--keys` for each seat that seed fills, SEAT the seat (`@0`, `@1`, …) and RECORD the device record this kit keeps for that seat, never a new export (a seed and a record that give different keys are refused), and where this kit keeps no such record, take no address here with that seed; H and T are" |
-| (h) | §5d AT5, the registration step (`chain_text.rs:261`; spec `SPEC_refugium_mr1.md:L22184-22207`) | everything from "; a seed with a passphrase cannot be given here (`mr member` takes no passphrase yet): leave it out of KIT_SEEDS and" to "so that seat's own signer cannot register this policy until `mr` takes passphrases", the hot-parent clause and <FP_SEATS> included | "; a seed with a passphrase adds `--passphrase-stdin N`, N its position in KIT_SEEDS, and its passphrase on the line after the empty line that ends the seeds; this card carries no fingerprints, so only a `--seat-check` value checks that passphrase here (`mr member --for-spend` takes no record and refuses no unconfirmed seed): where this kit's notes give no `--seat-check` value, first run `mr verify <card> --network <net> <chain cards>` with this command's `--seeds`, passphrase flags, `--keys` and `--seat-check` values, and "SEAT=RECORD" added to `--keys` for each seat this command's seeds fill that they leave unconfirmed, SEAT the seat (`@0`, `@1`, …) and RECORD the device record this kit keeps for that seat, never a new export; it must say "verify: passed" (a seed and a record that give different keys are refused); then add `--seat-check SEAT=sc:X` to this command for each such seat, X from that run's "record K → seat SEAT, sc:X" line, kept nowhere; where this kit keeps no such record, register no policy here with that seed" |
+| (h) | §5d AT5, the registration step (`chain_text.rs:261`; spec `SPEC_refugium_mr1.md:L22184-22207`) | everything from "; a seed with a passphrase cannot be given here (`mr member` takes no passphrase yet): leave it out of KIT_SEEDS and" to "so that seat's own signer cannot register this policy until `mr` takes passphrases", the hot-parent clause and <FP_SEATS> included | "; a seed with a passphrase adds `--passphrase-stdin N`, N its position in KIT_SEEDS, and its passphrase on the line after the empty line that ends the seeds; this card carries no fingerprints, so only a `--seat-check` value checks that passphrase here (`mr member --for-spend` takes no record and refuses no unconfirmed seed): where this kit's notes give no `--seat-check` value, first run `mr verify <card> --network <net> <chain cards>` with this command's `--seeds`, passphrase flags, `--keys` and `--seat-check` values, and "SEAT=RECORD" added to `--keys` for each seat this command's seeds fill that they leave unconfirmed, SEAT the seat (`@0`, `@1`, …) and RECORD the device record this kit keeps for that seat, never a new export; it must end with "verify: passed", or with "verify: passed, but not everything you gave was compared" or a line that begins "verify: passed, but seat" (a seat none of these seeds fills: before you register, check its key as that line says), where no line above says "in no shape of this card" of a seat you added a record for (add none for such a seat; a seed and a record that give different keys are refused); then add `--seat-check SEAT=sc:X` to this command for each such seat, X from that run's "record K → seat SEAT, sc:X" line, kept nowhere; where this kit keeps no such record, register no policy here with that seed" |
 | (i) | The root procedures, "A `verify` line fails" (`root_procedures.in:309-313`; spec `SPEC_refugium_mr1.md:L20363-20370`) | "and every other seed your role lists that has no passphrase of its own (a seed of yours no root made: its ms1 plate, or its words); a seed with its own passphrase is given by its seat's record in `--keys`." | "and every other seed your role lists (a seed of yours no root made: its ms1 plate, or its words); the clause." |
 | (j) | The same procedure, item (d) (`root_procedures.in:347-350`; spec `SPEC_refugium_mr1.md:L20399-20402`) | "**Never leave the seed out of `--seeds` to make the line pass**: `mr`'s "if seed N has one, leave it out" is only for a seed that really has its own passphrase." | "**Never leave the seed out of `--seeds` to make the line pass**: a seed that really has its own passphrase is given with it, by `--passphrase-stdin N`, never left out." |
 | (k) | mr-sitting, the skipped wallet check (`session.rs:1897`; `SPEC_w1t_mr_sitting_tui.md:1313`, ST-CL-02) | "; a seed with a passphrase is checked as that list says for it (mr verify's wallet card check takes no passphrase: its holder loads the seed with its passphrase on their Coldcard, checks the fingerprint on the Coldcard's main screen, then, from mr-gui, registers this Refugium wallet on the Coldcard with its Skip Checks setting off), never by typing the seed without its passphrase" | "; a seed with a passphrase is typed with it (mr verify takes it with `--passphrase-stdin N`, N the seed's position, on the line after the empty line that ends the seeds), never without it" |

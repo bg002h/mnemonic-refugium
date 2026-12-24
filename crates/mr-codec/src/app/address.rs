@@ -250,6 +250,7 @@ pub fn run(
             seeds.as_ref().map(|s| &s.seeds[..]),
             r,
         )?
+        .0
     } else {
         Vec::new()
     };

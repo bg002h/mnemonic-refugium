@@ -247,7 +247,7 @@ pub fn at5(
         String::new()
     } else {
         format!(
-            "; this card carries no fingerprints, so only a `--seat-check` value checks that passphrase here (`mr member --for-spend` takes no record and refuses no unconfirmed seed): where this kit's notes give no `--seat-check` value, first run `mr verify {card} --network {net} {chain}` with this command's `--seeds`, passphrase flags, `--keys` and `--seat-check` values, and \"SEAT=RECORD\" added to `--keys` for each seat this command's seeds fill that they leave unconfirmed, SEAT the seat (`@0`, `@1`, …) and RECORD the device record this kit keeps for that seat, never a new export; it must say \"verify: passed\" (a seed and a record that give different keys are refused); then add `--seat-check SEAT=sc:X` to this command for each such seat, X from that run's \"record K → seat SEAT, sc:X\" line, kept nowhere; where this kit keeps no such record, register no policy here with that seed"
+            "; this card carries no fingerprints, so only a `--seat-check` value checks that passphrase here (`mr member --for-spend` takes no record and refuses no unconfirmed seed): where this kit's notes give no `--seat-check` value, first run `mr verify {card} --network {net} {chain}` with this command's `--seeds`, passphrase flags, `--keys` and `--seat-check` values, and \"SEAT=RECORD\" added to `--keys` for each seat this command's seeds fill that they leave unconfirmed, SEAT the seat (`@0`, `@1`, …) and RECORD the device record this kit keeps for that seat, never a new export; it must end with \"verify: passed\", or with \"verify: passed, but not everything you gave was compared\" or a line that begins \"verify: passed, but seat\" (a seat none of these seeds fills: before you register, check its key as that line says), where no line above says \"in no shape of this card\" of a seat you added a record for (add none for such a seat; a seed and a record that give different keys are refused); then add `--seat-check SEAT=sc:X` to this command for each such seat, X from that run's \"record K → seat SEAT, sc:X\" line, kept nowhere; where this kit keeps no such record, register no policy here with that seed"
         )
     };
     let hot_ms1 = if hot {
@@ -1291,6 +1291,27 @@ pub fn unused_parent_seat(i: u8) -> String {
     format!(
         "seat @{i}: in no shape of this card, which needs no key there; check this seat's seed or plate with a card that uses it"
     )
+}
+
+/// [`unused_parent_seat`] in a `verify` run that compared the values given
+/// for the seat with another given card that uses it (spec §5d): without the
+/// advice to do so.
+pub fn unused_parent_seat_compared(i: u8) -> String {
+    format!("seat @{i}: in no shape of this card, which needs no key there")
+}
+
+/// `verify` on a chain compared with nothing: the line for an input (`what`:
+/// "record 1", "plate 2", "seed 1") at seat `i`, which no shape of the first
+/// card uses; `card` the digest of a card given that uses the seat and
+/// carries no key for it, `None` when no shape of a card given uses it
+/// (spec §7 `verify`).
+pub fn input_checks_nothing(i: u8, what: &str, card: Option<&str>) -> String {
+    match card {
+        Some(d) => format!(
+            "seat @{i}: in no shape of this card, and card {d} carries no key for it, so {what} checks nothing"
+        ),
+        None => format!("seat @{i}: in no shape of any card given, so {what} checks nothing"),
+    }
 }
 
 /// The warning for a `--seat-check` value naming an addendum's unused

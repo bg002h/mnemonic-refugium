@@ -473,8 +473,14 @@ fn fj1_kit_addendum_check_line_names_parent() {
         Some("verify: passed")
     );
     holds(&t, &at11_no_shape(2, 'F'));
-    holds(&t, &unused_parent_seat(2));
-    holds(&t, &unused_parent_seat(1));
+    // Her values for the parent card compared both seats with that card.
+    for i in [1, 2] {
+        has_line(
+            &t,
+            &format!("seat @{i}: in no shape of this card, which needs no key there"),
+        );
+        lacks(&t, &unused_parent_seat(i));
+    }
     holds(&t, &at12_still_live(2, 'F', &np.digest, "shape 0"));
     // F′ in place of F.
     let fprime = crate::root_fixtures::own_seed('F', 5, "");

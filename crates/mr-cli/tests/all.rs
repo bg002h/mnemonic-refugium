@@ -368,6 +368,8 @@ mod sw1122c_items;
 mod teu_verdict;
 #[path = "triage_ver.rs"]
 mod triage_ver;
+#[path = "verify_card_only.rs"]
+mod verify_card_only;
 #[path = "version_stamp.rs"]
 mod version_stamp;
 #[path = "w14s1_cli.rs"]

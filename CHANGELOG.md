@@ -1,5 +1,43 @@
 # Changelog
 
+## mr [0.1.0-alpha.5] — 2026-12-24
+
+Pre-release; not v0.1.0. This is unfinished alpha software and not for use: never give it a real seed phrase, private
+key or passphrase, and never keep bitcoin with what it makes. It has not been audited and it has known, unfixed
+defects (see the caution in the README).
+
+- **`mr verify` with `--card` could pass a wrong key or seed.** A key, plate or seed for a seat that only another given
+  card uses was accepted without being compared with that card's key: the run ended "verify: passed", exit status 0,
+  where `mr verify` of that card alone refuses. This affects 0.1.0-alpha.4. It is now compared with that card, and a
+  different key is refused with the same words and exit status as that card alone gives, after "card 2: " (the card's
+  place in the run). If you checked a key, plate or seed in a run with `--card`, check it again.
+- `mr verify` with `--card` compares the hot child's parent, or the hot child's own ms1 plate, with the fingerprint that
+  another given card without xpubs declares for its hot seat. Another seed is refused as that card alone refuses it,
+  after "card 2: "; a wrong parent was only named ("not checked here") and the run could pass.
+- `mr verify` given an addendum and its parent's successor, but not the parent card, asks for the parent card, exit status
+  2, when it meets a right mk1 plate minted for the parent. With the successor first it said to mint that plate again.
+- On a card without fingerprints, the step that `mr create` prints for registering a policy (first run `mr verify` ...)
+  now says that this run may also end "verify: passed, but not everything you gave was compared" or with a line that
+  begins "verify: passed, but seat", and when.
+- `mr verify` names a wrong key bound `@i=` at a seat the card has a key for, exit status 1, also when another seat is
+  given nothing. Where two such seats share an origin path it named only the missing seat, exit status 2.
+- `mr verify` refuses a record, exit status 1, at an origin path that several seats the card has keys for share, when it
+  is the key of none of them, as it refuses an mk1 plate there. It was only named ("no seat of this card") and the run
+  could pass.
+- A bare "verify: passed" now says that every key, seed, plate and value you gave was compared with something. In every
+  other run that passes the exit status stays 0, and the last line says which case it is:
+  - something you gave was compared and something was not: "verify: passed, but not everything you gave was compared: the
+    lines above name what was not". A right key can be among those, where no card given has anything to compare it with;
+  - nothing was given to compare: only the card was read (with `--card`, only the cards), and `--digest` is named;
+  - keys, seeds or `--seat-check` values were given, but none was compared with a card (a seat no shape uses, a seat no
+    given card has a key for, a `--seat-check` value that "checks nothing"): nothing you gave was compared, and a line
+    above names each value and why;
+  - with `--card`, only another card's key was compared: the first card itself was compared with nothing, and `--digest`
+    is named, to be found in your kit notes or on the kit sheet the card came with. The bare line stays when a compared
+    card names the first card by its digest, as a successor does.
+- With `--card`, the line `mr verify` prints for a seat no shape of the first card uses no longer advises to check the
+  seat's seed or plate with a card that uses it, once the run has compared it with such a card.
+
 ## mr [0.1.0-alpha.4] — 2026-12-23
 
 Pre-release; not v0.1.0. This is unfinished alpha software and not for use: never give it a real seed phrase, private
