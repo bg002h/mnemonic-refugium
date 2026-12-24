@@ -350,6 +350,8 @@ mod pr51_build;
 mod pr52_build;
 #[path = "pr54_build.rs"]
 mod pr54_build;
+#[path = "record_compared.rs"]
+mod record_compared;
 #[path = "sch_alias.rs"]
 mod sch_alias;
 #[path = "sec_export_shape0.rs"]

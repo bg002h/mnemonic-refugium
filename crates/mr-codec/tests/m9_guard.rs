@@ -4961,6 +4961,9 @@ fn every_error() -> Vec<Error> {
             quorum: 2,
             when: s("now"),
         },
+        Error::RecordDisproves {
+            text: s("seat 1: seed 2 and record 1 give different keys"),
+        },
         Error::KeyInput {
             position: 3,
             reason: s("bad"),

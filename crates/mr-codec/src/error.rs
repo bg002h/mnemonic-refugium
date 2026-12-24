@@ -2738,6 +2738,15 @@ pub enum Error {
         /// fingerprint, which the run knows (journeys r8 R8-20, J1 N-1).
         fp_differs: Option<Box<(String, String, String)>>,
     },
+    /// `member` and `address`: a given record, which there only confirms, is
+    /// not the key that fills the seat at its path, or gives that key another
+    /// master fingerprint. No consent lifts it: the record disproves the seed
+    /// or plate (or the reverse).
+    #[error("{text}")]
+    RecordDisproves {
+        /// The seat, what fills it, the record and what to check.
+        text: String,
+    },
     /// A given seed that fills no seat and agrees with none, outside
     /// `export` and `member --for-spend`, or in `create` and `upgrade` one
     /// whose letter a seat takes (spec §5c precedence (a), "Checking the
@@ -5267,6 +5276,7 @@ impl Error {
             | E::SeedLanguageHint { .. }
             | E::FingerprintOverLetter { .. }
             | E::SeedPlateDisagree { .. }
+            | E::RecordDisproves { .. }
             | E::SeedFillsNoSeat { .. }
             | E::SeedNotHotParent { .. }
             | E::NoSeedChecked

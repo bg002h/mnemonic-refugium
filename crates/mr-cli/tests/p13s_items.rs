@@ -1428,10 +1428,10 @@ fn p13s_at4_passphrase_unchecked_runs() {
         &[format!("@0={}", s2_rb_typo()), key('F', 2, 0)],
         &[1],
     );
-    exit(&o, 8);
+    exit(&o, 1);
     assert_eq!(
         s2_mr_line(&o),
-        "mr: seat @0 is unconfirmed: nothing on this card checks its seed; give its plate or device records, or your kit notes' `--seat-check` values, or pass `--accept-unconfirmed-seeds`"
+        "mr: seat 0: seed 1 and record 1 give different keys: a wrong record, a wrong seed or a wrong passphrase, so nothing is given out; check the seed words and its passphrase (a passphrase was given), or, if record 1 is not of this wallet, leave it out"
     );
 }
 // ---- section S2 end ----

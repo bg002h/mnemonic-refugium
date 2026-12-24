@@ -50,6 +50,7 @@ const NO: &[&str] = &[
     "KeyedSeatMismatch",
     "KeyedSeatOtherSeat",
     "NoSeedChecked",
+    "RecordDisproves",
     "SeatLineFingerprint",
     "SeatLineWrongLetter",
     "SeatLineXpub",

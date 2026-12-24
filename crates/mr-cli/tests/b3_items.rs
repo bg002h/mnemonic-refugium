@@ -538,7 +538,11 @@ fn b3_at4_kept_record_runs() {
     // The same run with a wrong passphrase: refused, exit 1, no address ((g):
     // "a seed and a record that give different keys are refused").
     let o = kept_record_route(&cona, "pp-tset");
-    exit(&o, 8);
+    exit(&o, 1);
+    holds(
+        &err(&o),
+        "mr: seat 0: seed 1 and record 1 give different keys",
+    );
     lacks(&out(&o), "address (");
 }
 
