@@ -157,17 +157,17 @@ fn versioning_repair_complete_group_still_checked() {
     );
 }
 
-/// A file only its owner reads, holding `text`; its path.
+/// A new file holding `text`, on Unix read only by its owner; its path.
 fn private_file(name: &str, text: &str) -> String {
     use std::io::Write;
-    use std::os::unix::fs::OpenOptionsExt;
     let p = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR"))
         .join(format!("versioning-{}-{name}", std::process::id()));
     let _ = std::fs::remove_file(&p);
-    std::fs::OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .mode(0o600)
+    let mut options = std::fs::OpenOptions::new();
+    options.write(true).create_new(true);
+    #[cfg(unix)]
+    std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
+    options
         .open(&p)
         .and_then(|mut f| f.write_all(text.as_bytes()))
         .expect("write a private file");
