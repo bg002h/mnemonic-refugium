@@ -22022,7 +22022,9 @@ r2 M-F).
   compares it: a different key is refused with the same text and exit
   code, led by "card <n>: ", <n> that card's place in the run (the
   positional card is card 1), the first such card in the order given; a
-  seat of that card given no key or seed is not refused. A plate or
+  seat of that card given no key or seed is not refused. With one card or
+  several, `verify` refuses a wrong key bound `@i=` at a keyed seat before
+  it refuses a seat given no key or seed. A plate or
   record is at a seat by its origin path, a seed by its letter, and at
   the hot seat by the letter of the hot parent. A line that names what is
   set aside there is led the same way.

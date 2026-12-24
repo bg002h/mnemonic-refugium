@@ -398,6 +398,164 @@ fn verify_chain_wrong_seed_at_another_cards_seat_refused_as_alone() {
     assert!(r.starts_with("card 2: seat @3, letter G: "), "{r}");
 }
 
+/// `card` as the `--card` commands take it.
+fn made(card: &mr_codec::card::Card) -> Made {
+    let ds: Vec<_> = (0..card.shape_count())
+        .map(|k| card.shape(k).expect("shape").descriptor().clone())
+        .collect();
+    Made {
+        args: Vec::new(),
+        stdout: String::new(),
+        stderr: String::new(),
+        strings: mr_codec::chunked::encode_card_shapes(&card.header, &ds, NET).expect("writes"),
+        digest: card.digest().to_hex(),
+        set_id: card.set_id().to_hex(),
+    }
+}
+
+/// A base card over B, C and F that keys @0 and @1 alone; `shared`: @0 sits
+/// at @1's origin path (such a card is off the path convention).
+fn partly_keyed(shared: bool, fps: bool) -> Made {
+    use md_codec::origin_path::PathDeclPaths;
+    use mr_codec::corpus_m6 as c6;
+    let template = "wsh(multi(2,@0,@1,@2))";
+    let mut decl = mr_codec::card::convention_path_decl(3, None, NET).expect("the convention");
+    if let (true, PathDeclPaths::Divergent(p)) = (shared, &mut decl.paths) {
+        p[0] = p[1].clone();
+    }
+    let mut d = c6::with_decl(&c6::raw_keyless(template), decl);
+    let owners = [('B', 0), ('C', 1), ('F', 2)];
+    d.tlv.fingerprints = fps.then(|| (0u8..).zip(owners.map(|(l, i)| fp_bytes(l, i))).collect());
+    let b = record_of(&seed('B', 0), &path(u8::from(shared), 0), NET);
+    d.tlv.pubkeys = Some(vec![(0, xpub_bytes(&b)), (1, xpub_bytes(&rec('C', 1, 0)))]);
+    let letters = crate::fj1_common::letter_values(&['B', 'C', 'F']);
+    let mut h = Fx::new(template).header(&d, &letters);
+    h.path_convention = !shared;
+    h.room = if shared { 0 } else { 4 };
+    let strings = mr_codec::chunked::encode_card_shapes(&h, &[d], NET).expect("writes");
+    made(&mr_codec::chunked::decode_strings(&strings, NET).expect("decodes"))
+}
+
+/// The chain whose first card uses none of `p`'s seats: an addendum with no
+/// xpub over @3 and @4, then `p`. A card off the path convention takes no
+/// addendum: there it is the addendum of `p`'s successor, given between.
+fn behind_an_addendum(p: &Made, fps: bool) -> Vec<Made> {
+    let copy = made(&p.card());
+    if p.card().header.path_convention {
+        return vec![keyless_addendum(p, fps), copy];
+    }
+    let c = p.card();
+    let next = hand::Hand {
+        link: Some(CardLink::Successor {
+            pred_digest: *c.digest().as_bytes(),
+            pred_set_id: *c.set_id().as_bytes(),
+        }),
+        letters: crate::fj1_common::letter_values(&['B', 'C', 'F']),
+        s_total: 5,
+        shapes: vec![("wsh(multi(2,@0,@1,@2))", vec![0, 1, 2])],
+        rounds: None,
+        axis: mr_codec::eval::EpochAxis::none(),
+        horizon: None,
+        bundle: None,
+    }
+    .card(&|i| {
+        let i = usize::from(i);
+        fps.then(|| fp_bytes(['B', 'C', 'F'][i], i))
+    });
+    let next = made(&next);
+    vec![keyless_addendum(&next, fps), next, copy]
+}
+
+/// Seed K's own record at seat @1's path: another key, another fingerprint.
+fn foreign() -> String {
+    record_of(&seed('K', 1), &path(1, 0), NET)
+}
+
+/// A wrong key bound at a keyed seat, two keyed seats sharing its origin
+/// path, is refused with the text of the complete run when the card's
+/// keyless seat @2 is given nothing: the card alone, and behind another.
+#[test]
+fn verify_wrong_bound_key_at_a_keyed_seat_refused_with_a_seat_missing() {
+    let f = rec('F', 2, 0);
+    for fps in [true, false] {
+        let p = partly_keyed(true, fps);
+        let cards = behind_an_addendum(&p, fps);
+        let cards: Vec<&Made> = cards.iter().collect();
+        // With fingerprints declared a key with seat @1's own fingerprint is
+        // compared by it; without, the binding alone ties the key.
+        let bad = if fps { foreign() } else { wrong('C', 1, 0) };
+        for bad in [bad, foreign()] {
+            let bound = format!("@1={bad}");
+            let want = refusal(&chain(&[&p]).keys(&[bound.clone(), f.clone()]).go());
+            assert!(
+                want.starts_with(
+                    "seat 1: the card carries its xpub and record 1 derives another: "
+                ),
+                "{want}"
+            );
+            assert_eq!(refusal(&chain(&[&p]).keys(&[bound.clone()]).go()), want);
+            let n = cards.len();
+            for rest in [vec![], vec![f.clone()]] {
+                let keys = [vec![bound.clone()], rest].concat();
+                assert_eq!(
+                    refusal(&chain(&cards).keys(&keys).go()),
+                    format!("card {n}: {want}")
+                );
+            }
+        }
+        // The other seat's own key, bound at seat @1: that seat is named.
+        let b = record_of(&seed('B', 0), &path(1, 0), NET);
+        let swapped = format!("@1={b}");
+        let want = refusal(&chain(&[&p]).keys(&[swapped.clone(), f.clone()]).go());
+        assert_eq!(refusal(&chain(&[&p]).keys(&[swapped.clone()]).go()), want);
+        assert_eq!(
+            refusal(&chain(&cards).keys(&[swapped]).go()),
+            format!("card {}: {want}", cards.len())
+        );
+        // The right one: alone the missing seat is named, behind another
+        // card it is not.
+        let right = [format!("@1={}", rec('C', 1, 0))];
+        let o = chain(&[&p]).keys(&right).go();
+        code(&o, 2);
+        assert!(err(&o).contains("seat @2, letter F: no seed and no plate given"));
+        let [c] = right;
+        let keys = [rec('G', 3, 0), rec('J', 4, 0), c];
+        code(&chain(&cards).keys(&keys).go(), 0);
+    }
+}
+
+/// The guards beside it: at a keyed seat with its own origin path a wrong
+/// record, plate or seed is refused whether or not @2 is given a key, bound
+/// or not, and so are a wrong plate and seed on a shared path.
+#[test]
+fn verify_wrong_key_at_a_keyed_seat_refused_with_a_seat_missing() {
+    let f = rec('F', 2, 0);
+    let bad = wrong('C', 1, 0);
+    for (shared, fps) in [(false, true), (false, false), (true, true), (true, false)] {
+        let p = partly_keyed(shared, fps);
+        let cards = behind_an_addendum(&p, fps);
+        let cards: Vec<&Made> = cards.iter().collect();
+        let n = cards.len();
+        let mut keys = vec![plate(&p, 'C', 1, &bad)];
+        if fps || !shared {
+            keys.push(bad.clone());
+        }
+        for k in keys {
+            for k in [k.clone(), format!("@1={k}")] {
+                let want = refusal(&chain(&[&p]).keys(&[k.clone(), f.clone()]).go());
+                assert_eq!(refusal(&chain(&[&p]).keys(&[k.clone()]).go()), want);
+                let o = chain(&cards).keys(&[k]).go();
+                assert_eq!(refusal(&o), format!("card {n}: {want}"));
+            }
+        }
+        let c = [other_words('C', 1)];
+        let want = refusal(&chain(&[&p]).seeds(&c).keys(&[f.clone()]).go());
+        assert_eq!(refusal(&chain(&[&p]).seeds(&c).go()), want);
+        let o = chain(&cards).seeds(&c).go();
+        assert_eq!(refusal(&o), format!("card {n}: {want}"));
+    }
+}
+
 /// UK and AK without a Fingerprints TLV.
 fn no_fingerprints() -> (Made, Made) {
     let (b, c, f) = (rec('B', 0, 0), rec('C', 1, 0), rec('F', 2, 0));

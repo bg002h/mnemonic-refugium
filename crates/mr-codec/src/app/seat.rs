@@ -491,8 +491,12 @@ pub fn compare_as_alone(
             check_bindings(&sc, &x, &keys.bindings, &keys.inputs, &slots).map_err(refuse)?;
             (x.warnings, x.set_aside, None)
         }
-        // Seating refuses a missing seat last, after every comparison.
-        Err(f) if matches!(f.error, Error::SeatMissing { .. }) => (f.warnings, f.set_aside, None),
+        // Seating refuses a missing seat last, after every comparison but
+        // the bindings'.
+        Err(f) if matches!(f.error, Error::SeatMissing { .. }) => {
+            check_keyed_bindings(&sc, &keys.bindings, &keys.inputs, slots.len()).map_err(refuse)?;
+            (f.warnings, f.set_aside, None)
+        }
         Err(f) => (f.warnings, f.set_aside, Some(verify_text(f.error))),
     };
     for w in warnings {
@@ -860,6 +864,11 @@ pub fn run(s: &SeatRun, r: &mut Report) -> Result<(SeatingCard, Seating), Failur
             for w in f.warnings {
                 r.warn(tail(w));
             }
+            // `verify` names a wrong key bound at a keyed seat before a seat
+            // given nothing, as it does with every seat filled.
+            if s.verb == SeatVerb::Verify && matches!(f.error, Error::SeatMissing { .. }) {
+                check_keyed_bindings(&sc, &s.keys.bindings, &s.keys.inputs, slots.len())?;
+            }
             // The plates and records set aside before the refusal explain
             // it as they do a success (errata E53 batch N1, M-b).
             for l in f.set_aside {
@@ -1133,6 +1142,43 @@ fn off_path_bindings(
     Ok(())
 }
 
+/// Whether the card keys `seat`; a key bound there that is not the card's
+/// xpub is refused.
+fn keyed_binding(sc: &SeatingCard, seat: u8, key: &KeyInput, n: usize) -> Result<bool, Error> {
+    let Some(tlv) = sc.keyed_xpub(seat) else {
+        return Ok(false);
+    };
+    if same_xpub(&key.xpub, &tlv) {
+        return Ok(true);
+    }
+    let input = key.label();
+    // Exactly another keyed seat's key: that seat is named (errata E54
+    // R4-11).
+    let other = (0..n as u8)
+        .find(|&j| j != seat && sc.keyed_xpub(j).is_some_and(|x| same_xpub(&x, &key.xpub)));
+    Err(match other {
+        Some(right) => Error::KeyedSeatOtherSeat { seat, input, right },
+        None => Error::KeyedSeatMismatch { seat, input },
+    })
+}
+
+/// [`check_bindings`] at the keyed seats alone, for a seating refused for a
+/// missing seat: on an origin path several seats share, seating leaves a
+/// bound key that is no seat's to this check.
+fn check_keyed_bindings(
+    sc: &SeatingCard,
+    bindings: &BTreeMap<u8, usize>,
+    keys: &[KeyInput],
+    n: usize,
+) -> Result<(), Failure> {
+    for (&seat, &pos) in bindings {
+        if let Some(key) = keys.iter().find(|k| k.position == pos) {
+            keyed_binding(sc, seat, key, n)?;
+        }
+    }
+    Ok(())
+}
+
 fn check_bindings(
     sc: &SeatingCard,
     seating: &Seating,
@@ -1154,24 +1200,8 @@ fn check_bindings(
             }
             .into());
         };
-        if let Some(tlv) = sc.keyed_xpub(seat) {
-            let k = &key.xpub;
-            if k.public_key == tlv.public_key && k.chain_code == tlv.chain_code {
-                continue;
-            }
-            // Exactly another keyed seat's key: that seat is named (errata
-            // E54 R4-11).
-            if let Some(right) = (0..slots.len() as u8)
-                .find(|&j| j != seat && sc.keyed_xpub(j).is_some_and(|x| same_xpub(&x, k)))
-            {
-                return Err(Error::KeyedSeatOtherSeat {
-                    seat,
-                    input: label,
-                    right,
-                }
-                .into());
-            }
-            return Err(Error::KeyedSeatMismatch { seat, input: label }.into());
+        if keyed_binding(sc, seat, key, slots.len())? {
+            continue;
         }
         let agrees = slot.as_ref().is_some_and(|f| {
             f.filler == Filler::Key(pos)

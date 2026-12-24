@@ -11,6 +11,8 @@ defects (see the caution in the README).
   where `mr verify` of that card alone refuses. This affects 0.1.0-alpha.4. It is now compared with that card, and a
   different key is refused with the same words and exit status as that card alone gives, after "card 2: " (the card's
   place in the run). If you checked a key, plate or seed in a run with `--card`, check it again.
+- `mr verify` names a wrong key bound `@i=` at a seat the card has a key for, exit status 1, also when another seat is
+  given nothing. Where two such seats share an origin path it named only the missing seat, exit status 2.
 - `mr verify` no longer ends in a bare "verify: passed" when the card was compared with nothing. The exit status stays 0,
   and the last line says which case it is:
   - nothing was given to compare: only the card was read (with `--card`, only the cards), and `--digest` is named;
