@@ -551,6 +551,50 @@ fn fix_pp_create_argv_value_refused() {
     }
 }
 
+/// Errata E120.
+#[test]
+fn edge_space_create_and_upgrade_refuse() {
+    let edge = "the passphrase from the prompt begins or ends with spaces, tabs or a byte-order mark, so it was not used. Remove them; or, if they are part of the passphrase, give --passphrase-exact.";
+    let only = "the passphrase from the prompt held only spaces, tabs or a byte-order mark. To use them as the passphrase, give --passphrase-exact; for no passphrase, leave out --passphrase 1=-.";
+    let pw = "correct-horse-m13a ";
+    let seed = seed_in(0, m13a_common::TAG, 32, SeedLanguage::English, pw);
+    let c = oh_with_seed0(&seed);
+    let p = plates(&c);
+    let create = |extra: &[&str], typed: &str| {
+        c.clone()
+            .with(&["--seeds", &p, "--passphrase", "1=-"])
+            .with(extra)
+            .run_in(&format!("{typed}\n{typed}\n"))
+    };
+    for (typed, line) in [
+        (pw, edge),
+        ("\u{feff}x", edge),
+        ("x\u{feff}", edge),
+        (" \t", only),
+    ] {
+        let o = create(&[], typed);
+        code(&o, 8);
+        has(&o, line);
+        assert!(!all(&o).contains("correct-horse"));
+        assert!(!out(&o).contains("mr1"), "no card minted");
+    }
+    ok(&create(&["--passphrase-exact"], pw));
+    // `upgrade` asks before it reads its card.
+    let upgrade = |extra: &[&str]| {
+        let mut a: Vec<String> = ["upgrade", "--network", "signet", "--seeds", &p]
+            .map(str::to_owned)
+            .to_vec();
+        a.extend(["--passphrase", "1=-"].map(str::to_owned));
+        a.extend(extra.iter().map(|s| (*s).to_owned()));
+        a.push("md1qqqq".to_owned());
+        m13a_common::run_with_stdin(&a, &format!("{pw}\n{pw}\n"))
+    };
+    let o = upgrade(&[]);
+    code(&o, 8);
+    has(&o, edge);
+    lacks(&upgrade(&["--passphrase-exact"]), edge);
+}
+
 #[test]
 fn fix_pp_create_prompt_twice() {
     let pw = "correct-horse-m13a";

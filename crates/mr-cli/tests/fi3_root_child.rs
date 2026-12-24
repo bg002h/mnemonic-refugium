@@ -549,6 +549,65 @@ fn fi_mr_root_passphrase_never_from_a_draws_line() {
     assert!(!err(&o).contains(&fp_if_read), "{}", err(&o));
 }
 
+/// Errata E120's two sentences.
+const EDGE: &str = "the passphrase from the prompt begins or ends with spaces, tabs or a byte-order mark, so it was not used. Remove them; or, if they are part of the passphrase, give --passphrase-exact.";
+const EDGE_ONLY: &str = "the passphrase from the prompt held only spaces, tabs or a byte-order mark. To use them as the passphrase, give --passphrase-exact; for no passphrase, answer with an empty line.";
+
+#[test]
+fn edge_space_root_and_child_refuse() {
+    let e = draws_entropy(Source::Dice, FD92.input, 0x5000).expect("FD92");
+    let words = words_of(&e[..]);
+    let draws = |p: &str| format!("{}\n\n{p}\n{p}\n", FD92.input);
+    for (p, line) in [
+        ("TREZOR ", EDGE),
+        (" TREZOR", EDGE),
+        ("TREZOR\t", EDGE),
+        ("TREZOR\u{a0}", EDGE),
+        ("\u{feff}TREZOR", EDGE),
+        ("TREZOR\u{feff}", EDGE),
+        ("TREZOR \u{feff}", EDGE),
+        ("\u{feff}\u{feff}", EDGE_ONLY),
+        ("  ", EDGE_ONLY),
+    ] {
+        for o in [
+            root_run("B,D", "dice", &draws(p)),
+            child_run(&["--letters", "B"], &root_stdin(FX1.words, p)),
+        ] {
+            code(&o, 8);
+            assert!(err(&o).contains(line), "{p:?}: {}", err(&o));
+            assert!(!err(&o).contains("TREZOR"), "{p:?} echoed: {}", err(&o));
+            assert!(
+                !err(&o).contains(&words) && !err(&o).contains("root fingerprint"),
+                "{p:?}: something was made"
+            );
+        }
+    }
+    // Inner spaces, and a leading U+00B4 whose NFKD begins with a space.
+    for p in ["a b", "\u{b4}TREZOR"] {
+        code(&root_run("B,D", "dice", &draws(p)), 0);
+    }
+    let o = run_with_stdin(
+        &args(&[
+            "root",
+            "--letters",
+            "B,D",
+            "--from",
+            "dice",
+            "--passphrase-exact",
+        ]),
+        &draws("TREZOR "),
+    );
+    code(&o, 0);
+    assert!(err(&o).contains(&root_fp(&e, "TREZOR ")), "{}", err(&o));
+    let o = child_run(
+        &["--letters", "B", "--passphrase-exact"],
+        &root_stdin(FX1.words, "TREZOR "),
+    );
+    code(&o, 0);
+    let x = read_root(1, FX1.words).expect("FX1");
+    assert!(err(&o).contains(&root_fp(&x, "TREZOR ")), "{}", err(&o));
+}
+
 #[test]
 fn fi_mr_root_words_and_fingerprint_on_stderr_only() {
     let e = draws_entropy(Source::Pills, FP22.input, 0x5000).expect("FP22");

@@ -2090,6 +2090,45 @@ fn fi_create_root_no_fp_known_names_no_refused_flag() {
 /// secmn pp-s1-3 (Brian 2026-12-06, `memory/secmn-held-rulings-1206.md` item 4):
 /// the end of input at root 1's passphrase prompt is refused, exit 2, and
 /// mints nothing.
+/// `create --root -` of J1 on signet, its root's passphrase `TREZOR` and a
+/// space, with `extra` flags.
+fn create_edge(extra: &[&str]) -> Output {
+    let mut j = root_fixtures::j1();
+    j.keys_from_children(Network::Signet, "TREZOR ");
+    let mut a = j.create_args("signet", true);
+    a.extend(extra.iter().map(|s| (*s).to_owned()));
+    run_with_stdin(&a, &format!("{}\n\nTREZOR \nTREZOR \n", FX1.words))
+}
+
+/// Errata E120.
+#[test]
+fn edge_space_create_root_refuses() {
+    let o = create_edge(&[]);
+    code(&o, 8);
+    assert!(
+        err(&o).contains("the passphrase from the prompt begins or ends with spaces, tabs or a byte-order mark, so it was not used."),
+        "{}",
+        err(&o)
+    );
+    assert!(!out(&o).contains("mr1"), "no card minted: {}", out(&o));
+    code(&create_edge(&["--passphrase-exact"]), 0);
+}
+
+/// Errata E120: `child --check` makes nothing, so it reads the passphrase as
+/// typed, with no flag.
+#[test]
+fn edge_space_child_check_reads_as_typed() {
+    let o = create_edge(&["--passphrase-exact"]);
+    code(&o, 0);
+    let mut a: Vec<String> = ["child", "--check", "--network", "signet"]
+        .map(str::to_owned)
+        .to_vec();
+    a.extend(card_strings(&o));
+    let o = run_with_stdin(&a, &format!("{}\n\nTREZOR \nTREZOR \n", FX1.words));
+    code(&o, 0);
+    assert!(out(&o).contains("letter B: matched"), "{}", out(&o));
+}
+
 #[test]
 fn create_root_passphrase_end_of_input_refused() {
     let mut j = root_fixtures::j1();

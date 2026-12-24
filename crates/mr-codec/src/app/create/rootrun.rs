@@ -31,7 +31,7 @@ use super::CreateRequest;
 use super::sibling::Given;
 use crate::app::common::Failure;
 use crate::app::io::Io;
-use crate::app::root::ask_root_passphrase;
+use crate::app::root::ask_new_root_passphrase;
 
 /// One root of the run (spec §5c *Root mode*): its entropy, mask and
 /// passphrase, and, once the chain is computed, its children.
@@ -314,11 +314,12 @@ pub fn read_roots(
         if let Some(w) = g10a {
             io.stderr_line(&w);
         }
-        let pass = ask_root_passphrase(
+        let pass = ask_new_root_passphrase(
             io,
             n,
             &format!("root {n}'s passphrase (empty for none; not shown):"),
             &format!("root {n}'s passphrase again:"),
+            !a.refuse_edge_passphrase,
         )?;
         let master = root_master(&entropy, &pass)?;
         let fp = master.fingerprint(&Secp256k1::new());

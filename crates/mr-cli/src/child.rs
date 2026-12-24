@@ -21,7 +21,7 @@ use zeroize::Zeroizing;
 use crate::common::{CardString, Failure, Report, ask_root_until_complete, ask_secret, read_card};
 use crate::exit_codes;
 use crate::out::Sink;
-use crate::root::{ask_root_passphrase, mask_letters};
+use crate::root::{ask_new_root_passphrase, mask_letters};
 
 /// A letter `--letters` takes (W-14 stage 3: B to P; A is a parse error).
 const LETTERS: [&str; 15] = [
@@ -45,6 +45,11 @@ pub struct ChildArgs {
     /// A root's passphrase is typed at the prompt, never here: refused.
     #[arg(long, hide = true, num_args = 0.., allow_hyphen_values = true, value_name = "PASSPHRASE")]
     pub passphrase: Option<Vec<String>>,
+    /// Take the passphrase exactly as typed, a space or tab at its start or
+    /// end included (without this, such a passphrase is refused; `--check`
+    /// always takes it as typed).
+    #[arg(long)]
+    pub passphrase_exact: bool,
     /// The card (its mr1 strings), to check the children against.
     #[arg(num_args = 0.., value_name = "MR1_CARD", value_parser = CardString { mr1_only: false, md1: false })]
     pub card: Vec<String>,
@@ -158,11 +163,13 @@ fn run_checks(
             "this plate names no letter: give a card of this set (MR1_CARD), or `--letters` from the kit notes' index line, or `--letters B,C,D,E,F,G,H,I,J,K,L,M,N,O,P` to grow every letter and keep those a card names",
         ));
     }
-    let pass = ask_root_passphrase(
+    // `--check` makes nothing: it reads the passphrase as typed.
+    let pass = ask_new_root_passphrase(
         &mut crate::terminal::TerminalIo::default(),
         1,
         "the root's passphrase (empty for none; not shown):",
         "the root's passphrase again:",
+        a.check || a.passphrase_exact,
     )?;
     let master = root_master(&entropy, &pass)?;
     drop(pass);

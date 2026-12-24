@@ -25,6 +25,11 @@
   back until the wipe was done. The stop's timer is now started in a way that reports a refusal instead of aborting.
 - `mr-sitting`: a thread started while no more memory could be locked could abort the program in the middle of a
   sitting, with no wipe. No signal stacks are made now. A stack overflow still ends the program, with no message.
+- `mr create`, `mr upgrade`, `mr root` and `mr child` (not `child --check`) refuse a passphrase that begins or ends with
+  a space, a tab or a byte-order mark, exit status 8, and an `mr-sitting` sitting asks for it again: the space does not
+  show on paper, and the passphrase without it makes another wallet. If it is part of your passphrase, give the new
+  `--passphrase-exact`; a sitting that is already running says to stop it and start it again with the flag. Commands
+  that only read a passphrase take it as typed, as before.
 
 ## mr [0.1.0-alpha.5] — 2026-12-24
 

@@ -22,6 +22,19 @@ pub fn ask_root_passphrase(
     first: &str,
     again: &str,
 ) -> Result<Zeroizing<String>, Failure> {
+    ask_new_root_passphrase(io, root, first, again, true)
+}
+
+/// [`ask_root_passphrase`] for a verb that makes something with the
+/// passphrase: unless `exact`, one that begins or ends with a space is
+/// refused after its first entry ([`passphrase_edge_line`]; exit 8).
+pub fn ask_new_root_passphrase(
+    io: &mut dyn Io,
+    root: usize,
+    first: &str,
+    again: &str,
+    exact: bool,
+) -> Result<Zeroizing<String>, Failure> {
     // The end of input is no answer: refused, as `--passphrase-stdin` is
     // (secmn pp-s1-3, Brian 2026-12-06). An empty line is "none".
     let none = || {
@@ -30,6 +43,11 @@ pub fn ask_root_passphrase(
         ))
     };
     let p = io.ask_secret(first)?.ok_or_else(none)?;
+    if !exact {
+        if let Some(line) = passphrase_edge_line(&p, Some(EMPTY_LINE)) {
+            return Err(Failure::refused(line));
+        }
+    }
     let q = io.ask_secret(again)?.ok_or_else(none)?;
     if *p != *q {
         return Err(mr_codec::Error::RootPassphraseRepeat(root).into());
@@ -38,6 +56,39 @@ pub fn ask_root_passphrase(
         io.stderr_line(T22_ROOT_FORM);
     }
     Ok(p)
+}
+
+/// How a prompt takes "no passphrase", for [`passphrase_edge_line`].
+pub const EMPTY_LINE: &str = "answer with an empty line";
+
+/// The refusal of a passphrase that begins or ends with a space, a tab or a
+/// byte-order mark, or holds nothing else; `None` for every other one, the
+/// empty one included. Nobody can see that space on paper or on a screen,
+/// and the passphrase without it makes another wallet. `none` says how to
+/// give no passphrase, where the question allows that. A space is U+0009 or a character whose
+/// NFKD form is exactly U+0020, judged before NFKD, so a leading U+00B4 is
+/// none. The line shows nothing of the passphrase.
+pub fn passphrase_edge_line(pass: &str, none: Option<&str>) -> Option<String> {
+    let kept = pass.trim_matches(|c| {
+        matches!(
+            c,
+            '\t' | ' ' | '\u{a0}' | '\u{2000}'
+                ..='\u{200a}' | '\u{202f}' | '\u{205f}' | '\u{3000}' | '\u{feff}'
+        )
+    });
+    if kept.len() == pass.len() {
+        None
+    } else if kept.is_empty() {
+        let none = none.map_or(String::new(), |n| format!("; for no passphrase, {n}"));
+        Some(format!(
+            "the passphrase from the prompt held only spaces, tabs or a byte-order mark. To use them as the passphrase, give --passphrase-exact{none}."
+        ))
+    } else {
+        Some(
+            "the passphrase from the prompt begins or ends with spaces, tabs or a byte-order mark, so it was not used. Remove them; or, if they are part of the passphrase, give --passphrase-exact."
+                .to_owned(),
+        )
+    }
 }
 
 /// The 15-bit mask of `letters` (letter B its top bit).

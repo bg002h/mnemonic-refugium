@@ -727,6 +727,8 @@ These strings are the test fixtures (§18); none is in `PUBLISHED_TEST_TAILS` (r
 
 - Asked for every seed made or read in the session, but the seeds the second bullet exempts, twice (ST-PP-01 or, for a brought seed,
   ST-PP-02; then ST-PP-03), never shown; empty = none; two that differ: ST-PP-04 and both again.
+- A first entry that begins or ends with a space, a tab or a byte-order mark, or holds nothing else (`mr1` spec errata E120): ST-PP-10
+  and the prompt again, unless `sit --passphrase-exact` was given. `root` and `child` refuse it as `mr` does (exit 8), with the same flag.
 - A grown seed whose role is `creator` and whose person is its root's `person`: ST-PP-05 first (B29). The root holder's grown emergency key (§8.4): the same (E-W2-9).
   Every other grown seed and the phone wallet seed: no passphrase is asked (none) (B51).
 - After the two that match (E-SIT-52): ST-PP-07 for an empty one, ST-PP-08 for a non-empty one, on every seed's passphrase
@@ -1338,6 +1340,7 @@ print as shown, E-SIT-27). Each id occurs once here.
 | ST-PP-07 | T | `no passphrase: <who> has none` (`<who>`: `root <n>` or `seed <L>`; E-SIT-52) |
 | ST-PP-08 | T | `passphrase set for <who>` (`<who>` as ST-PP-07's; E-SIT-52) |
 | ST-PP-09 | T | `Root <n> fingerprint: <fp>. You can record this fingerprint to compare when you restore the root. A mismatch means you restored a different root.` With a nonempty password also show `Someone with the seed words and this fingerprint can check password guesses. You may store the fingerprint separately.` |
+| ST-PP-10 | T | ``the passphrase begins or ends with spaces, tabs or a byte-order mark, so it was not used. If they are only a slip, type it again without them. If they are part of the passphrase, this sitting cannot take it: stop the sitting (Ctrl-C) and run the same command again with --passphrase-exact added after `mr-sitting sit`. The stop wipes the seeds made so far.`` For one that holds nothing else, `begins or ends with` is `held only`, and `If they are only a slip, type it again without them.` is `Type your passphrase here.`, or, where the question allows an empty answer, `Type your passphrase here, or press Enter alone for none.` |
 | ST-GR-01 | T | `seed <L> is grown from root <n>: made now, with no passphrase (only the root holder's own grown seeds are asked one). Its words and its plate, SEED <L>, come later in this sitting` (E-SIT-53) |
 | ST-HOT-02 | T | the error's text (K9), then ` Try <12 or 24> words? (y/n)` (one line; K9's `Display`, no `mr: `; `<12 or 24>` the other length; E-SIT-35) |
 | ST-HOT-03 | T | `no phone wallet in this sitting: the cold keys finish` |
@@ -1700,6 +1703,8 @@ under `/dev/shm` (tmpfs).
 | ms_sit_published_drawn | §9.5, AW 6 | drawn coins: 15 `T`, then the 237 flips of K10's `spec coins vector` input | ST-D-17 |
 | ms_sit_method_default | §8.3, W-walk-9 | empty answer; `5` | ST-D-01 (hand-checkable); ST-M-02 |
 | ms_sit_passphrase_prompts | §10, W-walk-12 | the C answers with `a` then `b` | ST-PP-01 `Only bob types it; bob will need it`; ST-PP-04 then the prompt again |
+| ms_sit_passphrase_edge_space | §10 | the C answers with `x` and a space, then `x` twice | ST-PP-10, then the prompt again; I2 key C fingerprint = with `x` |
+| ms_sit_passphrase_edge_space_stop_then_exact | §10 | the C answers with `x` and a space; Ctrl-C, `y`; the same plan and hand-back path with `sit --passphrase-exact`, then `x` and a space twice | ST-PP-10; exit 130, no hand-back; then exit 0, I2 key C fingerprint = with `x` and a space |
 | ms_sit_brought_24 | §8.2 | plan-k.txt, the §9.6 brought 24 | ST-BR-06 `its letter is K`; ST-PP-02; I2 `key K`, fingerprint of that seed |
 | ms_sit_brought_12_yes | §8.2, AW 13 | brought 12, `y` | ST-BR-08 with Q4's text; I2 `key M`; I3 ms1 of 16 bytes |
 | ms_sit_brought_12_no | §8.2, B44 | brought 12, `n` | ST-BR-09; exit 1; no I2; no `refugium-sitting` |

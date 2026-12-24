@@ -114,9 +114,11 @@ pub fn root(
     r: &mut Report,
 ) -> Result<u8, Failure> {
     install_valve_gate();
+    let exact = crate::session::PASSPHRASE_EXACT.load(std::sync::atomic::Ordering::Relaxed);
     let args = |from| RootArgs {
         letters: letters.to_vec(),
         from,
+        passphrase_exact: exact,
     };
     match from {
         From::Coins => mr_cli::root::run(&args(RootFrom::Coins), network, r),
@@ -126,7 +128,7 @@ pub fn root(
             mr_cli::root::preamble(letters)?;
             let rolls = ask_until_empty(ST_R_01)?.unwrap_or_else(|| Zeroizing::new(String::new()));
             let coins = dice_hand_coins(&rolls)?;
-            mr_cli::root::run_with_input(letters, Source::Coins, coins, r)
+            mr_cli::root::run_with_input(letters, Source::Coins, coins, exact, r)
         }
     }
 }
@@ -278,9 +280,13 @@ mod valve_gate_tests {
         crate::valve::fire_for_test(12);
         stdin_of("no\n\n\n");
         let mut r = Report::default();
-        let Err(f) =
-            mr_cli::root::run_with_input(&b(), Source::Coins, Zeroizing::new(coins()), &mut r)
-        else {
+        let Err(f) = mr_cli::root::run_with_input(
+            &b(),
+            Source::Coins,
+            Zeroizing::new(coins()),
+            false,
+            &mut r,
+        ) else {
             panic!("a refusal stops root")
         };
         assert_eq!((f.code, f.message.as_str()), (130, ST_HARD_15));
@@ -352,7 +358,7 @@ mod valve_gate_tests {
         let draws = ask_until_empty("draws:").expect("read").expect("lines");
         crate::valve::fire_for_test(12);
         let mut r = Report::default();
-        let got = mr_cli::root::run_with_input(&b(), Source::Coins, draws, &mut r);
+        let got = mr_cli::root::run_with_input(&b(), Source::Coins, draws, false, &mut r);
         assert_eq!(got.map_err(|f| f.message), Ok(0));
         assert_eq!(unread(), "", "the phrase and both passphrases were read");
     }

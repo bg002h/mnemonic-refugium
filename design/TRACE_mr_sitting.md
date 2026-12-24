@@ -113,6 +113,8 @@ itself), or 32 if the wipe failed. Rows E105 changed say so in their own cells.
 | ms_sit_eof_stops | §3.7 | stdin ends at the plate check | ST-END-03; exit 1 |
 | ms_sit_handback_atomic | §5 | ms_sit_drawn_coins | I2 mode 0600; no `.tmp` left; I2 first line `refugium-handback 1`; `made-by mr-sitting <version> (<commit8>)` |
 | ms_sit_passphrase_prompts | §10, W-walk-12 | the C answers with `a` then `b` | ST-PP-01 `Only bob types it; bob will need it`; ST-PP-04 then the prompt again Plan leg 1 (§10, ST-PP-03, ST-PP-06): ST-PP-03 follows ST-PP-01 each time (twice after the mismatch); with `x` typed twice: ST-PP-06 (K18's text for seed C) after it. |
+| ms_sit_passphrase_edge_space | §10 | the C answers with `x` and a space, then `x` twice | ST-PP-10, then the prompt again; I2 key C fingerprint = with `x` |
+| ms_sit_passphrase_edge_space_stop_then_exact | §10 | the C answers with `x` and a space; Ctrl-C, `y`; the same plan and hand-back path with `sit --passphrase-exact`, then `x` and a space twice | ST-PP-10; exit 130, no hand-back; then exit 0, I2 key C fingerprint = with `x` and a space |
 | ms_sit_plate_mistyped | §11.2 | one word changed | ST-PL-07, ST-PL-09 |
 | ms_sit_published_drawn | §9.5, AW 6 | drawn coins: 15 `T`, then the 237 flips of K10's `spec coins vector` input | ST-D-17 |
 | ms_sit_skip_ack | §11.2 step 5, M6 | `s`, then `PLATE  seed c is NOT checked` | I2 key C `verified no`; exit 0 Plan leg 1 (§11.2 step 5, ST-PL-10): ST-PL-10 follows ST-PL-09's `s`, naming plate `SEED C`. |
