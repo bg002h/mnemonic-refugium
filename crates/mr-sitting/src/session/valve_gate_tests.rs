@@ -559,6 +559,101 @@ fn ms_eos_probe_default_refused_creator_camera() {
     assert!(!said(&ui, "CREATOR SHEET VERIFIED"), "{:?}", ui.said);
 }
 
+/// A terminal for the binary-scan rows: scripted keys; a scan counts itself, fires the valve
+/// while it waits and reads nothing.
+struct Scan {
+    keys: VecDeque<crate::tui::keys::Key>,
+    frames: std::rc::Rc<std::cell::RefCell<String>>,
+    scans: std::rc::Rc<std::cell::Cell<usize>>,
+}
+
+impl crate::tui::Port for Scan {
+    fn size(&mut self) -> (u16, u16) {
+        (100, 60)
+    }
+    fn write(&mut self, frame: &Zeroizing<String>) {
+        self.frames.borrow_mut().push_str(frame);
+    }
+    fn event(&mut self) -> crate::tui::Event {
+        self.keys
+            .pop_front()
+            .map_or(crate::tui::Event::Eof, crate::tui::Event::Key)
+    }
+    fn raw_seed(&mut self, _length: usize) -> Option<Zeroizing<Vec<u8>>> {
+        self.scans.set(self.scans.get() + 1);
+        crate::valve::fire_for_test(12);
+        Some(Zeroizing::new(Vec::new()))
+    }
+}
+
+/// `seed_scan_line("raw12")` on `main` with `lines` typed: what it returned, what was drawn,
+/// how many scans ran and whether any typed key was left unread.
+fn scan(lines: &[&str], fired_before: bool) -> (Option<String>, String, usize, usize) {
+    crate::hardening::note_network("main");
+    let keys = lines
+        .iter()
+        .flat_map(|l| {
+            l.bytes()
+                .map(crate::tui::keys::Key::Byte)
+                .chain([crate::tui::keys::Key::Enter])
+        })
+        .collect();
+    let frames = std::rc::Rc::new(std::cell::RefCell::new(String::new()));
+    let scans = std::rc::Rc::new(std::cell::Cell::new(0));
+    let port = Scan {
+        keys,
+        frames: std::rc::Rc::clone(&frames),
+        scans: std::rc::Rc::clone(&scans),
+    };
+    let mut ui = crate::tui::Tui::with_port(port, false);
+    if fired_before {
+        crate::valve::fire_for_test(12);
+    }
+    let got = crate::net::Ui::seed_scan_line(&mut ui, Zeroizing::new("raw12".to_owned()))
+        .map(|z| z.to_string());
+    // What a further read gets is what the call left unread.
+    let mut left = 0;
+    while crate::net::Ui::ask(&mut ui).is_some() {
+        left += 1;
+    }
+    drop(ui);
+    let drawn = frames.borrow().clone();
+    (got, drawn, scans.get(), left)
+}
+
+/// The words of ST-HARD-13 that no other line holds, short enough not to wrap.
+const GATE: &str = "can no longer keep";
+
+/// S-1 (mr#272 review): the valve fires during a binary scan that fails; the retry read asks the
+/// phrase first, and takes the seed line only after it.
+#[test]
+fn ms_hard_valve_gate_raw_retry() {
+    let (got, drawn, scans, left) = scan(&[PHRASE, "seed line"], false);
+    assert!(drawn.contains(GATE), "no consent before the retry read");
+    assert_eq!(got.as_deref(), Some("seed line"));
+    assert_eq!((scans, left), (1, 0));
+}
+
+/// mr#273 review s2 I3: a refused phrase at the retry gate stops; the seed line is not read.
+#[test]
+fn ms_hard_valve_gate_raw_retry_refused() {
+    let (got, drawn, scans, left) = scan(&["no", "seed line"], false);
+    assert!(drawn.contains(GATE), "no consent before the retry read");
+    assert_eq!(got, None, "the seed line was read after a refusal");
+    assert_eq!((scans, left), (1, 1));
+}
+
+/// mr#273 review s2 I2: the valve fired while the holder's line was awaited; no scan starts
+/// before the consent.
+#[test]
+fn ms_hard_valve_gate_raw_first_scan() {
+    let (got, drawn, scans, _) = scan(&["no"], true);
+    assert!(drawn.contains(GATE), "no consent before the scan");
+    assert_eq!(got, None);
+    assert_eq!(scans, 0, "the scan started without the consent");
+    assert!(!drawn.contains("Ready for binary"), "{drawn}");
+}
+
 /// ST-HARD-07 on the stick (B6): the strict `<next>`, written or not, never the ordinary host's.
 #[test]
 fn ms_eos_strict_st_hard_07_next() {
