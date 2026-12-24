@@ -29596,8 +29596,8 @@ register the `-tr` members
   On a later card with a new hot child, which is bound to the cards it
   follows, the line ends "and this kit makes no card alone. Its seeds and
   plates still spend with any copy of the card", and no other re-mint line
-  is printed. A kept hot child is not derived again, and its card's lines
-  are unchanged.
+  is printed. A kept hot child is not derived again: its card's lines
+  stay, and name the seat's mk1 plate beside the hot device's record.
   **Re-mint lines on a shapes or root-mode card** (fold I, *default*).
   Recovery is `export`'s. The re-mint sheet carries **every input of
   the run**: the template or **the shapes file printed in full** (every
