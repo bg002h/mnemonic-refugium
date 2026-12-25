@@ -13,6 +13,16 @@
 //! epoch meets M (§7a step (1): "one threshold for both"). A height lock at
 //! or below the tip is past and meets no lead (E90).
 
+macro_rules! default_lead {
+    ($days:literal) => {
+        /// Bare days passed to the CLI duration and day parsers.
+        pub const DEFAULT_MIN_LEAD_DAYS: &str = stringify!($days);
+        /// The same default for deciding whether to print a custom lead.
+        pub const DEFAULT_MIN_LEAD_SECONDS: i64 = $days * 86_400;
+    };
+}
+default_lead!(30);
+
 use std::collections::BTreeSet;
 
 use crate::error::Error;

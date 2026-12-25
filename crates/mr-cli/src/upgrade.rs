@@ -69,7 +69,7 @@ pub struct UpgradeArgs {
     #[arg(long)]
     pub no_other_cards_on_these_paths: bool,
     /// The minimum lead, in days (default 30; 0 admitted).
-    #[arg(long, value_name = "L", value_parser = parse_days, default_value = "30")]
+    #[arg(long, value_name = "L", value_parser = parse_days, default_value = mr_codec::current::DEFAULT_MIN_LEAD_DAYS)]
     pub min_lead: u32,
     /// Accept a deadline already past or closer than --min-lead.
     #[arg(long)]

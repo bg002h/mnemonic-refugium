@@ -280,7 +280,8 @@ fn run_current(
                     let call = mr_codec::handout::CardCall {
                         strings: &strings,
                         network,
-                        min_lead: (parts.min_lead.seconds != 30 * 86_400)
+                        min_lead: (parts.min_lead.seconds
+                            != crate::current::DEFAULT_MIN_LEAD_SECONDS)
                             .then_some(parts.min_lead.text.as_str()),
                         accept_tip: parts.tip.accept_tip,
                         shape: printed_shape,
