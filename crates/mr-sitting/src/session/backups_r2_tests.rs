@@ -1748,7 +1748,9 @@ fn extra_plate_storage_repeated_at_steel_write() {
 fn recut_leaves_previous_paper_part_alone() {
     let (ok, said, copies) = card_run(
         "paper-first",
-        &[MR1, "mk1bad", "f", "", MK1, "mk1bad", "e", "", MK1_EXTRA, "y"],
+        &[
+            MR1, "mk1bad", "f", "", MK1, "mk1bad", "e", "", MK1_EXTRA, "y",
+        ],
     );
     assert_eq!(times(&said, CARD_AGAIN), 0, "{said:#?}");
     assert_eq!(copies, [["steel"], ["paper"], ["steel"]], "{said:#?}");
