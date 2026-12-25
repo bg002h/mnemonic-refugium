@@ -782,7 +782,7 @@ fn ms_r2_readback_seed_form_names_scan() {
         ui.forms,
         [(
             "Check seed C from its backup".to_owned(),
-            "Use SEED C: SIGNING DEVICE ONLY. Scan its ms1 or CompactSeedQR (hex scanner, or type raw12/raw24 for binary). Or type its 24 words from the paper or steel, not from memory.".to_owned(),
+            "Use SEED C: SIGNING DEVICE ONLY. Scan its ms1 or CompactSeedQR if present (hex scanner, or type raw12/raw24 for binary). Or type its 24 words from the paper or steel, not from memory.".to_owned(),
             "No passphrase is asked for this plate".to_owned()
         )],
         "{:#?}",

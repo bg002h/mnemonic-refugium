@@ -1145,7 +1145,7 @@ impl Session<'_, '_> {
             self.plates[i].title.clone()
         };
         let instruction = format!(
-            "Use {plate}. Scan its ms1 or CompactSeedQR (hex scanner, or type raw12/raw24 for binary). Or type its {count} words from the paper or steel, not from memory."
+            "Use {plate}. Scan its ms1 or CompactSeedQR if present (hex scanner, or type raw12/raw24 for binary). Or type its {count} words from the paper or steel, not from memory."
         );
         self.seed_form(title, instruction, self.next_asked(i));
     }

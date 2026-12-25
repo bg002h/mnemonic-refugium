@@ -288,7 +288,7 @@ fn ms_sit_transcript_hot() {
         ),
         format!(
             // §W6: no passphrase screen follows this read-back, so its seed form (ST-SF-09) is what shows.
-            "Use {t}. Scan its ms1 or CompactSeedQR (hex scanner, or type raw12/raw24 for binary). Or type its 12 words from the paper or steel, not from memory."
+            "Use {t}. Scan its ms1 or CompactSeedQR if present (hex scanner, or type raw12/raw24 for binary). Or type its 12 words from the paper or steel, not from memory."
         ),
         format!("the phone wallet seed's plate \"{t}\" is checked: it matches"),
     ];

@@ -258,7 +258,7 @@ fn read_plate(ui: &mut dyn Ui) -> Option<Zeroizing<Vec<u8>>> {
     let mut notice = String::new();
     loop {
         let instruction = format!(
-            "{ST_V_01} CompactSeedQR: use hex scanner output, or type raw12/raw24 for binary."
+            "{ST_V_01} CompactSeedQR, if present: use hex scanner output, or type raw12/raw24 for binary."
         );
         match read_typed(
             ui,
