@@ -719,8 +719,13 @@ mod tests {
 
     #[test]
     fn offline_names_validate_display_values_only() {
-        let e = name_load(json!({"not\na label":"Dave"})).err().unwrap_or_default();
-        assert!(e.starts_with("Could not start the matching offline finalizer"), "{e}");
+        let e = name_load(json!({"not\na label":"Dave"}))
+            .err()
+            .unwrap_or_default();
+        assert!(
+            e.starts_with("Could not start the matching offline finalizer"),
+            "{e}"
+        );
     }
 
     #[test]
