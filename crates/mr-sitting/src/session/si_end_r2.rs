@@ -452,7 +452,8 @@ impl Session<'_, '_> {
             Ok(r) => r,
             Err(e) => {
                 self.say(&format!(
-                    "The sitting receipt cannot be made: {e}. Nothing is delivered."
+                    "The sitting receipt cannot be made: {}. Nothing is delivered.",
+                    e.trim_end_matches('.')
                 ));
                 self.report = Some(Report::R2Stop(wipe::Stage::B, wipe::device_end04()));
                 self.ended = Some(mr_cli::exit_codes::INVALID);

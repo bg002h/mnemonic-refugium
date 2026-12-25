@@ -1359,3 +1359,39 @@ fn ms_r2_plate_titles_and_public_readback() {
             .any(|line| line.contains("is checked: it matches"))
     );
 }
+
+#[test]
+fn ms_r2_si10_names_the_unread_public_item() {
+    let mut ui = t(true, &s(&[""]), &[], None);
+    {
+        let mut x = r2(&mut ui, None);
+        x.r2_items.push(super::backups_r2::R2Item {
+            kit: "Alice".into(),
+            label: "Refugium card (mr1) part 1 of 1".into(),
+            value: MR1_A.into(),
+            kind: "mr1",
+            copies: vec![],
+            plate: None,
+            unread: true,
+        });
+        assert!(x.si10(false).is_ok());
+    }
+    assert!(ui.said.iter().any(|l| {
+        l.contains("whose read-back you skipped: Alice · Refugium card (mr1) part 1 of 1.")
+    }));
+}
+
+#[test]
+fn ms_r2_receipt_error_stops_before_delivery() {
+    let mut ui = t(true, &s(&[""]), &[], None);
+    {
+        let mut x = r2(&mut ui, None);
+        x.finalized = None;
+        assert!(x.end_r2(&inv(vec![]), false).is_err());
+        assert_eq!(x.ended, Some(mr_cli::exit_codes::INVALID));
+        assert!(matches!(x.report, Some(Report::R2Stop(wipe::Stage::B, _))));
+    }
+    assert!(ui.said.iter().any(|l| l.contains(
+        "The sitting receipt cannot be made: Missing finalized wallet. Nothing is delivered."
+    )));
+}
