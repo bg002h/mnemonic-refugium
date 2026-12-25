@@ -1071,18 +1071,34 @@ impl Drop for Prepared {
     }
 }
 
+// Forget the handle only when the adapter has released every mapping.
+fn stop_stream<T: Copy>(stream: &mut Option<T>, stop: impl FnOnce(T) -> bool) -> Result<()> {
+    if let Some(handle) = *stream {
+        if !stop(handle) {
+            return Err("Could not stop the camera cleanly. Reconnect it and retry.");
+        }
+        *stream = None;
+    }
+    Ok(())
+}
+
+#[test]
+fn failed_stream_stop_preserves_the_handle_for_retry() {
+    let mut stream = Some(42);
+    assert!(stop_stream(&mut stream, |_| false).is_err());
+    assert_eq!(stream, Some(42));
+    stop_stream(&mut stream, |id| id == 42).unwrap();
+    assert_eq!(stream, None);
+    stop_stream(&mut stream, |_| panic!("already released")).unwrap();
+}
+
 impl Prepared {
     pub(crate) fn stop(&mut self) -> Result<()> {
         self.bad_frames = 0;
-        if let Some(stream) = self.stream.take() {
-            // SAFETY: take releases the single owner while its fd is still live.
-            if unsafe { sitting_camera_stop(stream.as_ptr()) } != 0 {
-                // The adapter kept its struct (a map would not release): keep the handle for a retry.
-                self.stream = Some(stream);
-                return Err("Could not stop the camera cleanly. Reconnect it and retry.");
-            }
-        }
-        Ok(())
+        stop_stream(&mut self.stream, |stream| {
+            // SAFETY: this exclusive borrow owns the stream and its file descriptor is live.
+            unsafe { sitting_camera_stop(stream.as_ptr()) == 0 }
+        })
     }
 
     /// The unit rows' constructor: they test the valve, so they run in best-effort mode (E-SIT-71).
