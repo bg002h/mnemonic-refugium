@@ -125,7 +125,9 @@ fn card_check(
             );
         }
     }
-    let lines = match mr_codec::chunked::decode_strings(&rep.strings, network) {
+    let decoded = mr_codec::chunked::decode_strings(&rep.strings, network);
+    let decodes = rep.incomplete() || decoded.is_ok();
+    let lines = match decoded {
         Ok(card) => {
             // Placeholders in capitals, never `<…>`: pasted unedited, `<`
             // is a redirection in every shell (errata E51, the wallet
@@ -212,7 +214,7 @@ fn card_check(
             )]
         }
     };
-    (lines, rep.decodes(network))
+    (lines, decodes)
 }
 
 /// Whether a refusal is of a version or a field this release does not read:
