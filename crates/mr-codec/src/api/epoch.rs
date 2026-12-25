@@ -113,7 +113,7 @@ pub enum SlotResult {
 /// the run. It takes no `Io`: `mr current` asks nothing and prints nothing
 /// at once. An error that ends `mr current` (the card, the chain, the shape,
 /// the tip, a slot the card lacks) is the `Failure` the library made for it,
-/// passed on.
+/// passed on. A later error discards earlier slot results, including their refusal texts.
 ///
 /// It does not return `mr current`'s report or exit code, and it does not
 /// label a marked row's refusal as `mr` does.
