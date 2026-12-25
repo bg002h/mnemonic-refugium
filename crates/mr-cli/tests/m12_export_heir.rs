@@ -393,6 +393,7 @@ fn m12_heir_file_empty_window_continues() {
 
 /// The heir file's lines, the line `export` prints beginning "run
 /// `--history` as well for: " (a run without `--history`), and its args.
+/// Use a unique tag per test. Concurrent exports must never share an output file.
 fn heir_and_advice(fx: &Fx, tag: &str, history: bool) -> (Vec<String>, String) {
     let plain = export_plates(fx, &[]);
     code(&plain, 0);
