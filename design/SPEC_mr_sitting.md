@@ -2120,6 +2120,7 @@ without `--root-record`, and of a `mr child` run that asks nothing, beyond §19'
   failing letter in every run (a passing default-walk run with another root's letters gains
   prompts on stderr and reads more stdin; its stdout and exit code stay the same when they are
   answered empty). Ruled (a); §14.9 item 2 and row `ms_child_pass_default_walk` are written to it.
+  Update 2026-12-24: §14.9 item 2 now also restricts the default walk to letters allowed by the plate mask.
 - **STOP-7 (B48 × B29; texts beyond the first card that say a root child carries no passphrase):
   RULED, B49** (option (a), coordinator call, FYI to Brian: "AT28, AT29, the successor rehearsal line
   and the root procedures (and their toolkit manual mirrors, as owed-to-build lockstep) change to the
