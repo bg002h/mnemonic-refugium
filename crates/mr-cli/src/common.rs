@@ -947,10 +947,6 @@ pub fn set_verb(verb: &'static str) {
 /// 64, before anything is printed or read.
 fn after_whole_text() -> Result<(), Failure> {
     match stdin_whole_text() {
-        Some(a) if a.starts_with("`--seeds-file` ") => Err(Failure::usage(format!(
-            "{a} and `{}`'s questions both read stdin, and stdin can be read once. {SEED_LINES_REMEDY}",
-            VERB.get().copied().unwrap_or("mr")
-        ))),
         Some(a) => Err(Failure::usage(format!(
             "{a} and `{}`'s questions both read stdin, and stdin can be read once. Give {a} a file.",
             VERB.get().copied().unwrap_or("mr")
@@ -958,8 +954,6 @@ fn after_whole_text() -> Result<(), Failure> {
         None => Ok(()),
     }
 }
-
-pub(crate) const SEED_LINES_REMEDY: &str = "To avoid seed files, replace all `--seeds-file` arguments with `--seeds -` and enter the seeds in order, then an empty line.";
 
 /// The line reader a host program sets (mr-sitting `root`, `child`: a read
 /// that a stop signal ends, E-SIT-70). `mr` sets none, so its reads stay
