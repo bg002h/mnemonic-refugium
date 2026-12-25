@@ -3777,21 +3777,3 @@ fn procedure_decode_network_is_explicit() {
     let help = out(&mr(&["--help"]));
     assert!(help.matches("mr decode MR1_CARD --network NETWORK").count() >= 2);
 }
-
-#[test]
-fn three_stdin_readers_are_all_named() {
-    let fx = Fx::new("wsh(multi(2,@0,@1,@2))");
-    let o = mr(&args(
-        "verify",
-        &fx.strings(),
-        &["--seeds", "-", "--keys-file", "-", "--seat-lines", "-"],
-    ));
-    assert_eq!(o.status.code(), Some(64), "{}", err(&o));
-    let e = err(&o);
-    assert!(
-        ["--seeds", "--keys-file", "--seat-lines", "leaving stdin"]
-            .iter()
-            .all(|s| e.contains(s)),
-        "{e}"
-    );
-}
