@@ -1793,6 +1793,17 @@ fn w14s2_typed_stdout_fields() {
             "{}",
             hidden.outcome.stderr().as_str()
         );
+        let language = hidden
+            .closing_items
+            .iter()
+            .filter(|i| i.source == tv::ChecklistSource::SeedLanguageConsent)
+            .collect::<Vec<_>>();
+        assert_eq!(language.len(), 1);
+        assert!(
+            language[0]
+                .text
+                .contains("some signers take English words only")
+        );
         typed_public_strings(&hidden);
         let placeholder = "    (a letter line naming a seed's word 1: printed on stderr)";
         assert!(
@@ -1863,6 +1874,17 @@ fn w14s2_typed_stdout_fields() {
             "Alice's phone\n",
         );
         assert_eq!(hot.outcome.code(), 0);
+        let checks = hot
+            .closing_items
+            .iter()
+            .filter(|i| i.source == tv::ChecklistSource::HotCheck)
+            .collect::<Vec<_>>();
+        assert_eq!(checks.len(), 1);
+        assert!(
+            checks[0]
+                .text
+                .starts_with("before the first deposit to the cheap hot wallet")
+        );
         typed_public_strings(&hot);
         // HC itself keeps the parent plate. Listing hot as well exercises
         // an actual child plate, whose engraved letter differs from B.
