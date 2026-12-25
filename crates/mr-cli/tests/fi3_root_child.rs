@@ -51,7 +51,7 @@ const ENGRAVE: &str = "engrave this root only after `create` accepts it, as the 
 const CHILD_ROOT_PROMPT: &str =
     "root: type its 24 words or its ms1 string, on one line or several, then an empty line to end:";
 /// E-SIT-84: the prompt on a terminal, which ends by itself at a complete root.
-const CHILD_ROOT_PROMPT_TTY: &str = "root: type or scan its 24 words or its ms1 string; it ends by itself when the root is complete:";
+const CHILD_ROOT_PROMPT_TTY: &str = "root: type or scan its 24 words or its ms1 string; it ends by itself when the root is complete. An empty line ends an incomplete entry:";
 const CHILD_PASS_1: &str = "the root's passphrase (empty for none; not shown):";
 const CHILD_PASS_2: &str = "the root's passphrase again:";
 
@@ -1388,7 +1388,7 @@ fn child_on_a_terminal(lines: &[&str], until: &str) -> (String, bool) {
 }
 
 /// M-36 (E-SIT-84): on a terminal the prompt reads `root: type or scan its 24 words or its ms1
-/// string; it ends by itself when the root is complete:` and the read stops at a complete root:
+/// string; it ends by itself when the root is complete. An empty line ends an incomplete entry:` and the read stops at a complete root:
 /// 24 words on one line or over lines, or one whole ms1 string, with no empty line typed; 12
 /// words are not a complete root.
 #[test]
