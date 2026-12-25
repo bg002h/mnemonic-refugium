@@ -1348,6 +1348,8 @@ impl Pty {
 
     /// Reads until a whole screen a terminal would show satisfies `ok`
     /// (`what` names it); panics after 60 seconds with the screen.
+    /// A screen replaced within [`STILL`] is not judged. If several frames arrive
+    /// more than [`STILL`] apart, match the final line to avoid accepting a partial screen.
     pub fn wait_screen(&mut self, what: &str, ok: impl Fn(&[String]) -> bool) {
         self.wait_rows(what, "the terminal", Term::used, ok);
     }
@@ -1450,6 +1452,7 @@ impl Pty {
     }
 
     /// Reads until 400 ms pass with no output and no screen is half drawn (or 10 s in all).
+    /// At the deadline this returns whatever arrived, even a partial frame.
     pub fn settle(&mut self) {
         use std::sync::mpsc::RecvTimeoutError;
         let end = std::time::Instant::now() + std::time::Duration::from_secs(10);
