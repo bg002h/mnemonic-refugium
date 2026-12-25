@@ -181,3 +181,13 @@ exec sleep 30";
     p.wait_body("the screen", |r| r.join(" ").contains("first line"));
     assert!(p.term().body().join(" ").contains("last line"));
 }
+
+#[test]
+fn harness_settle_paces_closed_output() {
+    let mut p = Pty::start(Path::new("/bin/true"), &[], &bare());
+    assert_eq!(p.finish(), 0);
+    // With the stream drained, each settle must still pace the driver's retries.
+    let start = std::time::Instant::now();
+    p.settle();
+    assert!(start.elapsed() >= std::time::Duration::from_millis(400));
+}

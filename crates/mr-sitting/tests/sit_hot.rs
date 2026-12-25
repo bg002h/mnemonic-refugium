@@ -19,7 +19,7 @@ fn root_words() -> &'static str {
     })
 }
 const NAME_05_ALICE: &str = "Phone wallet seed (Alice), from seed B";
-const ST_HOT_03: &str = "no phone wallet in this sitting: the cold keys finish";
+const ST_HOT_03: &str = "no phone wallet in this sitting: wallet finalization cannot finish";
 const ST_HOT_05: &str = "these words go into mr-gui's hot wallet (to spend from that computer) or into Alice's phone wallet app (mr-gui then only watches): mr-gui asks which, after the card is made";
 
 /// The vector file's lines, `C5WORDS`, `C1WORDS`, `SEED Z`'s words.
@@ -288,7 +288,7 @@ fn ms_sit_transcript_hot() {
         ),
         format!(
             // §W6: no passphrase screen follows this read-back, so its seed form (ST-SF-09) is what shows.
-            "Use {t}. Scan its ms1 or CompactSeedQR (hex scanner, or type raw12/raw24 for binary). Or type its 12 words from the paper or steel, not from memory."
+            "Use {t}. Scan its ms1 or CompactSeedQR if present (hex scanner, or type raw12/raw24 for binary). Or type its 12 words from the paper or steel, not from memory."
         ),
         format!("the phone wallet seed's plate \"{t}\" is checked: it matches"),
     ];

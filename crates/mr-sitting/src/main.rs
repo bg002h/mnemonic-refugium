@@ -132,10 +132,13 @@ mod cli {
     #[derive(Subcommand)]
     pub enum Command {
         /// The plan-driven session.
+        #[command(after_help = "Exit bits: 2 invalid, 8 refused, 32 I/O")]
         Sit(SitArgs),
         /// Check a plate against the plan and its hand-back.
+        #[command(after_help = "Exit bits: 1 mismatch, 2 invalid, 8 refused, 32 I/O")]
         Verify(VerifyArgs),
         /// Read and verify a creator or holder recovery sheet on the offline computer.
+        #[command(after_help = "Exit bits: 2 invalid, 8 refused, 32 I/O")]
         RestoreSheet {
             /// JPEG or PNG of native wallet plates or a recovery sheet.
             #[arg(
@@ -165,16 +168,22 @@ mod cli {
             best_effort_memory: bool,
         },
         /// Make a root (`mr root`'s job).
+        #[command(after_help = "Exit bits: 2 invalid, 8 refused, 32 I/O")]
         Root(RootCmd),
         /// Print or check a root's children (`mr child`'s job).
+        #[command(after_help = "Exit bits: 1 mismatch, 2 invalid, 8 refused, 32 I/O")]
         Child(ChildCmd),
         /// Run a practice sitting on signet from a built-in case (with no case, list them).
+        #[command(after_help = "Exit bits: 2 invalid, 8 refused, 32 I/O")]
         Practice(PracticeArgs),
         /// What each term the sitting uses means (every entry, or the one named).
+        #[command(after_help = "Exit bits: 32 I/O")]
         Glossary(GlossaryArgs),
         /// Write a kit payload plan from mr-gui to the SeedHammer (in BOOTSEL).
+        #[command(after_help = "Exit bits: 2 invalid, 8 refused, 32 I/O")]
         KitWrite(KitWriteArgs),
         /// View paper backup QR codes and decoded cards from a saved public kit or kit payload plan.
+        #[command(after_help = "Exit bits: 2 invalid, 8 refused, 32 I/O")]
         KitView {
             #[arg(long, value_name = "FILE")]
             kit: PathBuf,
@@ -183,10 +192,13 @@ mod cli {
             network: Option<mr_codec::Network>,
         },
         /// Overwrite the SeedHammer's kit payload with random bytes (in BOOTSEL).
+        #[command(after_help = "Exit bits: 2 invalid, 8 refused, 32 I/O")]
         KitWipe,
         /// Erase a sitting's sealed payload from the SeedHammer (in BOOTSEL).
+        #[command(after_help = "Exit bits: 2 invalid, 8 refused, 32 I/O")]
         EraseSealed,
         /// Make a second seed plate of one person's seed for a kit, check it, and write a check file
+        #[command(after_help = "Exit bits: 2 invalid, 8 refused, 32 I/O")]
         KitSeed {
             /// The kit request file Refugium Wallet saved
             #[arg(long, value_name = "FILE")]
@@ -431,7 +443,10 @@ fn main() -> std::process::ExitCode {
         .spawn(run_main)
         .expect("spawn the mr-sitting thread");
     // A panic in the worker is a bug: exit 101, as a panicking main does.
-    let code = worker.join().unwrap_or(mr_cli::exit_codes::INTERNAL);
+    let code = worker.join().unwrap_or_else(|_| {
+        wipe::print_warnings();
+        mr_cli::exit_codes::INTERNAL
+    });
     // Waits for live closing-check runs; ends the watcher's grace.
     wipe::finished();
     // A session a signal stopped re-raises it once wiped (errata E105, the
@@ -450,6 +465,49 @@ fn version() -> &'static str {
 /// A subcommand's body, run after the start checks.
 #[cfg(target_os = "linux")]
 type Body = Box<dyn FnOnce(&mut mr_cli::common::Report) -> Result<u8, mr_cli::common::Failure>>;
+
+#[cfg(target_os = "linux")]
+fn requests_best_effort(command: &cli::Command) -> bool {
+    match command {
+        cli::Command::Sit(a) => a.best_effort_memory,
+        cli::Command::Verify(a) => a.best_effort_memory,
+        cli::Command::Root(a) => a.best_effort_memory,
+        cli::Command::Child(a) => a.best_effort_memory,
+        cli::Command::Practice(a) => a.best_effort_memory,
+        cli::Command::RestoreSheet {
+            best_effort_memory, ..
+        }
+        | cli::Command::KitSeed {
+            best_effort_memory, ..
+        } => *best_effort_memory,
+        cli::Command::Glossary(_)
+        | cli::Command::KitWrite(_)
+        | cli::Command::KitView { .. }
+        | cli::Command::KitWipe
+        | cli::Command::EraseSealed => false,
+    }
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn kit_seed_memory_mode_is_explicit() {
+    use clap::Parser;
+    let mut args = vec![
+        "mr-sitting",
+        "kit-seed",
+        "--request",
+        "req",
+        "--check",
+        "out",
+    ];
+    assert!(!requests_best_effort(
+        &cli::Cli::try_parse_from(&args).unwrap().command
+    ));
+    args.push("--best-effort-memory");
+    assert!(requests_best_effort(
+        &cli::Cli::try_parse_from(args).unwrap().command
+    ));
+}
 
 #[cfg(target_os = "linux")]
 fn run_main() -> u8 {
@@ -501,21 +559,27 @@ fn run_main() -> u8 {
             return code;
         }
     };
-    // §3.3 step 4 (E-SIT-71): the run's memory mode, set before anything reads a secret.
-    let best_effort = match &cli.command {
-        cli::Command::Sit(a) => a.best_effort_memory,
-        cli::Command::Verify(a) => a.best_effort_memory,
-        cli::Command::Root(a) => a.best_effort_memory,
-        cli::Command::Child(a) => a.best_effort_memory,
-        cli::Command::Practice(a) => a.best_effort_memory,
-        cli::Command::RestoreSheet {
-            best_effort_memory, ..
+    // A sitting already needs stdin for questions. Reject a conflicting input
+    // before opening any plan or starting host checks.
+    let dash = std::path::Path::new("-");
+    let conflict = match &cli.command {
+        cli::Command::Sit(a) if a.plan == dash => Some(("sit", "--plan")),
+        cli::Command::Sit(a) if a.closing_in.as_deref() == Some(dash) => {
+            Some(("sit", "--closing-in"))
         }
-        | cli::Command::KitSeed {
-            best_effort_memory, ..
-        } => *best_effort_memory,
-        _ => false,
+        cli::Command::Verify(a) if a.plan == dash => Some(("verify", "--plan")),
+        cli::Command::Verify(a) if a.hand_back == dash => Some(("verify", "--hand-back")),
+        _ => None,
     };
+    if let Some((verb, flag)) = conflict {
+        let _ = writeln!(
+            std::io::stderr(),
+            "mr-sitting: `{flag}` and `{verb}`'s questions both read stdin, and stdin can be read once. Give `{flag}` a file in place of `-`."
+        );
+        return mr_cli::exit_codes::USAGE;
+    }
+    // §3.3 step 4 (E-SIT-71): the run's memory mode, set before anything reads a secret.
+    let best_effort = requests_best_effort(&cli.command);
     if best_effort {
         hardening::request_best_effort();
     }
@@ -612,4 +676,21 @@ fn glossary_verb(term: &[String]) -> u8 {
         return mr_cli::exit_codes::USAGE;
     }
     stdout_text(&out, 0)
+}
+
+#[test]
+fn verb_help_bits() {
+    use clap::CommandFactory;
+    for verb in cli::Cli::command().get_subcommands_mut() {
+        let help = verb.render_long_help().to_string();
+        assert!(
+            help.trim_end()
+                .lines()
+                .last()
+                .unwrap()
+                .starts_with("Exit bits:"),
+            "{}",
+            verb.get_name()
+        );
+    }
 }

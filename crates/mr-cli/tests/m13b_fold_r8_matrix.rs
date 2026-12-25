@@ -364,12 +364,14 @@ fn try_mint(
     }
     if route != Route::Fps {
         u = u.with(&["--no-fingerprints"]);
-        for k in 0..u.n() {
-            if hot.as_ref().is_some_and(|(s, _)| *s == k) {
-                continue;
-            }
-            u = u.with(&["--accept-typed-letter", &format!("@{k}")]);
+    }
+    // No seed of a cold seat is given: a card without fingerprints needs the
+    // consent, and so do letters typed at one path (errata E139).
+    for k in 0..u.n() {
+        if hot.as_ref().is_some_and(|(s, _)| *s == k) {
+            continue;
         }
+        u = u.with(&["--accept-typed-letter", &format!("@{k}")]);
     }
     let o = u.run_in(DEV);
     if o.status.code() != Some(0) {

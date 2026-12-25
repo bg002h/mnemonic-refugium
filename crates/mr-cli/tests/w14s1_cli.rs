@@ -1982,6 +1982,11 @@ fn w14s1_at21_per_value() {
     let r3 = w14s1_common::r3();
     let o = run_create(&w14s1_common::r3a_args(&r3, &["--root", "-"]), "");
     exit(&o, 2);
+    assert!(
+        err(&o).contains("root 1: @0, @1, @3, @5 and @6; root 2: @2 and @4"),
+        "{}",
+        err(&o)
+    );
     let words = printed_create(&o, "addendum-to");
     let mut want = s(&["create", "--addendum-to"]);
     want.push(r3.value());

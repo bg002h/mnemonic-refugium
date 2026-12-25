@@ -33,7 +33,7 @@ pub fn run(
     }
     // Spec §7 `--network` (spec PR 35): a hand-out from a path-convention
     // card that fills a seat from its Pubkeys TLV needs `--network` given,
-    // exit 1, before any seat is filled.
+    // exit 8, before any seat is filled.
     mr_codec::network::check_tlv_handout(&card, crate::app::common::network_given())?;
     for w in &card.warnings {
         r.warn(w.to_string());
@@ -240,7 +240,7 @@ pub fn run(
     // The other cards' values come first (spec §13 item (1) (iii)): one that
     // differs is refused by its half before the positional card's untied
     // refusal, and a seat one ties is tied for the run (item (1) (i)).
-    let ties = if cards.len() > 1 {
+    let (ties, compared) = if cards.len() > 1 {
         seat::other_cards_checks(
             &cards,
             &all_checks,
@@ -250,9 +250,8 @@ pub fn run(
             seeds.as_ref().map(|s| &s.seeds[..]),
             r,
         )?
-        .0
     } else {
-        Vec::new()
+        Default::default()
     };
     let (_, seating) = seat::run(
         &SeatRun {
@@ -269,6 +268,7 @@ pub fn run(
         },
         r,
     )?;
+    seat::warn_other_card_keys(&cards, network, &keys.inputs, &compared, "address", r);
     for l in &seating.set_aside {
         r.warn(l.clone());
     }

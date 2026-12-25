@@ -9,27 +9,26 @@ pub(crate) const KS_05: &str = "Steel is not possible on this computer: <why>. T
 pub(crate) const KS_06: &str = "Take SEED <L> out of your backup box. Type its words, or its ms1 line, from the plate. Spaces and capitals do not matter. If SEED <L> has no plate of its own and grows from your root plate, type the root plate instead. Then an empty line:";
 pub(crate) const KS_07: &str =
     "That does not read as a seed: <reason>. Nothing is wrong yet. Type it again:";
-pub(crate) const KS_08: &str = "This is SEED <L>, <name>. It matches your wallets.";
+pub(crate) const KS_08: &str = "SEED <L> for <name> matches your wallets. If you entered a root, this is the seed grown from it.";
 pub(crate) const KS_09: &str =
     "This is SEED <M>, <other name>, not SEED <L>, <name>. Put it back and take out SEED <L>.";
 pub(crate) const KS_10: &str = "This looks like your root plate. If the root has a passphrase, type it now (not shown). If it has none, press Enter:";
 pub(crate) const KS_11: &str = "SEED <L> does not match without a passphrase. Type the passphrase <name> uses with this seed (not shown). It is not cut and not stored. If there is none, press Enter:";
 pub(crate) const KS_12: &str = "That passphrase does not match. Capitals and spaces matter. Type it again, or press Enter to give up:";
 pub(crate) const KS_13: &str = "This is not shown to be SEED <L>, <name>. If the seed has a passphrase, check that first: without it this plate cannot be checked against your wallets, and no second plate is made. It may be another person's seed, a root plate or your phone wallet's seed. Do not throw the plate away.";
-pub(crate) const KS_14: &str = "Put the plate you just typed back in your backup box now. The new one looks exactly the same. Type away when it is done:";
+pub(crate) const KS_14: &str = "Put the plate you just typed back in your backup box now. Keep the new copy separate. A root plate and the seed grown from it are different. Type away when it is done:";
 pub(crate) const KS_15: &str = "Write these six words on paper. They lock the seed on its way to the SeedHammer. Show them to nobody, and keep the paper until this run ends: <six words>. Then type them back:";
 pub(crate) const KS_16: &str = "Those are not the six words. Look at the paper again.";
 pub(crate) const KS_17: &str = "Loading replaces a locked seed that is still on the SeedHammer. If a sitting left one there that you have not cut yet, stop here and cut it first. Hold the SeedHammer's BOOTSEL button while you plug it into this computer, and unplug every other board. Press Enter when it is connected, or type paper to write the seed down instead:";
 pub(crate) const KS_18: &str = "The SeedHammer is loaded. Unplug it, connect it to its own power, open Sealed Payload and type the six words. It then works for about 80 seconds. Cut SEED <L>: DEVICE. When it is cut, type its ms1 line here, read from the new steel and from no other copy, then an empty line:";
 pub(crate) const KS_19: &str = "The copy of SEED <L> you typed matches.";
 pub(crate) const KS_20: &str = "Type your second copy of SEED <L>, words or ms1 line, not the one you just put back. This program cannot tell two equal copies apart. Then an empty line:";
-pub(crate) const KS_21: &str =
-    "The new copy is not right: <reason>. Type a to type it again<choices>:";
+pub(crate) const KS_21: &str = "The new copy is not right: <reason>. Type a to type it again<choices>, or press Ctrl-C to stop:";
 pub(crate) const KS_22: &str = "The check file could not be written to <path>: <why>. Press Enter to try again, or type another path that does not exist yet, with its folder (./name puts it in the folder this program was started in):";
 pub(crate) const KS_23: &str = "The check file is written: <path>. It holds no secret. Write this check code on paper: <code>. Refugium Wallet asks for it.";
 pub(crate) const KS_24: &str = "Type the check code from your paper:";
 pub(crate) const KS_25: &str = "That is not the code. It is on the screen above.";
-pub(crate) const KS_26: &str = "Done. Put the new SEED <L> copy in an envelope marked <NAME>, SECRET, and keep it apart from your backup box until you pack the kit. Take the check file and the code to Refugium Wallet. For the next person, run this command again.";
+pub(crate) const KS_26: &str = "Done. Put the new SEED <L> copy in an envelope marked <NAME>, SECRET, and keep it apart from your backup box until you pack the kit. Take the check file and the code to Refugium Wallet. For the next person, run this command with a new --check file name.";
 pub(crate) const KS_27: &str = "If the SeedHammer cut a new SEED <L> plate in this run, that plate still holds readable parts of the seed. Destroy that plate only, never a plate that was not cut in this run: cut through every line. Type destroyed when it is done, or none if nothing was cut:";
 pub(crate) const KS_27A: &str = "The plate you typed is SEED <M>, <other name>, so this run did not cut it. It may be the only plate of that seed: do not destroy it. Put it back where it came from. If the SeedHammer also cut a new SEED <L> plate in this run, cut through every line of that one. Type destroyed when it is done, or none if nothing was cut:";
 pub(crate) const KS_28: &str = "The SeedHammer was not erased and may still hold SEED <L>, locked with the six words. Destroy the paper with the six words now. Keep the SeedHammer with you until mr-sitting erase-sealed says it is blank. If somebody could have both the SeedHammer and that paper, treat SEED <L> as stolen: in Refugium Wallet open Kits and choose This kit is gone.";
@@ -40,9 +39,9 @@ pub(crate) const KS_30A: &str = "This computer cannot erase it now: <why>. Type 
 pub(crate) const KS_31: &str = "Is the SeedHammer lost, or was it already erased with mr-sitting erase-sealed? If it is lost, destroy the old paper with the six words. Go on without erasing? (y/n)";
 pub(crate) const KS_32: &str = "This computer cannot remember that the SeedHammer is loaded. If this run stops, run mr-sitting erase-sealed before anything else.";
 pub(crate) const KS_33: &str = "Write this down exactly, with the title. Seen by no one, no photo. Press Enter when it is written; this program then clears the screen.";
-pub(crate) const KS_34: &str = "Stopped. Nothing was put on the SeedHammer and no check file was written. Your wallets and your backup are as they were. If you wrote a new copy on paper in this run, destroy that new paper only. Keep every plate and paper you had before this run.";
+pub(crate) const KS_34: &str = "Stopped. Nothing was put on the SeedHammer in this run. An earlier load may still be on it. No check file was written. Your wallets and your backup are as they were. If you wrote a new copy on paper in this run, destroy that new paper only. Keep every plate and paper you had before this run.";
 pub(crate) const KS_35: &str = "Stopped. Your wallets and your backup are as they were, but the SeedHammer may still hold SEED <L>, locked. Connect it with BOOTSEL held and run: mr-sitting erase-sealed. Then destroy the paper with the six words. A new plate that was not answered matches: cut through every line.";
-pub(crate) const KS_36: &str = "Stopped. The SeedHammer holds nothing. The new plate matched, but no check file was written: run this command again and choose have.";
+pub(crate) const KS_36: &str = "Stopped. The copy matched, but no check file was written. Keep the matching copy safe. Run this command again and choose have.";
 pub(crate) const KS_37: &str =
     "Stopped after the check file was written: <path>. Its code is <code>. The new copy is good.";
 pub(crate) const KS_38: &str = "Stopped. The SeedHammer holds nothing and no check file was written. Your wallets and your backup are as they were. Cut through every line of any new plate that was not answered matches, and destroy any new paper copy written in this run. Keep every plate and paper you had before this run.";

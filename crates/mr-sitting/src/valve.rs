@@ -107,10 +107,9 @@ fn again<F: Fn() -> *mut u8>(f: F) -> *mut u8 {
     if !p.is_null() {
         return p;
     }
-    let e = std::io::Error::last_os_error()
-        .raw_os_error()
-        .unwrap_or(libc::ENOMEM)
-        .max(1);
+    // System can use posix_memalign, which leaves errno unchanged. A null
+    // allocation for a valid layout means memory was unavailable.
+    let e = libc::ENOMEM;
     if !best_effort() {
         // Default mode (E-OS-1.3): nothing is unlocked. The first failure under the lock frees the
         // locked reserve, marks the run stopping and retries; a second failure, or one with no
@@ -215,6 +214,15 @@ pub fn take_report() -> Option<String> {
     Some(String::from_utf8_lossy(&out).trim_end().to_owned())
 }
 
+/// Render before an emergency or during an orderly stop.
+pub fn st_hard_07(written: bool, e: &std::io::Error) -> String {
+    let next = sitting_next(written);
+    format!(
+        "mr-sitting: stopped: this sitting needs more memory than can be locked in RAM ({}), and mr-sitting does not go on unlocked. It now wipes your secrets with its memory still locked; the lines below say what was wiped.{next}",
+        e
+    )
+}
+
 /// ST-HARD-07 in both the normal and emergency paths.
 pub fn sitting_next(written: bool) -> &'static str {
     if crate::hardening::strict() {
@@ -260,14 +268,14 @@ pub fn fire_for_test(errno: i32) {
     UNLOCKED.store(errno.max(1), Ordering::SeqCst);
 }
 
-/// A test seam: every probe is refused with `errno` (0: none).
+// Probe refusals belong to the thread driving the test UI.
 #[cfg(test)]
-static FORCE_REFUSE: AtomicI32 = AtomicI32::new(0);
+std::thread_local! { static FORCE_REFUSE: std::cell::Cell<i32> = const { std::cell::Cell::new(0) }; }
 
 /// A test seam: the next probes are refused with `errno`.
 #[cfg(test)]
 pub fn refuse_probe_for_test(errno: i32) {
-    FORCE_REFUSE.store(errno, Ordering::SeqCst);
+    FORCE_REFUSE.with(|v| v.set(errno));
 }
 
 /// The run marked stopping as an allocation under the lock had failed with `errno` (a test seam).
@@ -296,7 +304,7 @@ pub fn clear_stopping_for_test() {
 pub fn probe(n: usize) -> Result<(), i32> {
     #[cfg(test)]
     {
-        let e = FORCE_REFUSE.load(Ordering::SeqCst);
+        let e = FORCE_REFUSE.with(|v| v.get());
         if e != 0 {
             return refused(e);
         }
@@ -394,6 +402,19 @@ mod tests {
         let left = residue(&mem, addr);
         drop(guard);
         assert_eq!(left, 0, "freed block keeps {left} marker bytes");
+    }
+
+    #[test]
+    fn aligned_free_zeroes_marker_bytes() {
+        let mem = File::open("/proc/self/mem").unwrap();
+        let block = black_box(vec![u64::from_ne_bytes([MARK; 8]); N / 8]);
+        let guard = black_box(vec![1u8; 64]);
+        let addr = block.as_ptr() as usize;
+        assert!(std::mem::align_of_val(&block[..]) > 1);
+        drop(block);
+        let left = residue(&mem, addr);
+        drop(guard);
+        assert_eq!(left, 0);
     }
 
     /// A grown block moves, keeps its bytes, and its old block reads zero.
@@ -503,6 +524,7 @@ mod tests {
         let q = super::again(|| {
             tries.set(tries.get() + 1);
             if tries.get() == 1 {
+                let _ = std::fs::metadata(""); // unrelated ENOENT before a null allocation
                 std::ptr::null_mut()
             } else {
                 // SAFETY: non-zero size; the block is freed below.
@@ -514,6 +536,7 @@ mod tests {
         unsafe { std::alloc::GlobalAlloc::dealloc(&std::alloc::System, q, l) };
         assert!(!super::fired(), "default mode fired the valve");
         assert!(super::stopping(), "the run is not marked stopping");
+        assert_eq!(super::stop_error().raw_os_error(), Some(libc::ENOMEM));
         assert!(
             vmlck() >= 16,
             "default mode unlocked memory: VmLck {} kB",
@@ -523,4 +546,14 @@ mod tests {
         // SAFETY: p is live, allocated with l.
         unsafe { std::alloc::dealloc(p, l) };
     }
+}
+
+#[test]
+fn forced_probe_errors_are_local_to_the_test_thread() {
+    refuse_probe_for_test(libc::EPERM);
+    let observed = std::thread::spawn(|| FORCE_REFUSE.with(|v| v.get()))
+        .join()
+        .unwrap();
+    refuse_probe_for_test(0);
+    assert_eq!(observed, 0);
 }

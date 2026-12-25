@@ -110,7 +110,7 @@ pub struct GuardArgs {
     #[arg(long)]
     pub beyond_horizon: bool,
     /// The minimum lead, in days (default 30).
-    #[arg(long, value_name = "L", value_parser = parse_days, default_value = "30")]
+    #[arg(long, value_name = "L", value_parser = parse_days, default_value = mr_codec::current::DEFAULT_MIN_LEAD_DAYS)]
     pub min_lead: u32,
 }
 

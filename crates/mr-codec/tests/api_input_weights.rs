@@ -111,6 +111,30 @@ fn api_input_weights_wsh() {
     );
 }
 
+/// TRACE `api_input_weights_legacy`: a member without a witness weighs 1 WU
+/// for the empty witness's item count, as Core counts an input.
+///
+/// - `pkh`: scriptSig 73 + 34 = 107, with its length 108; 40 + 108 = 148
+///   bytes, 592, and 1: 593.
+/// - `sh(multi(2,…3))`: redeem script 1 + 3 · 34 + 2 = 105; scriptSig 1 + 2 ·
+///   73 + 2 + 105 = 254, with its length 257; 297 bytes, 1,188, and 1: 1,189.
+#[test]
+fn api_input_weights_legacy() {
+    assert_eq!(
+        weights(card_of("pkh(@0)", NONE, c6::none()), None, 0, 0),
+        vec![(vec![0], false, false, 593)]
+    );
+    assert_eq!(
+        weights(
+            card_of("sh(multi(2,@0,@1,@2))", NONE, c6::none()),
+            None,
+            0,
+            0
+        ),
+        vec![(vec![0, 1, 2], false, false, 1189)]
+    );
+}
+
 /// TRACE `api_input_weights_shape_seats`: on a card of two shapes the asked
 /// shape's member is weighed, its keys named by card seat.
 #[test]

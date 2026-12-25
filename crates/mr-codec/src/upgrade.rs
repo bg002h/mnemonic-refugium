@@ -1001,6 +1001,51 @@ pub fn check_witness(
     })
 }
 
+/// Refuses a master fingerprint that the seats' own keys and paths disprove
+/// (errata E135; `create` too, E150): no seed is needed to see it.
+/// `seats` holds each seat's origin path, its key and the fingerprint the new
+/// card would declare for it (`None` on a card without fingerprints, and in
+/// `create` at a seat kept from an earlier card). In order, by seat:
+///
+/// - the fingerprint is the seat's own xpub's, at a path below the master
+///   key ([`Error::UpgradeFingerprintOfXpub`]);
+/// - two seats have one fingerprint and one path, and two keys
+///   ([`Error::UpgradeOneFingerprintTwoKeys`]).
+///
+/// `00000000` decides nothing (§9 Q38).
+pub fn check_card_fingerprints(
+    seats: &[(DerivationPath, Xpub, Option<Fingerprint>)],
+) -> Result<(), Error> {
+    let real = |f: &Option<Fingerprint>| f.filter(|f| *f != Fingerprint::default());
+    for (i, (path, key, f)) in seats.iter().enumerate() {
+        let Some(f) = real(f) else { continue };
+        if !path.is_master() && f == key.fingerprint() {
+            return Err(Error::UpgradeFingerprintOfXpub {
+                seat: i as u8,
+                fingerprint: f.to_string(),
+                path: crate::plates::show_path(path),
+            });
+        }
+    }
+    for (b, (path, key, f)) in seats.iter().enumerate() {
+        let Some(f) = real(f) else { continue };
+        let a = seats[..b].iter().position(|(p, k, g)| {
+            real(g) == Some(f)
+                && p == path
+                && (k.public_key != key.public_key || k.chain_code != key.chain_code)
+        });
+        if let Some(a) = a {
+            return Err(Error::UpgradeOneFingerprintTwoKeys {
+                a: a as u8,
+                b: b as u8,
+                fingerprint: f.to_string(),
+                path: crate::plates::show_path(path),
+            });
+        }
+    }
+    Ok(())
+}
+
 /// What [`check_witness_fingerprints`] leaves to say on a run it lets pass.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct WitnessFingerprints {

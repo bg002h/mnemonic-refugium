@@ -161,7 +161,7 @@ fn sw1122c_addendum_heir_spends_retired_today() {
         Some(2),
         "an heir whose seed alone spends retired J today is admitted"
     );
-    assert_eq!(last_err(&o), SPENDS0);
+    assert_eq!(last_err(&o), format!("{SPENDS0} (card {})", jc.digest));
 }
 
 /// The every-seat test reads the retired card too: B and D hold every seat
@@ -199,7 +199,7 @@ fn sw1122c_successor_heir_spends_retired_today() {
         Some(2),
         "a successor admits heir B whose seed alone spends retired J today"
     );
-    assert_eq!(last_err(&o), SPENDS0);
+    assert_eq!(last_err(&o), format!("{SPENDS0} (card {})", jc.digest));
 }
 
 /// A retired addendum counts too: A1 (seed F alone spends @2) is retired
@@ -225,7 +225,7 @@ fn sw1122c_retired_addendum_heir_spends_today() {
         Some(2),
         "an heir whose seed alone spends retired A1 today is admitted"
     );
-    assert_eq!(last_err(&o), SPENDS2);
+    assert_eq!(last_err(&o), format!("{SPENDS2} (card {})", ac.digest));
 }
 
 /// Over-refusal guard: seed D spends J only after its delay, so heir D is
@@ -301,7 +301,7 @@ fn sw1122c_live_cards_read_before_retired() {
     let o = create_output(&sig(v));
     dump("ADD-S3-HEIR-BG", &o);
     assert_eq!(o.status.code(), Some(2), "heir B,G spends A and J today");
-    assert_eq!(last_err(&o), SPENDS3);
+    assert_eq!(last_err(&o), format!("{SPENDS3} (card {})", ac.digest));
 }
 
 /// The older of two retired cards counts, in either given order: retired J
@@ -324,7 +324,7 @@ fn sw1122c_older_retired_card_read() {
             Some(2),
             "heir B (spends retired J) admitted"
         );
-        assert_eq!(last_err(&o), SPENDS0);
+        assert_eq!(last_err(&o), format!("{SPENDS0} (card {})", jc.digest));
     }
 }
 
@@ -357,6 +357,6 @@ fn mr_sw1122c_row_transitive_retired() {
             Some(2),
             "heir B (spends J, retired through S) admitted"
         );
-        assert_eq!(last_err(&o), SPENDS0);
+        assert_eq!(last_err(&o), format!("{SPENDS0} (card {})", jc.digest));
     }
 }

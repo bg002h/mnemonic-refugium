@@ -328,3 +328,34 @@ fn fr7_accept_disproved_card_r2_before_r3() {
         "mr: `--accept-disproved-card 0123456789abcdef` needs `--first-hot-child`: it accepts a given card that disproves the parent `--first-hot-child` attests, and this run has none: drop `--accept-disproved-card`",
     );
 }
+
+#[test]
+fn record_mint_cannot_accept_a_card_not_disproved() {
+    let (plain, id) = plain_card();
+    let o = with_siblings(crate::pr45_build::oh_record(0), &[&plain])
+        .with(&["--accept-disproved-card", &id])
+        .run_in(DEV);
+    code(&o, 2);
+    assert!(
+        all(&o).contains(&format!("set {id} is not disproved by seed A")),
+        "{}",
+        all(&o)
+    );
+}
+
+#[test]
+fn accept_disproved_conflicts_with_addendum() {
+    use clap::Parser;
+    let (plain, id) = plain_card();
+    let result = mr_cli::Cli::try_parse_from([
+        "mr",
+        "create",
+        "--addendum-to",
+        &plain,
+        "--accept-disproved-card",
+        &id,
+    ]);
+    assert!(
+        matches!(result,Err(ref e) if e.kind()==clap::error::ErrorKind::ArgumentConflict && e.to_string().contains("--accept-disproved-card"))
+    );
+}

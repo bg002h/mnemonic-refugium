@@ -68,7 +68,7 @@ const ST_SH_19_LEFT: &str =
     "the SeedHammer was not erased: run mr-sitting erase-sealed before it leaves your custody";
 
 /// ST-SH-19's `<left>` part in practice (K11).
-const ST_SH_19_LEFT_PRACTICE: &str = "the emulator file was not erased";
+const ST_SH_19_LEFT_PRACTICE: &str = "the emulator file was not erased at this step. mr-sitting will try to wipe it when practice ends";
 
 /// ST-END-02's `<left>` (K11).
 fn end_02_left() -> String {
@@ -248,7 +248,10 @@ impl Session<'_, '_> {
 
     /// K7.2 step 3: the plates file of payload `plates`, a fresh iv. The first
     /// call after a failed salt draw draws the salt again.
-    fn steel_write(&mut self, plates: &[usize]) -> Result<Vec<String>, (String, Vec<String>)> {
+    pub(super) fn steel_write(
+        &mut self,
+        plates: &[usize],
+    ) -> Result<Vec<String>, (String, Vec<String>)> {
         // §T9.3: `plates.tmp` is made by this attempt, whether or not it succeeds.
         self.plates_file = true;
         // Before the key's work, so a signal during it names the file too.
@@ -271,7 +274,14 @@ impl Session<'_, '_> {
         };
         let records = self.steel_records(plates);
         let key = drawn.map(|()| self.pw_key.as_ref().expect("the key was just made"));
-        sealed_io::steel_write(self.ram.as_ref(), &records, key, self.pw_form(), iv_rng)
+        sealed_io::steel_write(
+            self.ram.as_ref(),
+            &records,
+            key,
+            self.pw_form(),
+            iv_rng,
+            self.is_practice(),
+        )
     }
 
     pub(super) fn device_set(&mut self, d: Device) {
@@ -559,7 +569,7 @@ impl Session<'_, '_> {
                 let list = self.steel_list(payload);
                 let path = self.emu_path().display().to_string();
                 self.say(&format!(
-                    "payload {x} of {y} is written to the emulator file {path} and read back the same. In the SeedHammer emulator, load that file with Load sealed region, open Sealed Payload and type the {n} words of the plates password; it then works for about 80 seconds. Cut the plates it offers, in this order: {list}; the emulator draws each plate beside its screen. Type each plate here from that drawing once it is cut."
+                    "payload {x} of {y} is written to the emulator file {path} and read back the same. In the SeedHammer emulator, load that file with Load sealed region. If asked to load a systemwide payload after restart, choose SKIP. Open Sealed Payload and type the {n} words of the plates password; it then works for about 80 seconds. Cut the plates it offers, in this order: {list}; the emulator draws each plate beside its screen. Type each plate here from that drawing once it is cut."
                 ));
                 return Ok(true);
             }
@@ -658,7 +668,7 @@ impl Session<'_, '_> {
                             self.say(&format!("this is {other}, not {label}: type {label}"));
                         } else {
                             self.say(&format!(
-                                "{label} on steel does not match: a character of the ms1 string is mistyped or mis-cut. Type it again from the steel; if it fails again, cut it again (on the SeedHammer: open the payload again and skip to it), then type it"
+                                "{label} on steel does not match: this reads as a different seed. Check the plate label and the record. Type it again from the steel; if it fails again, cut it again (on the SeedHammer: open the payload again and skip to it), then type it"
                             ));
                         }
                     }

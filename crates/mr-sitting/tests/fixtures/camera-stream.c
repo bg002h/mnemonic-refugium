@@ -11,6 +11,7 @@
 static unsigned char pixels[16];
 static int poll_result = 1, poll_events = POLLIN, bad, empty;
 static int fail_start, fail_queue, stops, releases, dequeued;
+static int queued;
 
 int fake_ioctl(int fd, unsigned long op, ...) {
     va_list args;
@@ -21,6 +22,7 @@ int fake_ioctl(int fd, unsigned long op, ...) {
         ((struct v4l2_requestbuffers *)arg)->count = 1;
     if (op == VIDIOC_QUERYBUF)
         ((struct v4l2_buffer *)arg)->length = sizeof pixels;
+    if (op == VIDIOC_QBUF) ++queued;
     if (op == VIDIOC_DQBUF) {
         struct v4l2_buffer *buf = arg;
         ++dequeued;
@@ -81,6 +83,10 @@ int main(void) {
         assert(sitting_camera_frame(s, output, sizeof output) == 0);
     assert(sitting_camera_frame(s, output, sizeof output) < 0);
     poll_result = 1;
+    assert(queued == dequeued + 1); /* initial queue and one return per frame */
+    memset(output, 0x5a, sizeof output);
+    assert(sitting_camera_frame(s, output, sizeof output - 1) < 0);
+    assert(output[0] == 0x5a);
     poll_events = POLLHUP | POLLIN;
     assert(sitting_camera_frame(s, output, sizeof output) < 0);
     poll_events = POLLIN;

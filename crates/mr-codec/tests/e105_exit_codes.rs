@@ -76,6 +76,7 @@ const REFUSED: &[&str] = &[
     "HeirHotPath",
     "HotColdSeed",
     "LetterTypedUnconfirmed",
+    "LettersTypedTwoSeats",
     "LettersTypedUnconfirmed",
     "Md1ConventionOtherNetwork",
     "NoReceivableEpoch",
@@ -147,7 +148,8 @@ fn arms(src: &str) -> Vec<(String, String)> {
             for n in pending.drain(..) {
                 out.push((n, class.clone()));
             }
-        } else if l.contains("=> error.exit_class()") {
+        } else if l.contains("=>") {
+            // Unknown arms stay unclassified so the table check catches them.
             pending.clear();
         }
     }
@@ -238,4 +240,14 @@ fn e105_repair_exit_sums() {
     assert!(!r.prints(false));
     assert!(r.prints(true));
     assert_eq!(repair::EXIT_FAILED, X::INVALID);
+}
+
+#[test]
+fn literal_arm_never_inherits_next_class() {
+    let source =
+        "pub fn exit_class(&self) -> u8 {\n E::First => 77,\n E::Second => X::INVALID,\n    }\n";
+    assert_eq!(
+        arms(source),
+        vec![("Second".to_owned(), "INVALID".to_owned())]
+    );
 }

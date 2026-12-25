@@ -1243,7 +1243,7 @@ pub fn root_plate_lines(roots: &[RootRun]) -> Result<Zeroizing<Vec<String>>, Fai
 /// A hand-back read for a `--root-record` run: its path as given, the
 /// parsed file and the line numbers of §14.2's refusals.
 pub struct RecordFile {
-    /// The path as the user gave it (printed in the texts).
+    /// The supplied path. Diagnostics identify named files without printing it.
     pub path: String,
     /// The parsed I2 file.
     pub hb: HandBack,
@@ -1274,7 +1274,7 @@ impl RecordFile {
 
 /// Reads the hand-back (spec §14.2): ST-RR-01 (cannot read), ST-RR-02 (does
 /// not parse), ST-RR-03 (another network), ST-RR-04 (no root), ST-RR-05
-/// (does not hold together), in this order, each exit 1.
+/// (does not hold together), in this order, exits 32, 2, 8, 2 and 2 respectively.
 fn read_record(path: &std::path::Path, network: Network) -> Result<RecordFile, Failure> {
     let shown = path.display().to_string();
     let bytes = if shown == "-" {
@@ -1541,6 +1541,13 @@ mod tests {
     use super::*;
     use mr_codec::eval::EpochAxis;
     use mr_codec::template::{Keys, parse_template};
+
+    #[test]
+    fn both_plate_line_builders_return_wiping_owners() {
+        type Lines = Result<Zeroizing<Vec<String>>, Failure>;
+        let _root: fn(&[RootRun]) -> Lines = root_plate_lines;
+        let _kit: fn(&[RootRun], &Kits, Option<&Seed>) -> Lines = plate_lines;
+    }
 
     #[test]
     fn seats_lines_skip_hot_seat() {

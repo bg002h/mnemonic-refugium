@@ -90,8 +90,10 @@ pub fn tree_costs(tree: &Node) -> Result<Vec<PathCost>, Error> {
 
 /// Every path's largest input weight of a member's md1 tree, in path order:
 /// [`tree_costs`]' figure with a sighash byte on every Schnorr signature
-/// (65 bytes, BIP 341), which a signer that names its sighash type writes. An
-/// ECDSA signature is 72 bytes in both, the largest with a low S.
+/// (65 bytes, BIP 341), which a signer that names its sighash type writes, and
+/// with the 1 WU that an input without a witness weighs beside one with a
+/// witness (errata E138). An ECDSA signature is 72 bytes in both, the largest
+/// with a low S.
 pub fn tree_max_weights(tree: &Node) -> Result<Vec<PathCost>, Error> {
     Ok(tree_weights(tree)?
         .into_iter()
@@ -188,6 +190,10 @@ fn tree_weights(tree: &Node) -> Result<Vec<(PathCost, u64)>, Error> {
         skipped_way |= !all;
         subset_wu.push((p, w, s));
     }
+    // An input without a witness still weighs 1 WU for its witness's item
+    // count, 0, once another input of the transaction has one (BIP 144), and
+    // Bitcoin Core counts it always (`GetTransactionInputWeight`).
+    let no_witness = u64::from(desc.desc_type().segwit_version().is_none());
     let mut out = Vec::with_capacity(paths.len());
     for p in paths {
         // A path is the group of subsets with its locks whose leaves it
@@ -209,7 +215,7 @@ fn tree_weights(tree: &Node) -> Result<Vec<(PathCost, u64)>, Error> {
                     p.keys_text()
                 ))
             })?;
-        out.push((PathCost { path: p, weight_wu }, max_wu));
+        out.push((PathCost { path: p, weight_wu }, max_wu + no_witness));
     }
     // The self-check is exact only without `thresh`; with one, the
     // one-sided backstop (errata E28). The exact check compares in

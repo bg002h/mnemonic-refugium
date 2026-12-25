@@ -1105,12 +1105,8 @@ fn pp_rv_kit_export_line_accepts_when_nothing_confirms() {
         up.record_over.insert(1, format!("[00000000/{rest}"));
         let owners = up.owners.clone();
         let o = up
-            .with(&[
-                "--heir-card",
-                &format!("bob={mode}"),
-                "--accept-typed-letter",
-                "@1",
-            ])
+            .with(&["--heir-card", &format!("bob={mode}")])
+            .accept_letters()
             .run();
         (owners, r, o)
     };

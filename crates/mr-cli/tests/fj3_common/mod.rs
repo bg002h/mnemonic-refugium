@@ -1753,7 +1753,7 @@ pub fn p_page_exactly(name: &str, title: &str, paras: &[String]) -> String {
     p
 }
 
-/// Rows `fj3_proc_*` and `fj3_at66_completed_by_refusals` (section P, run
+/// Rows `fj3_proc_*` and `fj3_at66_runs_as_printed` (section P, run
 /// what you print): the words of the printed command `cmd`
 /// (`fj1_common::shell_words`), first each flag of `drop` removed with the
 /// word after it, then each word that is a placeholder of `fill` replaced,

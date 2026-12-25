@@ -2425,3 +2425,11 @@ fn m4_hdr_vec_version7_single_refused() {
         Error::LoneChunk { index: 1, .. }
     ));
 }
+
+#[test]
+fn reserved_flag_display_matches_header_contract() {
+    assert_eq!(
+        Error::ReservedFlag("bit 7").to_string(),
+        mr_codec::header::RESERVED_FLAG_REFUSAL
+    );
+}

@@ -20,6 +20,7 @@ pub(crate) enum Action {
 pub(crate) enum SheetMode {
     Preview,
     CreatorRequired,
+    OwnerHeir { printer: bool },
     CreatorVerified,
     Holder,
 }
@@ -239,7 +240,11 @@ fn qr_frame(
         title_line(
             &mut out,
             2,
-            "P: view/print the entire sheet on one page.",
+            if help.contains("P ") {
+                "P: view/print the entire sheet on one page."
+            } else {
+                "Enlarge the terminal or use T for text."
+            },
             w,
         );
         title_line(
@@ -313,6 +318,11 @@ pub(super) fn view<P: Port>(
 ) -> Option<Action> {
     let mut text = false;
     let mut help = String::new();
+    let print = !matches!(mode, SheetMode::OwnerHeir { printer: false });
+    let required = matches!(
+        mode,
+        SheetMode::CreatorRequired | SheetMode::OwnerHeir { .. }
+    );
     let creator = matches!(
         mode,
         SheetMode::CreatorRequired | SheetMode::CreatorVerified
@@ -324,10 +334,13 @@ pub(super) fn view<P: Port>(
     if verify {
         help.push_str("S scan codes | F photo | C camera | ");
     }
-    help.push_str(if mode == SheetMode::CreatorRequired {
-        "P print | T text | Enter verify backup"
+    if print {
+        help.push_str("P print | ");
+    }
+    help.push_str(if required {
+        "T text | Enter verify backup"
     } else {
-        "P print | T text | Enter done"
+        "T text | Enter done"
     });
     if holders {
         help.push_str(" | H next kit");
@@ -465,7 +478,7 @@ pub(super) fn view<P: Port>(
                     page -= 1;
                     break None;
                 }
-                Event::Key(Key::Enter) if mode == SheetMode::CreatorRequired => {
+                Event::Key(Key::Enter) if required => {
                     break Some(Action::Scan);
                 }
                 Event::Key(Key::Esc | Key::Enter) => break Some(Action::Close),
@@ -473,7 +486,7 @@ pub(super) fn view<P: Port>(
                     text = !text;
                     break None;
                 }
-                Event::Key(Key::Byte(b'p' | b'P')) => break Some(Action::Print),
+                Event::Key(Key::Byte(b'p' | b'P')) if print => break Some(Action::Print),
                 Event::Key(Key::Byte(b'n' | b'N')) if creator => break Some(Action::Native),
                 Event::Key(Key::Byte(b'f' | b'F')) if verify => break Some(Action::Photo),
                 Event::Key(Key::Byte(b's' | b'S')) if verify => break Some(Action::Scan),

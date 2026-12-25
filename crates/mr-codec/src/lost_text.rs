@@ -307,7 +307,7 @@ pub fn rel_text(rel: &crate::lost::Rel) -> String {
     use crate::lost::Rel;
     match rel {
         Rel::Blocks(n) => format!("{} after each deposit", blocks_wait_text(i128::from(*n))),
-        Rel::Time { days, .. } => format!("{days} days after each deposit"),
+        Rel::Time { .. } => format!("{} after each deposit", h_relative(*rel)),
     }
 }
 
@@ -345,7 +345,7 @@ pub fn spend_old(shape: &str, rel: &crate::lost::Rel) -> String {
             "every deposit to {shape} older than {}",
             blocks_wait_text(i128::from(*n))
         ),
-        Rel::Time { days, .. } => format!("every deposit to {shape} older than {days} days"),
+        Rel::Time { .. } => format!("every deposit to {shape} older than {}", h_relative(*rel)),
     }
 }
 
@@ -891,10 +891,13 @@ pub fn h_shape(k: usize, digest: Option<&str>) -> String {
 
 /// §5f *Paths*, a relative part's words: "\<n\> blocks" (n without
 /// separators, as §5f's texts write it) or "\<d\> days" (`v · 512 s` rounded
-/// down to days).
+/// down to days, with exact seconds below one day).
 pub fn h_relative(rel: crate::lost::Rel) -> String {
     match rel {
         crate::lost::Rel::Blocks(n) => blocks_wait_text(i128::from(n)),
+        crate::lost::Rel::Time { units, days: 0 } if units > 0 => {
+            format!("{} seconds", i128::from(units) * 512)
+        }
         crate::lost::Rel::Time { days, .. } => format!("{days} days"),
     }
 }
@@ -1032,4 +1035,17 @@ fn k_or_list(names: &[&str]) -> Option<String> {
         [one] => Some((*one).to_owned()),
         [init @ .., last] => Some(format!("{} or {last}", init.join(", "))),
     }
+}
+
+#[test]
+fn subday_relative_delay_keeps_exact_seconds() {
+    use crate::lost::Rel;
+    let lock = Rel::Time { units: 96, days: 0 };
+    // BIP68 measures each unit in 512 seconds.
+    assert_eq!(rel_text(&lock), "49152 seconds after each deposit");
+    assert_eq!(
+        spend_old("shape 0", &lock),
+        "every deposit to shape 0 older than 49152 seconds"
+    );
+    assert_eq!(h_relative(lock), "49152 seconds");
 }

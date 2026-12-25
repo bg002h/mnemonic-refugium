@@ -432,7 +432,7 @@ fn retired_warnings(cards: &[Card], chain: &Chain, v: &Values, held: &Held, r: &
 /// Step 7 (spec §5f step 7): the items against the positional card, in
 /// the order given (plain items, then `--destroyed` items, then `--held`
 /// seats ascending, then `--root-letters`), the addendum refusal first;
-/// `Some` the refusal's text (exit 1).
+/// `Some` the refusal's text (exit 2).
 fn step7(
     cards: &[Card],
     chain: &Chain,
@@ -546,7 +546,7 @@ pub fn run(a: &LostOrStolenArgs, network: Network, r: &mut Report) -> Result<u8,
         Err(text) => return Err(Failure::invalid(text)),
     };
     // Step 3: every card, the positional card then each `--card`, as
-    // `decode` and `member --for-spend` read them (exit 1).
+    // `decode` and `member --for-spend` read them (exit 2).
     let cards = crate::common::read_chain_cards(&v.strings, &a.chain.card, network)?;
     // Step 3, each `--sibling` value (spec §5f *`--sibling`*): read as a
     // `--card` value is, "sibling <k>: " in place of "card <n>: ".
@@ -577,7 +577,7 @@ pub fn run(a: &LostOrStolenArgs, network: Network, r: &mut Report) -> Result<u8,
         return Err(Failure::usage(lost_text::AT34));
     }
     // Step 6: the chain, as `member --for-spend` reads it: the not-linked
-    // refusal (exit 1); AT7, AT74 and the chain-wide checks as warnings;
+    // refusal (exit 2); AT7, AT74 and the chain-wide checks as warnings;
     // then the positional card's own warnings, as `decode` prints them,
     // and the retired-card warnings.
     let chain = crate::common::chain_checks(&cards, crate::common::ChainUse::Warn, r)?;
@@ -585,7 +585,7 @@ pub fn run(a: &LostOrStolenArgs, network: Network, r: &mut Report) -> Result<u8,
         r.warn(w.to_string());
     }
     retired_warnings(&cards, &chain, &v, &held, r);
-    // Step 7: the items against the positional card (exit 1).
+    // Step 7: the items against the positional card (exit 2).
     if let Some(text) = step7(&cards, &chain, &v, &held, root_letters.as_ref()) {
         return Err(Failure::invalid(text));
     }

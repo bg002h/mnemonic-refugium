@@ -130,6 +130,7 @@ fn sw1122_addendum_cosigner_hot_parent_warning() {
     let hs = hs();
     let o = ahs_output_with(&hs, "alice=creator:B,D,E", &["carol=cosigner:E"]);
     exit(&o, 0);
+    lacks(&err(&o), "is a single-sig cold key");
     holds(
         &err(&o),
         "co-signer carol holds seed E, the hot child's parent, and so the hot path and the cheap hot wallet",
@@ -222,5 +223,13 @@ fn fj1_kits_fp_spelling_unused_letter_fp_refused_as_unused() {
         "role alice lists seed D#deadbeef, which no seat of this card uses and no bundle entry names; the seats of this card use letters B, C, F",
     );
     lacks(&err(&o), "write `D`, the letter alone");
+    lacks(&out(&o), "card digest:");
+}
+
+#[test]
+fn create_duplicate_seed_in_one_role_refuses_without_a_card() {
+    let o = n_with_bob("bob=heir:C,C");
+    exit(&o, 2);
+    holds(&err(&o), "listed twice");
     lacks(&out(&o), "card digest:");
 }

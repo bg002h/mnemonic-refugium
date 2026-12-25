@@ -673,3 +673,15 @@ fn fj2_t21_hot_seat_only_kept() {
         "{so}"
     );
 }
+
+#[test]
+fn fj2_t21_at29_two_roots() {
+    let rn = rn();
+    let mut args = drop_flag(rrm_args(&rn, &[]), "--keys", 2);
+    let pos = args.iter().position(|a| a == "--root-letters").unwrap();
+    args[pos + 1] = "1:B".into();
+    args.extend(s(&["--root-letters", "2:D"]));
+    let o = run_create(&args, "");
+    exit(&o, 2);
+    assert!(err(&o).contains("take the root 2 plate out"), "{}", err(&o));
+}

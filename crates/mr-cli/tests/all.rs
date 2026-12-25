@@ -36,6 +36,8 @@ mod b1_items;
 mod b3_items;
 #[path = "b3n_nits.rs"]
 mod b3n_nits;
+#[path = "create_fp_checks.rs"]
+mod create_fp_checks;
 #[path = "current_chain_address.rs"]
 mod current_chain_address;
 #[path = "current_chain_current.rs"]
@@ -455,6 +457,12 @@ fn every_test_file_is_listed() {
         "not listed in tests/all.rs: {missing:?}"
     );
 }
+#[path = "upgrade_fp_checks.rs"]
+mod upgrade_fp_checks;
+#[path = "upgrade_letter_consent.rs"]
+mod upgrade_letter_consent;
+#[path = "upgrade_random.rs"]
+mod upgrade_random;
 #[path = "upgrade_witness_fp.rs"]
 mod upgrade_witness_fp;
 #[path = "versioning.rs"]

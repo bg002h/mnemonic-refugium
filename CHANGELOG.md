@@ -1,5 +1,98 @@
 # Changelog
 
+## mr [0.1.0-alpha.8] — 2026-12-25
+
+Pre-release; not v0.1.0. This is unfinished alpha software and not for use: never give it a real seed phrase, private
+key or passphrase, and never keep bitcoin with what it makes. It has not been audited and it has known, unfixed
+defects (see the caution in the README).
+
+**A card that 0.1.0-alpha.7 made can be wrong although the run succeeded. Check yours before a deposit.**
+
+- A wrong master fingerprint, with no line about it. `mr create`, and `mr upgrade` where the md1 card gives no
+  fingerprint for the seat, put into the card the fingerprint that the key you gave says, for a seat whose seed you did
+  not give. A key that said the fingerprint of its own xpub, or a mistyped one, made a card that declares it, exit
+  status 0. A signer finds its key by the master fingerprint.
+- Swapped letters, with one line that says that they were not checked. `mr upgrade` with letters that you typed for two
+  or more seats, and no seed that checks them, made the card. Two letters typed the wrong way round gave kits that ask
+  for the wrong person's seed at recovery.
+- To check a card, the holder of each seat runs `mr verify` of this release on it, with their own seed and the other
+  seats' plates or records. A wrong fingerprint or letter at their seat is refused. A pass that calls their seat "only
+  filled" has not checked it. A run with plates or records and no seed proves nothing: this release passes a wrong card
+  that way too, and alpha.7 also passed some wrong letters with the seed. Without a seed, `mr decode` shows the
+  fingerprint that the card declares for each seat ("seat fingerprints"): compare each with the master fingerprint that
+  the holder's signer shows. Deposit nothing to a card that fails.
+
+What guards money:
+
+- **`mr upgrade` now asks for a consent where you type the letters of two or more seats** and give no seed that checks
+  them: exit status 8 until you give the seeds of all but one of those seats, or `--accept-typed-letter @i` for each. It
+  made the card with only a line that says that the letters were not checked; two letters typed the wrong way round gave
+  kits that ask for the wrong person's seed at recovery. One such seat alone needs nothing: recovery finds its wrong
+  letter. With the consent the card is the same as before. On a card without fingerprints, `--word1` for two or more
+  seats no longer replaces the consent. The re-mint line in the kit notes names the flags that it needs. A re-mint line
+  that an earlier release printed may lack them: the refusal says which to add.
+- `mr upgrade` refuses two kinds of wrong master fingerprint that it can see without a seed, exit status 2: the
+  fingerprint of a seat's own xpub, which is not the master key's, and one fingerprint for two seats that have one path
+  and two keys. It made a card with them. Where the md1 card gives a seat's xpub but no fingerprint, and the new card
+  takes the fingerprint of the key you give for that seat, one line now says that nothing in the run checked it.
+- `mr create` refuses, exit status 2, a key that gives the fingerprint of its own xpub as its master fingerprint. It made a
+  card with it. For each seat whose seed you do not give, one more line now says that nothing in the run checked the
+  fingerprint its key gives; the line below it names the check its holder must run.
+- `mr verify` told the holder of a right card to engrave it again, "the card's seat map is wrong for this seat", when the
+  card carries a seat's xpub, declares `00000000` as its fingerprint, and the seat's plate and seed were both given. It
+  now passes. `mr export` and `mr member --for-spend` gave the same false text as a warning, with the seed alone; they no
+  longer do.
+- `mr verify` refused the very `--keys` records that `mr upgrade` prints for it, "bind it `@1=`" of a record bound `@1=`,
+  when the card carries the xpubs of two seats that have one path and declares `00000000` for both. It now passes. So do
+  those records when the card carries the xpub of only one of the two, where it said "the card is wrong: deposit nothing
+  to it".
+- `mr verify`, `mr member` and `mr address` refuse a card, exit status 1, when a seed you give derives the key of a seat
+  that the card gives another letter. They passed it when that seed also fitted the seat of its own letter, or when it was
+  set aside for another seed of the same letter.
+- The kit notes' "lost or stolen" section says `EMERGENCY` when whoever holds the lost item can spend alone at an
+  opening and you cannot sweep the whole shape with the seeds you hold now; it said to sweep now. Delays shorter than a
+  day are given in seconds; they read as "0 days".
+- `mr export` prints the policy warnings of every shape, not only of the first.
+- `mr member` and `mr address` with several cards warn about a key that no seat of that card takes, so that it was not
+  checked: run `mr verify` with the card that uses it and that key.
+- `mr-sitting`: an approval of a wallet binds the recovery epoch to the chain tip that was approved, with the 30 days of
+  lead that `mr create` uses; a sitting receipt for another epoch is refused. The warning that a lock is about to open
+  says to set a later lock on the desktop before you approve: approval alone cannot postpone it.
+- `mr-sitting`: a steel plate that reads as another seed says so and asks you to check the plate label and the record;
+  the engraving steps say when to press Back on the SeedHammer and when to press Enter.
+
+New refusals, and what to type:
+
+- `mr upgrade --funded-address` with an address of another network exits 8, not 2: check `--network`.
+- `mr current` exits 1, not 8, when it can answer for no slot that you asked about.
+- A kit file is refused that holds an xpub of depth 0 with a parent fingerprint or a child number.
+- `mr-sitting --kit` and `kit-view` take a regular file of at most 262144 bytes: export the kit again from Refugium
+  Wallet. A section of a sealed file may be 8191 bytes at most (it was 32734).
+- `mr-sitting` refuses an approval in an older format, or one without a readable chain tip: approve the wallet again on
+  the desktop.
+- `mr-sitting sit` and `verify` refuse `-` for `--plan`, `--closing-in` and `--hand-back`, exit 64: give a file.
+
+The rest:
+
+- The help text of `--accept-typed-letter` says what the consent costs: where it is asked for, a wrong letter cannot be
+  corrected at recovery.
+- Library: `mr_codec::api::input_weights` counts the 1 weight unit that Bitcoin Core counts for an input without a
+  witness, so the figure of a `pkh` or `sh(multi)` member is no longer 1 below the signed input's weight. A test compares
+  the figures with random inputs that a regtest node accepted.
+- `mr repair` runs the card check on the readable strings also when it refuses a corrected set, and an incomplete set
+  counts as a decode in the exit status.
+- Clearer texts for: a plate without this card's stub (`mr verify` says to try `--card PREDECESSOR` for a kept seat
+  before a re-mint), a room successor's root plates, an untied card (copying its values back into the command confirms
+  nothing), an md1 card of another network or that cannot be read, `--network`, the card check, `--root-record`,
+  `--shapes`, a repeated argument, `mr child`'s root prompt, a worker thread that cannot start (exit 32), a passphrase
+  hint of `mr export`, and the recovery procedure (`mr decode MR1_CARD --network NETWORK`). Every verb's help has the
+  exit status line.
+- Clearer refusals for a `--role` that names one seed twice (write `--role NAME=ROLE[:LETTERS]` with each seed once) and
+  for a record whose key the card does not use (make a parent-only seat's plate with the parent card).
+- `mr-sitting`: new or clearer texts for passphrases, kit seeds, a stop by a signal, the memory and print queue
+  warnings, the emergency wipe, the emulator and practice runs, and the plate titles. The screen shows the version in
+  its header, hides hidden input in the seed form and fits a QR code in 80 by 24.
+
 ## mr [0.1.0-alpha.7] — 2026-12-24
 
 Pre-release; not v0.1.0. This is unfinished alpha software and not for use: never give it a real seed phrase, private
@@ -231,7 +324,7 @@ defects (see the caution in the README).
   is no block key (it could be a pasted secret).
 - `mr-sitting`, mainnet only (E-SIT-63): when a startup memory protection fails (core dumps, dumpable, or the
   RAM lock), or the allocator valve later unlocks memory mid-sitting, the holder must type `ACCEPT MEMORY RISK` before the
-  next secret is read; anything else stops (exit 130, ST-HARD-14, or ST-HARD-13 mid-sitting). Test networks warn and go on as
+  next secret is read; anything else stops (130 for a typed stop, 2 at end of input, ST-HARD-14, or ST-HARD-13 mid-sitting). Test networks warn and go on as
   before. ST-HARD-01's last sentence now names the mr-sitting-stick on an offline computer (it no longer says
   `mr-sitting goes on`).
 - `mr-sitting verify` refuses a hand-back that does not cover its plan (ST-V-10, exit 1, E-SIT-64), before any prompt.
@@ -242,8 +335,8 @@ defects (see the caution in the README).
   in `common::ask_until_empty` and `common::ask_secret`, before the prompt; an `Err` is the ask's result. `mr` sets none.
 - `mr-codec` public API: `root::root_master` returns `RootMaster` (it derefs to `bitcoin::bip32::Xpriv`, so calls keep
   compiling) instead of a bare `Xpriv`; its drop zeroes the key and its chain code, and `seeds::erase` now zeroes the
-  chain code too. A caller that stored the `Xpriv` by value by moving it out of the result must now copy it (`*master`)
-  or keep the wrapper.
+  chain code too. Keep the wrapper and borrow the key. Copies made by dereferencing the wrapper
+  are outside its wipe on drop.
 - `mr create --shapes FILE` reads FILE once: the re-mint sheet prints the text the card was made from, even when the file changes or is removed while `create` runs (it was read a second time for the sheet).
 - A seed-print line that stderr does not take (closed, read-only, full, or a pipe whose reader has gone) now stops the report and adds 32 to the exit code (errata E112).
 - md-codec 0.50.0 (was 0.48.7). `create` checks each new card with md-codec's authoring check (Daybreak mr-A): a template over a script resource limit (a `wsh()` script of more than 201 opcodes, which no spend can satisfy) is refused, exit 2, where it was minted before. `--hot-cold-seed`'s help now says the check covers this card only (MR-05). rustix 1.1.6 (RUSTSEC-2026-0486).
@@ -255,8 +348,8 @@ remain open. Built from master; the facts below come from the merged pull
 requests (`git log --first-parent`).
 
 - `mr gui-schema`, a hidden developer verb (spec §19, erratum E109): prints, as one line of JSON, the visible verbs,
-  their flags and positionals, for mnemonic-gui's `mr` tab. `mr --help` does not list it, and it changes no other verb,
-  flag, text or exit code. The GUI's pin needs an `mr` tag that holds it.
+  their flags and positionals, for mnemonic-gui's `mr` tab. `mr --help` does not list it. Adding this verb alone changed
+  no other verb, flag, text or exit code. The GUI's pin needs an `mr` tag that holds it.
 - Exit codes follow the constellation's table (erratum E105): 0 done, every check passed; 1 a check said no; 2 an
   input is invalid; 4 verify the result before trusting it; 8 refused; 16 a correction was applied; 32 a file,
   device or helper failed; a run sums the bits it sets (1 to 63). 64 is a bad command line (nothing ran), 101 an

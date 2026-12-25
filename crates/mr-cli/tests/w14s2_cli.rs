@@ -2508,13 +2508,23 @@ fn run_qgf_checklist_lines(
         .filter(|l| l.starts_with("seat key: "))
         .collect();
     assert_eq!(lines.len(), 1, "{lines:?}");
-    // One folder per test process: nextest runs the two tests that call this at once, and a
-    // shared `dana.txt` was truncated by one while the other's `mr` read it.
-    let dir = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!(
-        "w14s2_closing_checklist_runs-{}",
-        std::process::id()
-    ));
-    std::fs::create_dir_all(&dir).expect("scratch dir");
+    // nextest isolates processes. A sequence also isolates threads under cargo test.
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    static NEXT: AtomicUsize = AtomicUsize::new(0);
+    let root = std::path::Path::new(env!("CARGO_TARGET_TMPDIR"));
+    std::fs::create_dir_all(root).unwrap();
+    let dir = loop {
+        let candidate = root.join(format!(
+            "w14s2_closing_checklist_runs-{}-{}",
+            std::process::id(),
+            NEXT.fetch_add(1, Ordering::Relaxed)
+        ));
+        match std::fs::create_dir(&candidate) {
+            Ok(()) => break candidate,
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
+            Err(e) => panic!("scratch dir: {e}"),
+        }
+    };
     let file = dir.join("dana.txt");
     std::fs::write(&file, lines.join("\n") + "\n").expect("seat lines");
     let line = s1_checklist_line(
@@ -2528,6 +2538,8 @@ fn run_qgf_checklist_lines(
             ("THEIR_KIT_SEAT_LINES", vec![file.display().to_string()]),
         ],
     ));
+    std::fs::remove_file(file).unwrap();
+    std::fs::remove_dir(dir).unwrap();
     (open, sealed)
 }
 
@@ -3128,16 +3140,15 @@ const BLOCK_KEYS: &str = "template, preset, slots, epochs, delta-blocks, delta-s
 
 #[test]
 fn w14s2_shapes_fixed() {
-    // TRACE: QMS's file with a `fixed` line after block 1's name (or `fixed
-    // yes`): exit 1, "mr: `--shapes` line 7 (block 1): `fixed` is not a block
-    // key: <BLOCK_KEYS>"; an unknown key: "… `colour` is not a block key: …".
-    for line in ["fixed", "fixed yes", "colour red"] {
-        let key = line.split(' ').next().unwrap();
+    // Unknown words, including the first word of a pasted phrase, are never echoed.
+    for line in ["fixed", "fixed yes", "colour red", "abandon ability able"] {
         let mut b = qms_blocks();
         b[1].insert(1, line.to_owned());
         shapes_refused(
             &b,
-            &format!("mr: `--shapes` line 7 (block 1): `{key}` is not a block key: {BLOCK_KEYS}"),
+            &format!(
+                "mr: `--shapes` line 7 (block 1): the line does not begin with a block key: {BLOCK_KEYS}"
+            ),
         );
     }
 }

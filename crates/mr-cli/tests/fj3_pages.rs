@@ -487,7 +487,7 @@ fn fj3_proc_page_heir_chain() {
     exit(&o, 2);
     has_line(
         &err(&o),
-        "mr: seat @0's plate carries no stub of this addendum's shapes: it was minted for the parent card; give the parent card with `--card`",
+        "mr: seat @0's plate carries no stub of this addendum's shapes: check the plate and wallet. If this seat came from the parent card, give that card with `--card`",
     );
     // CARD = N's strings in the same chain, `--card` A and `--card` SA,
     // K = 1, KIT_PLATES the B-plate and the F-plate: exit 0, the heir's

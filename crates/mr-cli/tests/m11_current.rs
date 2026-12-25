@@ -525,7 +525,8 @@ fn m11_current_time_members_ended_2038() {
 #[test]
 fn m11_current_vec_tip_2038_time_card() {
     let o = current_at(&time_card(), TIP_2038, &["--lead", "1y"]);
-    code(&o, 8);
+    code(&o, 1);
+    has(&mr(&["current", "--help"]), "Exit bits: 1 mismatch,");
     has(&o, &format!("slot 0: {ENDED_2038}"));
     lacks(&o, "slot 0: epoch");
 }

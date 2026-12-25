@@ -119,12 +119,17 @@ pub fn read(raw: &UpgradeRaw, network: Network) -> Result<UpgradeIn, Failure> {
             ]
             .into_iter()
             .find(|n| *n != network && upgrade::parse_address(a, *n).is_some());
-            Error::UpgradeWitnessUnreadable(match other {
+            let error = Error::UpgradeWitnessUnreadable(match other {
                 Some(n) => format!(
                     "`--funded-address` (an address of {n}, not of {network}: check `--network`)"
                 ),
                 None => format!("`--funded-address` (not an address of {network})"),
-            })
+            });
+            if other.is_some() {
+                Failure::refused(error.to_string())
+            } else {
+                Failure::from(error)
+            }
         })?;
         Some(Witness::Funded {
             address,

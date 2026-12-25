@@ -266,6 +266,13 @@ fn ms_r2_seed_print_offered_on_paper() {
         .find(|(n, _)| n == "seed-backup.html")
         .map(|(_, b)| b.clone())
         .unwrap_or_else(|| panic!("no seed-backup.html while the viewer line showed: {said}"));
+    let code = ms1(0x22);
+    let first_line = (0..40)
+        .step_by(4)
+        .map(|i| &code[i..i + 4])
+        .collect::<Vec<_>>()
+        .join(" ");
+    assert!(page.contains(&format!("{first_line}<br>{}", &code[40..44])));
     let flat: String = page.replace("<br>", "").split_whitespace().collect();
     assert!(
         flat.contains(&ms1(0x22)),
@@ -775,7 +782,7 @@ fn ms_r2_readback_seed_form_names_scan() {
         ui.forms,
         [(
             "Check seed C from its backup".to_owned(),
-            "Use SEED C: SIGNING DEVICE ONLY. Scan its ms1 or CompactSeedQR (hex scanner, or type raw12/raw24 for binary). Or type its 24 words from the paper or steel, not from memory.".to_owned(),
+            "Use SEED C: SIGNING DEVICE ONLY. Scan its ms1 or CompactSeedQR if present (hex scanner, or type raw12/raw24 for binary). Or type its 24 words from the paper or steel, not from memory.".to_owned(),
             "No passphrase is asked for this plate".to_owned()
         )],
         "{:#?}",
@@ -823,7 +830,17 @@ fn ms_si_photo_withheld_when_probe_refused() {
     assert!(!verified);
 }
 
-/// W9 guard: a probe that fits asks SI-PHOTO as today.
+/// A mixed-case answer should not repeat the offer.
+#[test]
+fn ms_si_photo_mixed_case_enters_sheet_once() {
+    let mut ui = t(false, &s(&["ShEeT", ""]), &[], None);
+    {
+        let mut x = r2(&mut ui, None);
+        let _ = x.photo_r2();
+    }
+    assert_eq!(ui.said.join("\n").matches(photo_r2::SI_PHOTO_Q).count(), 1);
+}
+
 #[test]
 fn ms_si_photo_offered_when_probe_fits() {
     let mut ui = t(false, &s(&[""]), &[], None);
@@ -1133,6 +1150,7 @@ fn ms_r2_public_skip_receipt_state_and_end_texts() {
     );
 }
 
+/// Skipping a printed copy names the exception when the recovery sheet is withheld.
 #[test]
 fn ms_r2_public_skip_withheld_sheet_names_exception() {
     let d = ramdir("w9skip");
@@ -1310,4 +1328,173 @@ fn ms_print_purge_si10_sheet_line() {
         );
     }
     let _ = std::fs::remove_dir_all(&d);
+}
+
+#[test]
+fn ms_r2_plate_titles_and_public_readback() {
+    let mut ui = t(true, &[], &[], None);
+    {
+        let mut x = r2(&mut ui, None);
+        x.made = vec![seed(&x, 'C', 0x22)];
+        for plate in [Plate::Root(1), Plate::Hot] {
+            x.plates = vec![PlateRec {
+                title: "Paper C".into(),
+                plate,
+                key: 0,
+                state: State::Pending,
+                show_only: false,
+                shown: false,
+                steel: Steel::Owed,
+            }];
+            x.plate_seed_form(0, false);
+            x.plate_seed_form(0, true);
+        }
+    }
+    assert_eq!(ui.forms.len(), 4);
+    for ((title, prompt, _), (want, medium)) in ui.forms.iter().zip([
+        ("Check root 1 from its backup", "Paper C"),
+        ("Check root 1 from its backup", "ROOT 1: OFFLINE PC"),
+        ("Check the phone wallet seed", "Paper C"),
+        ("Check the phone wallet seed", "HOT SEED C"),
+    ]) {
+        assert_eq!(title, want);
+        assert!(prompt.starts_with(&format!("Use {medium}.")), "{prompt}");
+    }
+    let mut ui = t(true, &s(&["", "", "", MR1_B, "a", MR1_A]), &[], None);
+    {
+        let mut x = r2(&mut ui, None);
+        let _ = x.backups_r2(inv(vec![item(
+            "Bob",
+            "Refugium card (mr1) part 1 of 1",
+            MR1_A,
+        )]));
+    }
+    assert!(ui.forms.is_empty());
+    assert!(ui.said.iter().any(|line| line.contains("this is not")));
+    assert!(
+        ui.said
+            .iter()
+            .any(|line| line.contains("is checked: it matches"))
+    );
+}
+
+#[test]
+fn ms_r2_si10_names_the_unread_public_item() {
+    let mut ui = t(true, &s(&[""]), &[], None);
+    {
+        let mut x = r2(&mut ui, None);
+        x.r2_items.push(super::backups_r2::R2Item {
+            kit: "Alice".into(),
+            label: "Refugium card (mr1) part 1 of 1".into(),
+            value: MR1_A.into(),
+            kind: "mr1",
+            copies: vec![],
+            plate: None,
+            unread: true,
+        });
+        assert!(x.si10(false).is_ok());
+    }
+    assert!(ui.said.iter().any(|l| {
+        l.contains("whose read-back you skipped: Alice · Refugium card (mr1) part 1 of 1.")
+    }));
+}
+
+#[test]
+fn ms_r2_receipt_error_stops_before_delivery() {
+    let mut ui = t(true, &s(&[""]), &[], None);
+    {
+        let mut x = r2(&mut ui, None);
+        x.finalized = None;
+        assert!(x.end_r2(&inv(vec![]), false).is_err());
+        assert_eq!(x.ended, Some(mr_cli::exit_codes::INVALID));
+        assert!(matches!(x.report, Some(Report::R2Stop(wipe::Stage::B, _))));
+    }
+    assert!(ui.said.iter().any(|l| l.contains(
+        "The sitting receipt cannot be made: Missing finalized wallet. Nothing is delivered."
+    )));
+}
+
+#[test]
+fn public_print_failure_uses_hand_copy_prompts() {
+    let parent = tempfile::tempdir_in("/dev/shm").unwrap();
+    let d = parent.path().to_path_buf();
+    let mut answers = s(&["", "", "print"]);
+    answers.extend(readbacks(&[MR1_A, MK1_A, MR1_B, MK1_B]));
+    let mut ui = t(true, &answers, &[], Some(&d));
+    {
+        let mut x = r2(&mut ui, Some(&d));
+        std::fs::create_dir(d.join("refugium-sitting").join("public-backups.html")).unwrap();
+        let _ = x.backups_r2(two_kits());
+    }
+    let said = ui.said.join("\n");
+    assert!(said.contains("[Printing unavailable]"));
+    assert!(!said.contains(PUB_AFTER));
+    assert_eq!(said.matches("type or scan the strings of").count(), 4);
+}
+
+#[test]
+fn legacy_plate_check_requests_the_seed_form() {
+    let mut ui = t(true, &s(&["y"]), &[SeedChoice::Continue], None);
+    {
+        let mut x = Session::new(inputs(plan_c(), None), &mut ui);
+        x.made = vec![seed(&x, 'C', 0x22)];
+        x.plates = vec![PlateRec {
+            title: "Seed C".into(),
+            plate: Plate::Key('C'),
+            key: 0,
+            state: State::Pending,
+            show_only: false,
+            shown: false,
+            steel: Steel::Owed,
+        }];
+        assert!(x.plate_checked(0).is_err());
+    }
+    assert!(
+        ui.forms
+            .iter()
+            .any(|f| f.0 == "Check seed C from its backup")
+    );
+}
+
+#[test]
+fn readback_reports_the_first_different_word() {
+    let mut answers = s(&["", "y"]);
+    answers.extend([words(0x33), String::new()]);
+    let mut ui = t(true, &answers, &[SeedChoice::Continue], None);
+    {
+        let mut x = r2(&mut ui, None);
+        x.made = vec![seed(&x, 'C', 0x22)];
+        let _ = x.backups_r2(inv(vec![item("Bob", "Seed C", "seed C")]));
+    }
+    assert!(
+        ui.said
+            .iter()
+            .any(|l| l.contains("word 1 is not this seed's word 1 (the first that differs)"))
+    );
+}
+
+#[test]
+fn skipped_paper_is_distinct_from_checked_steel() {
+    for planned in [false, true] {
+        let parent = tempfile::tempdir_in("/dev/shm").unwrap();
+        let mut answers = s(&["", "both", "print", "", "skip"]);
+        let mut inventory = inv(vec![item(
+            "Alice",
+            "Refugium card (mr1) part 1 of 1",
+            MR1_A,
+        )]);
+        if planned {
+            inventory
+                .2
+                .push(format!("digest 1111\ncard 1 mr1\nrecord {MR1_A}\nend\n"));
+            answers.extend(s(&["", "", MR1_A, "y"]));
+        }
+        let mut ui = t(true, &answers, &[], Some(parent.path()));
+        let mut x = r2(&mut ui, Some(parent.path()));
+        x.kit_program = Some(PathBuf::from("/bin/true"));
+        assert!(x.backups_r2(inventory).is_ok());
+        assert!(x.r2_items[0].unread);
+        let copies: &[&str] = if planned { &["steel"] } else { &[] };
+        assert_eq!(x.r2_items[0].copies, copies);
+    }
 }

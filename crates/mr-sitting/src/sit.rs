@@ -69,7 +69,7 @@ fn rf_m2(path: &Path, format: &serde_json::Value) -> Refusal {
         },
         // No `format` string at all: the text of before.
         None => format!(
-            "mr-sitting: {path} was approved by an older Refugium Wallet. Approve the Refugium again in this version and start the sitting from there."
+            "mr-sitting: {path} uses an unsupported Refugium Wallet approval format. Approve the Refugium again in this version and start the sitting from there."
         ),
     };
     Refusal(text, X::REFUSED)
@@ -241,7 +241,8 @@ pub(crate) fn moh_b2(p: &Plan, name: &dyn Fn(&str) -> String) -> Vec<String> {
     }
     let k = items.len();
     let last = items.len().saturating_sub(1);
-    let mut lines = vec![format!("This sitting makes {k} seed backups:")];
+    let noun = if k == 1 { "backup" } else { "backups" };
+    let mut lines = vec![format!("This sitting makes {k} seed {noun}:")];
     for (i, it) in items.into_iter().enumerate() {
         lines.push(format!("{it}{}", if i == last { "." } else { ";" }));
     }
@@ -252,9 +253,9 @@ pub(crate) fn moh_b2(p: &Plan, name: &dyn Fn(&str) -> String) -> Vec<String> {
         .and_then(|k| k.letter);
     lines.push(match later {
         Some(l) => format!(
-            "Have paper or plates for {k} backups ready, one more to load seed {l} later, then press Enter."
+            "Have paper or plates for {k} {noun} ready, one more to load seed {l} later, then press Enter."
         ),
-        None => format!("Have paper or plates for {k} backups ready, then press Enter to start."),
+        None => format!("Have paper or plates for {k} {noun} ready, then press Enter to start."),
     });
     lines
 }
@@ -267,13 +268,13 @@ pub(crate) fn moh_first_screens(
     approval: &crate::offline::Offline,
     ram: bool,
     warnings: &[String],
-) -> Option<()> {
+) -> Result<(), u8> {
     start_header(ui, p, ram, warnings);
     approval.review(ui)?;
     for l in moh_b2(p, &|t| approval.name(t).to_owned()) {
         ui.say(&l);
     }
-    Some(())
+    Ok(())
 }
 
 /// ST-T-12 (§T9.1).
@@ -550,10 +551,13 @@ fn sit_after_lock(a: &SitArgs, pr: Option<&crate::practice::Run>) -> Result<u8, 
     // nothing and shows no SI-0 screen.
     // A practice shows only public values, so its line mode is allowed.
     if offline.is_some() && !tui_mode && pr.is_none() {
-        return Err(Refusal(
-            "Use a terminal for approved wallet creation and creator-sheet verification.".into(),
-            X::REFUSED,
-        ));
+        const NOTICE: &str =
+            "Use a terminal for approved wallet creation and creator-sheet verification.";
+        // When only stderr is redirected, show this fixed notice on the terminal too.
+        if std::io::stdin().is_terminal() && std::io::stdout().is_terminal() {
+            let _ = crate::net::say_to(&mut std::io::stdout().lock(), NOTICE);
+        }
+        return Err(Refusal(NOTICE.into(), X::REFUSED));
     }
     // A practice keeps no power-loss note: it delivers nothing a desktop imports.
     if let (Some(o), None) = (route2, pr) {
@@ -621,8 +625,8 @@ fn sit_after_lock(a: &SitArgs, pr: Option<&crate::practice::Run>) -> Result<u8, 
             && matches!(p.network.as_str(), "signet" | "testnet" | "regtest");
         let moh = offline.as_ref().is_some_and(|o| o.moh());
         if let (true, Some(a)) = (moh, &offline) {
-            if moh_first_screens(ui, &p, a, runtime.is_some(), &warnings).is_none() {
-                return end_of_input_stop(ui);
+            if let Err(code) = moh_first_screens(ui, &p, a, runtime.is_some(), &warnings) {
+                return code;
             }
         } else {
             start_screen_go(
@@ -657,8 +661,8 @@ fn sit_after_lock(a: &SitArgs, pr: Option<&crate::practice::Run>) -> Result<u8, 
             }
         }
         if let (false, Some(a)) = (moh, &offline) {
-            if a.review(ui).is_none() {
-                return end_of_input_stop(ui);
+            if let Err(code) = a.review(ui) {
+                return code;
             }
         }
         if moh {
@@ -783,6 +787,34 @@ fn residue_hold() {
 #[cfg(not(feature = "residue-row"))]
 fn residue_hold() {}
 
+fn finish_verification(r: Result<(u8, String), crate::verify::Stop>) -> Result<u8, Refusal> {
+    match r {
+        // The run is marked stopping (E-OS-1.3): no result, ST-HARD-11, exit 32.
+        _ if crate::valve::stopping() => Err(Refusal(
+            crate::valve::st_hard_11_now(false),
+            mr_cli::exit_codes::IO,
+        )),
+        // A signal is the stop (E-SIT-70): ST-V-09, no result.
+        Ok(_) if wipe::stop_requested() => {
+            Err(Refusal(crate::verify::ST_V_09.into(), wipe::stop_code()))
+        }
+        Ok((code, out)) => Ok(crate::stdout_text(&out, code)),
+        Err(s) => Err(Refusal(s.0, s.1)),
+    }
+}
+
+#[test]
+fn verification_stop_overrides_a_ready_result() {
+    wipe::signal_for_test(libc::SIGTERM);
+    let result = finish_verification(Ok((0, String::new())));
+    wipe::clear_stop_for_test();
+    assert!(matches!(result, Err(Refusal(t,143)) if t == crate::verify::ST_V_09));
+    crate::valve::mark_stopping_for_test(libc::ENOMEM);
+    let result = finish_verification(Ok((0, String::new())));
+    crate::valve::clear_stopping_for_test();
+    assert!(matches!(result, Err(Refusal(_, 32))));
+}
+
 /// `verify`'s start: I1, then I2, the pairing (§12.1), the selector, the
 /// network test and the logger check, then the plate (§12).
 pub fn verify(a: &VerifyArgs) -> u8 {
@@ -842,30 +874,17 @@ pub fn verify(a: &VerifyArgs) -> u8 {
         }
         // Step 7: the mode (§3.7, E-SIT-38): the TUI's results and refusals
         // print after it is left.
-        let finish = |r: Result<(u8, String), crate::verify::Stop>| match r {
-            // The run is marked stopping (E-OS-1.3): no result, ST-HARD-11, exit 32.
-            _ if crate::valve::stopping() => Err(Refusal(
-                crate::valve::st_hard_11_now(false),
-                mr_cli::exit_codes::IO,
-            )),
-            // A signal is the stop (E-SIT-70): ST-V-09, no result.
-            Ok(_) if wipe::stop_requested() => {
-                Err(Refusal(crate::verify::ST_V_09.into(), wipe::stop_code()))
-            }
-            Ok((code, out)) => Ok(crate::stdout_text(&out, code)),
-            Err(s) => Err(Refusal(s.0, s.1)),
-        };
         if terminal {
             let mut tui = crate::tui::Tui::start(true);
             net::Ui::screen(&mut tui);
             let r = crate::verify::run(&p, &h, sel, &mut tui);
             drop(tui);
-            return finish(r);
+            return finish_verification(r);
         }
         if std::io::stdin().is_terminal() {
             say(mr_codec::error::HISTORY_OFF_LINE);
         }
-        finish(crate::verify::run(&p, &h, sel, &mut ui))
+        finish_verification(crate::verify::run(&p, &h, sel, &mut ui))
     };
     match run() {
         Ok(c) => c,

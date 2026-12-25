@@ -115,7 +115,7 @@ pub type CardChecks = BTreeMap<u8, (usize, String)>;
 /// Why [`resolve`] refused the run's values.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Refusal {
-    /// The parser form's usage error (exit 2) for the value at position
+    /// The parser form's input error (exit 2) for the value at position
     /// `p` among the `--seat-check` values (from 1), with its reason
     /// ([`REPEAT`] or [`NEEDS_ID`]).
     Usage {

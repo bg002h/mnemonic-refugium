@@ -955,6 +955,8 @@ fn jf5_15a_bare_copy_with_unbound_sibling_keys_says_bind() {
     // the fix is `create` on a new account"; bound with `@i=` it works.
     let mut u = m13b_common::Up::new(m13b_common::OH);
     u.paths = m13b_common::Paths::SharedAt("m/48'/1'/7'/2'".parse().unwrap());
+    // Letters typed at one path (errata E139).
+    u = u.accept_letters();
     let mut bare = u.clone();
     bare.md1_fps = false;
     let id = {

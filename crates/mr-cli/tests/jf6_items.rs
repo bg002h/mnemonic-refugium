@@ -1337,6 +1337,10 @@ fn jf6_s50_1_untied_refusal_prints_seed_lines_and_note() {
     has(&o, &untied_refusal(2, 3, &id, &fsc(&fx, 2)));
     has(&o, &format!("seat @0: filled by seed 1, {}", fsc(&fx, 0)));
     has(&o, KEEP_APART);
+    has(
+        &o,
+        "Copying these values back into this command confirms nothing",
+    );
 }
 
 #[test]
@@ -2199,6 +2203,43 @@ fn jf6_s50_1_upgrade_sweep_print_carries_the_values() {
     for l in [&two, &three] {
         assert!(l.contains(&v0) && l.contains(&v1), "{l}");
         assert!(!l.contains("--seeds"), "{l}");
+    }
+    // Step one selects the receive epoch. Epoch zero is for the old member only.
+    let one = c13::line_starting(&o, "  (1) `mr current ");
+    let args: Vec<_> = one
+        .split('`')
+        .nth(1)
+        .unwrap()
+        .split_whitespace()
+        .skip(1)
+        .collect();
+    let current = mr(&args);
+    code(&current, 0);
+    let slot = c13::line_starting(&current, "slot 0: epoch ");
+    let epoch = slot
+        .strip_prefix("slot 0: epoch ")
+        .unwrap()
+        .split(|c: char| !c.is_ascii_digit())
+        .next()
+        .unwrap()
+        .parse::<u32>()
+        .unwrap();
+    let plates = format!("{} {}", u.plate(0, false), u.plate(1, false));
+    for line in [&two, &three] {
+        let command = line
+            .split('`')
+            .nth(1)
+            .expect("printed sweep command")
+            .replace("MK1_PLATES", &plates)
+            .replace("--epoch E", &format!("--epoch {epoch}"))
+            .replace("--index I", "--index 0");
+        let args: Vec<_> = command
+            .strip_prefix("mr ")
+            .unwrap()
+            .split_whitespace()
+            .collect();
+        let checked = mr(&args);
+        code(&checked, 0);
     }
     // With seed A given: no value for seat @0, `--seeds SEEDS`, and its
     // record.
@@ -5489,4 +5530,20 @@ fn jf6_s55_r2_f_m2_mr1_and_a_hyphen_is_not_called_mr1_alone() {
     code(&o, 2);
     has(&o, "the string has 0 symbols after mr1");
     lacks(&o, "a space after mr1");
+}
+
+#[test]
+fn keyed_seat_reports_unbound_record_disagreement() {
+    let mut fx = Fx::new(MULTI).keyed(&[0, 1, 2]);
+    fx.owners.swap(0, 1);
+    let wrong = fx.record(0);
+    fx.owners.swap(0, 1);
+    for verb in ["member", "address"] {
+        let o = mr(&hand(verb, &fx, &["--keys", &wrong]));
+        assert!(
+            err(&o).contains("the card carries its xpub and record 1 derives another"),
+            "{verb}: {}",
+            all(&o)
+        );
+    }
 }

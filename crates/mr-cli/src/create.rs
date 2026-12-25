@@ -166,7 +166,7 @@ pub struct CreateArgs {
     #[arg(long)]
     pub no_other_cards_on_these_paths: bool,
     /// The minimum lead, in days (default 30; 0 admitted).
-    #[arg(long, value_name = "L", value_parser = parse_days, default_value = "30")]
+    #[arg(long, value_name = "L", value_parser = parse_days, default_value = mr_codec::current::DEFAULT_MIN_LEAD_DAYS)]
     pub min_lead: u32,
     /// Accept a deadline already past or closer than --min-lead.
     #[arg(long)]
@@ -201,8 +201,10 @@ pub struct CreateArgs {
     /// numbering).
     #[arg(long, value_name = "@j=word")]
     pub word1: Vec<String>,
-    /// Admit a typed letter nothing confirms on a card without fingerprints
-    /// (`@j`, typed numbering).
+    /// Admit a typed letter nothing confirms where a wrong one cannot be
+    /// corrected at recovery: on a card without fingerprints, or at a seat
+    /// the card declares `00000000` for and does not key (`@j`, typed
+    /// numbering).
     #[arg(long, value_name = "@j")]
     pub accept_typed_letter: Vec<String>,
     /// Accept two seats of the template filled by one seed.

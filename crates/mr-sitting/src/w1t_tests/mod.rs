@@ -67,8 +67,6 @@ struct St {
     hold: bool,
     /// A closing check's run is in flight (the port's `in_flight`).
     running: bool,
-    /// S-1 seam: a binary scan (`Port::raw_seed`) fires the valve while it waits, then fails.
-    raw_fires: bool,
 }
 
 struct Shared {
@@ -106,9 +104,6 @@ impl Port for DriverPort {
     }
 
     fn raw_seed(&mut self, _length: usize) -> Option<Zeroizing<Vec<u8>>> {
-        if self.0.lock().raw_fires {
-            crate::valve::fire_for_test(12);
-        }
         Some(Zeroizing::new(Vec::new()))
     }
 
@@ -309,7 +304,6 @@ impl Driver {
                 ticks: 0,
                 hold: false,
                 running: false,
-                raw_fires: false,
             }),
             cv: Condvar::new(),
         });

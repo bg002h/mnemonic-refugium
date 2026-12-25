@@ -2989,3 +2989,125 @@ fn jf4_regtest_printed_scan_call_runs() {
     assert!(n >= 2, "a main and a probe call");
     assert!(found > 0.99, "the printed calls find the funds: {found}");
 }
+
+#[test]
+#[ignore = "needs bitcoind: scripts/regtest-spend/run.sh"]
+fn m14_regtest_input_weights() {
+    // API §3.13: `api::input_weights` of random members and paths, each
+    // input signed and accepted by Core. Never below the input's weight.
+    // `MR_WEIGHT_CASES` sets the number of cases, `MR_WEIGHT_SEED` the seed.
+    let run = std::thread::Builder::new()
+        .stack_size(mr_codec::par::STACK_BYTES)
+        .spawn(input_weights_run)
+        .expect("spawn");
+    if let Err(e) = run.join() {
+        std::panic::resume_unwind(e);
+    }
+}
+
+fn input_weights_run() {
+    use weights::{Judged, Rng, TOP, draw};
+    let Some(core) = Core::start("input_weights") else {
+        return;
+    };
+    let env = |k: &str| std::env::var(k).ok().and_then(|v| v.parse::<u64>().ok());
+    let want = env("MR_WEIGHT_CASES").unwrap_or(330) as usize;
+    let mut r = Rng(env("MR_WEIGHT_SEED").unwrap_or(1225));
+    core.mine_fast(TOP);
+    let mut cases = Vec::new();
+    let mut refused: BTreeMap<String, usize> = BTreeMap::new();
+    while cases.len() < want {
+        let c = draw(&mut r).and_then(|mut c| c.address_from(&core).map(|()| c));
+        match c {
+            Ok(c) => cases.push(c),
+            Err(e) => {
+                let e: String = e.chars().take(70).collect();
+                *refused.entry(e).or_default() += 1;
+            }
+        }
+        assert!(
+            refused.values().sum::<usize>() < 20 * want,
+            "too few cards drawn: {refused:#?}"
+        );
+    }
+    // Fund every member, then bury the funding below the deepest `older()`.
+    let mut paid = Vec::new();
+    for part in cases.chunks(40) {
+        let mut to = serde_json::Map::new();
+        for c in part {
+            to.insert(c.address.clone(), serde_json::json!(0.001));
+        }
+        let to = Value::Object(to).to_string();
+        let txid = core.w("miner", &["sendmany", "", &to]);
+        let txid = txid.as_str().expect("txid").to_owned();
+        core.mine(1);
+        let hex = core.w("miner", &["gettransaction", &txid])["hex"]
+            .as_str()
+            .expect("hex")
+            .to_owned();
+        let tx: bitcoin::Transaction =
+            bitcoin::consensus::encode::deserialize_hex(&hex).expect("tx");
+        for c in part {
+            let spk = c
+                .address
+                .parse::<bitcoin::Address<_>>()
+                .expect("address")
+                .assume_checked()
+                .script_pubkey();
+            let at = tx.output.iter().position(|o| o.script_pubkey == spk);
+            paid.push((tx.clone(), at.expect("the member's output") as u32));
+        }
+    }
+    core.mine_fast(400);
+    // By kind: cases, the least and the most by which the figure is above,
+    // and the most per signature.
+    let mut by_kind: BTreeMap<(&str, bool), (usize, i64, i64)> = BTreeMap::new();
+    let mut low = Vec::new();
+    let mut other_way = 0;
+    for (c, (tx, vout)) in cases.iter().zip(&paid) {
+        let j: Judged = c.judge(&core, &mut r, tx, *vout);
+        let over = j.given as i64 - j.real as i64;
+        if j.most < j.real || (j.only && over < 0) {
+            low.push(format!(
+                "{} epoch {} slot {}: given {}, real {}",
+                c.template, c.epoch, c.slot, j.given, j.real
+            ));
+        }
+        if !j.only {
+            other_way += 1;
+            continue;
+        }
+        let e = by_kind
+            .entry((j.kind, j.thresh))
+            .or_insert((0, i64::MAX, i64::MIN));
+        *e = (e.0 + 1, e.1.min(over), e.2.max(over));
+        // A signature's byte weighs 4 in a scriptSig; three bytes fewer than
+        // the largest signature is already rare.
+        let byte = if matches!(j.kind, "pkh" | "sh(multi)") {
+            4
+        } else {
+            1
+        };
+        if !j.thresh {
+            assert!(
+                over <= 3 * byte * (j.ecdsa + j.schnorr) as i64,
+                "{}: {over} above with {} signatures",
+                c.template,
+                j.ecdsa + j.schnorr
+            );
+        }
+    }
+    println!("cases {want}, Core {}", core.version);
+    println!("draws refused: {refused:#?}");
+    println!("cases where the keys open a second way too: {other_way}");
+    for ((kind, thresh), (n, min, max)) in &by_kind {
+        let t = if *thresh { " with thresh" } else { "" };
+        println!("{n:4} {kind}{t}: the figure is {min} to {max} WU above");
+    }
+    assert!(
+        low.is_empty(),
+        "{} below the input's weight:\n{}",
+        low.len(),
+        low.join("\n")
+    );
+}

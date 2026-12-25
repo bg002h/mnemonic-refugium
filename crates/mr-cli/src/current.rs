@@ -102,7 +102,7 @@ pub struct CurrentArgs {
     #[arg(long, value_name = "S", value_parser = crate::common::parse_slot)]
     pub slot: Option<usize>,
     /// The minimum lead: never offers a lead below it (default 30 days).
-    #[arg(long, value_name = "L", value_parser = parse_duration, default_value = "30")]
+    #[arg(long, value_name = "L", value_parser = parse_duration, default_value = mr_codec::current::DEFAULT_MIN_LEAD_DAYS)]
     pub min_lead: Duration,
     /// Answer an epoch beyond the heir's default scan.
     #[arg(long)]
@@ -263,7 +263,8 @@ pub fn run(a: &CurrentArgs, network: Network, r: &mut Report) -> Result<u8, Fail
                     let call = mr_codec::handout::CardCall {
                         strings: &strings,
                         network,
-                        min_lead: (a.min_lead.seconds != 30 * 86_400)
+                        min_lead: (a.min_lead.seconds
+                            != mr_codec::current::DEFAULT_MIN_LEAD_SECONDS)
                             .then_some(a.min_lead.text.as_str()),
                         accept_tip: a.tip.accept_tip,
                         shape: printed_shape,
@@ -291,7 +292,7 @@ pub fn run(a: &CurrentArgs, network: Network, r: &mut Report) -> Result<u8, Fail
         return Err(Failure::refused(refusals.join("\n")));
     }
     if answered == 0 {
-        return Err(Failure::refused(
+        return Err(Failure::no(
             "no slot asked can be answered at this tip (see above)",
         ));
     }

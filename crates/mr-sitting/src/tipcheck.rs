@@ -176,8 +176,6 @@ const B3_ASK: &str =
     "Is this today's block height and date? Press Enter if yes, or e to change them.";
 /// B3's `?` text.
 const B3_HELP: &str = "A wrong height or date changes when the heir can spend. The sitting never changes an approved lock.";
-/// B3w's `?` text ends with this sentence, after today's full text.
-const B3W_HELP_END: &str = "Then approve the wallet again on the desktop; no backup exists yet.";
 
 /// The typed acknowledgement a warning asks for.
 pub(crate) const ACK: &str = "KEEP APPROVED LOCKS";
@@ -242,11 +240,11 @@ fn warning_full(a: &Approved, w: &Warning) -> String {
             int(a.height)
         ),
         Warning::Soon { lock } if *lock < LOCKTIME_THRESHOLD => format!(
-            "WARNING: A LOCK IS ABOUT TO OPEN. A path of this wallet is locked until block height {}, fewer than {SOON_BLOCKS} blocks from today's height, or open already. After it opens, the key on that path can spend this wallet's funds. The lock stays as approved. If that is too soon, stop now and approve the wallet again on the desktop; no backup exists yet.",
+            "WARNING: A LOCK IS ABOUT TO OPEN. A path of this wallet is locked until block height {}, fewer than {SOON_BLOCKS} blocks from today's height, or open already. After it opens, the key on that path can spend this wallet's funds. The lock stays as approved. If that is too soon, stop now. Set a later lock on the desktop and check it before approving. Approval alone cannot postpone a lock.",
             int(*lock)
         ),
         Warning::Soon { lock } => format!(
-            "WARNING: A LOCK IS ABOUT TO OPEN. A path of this wallet is locked until {}, fewer than {SOON_BLOCKS} blocks of time from today, or open already. After it opens, the key on that path can spend this wallet's funds. The lock stays as approved. If that is too soon, stop now and approve the wallet again on the desktop; no backup exists yet.",
+            "WARNING: A LOCK IS ABOUT TO OPEN. A path of this wallet is locked until {}, fewer than {SOON_BLOCKS} blocks of time from today, or open already. After it opens, the key on that path can spend this wallet's funds. The lock stays as approved. If that is too soon, stop now. Set a later lock on the desktop and check it before approving. Approval alone cannot postpone a lock.",
             when(*lock)
         ),
     }
@@ -337,7 +335,6 @@ pub(crate) fn confirm(ui: &mut dyn Ui, a: &Approved, policy: &str) -> Option<()>
             }
             if answer == "?" {
                 ui.say(&warning_full(a, &w));
-                ui.say(B3W_HELP_END);
             }
         }
     }

@@ -17,6 +17,8 @@
 //! `tpub`, standing in for that seat's device. No test prints a seed.
 #![allow(dead_code)]
 
+pub mod weights;
+
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Output, Stdio};
 use std::time::{Duration, Instant};

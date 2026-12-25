@@ -5896,7 +5896,7 @@ library rows in `crates/mr-codec/tests/jf_items.rs`.
   "1 symbol", "at slot 0", "locked at slot 1" (`jfn_plurals`,
   `jfm_repair_unquoted_groups_named`; changed `m10a_kits`, three m10a
   vectors, `m11_member`, `m13b_upgrade_hot`).
-- A `--funded-address` of another network says which: "(an address of
+- A `--funded-address` of another network exits 8 (E105, unreadable address remains 2) and says which: "(an address of
   main, not of testnet: check `--network`)" (`jfn_upgrade_funded_address_network`;
   changed `m13b_upgrade_seating`).
 - `upgrade`'s no-letter refusal says `--word1 @i=<word>` (the md1's
@@ -6609,7 +6609,7 @@ valid codeword; it never corrects silently. Correction is a separate
 verb". `mr` already refuses its own cards so (`Error::ChecksumInvalid`,
 `Error::Uncorrectable`, E51 "fix-list Minors and Nits" J7 F6), an md1
 given to `verify --against` (md-codec's `decode_md1_string` verifies only;
-`--against: not an md1 card: …`) and an ms1 seed (ms-codec/codex32
+`--against: cannot read this md1 card: …`) and an ms1 seed (ms-codec/codex32
 verify only; `seed <n>: …`, E51 item 11). mk1 plates were the one input
 corrected.
 
@@ -7064,7 +7064,7 @@ this card's kit``; `verify` fails ``…; plate <k> carries <s>: a plate of
 another card, or minted wrong: plate <k> looks like another card's plate
 (stub <s>, fp <fp>): check that you hold this card's kit; re-mint a plate
 only if it is this card's`` (`StubMismatchVerify`'s new `foreign`). A
-plate whose fingerprint is the seat's keeps "re-mint that plate before
+plate whose fingerprint is the seat's first gets the kept-seat reminder to retry with `--card PREDECESSOR` before "re-mint that plate before
 engraving". Row `jf2_17_other_cards_plate_named`. Re-pinned:
 `m10a_stub_mismatch_verify_fails` (field only).
 
@@ -13838,7 +13838,7 @@ under `crates/mr-codec/src`.
   rules of `hot_on_plan` that need the given cards alone, in its order:
   `--compromised` (`HotOnCompromised`) and no hot seat (`HotOnNoHotSeat`, with
   `--hot` or when the card has no child entry). `create` calls it where the
-  unknown-id refusals already were, before any seed or passphrase is asked for.
+  unknown-id refusals already were, before derivation (stdin passphrases may already have been read).
 - **R8-17.** `keys.rs` `file_keys` reads a groups-only line as `merged` reads
   a `--keys` value: after an mk1 start (`m`, `mk`) or a plate, a group joins
   the string unless that string already verifies or the line starts the next
@@ -15912,7 +15912,10 @@ now also read every shape of each live card given (the `--addendum-to` or `--sup
 each live `--card` addendum), each through its own card's seat letters (a successor's replaced seat
 holds another seed's key on its predecessor): the hot token holds a predecessor's hot seat for the
 every-seat test when the new card's hot child has the same parent and at its own first receivable
-epoch for a deposit at the tip, with the texts unchanged, exit 1. The other-rows note still reads
+epoch for a deposit at the tip. A spend-today refusal on a given card ends with
+"(card <digest>)" and never advises changing that card's seats with `--seat-map`.
+On the new card this advice applies only to seats whose letters are not fixed
+by the chain. The other-rows note still reads
 the new card's own shapes.
 
 ## E97 (erratum): a successor refuses an heir that lists a seatless hot child's parent (owner ruling 2026-11-22)
@@ -16081,7 +16084,7 @@ entry (FOLLOWUPS `mr-exit-codes-spec-text`).
   because it reads as a secret is 8 (`SECRET_ON_ARGV`, cleared once read), only when the error is
   that card parser's own: a command line that also has an unknown or misplaced flag is 64, the
   value still not echoed (final review M1; a seed phrase followed by a stray flag is 64, not 8). The usage-quiet trailer
-  prints only for 64. One exception to "before any input is read": `lost-or-stolen`'s AT33
+  prints only for 64. Input precedence: when a verb needs to parse its inputs before checking a combination, the first parse error keeps its class. In particular, create parses the template before the sibling and role checks, and verify parses the card before the parentage checks. An invalid template with no roles exits 2. Another exception to "before any input is read": `lost-or-stolen`'s AT33
   (`--held` absent) and AT34 (`root` without `--root-letters`) are 64 but are judged at §5f steps 4
   and 5, after step 3 reads the cards, because AT33's text lists the positional card's seats; a
   card that does not read is refused first, with its own class.
@@ -16114,7 +16117,7 @@ entry (FOLLOWUPS `mr-exit-codes-spec-text`).
   of --root …") is 8: the choice is the operator's, made by `--root`, `--key` or `--hot` (ruling 7;
   final review M3). ST-BR-07's letter
   conflict is 2 and ST-BR-09's refused 12-word seed is 8. `kit`'s device, picotool, random-byte and
-  read failures are 32 and its packer self-check 101; a signal before picotool ran (ST-KIT-14)
+  read failures are 32 and its packer self-check 101; a signal before the device change (ST-KIT-14)
   ends the command by that signal (128+N); `practice`'s unknown case and an unknown glossary term
   are 64, a missing `--dir` 32 and an existing output file 8; a hand-back that exists is 8, one of
   another plan 1; another session holding the lock (ST-START-02) is 32 (a system state: §7h, ruling
@@ -16299,7 +16302,7 @@ cli-5; no shipped verb holds two, so no holder reaches it); neither changes othe
 
 ## E113 (erratum): `--first-hot-child` beside a card the parent disproves is refused unless `--accept-disproved-card` (owner ruling 2026-11-25)
 
-§5c *The history input is mandatory*, §7 `create` and `upgrade`, §7 kit notes. `--first-hot-child <L>` beside a given card whose child entry names a child of seed L that the given seed L does not derive exited 0 with a warning (E53 R3-5, note 4: "warns (no override flag added)"), minting a child of another seed than that card's. Owner ruling 2026-11-25 (R7, finding `b017-first-hot-child-warn-only`): such a run refuses, exit 8 (E105: a refusal a flag lifts), and issues nothing, unless the new repeatable `--accept-disproved-card <set-id>` names every such card; it is refused, exit 2, without `--first-hot-child`, for a card not given and for a given card the parent does not disprove. With the flag, the warning stays, without "stop". The re-mint note names the flag's values. `verify`'s parentage form is unchanged. Every other text and exit code is unchanged.
+§5c *The history input is mandatory*, §7 `create` and `upgrade`, §7 kit notes. `--first-hot-child <L>` beside a given card whose child entry names a child of seed L that the given seed L does not derive exited 0 with a warning (E53 R3-5, note 4: "warns (no override flag added)"), minting a child of another seed than that card's. Owner ruling 2026-11-25 (R7, finding `b017-first-hot-child-warn-only`): such a run refuses, exit 8 (E105: a refusal a flag lifts), and issues nothing, unless the new repeatable `--accept-disproved-card <set-id>` names every such card; it is refused, exit 2, without `--first-hot-child`, for a card not given and for a given card the parent does not disprove. With the flag, the warning stays, without "stop". The re-mint note names the flag's values. When checking for the first unaccepted disproving card, the successor run appends its own `--supersedes` card after the ordinary history inputs and before additional compromised chain cards. `verify`'s parentage form is unchanged. Every other text and exit code is unchanged.
 
 ## E114 (erratum): the heir file and `export` send the reader past an empty index window, and stop after two empty windows in a row (review mr298-export-window-1208 I1; ruling architect-heir-window-rule-1208)
 
@@ -16369,3 +16372,35 @@ cli-5; no shipped verb holds two, so no holder reaches it); neither changes othe
 - **E132**, §6 *Per shape* (owner ruling 2026-11-24). Was: `--hot-cold-seed` tested the shapes of one card. Now: `create --addendum-to` also tests the new card's shapes with those of the live cards of its chain, exit 8 without the flag.
 - **E133**, `mr-sitting kit-view`. Was: `--network` was signet by default, so a mainnet kit was shown as signet's. Now: mainnet key plates name mainnet; otherwise `--network` is asked for, exit 2; one that contradicts the plates is refused, exit 8.
 - **E134**, §7 `verify`. Was: "verify: passed" also for a run that compared no key at some seat. Now: such a run ends "verify: passed, but no plate, record or seed was compared at seat @<i>: …", exit 0; the bare line says that one was compared at every seat. At another card's seat a seed's letter alone is no comparison, seats that declare neither xpub nor fingerprint are never taken for one seat, and the advice is to run again with that card first.
+
+## E135 (erratum): `upgrade` refuses a master fingerprint that the seats' own keys disprove
+
+§7 `upgrade`, §5c. With no seed and no witness `upgrade` took any master fingerprint as declared, also two that need neither to be seen wrong: the fingerprint of the seat's own xpub, which is what a wallet that never saw the master key writes, and one fingerprint for two seats at one origin path whose keys differ, which no seed gives. The second was even reached by the letter refusal's own words, "they hold one seed and need one letter". Both are now refused, exit 2, before any card or kit line. And where the md1 keys a seat but declares no fingerprint for it, the card took the one of the key given there with no word; the line that E98 prints for the md1's own is now printed for it too. E98 stands: a fingerprint that nothing in the run can check is still taken, and said to be. The help text of `--accept-typed-letter` names both cases that it consents to, and what they cost: a wrong letter there cannot be corrected at recovery.
+
+## E136 (erratum): `verify` takes the right seed beside the plate of a keyed `00000000` seat
+
+§7 `verify`. At a seat that the card keys and declares `00000000` for, the seeds alone are refused with "give the seat's mk1 plate" (§9 Q38). Run again with the plate or its record beside the right seed, `verify` said "seed 1 (letter A, fp …) derives seat 0's key, but the card gives seat 0 letter A: the card's seat map is wrong for this seat; re-engrave the card before any deposit", exit 1, of a right card: that text is for a seed of another letter. The seed now agrees with the plate, as at a seat that the card does not key. A seed of another letter is refused as before. `export` and `member --for-spend`, which take the seed alone, gave the same text as a warning, of a right card too: there the seed now agrees with the card's xpub, and a seed of another letter is warned of as before.
+
+## E137 (erratum): two keyed `00000000` seats at one path take their own records
+
+§5c (a0). A card that keys two seats at one path and declares `00000000` for both was refused by `verify` when both records were given: "seat 0: the card carries its xpub, and record 2 is not it: record 2 is exactly seat @1's key (the card's xpub there): bind it `@1=`", exit 1, also of a record bound `@1=`, as the `--keys` line that `upgrade` prints for `verify` binds it. Seat 0 took the record by its `00000000`, which both seats declare. A key that is exactly another keyed seat's at that path now goes to that seat. A record bound to the wrong seat, and a key that is no seat's, are refused as before.
+
+## E150 (erratum): `create` refuses a key that gives its own xpub's fingerprint, and says one it does not check
+
+§5c, §7 `create`. E135 was for `upgrade` alone. `create` took the same wrong fingerprint from a co-signer's record, the one of the record's own xpub, and made a card with it, exit 0; it is now refused with the same text, exit 2, before any card or kit line. Not tested: a seat that a chain run keeps, whose fingerprint the card given declares (`create` has no other to give), and a card without fingerprints. A mistyped fingerprint that nothing in the run can check is still taken, and is now said, above the seat's "typed, not checked against a seed" line: "seat <i>: the key given for it says fingerprint <c>, and nothing in this run checks that: its holder's check below is the only check". That line named the letter only. A given seed that derives the seat's key checks both, and then neither line is printed.
+
+## E151 (erratum): a keyed `00000000` seat leaves an unkeyed one its record
+
+§5c (a0). E137 was for two seats that the card keys. Where the card keys one seat and not another, at one path, and declares `00000000` for both, the keyed seat still took the other seat's record by that value: "seat 1: the card carries its xpub and record 3 derives another … (the card is wrong: deposit nothing to it)", exit 1, of a right card and of the `--keys` line that `upgrade` prints for `verify`. `00000000` now places there no key that an `@j=` binds to another seat, and none that a given seed derives whose letter is that of a seat there which the card does not key and declares `00000000` for (the run that the holder's line asks for: their seed and their record, unbound). An unbound key with no such seed is refused as before: it may be the keyed seat's own, on a wrong card.
+
+## E152 (erratum): a seed that fits its own seat is still compared with the seats of the other letters
+
+§5c precedence (e), §7 `verify`. Only a given seed that filled no seat and was not set aside was compared with the keys of the seats of other letters. With no fingerprint to compare (`00000000`, or a card without them), `verify` passed a card, exit 0, on which one seed holds two seats and one of the two letters was typed wrong, though that seed was given and derives that seat's key; and a card without fingerprints on which two seeds have one letter and the seat of the second has a wrong one, with "not everything you gave was compared". In `verify`, `member` and `address` every given seed is now compared with every filled seat of another letter, and the refusal is the one that a seed without a seat gets: "seed <n> (letter <L>, fp <F>) derives seat <i>'s key, but the card gives seat <i> letter <M>: …", exit 1. A seed has one letter, so no right card is refused. Where a plate or record filled the seat and a seat <j> of the seed's letter has the same path, the plate or record may be seat <j>'s, and the card right: the text then says both, and what to give to find out. In `member` and `address`, where a record only confirms, one at such a path counts for seat <j> alone. The recovery verbs are as before.
+
+## E138 (erratum): the API's input weight of a member without a witness
+
+API §3.13. `api::input_weights` left out the 1 WU that an input without a witness weighs beside an input with one (BIP 144: its witness is written as an item count of 0), and that Bitcoin Core counts for every input. So the figure of a `pkh`, `sh(multi)` or `sh(sortedmulti)` member was 1 WU below the input's weight when its signatures had their full size. Found by comparing with 330 signed inputs on regtest; every other kind of member was right. What `mr` prints does not change.
+
+## E139 (erratum): `upgrade` asks for the consent where two or more letters are typed (owner ruling 2026-12-25)
+
+§5c, §7 `create` (the unneeded consents), kit notes and `upgrade`. Where the letters of two or more seats are typed and no given seed checks them, `upgrade` made the card, exit 0, with a line for each seat that its letter was not checked. Two letters typed the wrong way round gave a card and kits in which a seat asks for the wrong person's seed; where the seats share an origin path, as in a BIP 48 multisig whose signers all use one account, each of the two kits had the plate of its own seat in place of the other's, and where each seat has a path of its own and the md1 keys neither, the kit of either person alone lacks the other's plate. Now such a run is refused, exit 8, before any card or kit line, until `--accept-typed-letter @i` is given for each such seat, or the seeds of all but one of them. With the consent the card and its lines are as before. A key binding, a record that is the md1's own key and `--word1` prove no letter; so on a card without fingerprints too, where `--word1` for each of two or more seats lifted the older refusal and lifts it now only at one seat alone. The rule counts seats that the md1 keys, and seats that declare `00000000`, like any other; one such seat alone needs no consent, since recovery finds its wrong letter by the fingerprint. The refusal names the path that seats share, and says nothing of paths where none do. The re-mint note of an `upgrade` card names the consents that a re-mint without the seeds needs, with the reason, also in the note of a kit that makes the card again without its hot child. The spec's BIP 48 example with two seeds of letter C now carries the three consents. `create` is unchanged.

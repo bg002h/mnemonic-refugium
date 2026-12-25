@@ -1164,7 +1164,7 @@ fn scan(text: &str) -> Vec<Hit> {
         }
         // A glob import of md-codec's root or chunk module brings the
         // admitting encoders in under their own names.
-        if (t == "md_codec" || t == "chunk")
+        if matches!(t, "md_codec" | "chunk" | "authoring")
             && after(at, t)
                 .replace(char::is_whitespace, "")
                 .starts_with("::*")
@@ -1174,7 +1174,9 @@ fn scan(text: &str) -> Vec<Hit> {
         let prev = k.checked_sub(1).map(|j| toks[j].1);
         let in_md_use = md_uses.iter().any(|r| r.contains(&at));
         let admitting = ADMITTING.contains(&t)
-            || (t == "split" && (matches!(prev, Some("chunk" | "md_codec")) || in_md_use));
+            || (t == "validate" && (prev == Some("authoring") || in_md_use))
+            || (t == "split"
+                && (matches!(prev, Some("chunk" | "md_codec" | "authoring")) || in_md_use));
         if admitting {
             // Renaming an admitting encoder is an evasion wherever it is
             // declared, inside an allowed function too.
@@ -1251,6 +1253,10 @@ fn m6_pay_never_admitting_encoder() {
         "fn mint_refusal(d) { use md_codec::encode_payload as zz; zz(d) }",
         "fn mint_check(d) { use md_codec::split as sp; sp(d) }",
         "fn f(d) { md_codec::chunk::split(d) }",
+        "fn f(d) { md_codec::authoring::validate(d) }",
+        "fn f(d) { md_codec::authoring::split(d) }",
+        "fn f(d) { md_codec::authoring::encode_payload(d) }",
+        "use md_codec::authoring::{validate, split};",
     ] {
         assert!(
             scan(planted).iter().any(Hit::violates),

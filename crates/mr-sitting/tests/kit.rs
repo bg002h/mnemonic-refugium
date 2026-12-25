@@ -1393,7 +1393,12 @@ fn ms_kit_signal_unlinks_device_file() {
         );
     }
     // A signal during `picotool version` (call 1), before any device step: ST-KIT-14.
+    let plan = common::fixture("kit-two-cards.txt");
     for (args, done) in [
+        (
+            vec!["kit-write", "--kit", plan.to_str().unwrap()],
+            "written",
+        ),
         (vec!["erase-sealed"], "erased"),
         (vec!["kit-wipe"], "written"),
     ] {
@@ -1410,7 +1415,7 @@ fn ms_kit_signal_unlinks_device_file() {
         assert_eq!(
             r.err.trim_end(),
             format!(
-                "mr-sitting: stopped by a signal before picotool ran: the SeedHammer was not {done}"
+                "mr-sitting: stopped by a signal before changing the device: the SeedHammer was not {done}. Check the connected device and repeat the intended command."
             ),
             "{args:?}"
         );
@@ -1489,6 +1494,45 @@ fn view_pty(args: &[&str], rt: &Path) -> Pty {
         memlock_8m: false,
     };
     Pty::start(&common::sitting_bin(), args, &opts)
+}
+
+fn view_alice(rt: &Path) -> Pty {
+    let plan = common::fixture("public-kit-alice.txt");
+    let mut p = view_pty(
+        &[
+            "kit-view",
+            "--kit",
+            plan.to_str().unwrap(),
+            "--network",
+            "signet",
+        ],
+        rt,
+    );
+    p.wait_screen("the viewer", |r| r.join("\n").contains("Public kit"));
+    p
+}
+
+/// ST-QV-05: in kit-view a signal stop exits 128 + signal number.
+#[test]
+fn ms_kit_view_sigterm_ends_by_the_signal() {
+    let rt = RuntimeDir::new();
+    let mut p = view_alice(&rt.0);
+    // SAFETY: a signal to the child this test started.
+    let k = unsafe { libc::kill(i32::try_from(p.pid()).expect("pid"), libc::SIGTERM) };
+    assert_eq!(k, 0);
+    let code = p.finish();
+    assert_eq!((code, p.signal()), (-1, Some(libc::SIGTERM)));
+}
+
+/// Ctrl-C and Ctrl-Q close the viewer as Esc does.
+#[test]
+fn ms_kit_view_ctrl_c_and_ctrl_q_exit_0() {
+    for key in ["\x03", "\x11"] {
+        let rt = RuntimeDir::new();
+        let mut p = view_alice(&rt.0);
+        p.send(key);
+        assert_eq!(p.finish(), 0, "{key:?}");
+    }
 }
 
 /// `[` and `]` move through the records in the plan's order across a card
@@ -1593,7 +1637,7 @@ fn ms_kit_view_refusals() {
     assert!(r.out.is_empty(), "{}", r.out);
 }
 
-// ---- RED rows, architect-walk1205-rulings F5 (scratch only) ----
+// ---- RED rows, architect-walk1205-rulings F5 ----
 
 /// F5: kit-view reads the public kit mr-gui exports (`# Refugium public kit v1`): with no
 /// terminal it passes the file and stops at ST-QV-05, as a good plan does.
@@ -1811,25 +1855,19 @@ fn ms_kit_view_network_asked_for_never_assumed() {
 fn ms_kit_view_public_kit_refusals() {
     let rt = RuntimeDir::new();
     let fake = FakeDir::new();
-    let cases: [(&str, &str, String); 4] = [
-        ("neither.txt", "this is not a kit\n", String::new()),
+    let cases: [(&str, &str); 4] = [
+        ("neither.txt", "this is not a kit\n"),
         (
             "v2.txt",
             "# Refugium public kit v2\nmr1qpzry9x8gf2tvdw0s3jn54khce6mua7l\n",
-            String::new(),
         ),
         (
             "unknown.txt",
             "# Refugium public kit v1\n# Alice's kit\nhello\n",
-            String::new(),
         ),
-        (
-            "empty.txt",
-            "# Refugium public kit v1\n# Alice's kit\n",
-            String::new(),
-        ),
+        ("empty.txt", "# Refugium public kit v1\n# Alice's kit\n"),
     ];
-    for (name, body, _) in &cases {
+    for (name, body) in &cases {
         let f = rt.0.join(name);
         std::fs::write(&f, body).unwrap();
         let p = f.display().to_string();

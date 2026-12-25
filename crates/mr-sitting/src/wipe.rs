@@ -374,6 +374,15 @@ fn wipe_failed(
     remove: &dyn Fn(&Path) -> std::io::Result<()>,
     say: &mut dyn FnMut(&str),
 ) -> bool {
+    wipe_listing(dir, remove, say, |path| std::fs::read_dir(path))
+}
+
+fn wipe_listing<I: Iterator<Item = std::io::Result<std::fs::DirEntry>>>(
+    dir: &Path,
+    remove: &dyn Fn(&Path) -> std::io::Result<()>,
+    say: &mut dyn FnMut(&str),
+    list: impl FnOnce(&Path) -> std::io::Result<I>,
+) -> bool {
     let mut failed = false;
     // An entry the wipe does not zero (not a regular file, or unreadable) keeps the
     // folder; the folder is then named even after a file was.
@@ -411,7 +420,7 @@ fn wipe_failed(
         Ok(_) => Some(dir.to_path_buf()),
         Err(_) => None,
     };
-    if let Some(Ok(rd)) = via.as_ref().map(std::fs::read_dir) {
+    if let Some(Ok(rd)) = via.as_deref().map(list) {
         let via = via.as_deref().unwrap_or(dir);
         for e in rd {
             let Ok(e) = e else {
@@ -540,6 +549,8 @@ fn live() -> std::sync::MutexGuard<'static, Live> {
 pub fn register_dir(d: Option<PathBuf>) {
     if let Some(dir) = &d {
         emergency_dir(dir);
+    } else {
+        EM_DIR_FD.store(NO_EM_DIR, std::sync::atomic::Ordering::SeqCst);
     }
     live().dir = d;
     refresh_emergency();
@@ -593,6 +604,8 @@ pub fn worker_fallback_text(code: u8) -> String {
 }
 
 /// ST-END-03 with its `<replaced>` fill.
+/// Normal ordering writes the plates file only after the hand-back.
+/// Keep the plates warning for defensive callers reporting a file.
 pub fn st_end_03(plates: bool) -> String {
     let t = if plates {
         ST_END_03.replacen(
@@ -816,7 +829,8 @@ pub fn clear_stop_for_test() {
     reset_typed_stop();
 }
 
-/// Test accessor: clears the mark.
+/// Test accessor: clears the mark. Use nextest process isolation for rows that reset
+/// this process-global state. Concurrent tests in one process may race.
 #[cfg(test)]
 pub fn reset_end_printed() {
     END_PRINTED.store(false, std::sync::atomic::Ordering::SeqCst);
@@ -882,9 +896,12 @@ static PIPE_W: std::sync::atomic::AtomicI32 = std::sync::atomic::AtomicI32::new(
 extern "C" fn on_signal(sig: libc::c_int) {
     let b = u8::try_from(sig).unwrap_or(0);
     let fd = PIPE_W.load(std::sync::atomic::Ordering::Relaxed);
-    // SAFETY: `write` is async-signal-safe; `fd` is the pipe's write end.
+    // SAFETY: preserve this thread's interrupted errno across the async-signal-safe write.
     unsafe {
+        let errno = libc::__errno_location();
+        let saved = *errno;
         libc::write(fd, std::ptr::addr_of!(b).cast(), 1);
+        *errno = saved;
     }
 }
 
@@ -934,7 +951,6 @@ pub fn typed_stop<T>() -> Option<T> {
     None
 }
 
-/// Clears this thread's noted typed stop (a session's start).
 /// B10 or B11 has shown a seed's QR: a device may hold that seed.
 static QR_SHOWN: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
@@ -950,6 +966,7 @@ pub fn qr_shown() -> bool {
     QR_SHOWN.load(std::sync::atomic::Ordering::SeqCst)
 }
 
+/// Clears this thread's noted typed stop (a session's start).
 pub fn reset_typed_stop() {
     set_qr_shown(false);
     TYPED.with(|t| t.set(false));
@@ -1028,7 +1045,10 @@ pub(crate) fn request_stop() {
         let b = 1u8;
         // SAFETY: `fd` is the stop pipe's write end; one valid byte.
         unsafe {
+            let errno = libc::__errno_location();
+            let saved = *errno;
             libc::write(fd, std::ptr::addr_of!(b).cast(), 1);
+            *errno = saved;
         }
     }
 }
@@ -1258,12 +1278,15 @@ pub type Spawn<'a> = &'a dyn Fn(Box<dyn FnOnce() + Send>) -> std::io::Result<()>
 pub fn install_signals_with(spawn: Spawn<'_>) {
     use std::io::Read;
     use std::os::fd::FromRawFd;
+    let warn = || {
+        em_write(b"mr-sitting: warning: the signal watcher could not start. Closing the terminal can leave sensitive files in RAM. Quit from inside the program.\n")
+    };
     // Both pipes are non-blocking: a flood of signals cannot block a handler.
     let flags = libc::O_CLOEXEC | libc::O_NONBLOCK;
     let mut fds = [0i32; 2];
     // SAFETY: a valid two-int out-buffer.
     if unsafe { libc::pipe2(fds.as_mut_ptr(), flags) } != 0 {
-        return;
+        return warn();
     }
     let mut stop = [0i32; 2];
     // SAFETY: a valid two-int out-buffer.
@@ -1273,7 +1296,7 @@ pub fn install_signals_with(spawn: Spawn<'_>) {
             libc::close(fds[0]);
             libc::close(fds[1]);
         }
-        return;
+        return warn();
     }
     // SAFETY: `fds[0]` is the pipe's read end, owned by the thread.
     let rd = unsafe { std::fs::File::from_raw_fd(fds[0]) };
@@ -1326,7 +1349,7 @@ pub fn install_signals_with(spawn: Spawn<'_>) {
             libc::close(stop[0]);
             libc::close(stop[1]);
         }
-        return;
+        return warn();
     }
     STOP_R.store(stop[0], std::sync::atomic::Ordering::Relaxed);
     STOP_W.store(stop[1], std::sync::atomic::Ordering::Relaxed);
@@ -1354,6 +1377,11 @@ fn fallback_code(code: u8, ram_failed: bool) -> u8 {
     wiped_code(code, ram_failed)
 }
 
+#[cfg(test)]
+pub(crate) fn pending_contains(text: &str) -> bool {
+    PENDING.lock().unwrap().iter().any(|t| t == text)
+}
+
 /// Keeps `text` until the session has shown it, as the wipe's texts are: a signal fallback that
 /// ends the process first prints it above its own (ST-HARD-07, E-SIT-71).
 pub fn keep_text(text: &str) {
@@ -1375,6 +1403,28 @@ pub fn untracked_print() {
 /// [`untracked_print`] was called: the emergency stop says it.
 static EM_UNTRACKED_PRINT: std::sync::atomic::AtomicBool =
     std::sync::atomic::AtomicBool::new(false);
+
+// The emergency path cannot run a print client or acquire the session lock.
+// Set before handing a page to lp, clear only after the last confirmed purge.
+static PRINT_PENDING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+pub fn print_pending(pending: bool) {
+    PRINT_PENDING.store(pending, std::sync::atomic::Ordering::SeqCst);
+}
+
+fn pending_warning() {
+    if PRINT_PENDING.load(std::sync::atomic::Ordering::SeqCst) {
+        em_write(b"A Refugium page may still be in the print queue. Before leaving, run lpstat -W all -o and cancel -x <job> for each of your jobs. The disk may retain deleted data.\n");
+    }
+}
+
+pub fn print_warnings() {
+    pending_warning();
+    if EM_UNTRACKED_PRINT.load(std::sync::atomic::Ordering::SeqCst) {
+        em_write(UNTRACKED_PRINT.as_bytes());
+        em_write(b"\n");
+    }
+}
 
 fn stop_on_signal() -> ! {
     use std::io::Write;
@@ -1433,6 +1483,7 @@ fn stop_on_signal() -> ! {
         }
         say(ST_END_19);
     }
+    pending_warning();
     // R10: a failed wipe exits 32; else the signal itself ends the process
     // (128+N to the shell), with `_exit(128+N)` as the fallback.
     if code != mr_cli::exit_codes::IO {
@@ -1460,11 +1511,16 @@ static EM_REPORT: std::sync::atomic::AtomicPtr<Vec<u8>> =
 /// The RAM folder's path bytes (for ST-HARD-02), leaked.
 static EM_DIR_PATH: std::sync::atomic::AtomicPtr<Vec<u8>> =
     std::sync::atomic::AtomicPtr::new(std::ptr::null_mut());
-/// The RAM folder, opened `O_DIRECTORY|O_NOFOLLOW` when it is registered; -1: none.
-static EM_DIR_FD: std::sync::atomic::AtomicI32 = std::sync::atomic::AtomicI32::new(-1);
+const NO_EM_DIR: i32 = i32::MIN;
+/// Nonnegative folder descriptor, negative open errno, or NO_EM_DIR if unregistered.
+static EM_DIR_FD: std::sync::atomic::AtomicI32 = std::sync::atomic::AtomicI32::new(NO_EM_DIR);
 /// Its parent (the runtime folder), `O_PATH|O_DIRECTORY`; -1: none.
 static EM_PARENT_FD: std::sync::atomic::AtomicI32 = std::sync::atomic::AtomicI32::new(-1);
 /// The first caller takes the emergency stop; any other parks.
+pub(crate) fn emergency_in_progress() -> bool {
+    EM_ONCE.load(std::sync::atomic::Ordering::SeqCst)
+}
+
 static EM_ONCE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 fn leak_into(slot: &std::sync::atomic::AtomicPtr<Vec<u8>>, v: Vec<u8>) {
@@ -1484,17 +1540,20 @@ fn emergency_dir(dir: &Path) {
     let Ok(pc) = std::ffi::CString::new(parent.as_os_str().as_bytes()) else {
         return;
     };
-    // SAFETY: NUL-terminated paths.
-    let (d, p) = unsafe {
-        (
-            libc::open(
-                c.as_ptr(),
-                libc::O_RDONLY | libc::O_DIRECTORY | libc::O_NOFOLLOW | libc::O_CLOEXEC,
-            ),
-            libc::open(
-                pc.as_ptr(),
-                libc::O_PATH | libc::O_DIRECTORY | libc::O_CLOEXEC,
-            ),
+    // SAFETY: NUL-terminated path.
+    let d = unsafe {
+        libc::open(
+            c.as_ptr(),
+            libc::O_RDONLY | libc::O_DIRECTORY | libc::O_NOFOLLOW | libc::O_CLOEXEC,
+        )
+    };
+    // Capture the folder error before opening its parent can change errno.
+    let d = if d < 0 { -em_errno() } else { d };
+    // SAFETY: NUL-terminated path.
+    let p = unsafe {
+        libc::open(
+            pc.as_ptr(),
+            libc::O_PATH | libc::O_DIRECTORY | libc::O_CLOEXEC,
         )
     };
     leak_into(&EM_DIR_PATH, dir.as_os_str().as_bytes().to_vec());
@@ -1526,12 +1585,7 @@ pub fn refresh_emergency() {
     };
     let head = match (best, session) {
         (true, _) => String::new(),
-        (false, true) => {
-            let next = crate::valve::sitting_next(written);
-            format!(
-                "mr-sitting: stopped: this sitting needs more memory than can be locked in RAM ({enomem}), and mr-sitting does not go on unlocked. It now wipes your secrets with its memory still locked; the lines below say what was wiped.{next}\n"
-            )
-        }
+        (false, true) => format!("{}\n", crate::valve::st_hard_07(written, &enomem)),
         (false, false) => format!("{}\n", crate::valve::st_hard_11(&enomem)),
     };
     leak_into(&EM_HEAD, head.into_bytes());
@@ -1616,6 +1670,9 @@ fn em_wipe() {
     static ZEROS: [u8; 4096] = [0; 4096];
     let dir = EM_DIR_FD.load(std::sync::atomic::Ordering::SeqCst);
     if dir < 0 {
+        if dir != NO_EM_DIR {
+            em_hard_02(b"", -dir);
+        }
         return;
     }
     let mut failed = false;
@@ -1744,16 +1801,83 @@ fn emergency_body(head: &[u8], report: &[u8]) {
     em_write(head);
     em_wipe();
     em_write(report);
-    if EM_UNTRACKED_PRINT.load(std::sync::atomic::Ordering::SeqCst) {
-        em_write(UNTRACKED_PRINT.as_bytes());
-        em_write(b"\n");
-    }
+    print_warnings();
 }
 
 /// Ruling 1's build row: the emergency stop's body (all but `_exit`) allocates nothing and
 /// wipes the folder.
 #[cfg(test)]
 mod emergency_tests {
+    #[test]
+    fn emergency_directory_open_failure_is_reported_once() {
+        const NAME: &str =
+            "wipe::emergency_tests::emergency_directory_open_failure_is_reported_once";
+        if let Some(path) = std::env::var_os("MS_TEST_EM_DIR") {
+            if !path.is_empty() {
+                super::emergency_dir(std::path::Path::new(&path));
+            }
+            super::emergency_stop();
+            return;
+        }
+        let dir = tempfile::tempdir().unwrap();
+        let missing = dir.path().join("missing");
+        for registered in [false, true] {
+            let out = std::process::Command::new(std::env::current_exe().unwrap())
+                .args(["--exact", NAME, "--nocapture", "--test-threads", "1"])
+                .env(
+                    "MS_TEST_EM_DIR",
+                    if registered {
+                        missing.as_path()
+                    } else {
+                        std::path::Path::new("")
+                    },
+                )
+                .output()
+                .unwrap();
+            let err = String::from_utf8_lossy(&out.stderr);
+            if registered {
+                assert_eq!(out.status.code(), Some(32), "{err}");
+                assert_eq!(
+                    err.matches("warning: the plates file could not be wiped")
+                        .count(),
+                    1
+                );
+                assert!(
+                    err.contains(&format!(
+                        "(os error {})): delete {} now",
+                        libc::ENOENT,
+                        missing.display()
+                    )),
+                    "{err}"
+                );
+            } else {
+                assert!(out.status.success() && err.is_empty(), "{err}");
+            }
+        }
+    }
+
+    /// The emergency stop says a pending print job of a seed page, after its report.
+    #[test]
+    fn ms_eos_emergency_says_pending_print_job() {
+        const NAME: &str = "wipe::emergency_tests::ms_eos_emergency_says_pending_print_job";
+        if std::env::var_os("MS_EM_PRINT_CHILD").is_some() {
+            super::SESSION.store(true, std::sync::atomic::Ordering::SeqCst);
+            super::leak_into(&super::EM_HEAD, b"HEAD\n".to_vec());
+            super::print_pending(true);
+            crate::valve::arm_reserve().expect("the reserve");
+            let v: Vec<u8> = Vec::with_capacity(std::hint::black_box(isize::MAX as usize / 2));
+            std::hint::black_box(v);
+            std::process::exit(0);
+        }
+        let out = std::process::Command::new(std::env::current_exe().expect("exe"))
+            .args(["--exact", NAME, "--nocapture", "--test-threads", "1"])
+            .env("MS_EM_PRINT_CHILD", "1")
+            .output()
+            .expect("the child");
+        let err = String::from_utf8_lossy(&out.stderr);
+        assert!(err.contains("Refugium page"), "{:?}: {err}", out.status);
+    }
+
     /// The emergency stop says an untracked print job of a seed page, after its report.
     #[test]
     fn ms_eos_emergency_says_untracked_print_job() {
@@ -1821,6 +1945,41 @@ mod emergency_tests {
     }
 
     #[test]
+    fn emergency_helpers_have_no_direct_blocking_locks() {
+        let source = include_str!("wipe.rs");
+        for name in [
+            "emergency_body",
+            "em_write",
+            "em_wipe",
+            "em_slot",
+            "em_digits",
+            "em_hard_02",
+            "em_errno",
+        ] {
+            let prefix = format!("\nfn {name}(");
+            let body = source
+                .split_once(&prefix)
+                .unwrap()
+                .1
+                .split_once("\n}")
+                .unwrap()
+                .0;
+            let compact: String = body.split_whitespace().collect();
+            for call in [
+                ".lock(",
+                ".read(",
+                ".write(",
+                ".wait(",
+                "Mutex::lock(",
+                "RwLock::read(",
+                "RwLock::write(",
+            ] {
+                assert!(!compact.contains(call), "{name} calls {call}");
+            }
+        }
+    }
+
+    #[test]
     fn ms_eos_emergency_allocates_nothing() {
         let rt = std::path::PathBuf::from(format!("/dev/shm/ms-em-{}", std::process::id()));
         let dir = rt.join("refugium-sitting");
@@ -1873,7 +2032,7 @@ pub fn emergency_stop() {
     let report = em_slot(&EM_REPORT);
     if head.is_empty()
         && report.is_empty()
-        && EM_DIR_FD.load(std::sync::atomic::Ordering::SeqCst) < 0
+        && EM_DIR_FD.load(std::sync::atomic::Ordering::SeqCst) == NO_EM_DIR
     {
         return;
     }
@@ -2124,6 +2283,32 @@ mod tests {
             )]
         );
         assert_eq!(code, 33, "a failed wipe adds 32 (R10)");
+    }
+
+    #[test]
+    fn ms_hard_wipe_entry_error_names_folder_even_after_file_failure() {
+        let dir = PathBuf::from(format!("wipe-entry-error-{}", std::process::id()));
+        std::fs::create_dir(&dir).expect("private test directory");
+        let file = dir.join("plate");
+        std::fs::write(&file, b"fixture").expect("test file");
+        let mut said = Vec::new();
+        let failed = super::wipe_listing(
+            &dir,
+            &|_| Err(std::io::Error::from_raw_os_error(libc::EPERM)),
+            &mut |t| said.push(t.to_owned()),
+            |p| {
+                Ok(std::fs::read_dir(p)?.chain(std::iter::once(Err(
+                    std::io::Error::from_raw_os_error(libc::EIO),
+                ))))
+            },
+        );
+        std::fs::remove_file(&file).expect("clean fixture");
+        std::fs::remove_dir(&dir).expect("clean folder");
+        assert!(failed);
+        assert_eq!(said.len(), 2);
+        assert!(said[0].contains(file.to_str().expect("utf8")));
+        assert!(said[1].contains(dir.to_str().expect("utf8")));
+        assert!(!said[1].contains(file.to_str().expect("utf8")));
     }
 
     /// w1-wipe-unreported-nonfile-survivor (architect-secmn-stops-mr-1206): an entry that
@@ -2500,6 +2685,34 @@ mod tests {
 
 #[cfg(test)]
 mod w1b_signals_tests {
+    #[test]
+    fn signal_notification_preserves_errno() {
+        assert_eq!(super::PIPE_W.load(std::sync::atomic::Ordering::Relaxed), -1);
+        // SAFETY: the test writes only this thread's errno. The closed pipe sets EBADF.
+        unsafe { *libc::__errno_location() = libc::EINTR };
+        super::on_signal(libc::SIGTERM);
+        assert_eq!(super::em_errno(), libc::EINTR);
+    }
+
+    #[test]
+    fn failed_signal_watcher_warns_the_holder() {
+        if std::env::var_os("MS_TEST_WATCHER_FAILURE").is_some() {
+            super::install_signals_with(&|_| Err(std::io::Error::other("no thread")));
+            return;
+        }
+        let out = std::process::Command::new(std::env::current_exe().unwrap())
+            .args([
+                "--exact",
+                "wipe::w1b_signals_tests::failed_signal_watcher_warns_the_holder",
+                "--nocapture",
+            ])
+            .env("MS_TEST_WATCHER_FAILURE", "1")
+            .output()
+            .unwrap();
+        assert!(out.status.success());
+        assert!(String::from_utf8_lossy(&out.stderr).contains("signal watcher"));
+    }
+
     /// The handler `sig` has now.
     fn handler(sig: libc::c_int) -> usize {
         // SAFETY: a query only (null new action).
@@ -3055,4 +3268,14 @@ mod signal_stop_tests {
             "finished() returned while a run was live"
         );
     }
+}
+
+#[test]
+fn no_new_frame_after_emergency() {
+    use std::sync::atomic::Ordering;
+    EM_ONCE.store(true, Ordering::SeqCst);
+    let accepted =
+        crate::tui::Fd2Writer.write_frame(&zeroize::Zeroizing::new("test frame".to_string()));
+    EM_ONCE.store(false, Ordering::SeqCst);
+    assert!(!accepted);
 }

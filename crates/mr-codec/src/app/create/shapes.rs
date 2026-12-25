@@ -245,14 +245,10 @@ fn block(
         let at_line =
             |why: String| Failure::invalid(format!("`--shapes` line {n} (block {k}): {why}"));
         if !KEYS.split(", ").any(|x| x == key) {
-            // A word is quoted only when it is short and plain (`a-z`, `-`):
-            // a longer or odder word could be a pasted secret (FIX in-dash-stdin D1).
-            let plain = key.len() <= 16 && key.chars().all(|c| c.is_ascii_lowercase() || c == '-');
-            return Err(at_line(if plain {
-                format!("`{key}` is not a block key: {KEYS}")
-            } else {
-                format!("the line does not begin with a block key: {KEYS}")
-            }));
+            // Even a short lowercase key can be the first word of a pasted seed.
+            return Err(at_line(format!(
+                "the line does not begin with a block key: {KEYS}"
+            )));
         }
         if seen.contains(&key) {
             if key == "name" {

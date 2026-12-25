@@ -76,16 +76,45 @@ type R<T> = Result<T, Stop>;
 pub(crate) static PASSPHRASE_EXACT: std::sync::atomic::AtomicBool =
     std::sync::atomic::AtomicBool::new(false);
 
+fn same_finalized_card(core: Option<&serde_json::Value>, cards: &[String]) -> bool {
+    core.and_then(|v| v["card"].as_array())
+        .is_some_and(|parts| {
+            parts
+                .iter()
+                .map(|part| part.as_str())
+                .eq(cards.iter().map(|part| Some(part.as_str())))
+        })
+}
+
+#[test]
+fn finalized_card_requires_every_part_in_order() {
+    use serde_json::json;
+    let expected = ["first".to_owned(), "second".to_owned()];
+    assert!(same_finalized_card(
+        Some(&json!({"card":["first","second"]})),
+        &expected
+    ));
+    for bad in [
+        json!({}),
+        json!({"card":["second","first"]}),
+        json!({"card":["first"]}),
+        json!({"card":["first","different"]}),
+        json!({"card":["first","second","extra"]}),
+        json!({"card":["first",null]}),
+    ] {
+        assert!(!same_finalized_card(Some(&bad), &expected));
+    }
+    assert!(!same_finalized_card(None, &expected));
+}
+
 /// The line that refuses `pass` for a space at an end (ST-PP-10), unless
 /// [`PASSPHRASE_EXACT`]; `may_be_empty` as the question allows none.
-fn edge_line(pass: &str, may_be_empty: bool) -> Option<String> {
+fn edge_line(pass: &str, may_be_empty: bool, practice: bool) -> Option<String> {
     if PASSPHRASE_EXACT.load(std::sync::atomic::Ordering::Relaxed) {
         return None;
     }
     mr_codec::app::root::passphrase_edge_line(pass, None)?;
-    let only = pass
-        .trim_matches(|c: char| c.is_whitespace() || c == '\u{feff}')
-        .is_empty();
+    let only = mr_codec::app::root::passphrase_edge_interior(pass).is_empty();
     let (what, again) = match (only, may_be_empty) {
         (false, _) => (
             "begins or ends with",
@@ -97,8 +126,13 @@ fn edge_line(pass: &str, may_be_empty: bool) -> Option<String> {
             "Type your passphrase here, or press Enter alone for none.",
         ),
     };
+    if practice {
+        return Some(format!(
+            "the passphrase {what} spaces, tabs or a byte-order mark, so it was not used. For practice, choose a passphrase without them."
+        ));
+    }
     Some(format!(
-        "the passphrase {what} spaces, tabs or a byte-order mark, so it was not used. {again} If they are part of the passphrase, this sitting cannot take it: stop the sitting (Ctrl-C) and run the same command again with --passphrase-exact added after `mr-sitting sit`. The stop wipes the seeds made so far."
+        "the passphrase {what} spaces, tabs or a byte-order mark, so it was not used. {again} If they are part of the passphrase, this sitting cannot take it: stop the sitting (Ctrl-C) and run the same command again with --passphrase-exact added after `mr-sitting sit`. Stopping loses the rolls and wipes the seeds made so far. The flag takes every passphrase in the new sitting exactly as typed."
     ))
 }
 
@@ -321,7 +355,7 @@ struct Session<'a, 'u> {
     r2_delivered: bool,
     /// W5: the record screen being shown is an r2 paper copy's (SI-7d), so `P` may be offered.
     r2_paper_show: bool,
-    /// W5: a one-seed page was written to the RAM folder (ST-W-01e).
+    /// W5: a one-seed page was written to the RAM folder (SI-10's printer line).
     seed_page_printed: bool,
     inp: Inputs<'a>,
     ui: &'u mut dyn Ui,
@@ -634,6 +668,23 @@ fn st_d_01_n(bits: usize) -> String {
 
 /// What the session keeps of the plates password's key (§T9.2 step 6).
 const ST_HOT_03: &str = "no phone wallet in this sitting: the cold keys finish";
+
+fn missing_hot_text(route_two: bool) -> &'static str {
+    if route_two {
+        "no phone wallet in this sitting: wallet finalization cannot finish"
+    } else {
+        ST_HOT_03
+    }
+}
+
+#[test]
+fn missing_hot_text_respects_finalization() {
+    assert_eq!(missing_hot_text(false), ST_HOT_03);
+    assert_eq!(
+        missing_hot_text(true),
+        "no phone wallet in this sitting: wallet finalization cannot finish"
+    );
+}
 
 /// ST-HOT-05.
 fn st_hot_05(person: &str) -> String {
@@ -1114,7 +1165,7 @@ impl Session<'_, '_> {
             self.plates[i].title.clone()
         };
         let instruction = format!(
-            "Use {plate}. Scan its ms1 or CompactSeedQR (hex scanner, or type raw12/raw24 for binary). Or type its {count} words from the paper or steel, not from memory."
+            "Use {plate}. Scan its ms1 or CompactSeedQR if present (hex scanner, or type raw12/raw24 for binary). Or type its {count} words from the paper or steel, not from memory."
         );
         self.seed_form(title, instruction, self.next_asked(i));
     }
@@ -1840,7 +1891,14 @@ impl Session<'_, '_> {
                 .filter_map(|c| c.as_str().map(str::to_owned))
                 .collect();
             let kits = recovery_r2::kit_titles(f.core["inventory"].as_str().unwrap_or_default());
-            let facts = recovery_r2::refuge_facts(&card, network, &f.refuges, &f.executors, &kits)?;
+            let facts = recovery_r2::refuge_facts(
+                &card,
+                network,
+                a.approved_tip(),
+                &f.refuges,
+                &f.executors,
+                &kits,
+            )?;
             a.save_kits(&f.core, cin)?;
             let pairs: Vec<(String, String)> = f
                 .executors
@@ -1955,8 +2013,10 @@ impl Session<'_, '_> {
     fn moh_b6_wait(&mut self) -> R<()> {
         loop {
             let a = self.ask()?;
-            if trim_eol(&a) != "?" {
-                return Ok(());
+            match trim_eol(&a) {
+                "" => return Ok(()),
+                "?" => {}
+                _ => continue,
             }
             self.say(ST_W_05);
             for l in self.moh_b.b6_detail.clone() {
@@ -2122,7 +2182,7 @@ impl Session<'_, '_> {
                 ));
                 continue;
             }
-            if let Some(line) = edge_line(&a, false) {
+            if let Some(line) = edge_line(&a, false, self.is_practice()) {
                 self.say(&line);
                 continue;
             }
@@ -2533,17 +2593,7 @@ impl Session<'_, '_> {
         // SI-6 must check the exact ordered card that SI-9 will deliver. The
         // closing input and the result are separate finalizer fields. Refuse
         // before the worker can record a successful check for a different card.
-        if self.r2()
-            && !self.finalized.as_ref().is_some_and(|core| {
-                core["card"].as_array().is_some_and(|parts| {
-                    parts.iter().map(|part| part.as_str()).eq(loaded
-                        .i8
-                        .cards
-                        .iter()
-                        .map(|part| Some(part.as_str())))
-                })
-            })
-        {
+        if self.r2() && !same_finalized_card(self.finalized.as_ref(), &loaded.i8.cards) {
             self.say("The finalized wallet card does not match the card supplied for its check.");
             return Ok(false);
         }
@@ -2817,11 +2867,7 @@ impl Session<'_, '_> {
 
     /// ST-HARD-07 (E-OS-1.8), by mode and whether the hand-back is written.
     fn st_hard_07(&self) -> String {
-        let next = crate::valve::sitting_next(self.written);
-        format!(
-            "mr-sitting: stopped: this sitting needs more memory than can be locked in RAM ({}), and mr-sitting does not go on unlocked. It now wipes your secrets with its memory still locked; the lines below say what was wiped.{next}",
-            crate::valve::stop_error()
-        )
+        crate::valve::st_hard_07(self.written, &crate::valve::stop_error())
     }
 
     /// The stop of §3.5: wipe, then ST-END-03 (no hand-back yet) or
@@ -3247,7 +3293,7 @@ impl Session<'_, '_> {
             }
         };
         let Some((words, index, child, named)) = found else {
-            self.say(ST_HOT_03);
+            self.say(missing_hot_text(self.r2()));
             self.hold()?;
             return Ok(None);
         };
@@ -3712,7 +3758,7 @@ impl Session<'_, '_> {
                     } else {
                         format!(
                             "Letters already used: {}. A repeated letter ends the sitting.",
-                            or_list(&taken)
+                            and_list(&taken)
                         )
                     }
                 });
@@ -4096,7 +4142,7 @@ impl Session<'_, '_> {
                     }
                     let a = loop {
                         let secret = self.ask_hidden()?;
-                        if let Some(line) = edge_line(&secret, !explicit) {
+                        if let Some(line) = edge_line(&secret, !explicit, self.is_practice()) {
                             self.say(&line);
                             continue;
                         }
@@ -4670,7 +4716,9 @@ impl Session<'_, '_> {
         self.plates[i].shown = true;
         self.say_words(&words);
         self.say(&tail);
-        self.say(ST_UI_01);
+        if !self.ui.is_tui() {
+            self.say(ST_UI_01);
+        }
         let key = self.plates[i].key;
         let title = self.made[key].name.clone();
         let ms1 = Zeroizing::new(
@@ -5083,10 +5131,28 @@ fn and_list(letters: &[char]) -> String {
 #[cfg(test)]
 mod edge_line_tests {
     #[test]
+    fn st_pp_10_practice_does_not_suggest_an_unavailable_flag() {
+        let line = super::edge_line(" x", false, true).unwrap();
+        assert!(!line.contains("--passphrase-exact"));
+    }
+
+    #[test]
+    fn st_pp_10_exact_scope() {
+        let line = super::edge_line(" x", false, false).unwrap();
+        assert!(line.contains("every passphrase") && line.contains("rolls"));
+    }
+
+    #[test]
+    fn st_pp_10_line_separator_is_not_an_edge_space() {
+        let line = super::edge_line(" \u{2028}", false, false).unwrap();
+        assert!(line.contains("begins or ends with"));
+    }
+
+    #[test]
     fn st_pp_10_of_spaces_only() {
-        let no = super::edge_line("  ", false).unwrap();
+        let no = super::edge_line("  ", false, false).unwrap();
         assert!(no.starts_with("the passphrase held only spaces, tabs or a byte-order mark, so it was not used. Type your passphrase here. If they are part"), "{no}");
-        let may = super::edge_line("  ", true).unwrap();
+        let may = super::edge_line("  ", true, false).unwrap();
         assert!(
             may.contains(
                 "Type your passphrase here, or press Enter alone for none. If they are part"

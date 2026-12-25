@@ -140,7 +140,7 @@ fn run_checks(
     // whole ms1 string: `read_root`'s own test; a published root is complete too, and refused
     // at once); piped input keeps today's read to an empty line.
     let text = ask_root_until_complete(
-        "root: type or scan its 24 words or its ms1 string; it ends by itself when the root is complete:",
+        "root: type or scan its 24 words or its ms1 string; it ends by itself when the root is complete. An empty line ends an incomplete entry:",
         &|t| matches!(read_root(1, t), Ok(_) | Err(mr_codec::error::Error::RootPublished(_))),
     )?
     .unwrap_or_else(|| Zeroizing::new(String::new()));

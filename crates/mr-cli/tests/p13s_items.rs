@@ -2526,6 +2526,8 @@ fn p13s_upgrade_witness_wrong_key_text() {
     // run, every key a record.
     let mut u = crate::m13b_common::Up::new(crate::jf_items::THREE_OF_FIVE_HEIRS);
     u.paths = crate::m13b_common::Paths::Shared;
+    // Letters typed at one path (errata E139).
+    u = u.accept_letters();
     u.md1_fps = false;
     u.witness_perm = (0..7).rev().collect();
     u.witness = crate::m13b_common::W::Auto;

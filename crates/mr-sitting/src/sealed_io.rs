@@ -56,6 +56,7 @@ pub(crate) fn steel_write(
     key: std::io::Result<&PlatesKey>,
     words: u8,
     iv_rng: Rng,
+    practice: bool,
 ) -> Result<Vec<String>, (String, Vec<String>)> {
     // §T9.3: the signal texts name the plates file from here on.
     crate::wipe::register_plates();
@@ -76,7 +77,12 @@ pub(crate) fn steel_write(
                 .into_iter()
                 .collect();
             lines.push(format!(
-                "warning: the plates file could not be written ({e}): the SeedHammer was not written"
+                "warning: the plates file could not be written ({e}): the {} was not written",
+                if practice {
+                    "emulator file"
+                } else {
+                    "SeedHammer"
+                }
             ));
             Err((lines.join("\n"), links))
         }

@@ -356,7 +356,7 @@ pub fn fill(run: &Run, hint: &Hint<'_>) -> Fill {
         Hint::PlOk { label } => mk(
             vec!["y".to_owned()],
             format!(
-                "Filled in: y. A real holder looks the plate over against this screen before answering. Case: {}",
+                "Filled in: y. Compare the plate with the words shown earlier. Type n to show them again. Case: {}",
                 kind_phrase(run, label)
             ),
         ),
@@ -777,4 +777,19 @@ impl Ui for PracticeUi<'_> {
         self.note(el.as_ref().map(|e| e.as_str()), &got);
         Some(got)
     }
+}
+
+#[test]
+fn practice_plate_points_to_previous_words() {
+    let case = crate::practice::case("one-seed").unwrap();
+    let run = Run {
+        file: case.file().unwrap(),
+        case,
+        dir_shown: String::new(),
+        plan_id: String::new(),
+        approval: Vec::new(),
+    };
+    let answer = fill(&run, &Hint::PlOk { label: "seed C" });
+    assert!(answer.footer.contains("words shown earlier"));
+    assert!(answer.footer.contains("n to show them again"));
 }

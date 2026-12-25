@@ -583,3 +583,75 @@ fn pp_rv_stdin_terminal_label() {
         1
     );
 }
+
+#[cfg(target_os = "linux")]
+pub(crate) fn terminal_answers(args: &[String], answers: &[(&str, &str)], code: i32) -> String {
+    let mut p = pty::open();
+    let mut child = spawn_args(args, &p);
+    let tap = Tap::on(&mut child);
+    for &(prompt, answer) in answers {
+        assert!(tap.wait_for(prompt, 1), "missing prompt {prompt}");
+        p.type_line(answer);
+    }
+    let end = std::time::Instant::now() + std::time::Duration::from_secs(10);
+    while child.try_wait().unwrap().is_none() {
+        if std::time::Instant::now() >= end {
+            let _ = child.kill();
+            let _ = child.wait();
+            panic!("unexpected further prompt");
+        }
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
+    assert_eq!(child.wait().unwrap().code(), Some(code));
+    while std::sync::Arc::strong_count(&tap.0) > 1 {
+        assert!(std::time::Instant::now() < end, "stderr did not close");
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
+    String::from_utf8(tap.0.lock().unwrap().clone()).unwrap()
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn root_passphrase_terminal_eof_line() {
+    let args = [
+        "root",
+        "--letters",
+        "B",
+        "--network",
+        "signet",
+        "--from",
+        "coins",
+    ]
+    .map(str::to_owned);
+    let coins = format!("{}\n\n", crate::root_fixtures::FC237.input);
+    let text = terminal_answers(
+        &args,
+        &[
+            ("coin flips", &coins),
+            (
+                "this root's passphrase (empty for none; not shown):",
+                "\x04",
+            ),
+        ],
+        2,
+    );
+    assert!(
+        text.lines()
+            .any(|l| l.starts_with("mr: root 1's passphrase was asked"))
+    );
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn device_label_at_a_terminal() {
+    let (args, seeds) = crate::seeds_stdin::seeds_to_stdin(&oh_hot("52560").args(), "");
+    let text = terminal_answers(
+        &args,
+        &[
+            ("then an empty line to end:", &seeds),
+            ("name of the device that will hold child", DEV),
+        ],
+        0,
+    );
+    assert!(text.contains("a free label such as \"Alice's phone\", never on the card"));
+}

@@ -1098,6 +1098,7 @@ fn m8_chunk_repair_count_mismatch() {
     refuse_whole_set(
         &cs,
         &Error::ChunkCountMismatch {
+            first_index: 0,
             index: 1,
             expected: 5,
             got: 4,
@@ -1109,6 +1110,7 @@ fn m8_chunk_repair_count_mismatch() {
     refuse_whole_set(
         &cs,
         &Error::ChunkCountMismatch {
+            first_index: 0,
             index: 1,
             expected: 4,
             got: 3,
@@ -1211,6 +1213,7 @@ fn m8_chunk_repair_set_id_mismatch() {
     refuse_whole_set(
         &one,
         &Error::ChunkSetIdMismatch {
+            first_index: 0,
             index: 1,
             expected: id,
             got: id ^ 1,
@@ -1242,6 +1245,7 @@ fn m8_chunk_repair_set_id_mismatch() {
     refuse_whole_set(
         &mixed,
         &Error::ChunkSetIdMismatch {
+            first_index: 0,
             index: 2,
             expected: id,
             got: o::parse(&other[2]).unwrap().set_id,
@@ -1387,6 +1391,7 @@ fn m8_chunk_corpus_refusal_kinds() {
         Error::ChunkIndexOutOfRange { index: 0, count: 0 },
         Error::ChunkPadding(0),
         Error::ChunkSetIdMismatch {
+            first_index: 0,
             index: 0,
             expected: 0,
             got: 0,
@@ -1394,6 +1399,7 @@ fn m8_chunk_corpus_refusal_kinds() {
             got_count: 4,
         },
         Error::ChunkCountMismatch {
+            first_index: 0,
             index: 0,
             expected: 0,
             got: 0,
@@ -1795,6 +1801,7 @@ fn m8_chunk_decode_step0_order() {
     cs[1] = restamp(&cs[1], |c| c.set_id ^= 2);
     let id = o::parse(&big[0]).unwrap().set_id;
     let want = Error::ChunkSetIdMismatch {
+        first_index: 0,
         index: 1,
         expected: id,
         got: id ^ 2,
@@ -1914,6 +1921,7 @@ fn m8_chunk_set_rule_order() {
     cs[2] = restamp(&cs[2], |c| c.count = 5);
     cs[3] = restamp(&cs[3], |c| c.set_id ^= 4);
     let want = Error::ChunkCountMismatch {
+        first_index: 0,
         index: 2,
         expected: 4,
         got: 5,
@@ -1932,6 +1940,7 @@ fn m8_chunk_set_rule_order() {
     assert_eq!(
         decode_chunks(&cs, T).unwrap_err(),
         Error::ChunkSetIdMismatch {
+            first_index: 0,
             index: 3,
             expected: id,
             got: id ^ 1,
@@ -2435,4 +2444,14 @@ fn m8_chunk_vec_one_byte_pair_refused() {
     );
     assert_eq!(vec_chunks("m8_chunk_vec_one_byte_pair_refused"), cs);
     assert_eq!(decode_refusal(&j), want.to_string());
+}
+
+#[test]
+fn m8_chunk_mixed_count_positions() {
+    let (big, _) = big_set();
+    let newer = restamp(&big[0], |c| c.version = 2);
+    let changed = restamp(&big[1], |c| c.count = 3);
+    let error =
+        repair::repair_chunks(&[substitute(&newer, 12, 5), big[0].clone(), changed]).unwrap_err();
+    assert!(error.to_string().contains("but string 1 says 4"), "{error}");
 }

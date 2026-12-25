@@ -309,7 +309,7 @@ fn read_md1(text: &str) -> Result<Descriptor, Failure> {
     };
     r.map_err(|e| {
         Failure::invalid(format!(
-            "--against: not an md1 card: {}",
+            "--against: cannot read this md1 card: {}",
             crate::app::common::quiet_chars(&e.to_string())
         ))
     })
@@ -715,7 +715,10 @@ pub fn run(
         &a.passphrase,
         &a.passphrase_flag,
     )?;
-    let mut seeds = a.seeds.read_with(r, base, Failure::from)?;
+    let mut seeds = a
+        .seeds
+        .read_with(r, base, Failure::from)
+        .inspect_err(|_| r.out.clear())?;
     seat::language_fold(&mut seeds, &[&card], network, &keys, SeatVerb::Verify, r)?;
     // Spec §5d *`--seat-check` in a chain run*: a value without a set id
     // names the positional card; the other cards' values are checked after

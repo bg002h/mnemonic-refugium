@@ -561,11 +561,14 @@ pub fn clap_message_for(
         _ => None,
     };
     let arg = s(K::InvalidArg).unwrap_or("an argument");
-    let at = |value: Option<&str>, flag: Option<&str>| -> String {
-        match value.and_then(|v| arg_position(args, v, flag)) {
+    let position = |index: Option<usize>| -> String {
+        match index {
             Some(n) => format!(" at position {n} (not echoed)"),
             None => " (not echoed)".to_owned(),
         }
+    };
+    let at = |value: Option<&str>, flag: Option<&str>| {
+        position(value.and_then(|v| arg_position(args, v, flag)))
     };
     let plural = |n: isize| if n == 1 { "was" } else { "were" };
     let mut m = match e.kind() {
@@ -603,10 +606,11 @@ pub fn clap_message_for(
                 }
                 m
             } else {
-                let mut m = format!("unexpected argument{}", at(s(K::InvalidArg), None));
+                let index = s(K::InvalidArg).and_then(|v| unexpected_index(args, v, cmd));
+                let mut m = format!("unexpected argument{}", position(index));
                 // A repeatable flag that takes one value, given several: the
                 // extra ones are positional (journeys r8 R8-18).
-                if let Some(flag) = one_value_flag_before(args, s(K::InvalidArg), cmd) {
+                if let Some(flag) = one_value_flag_before(args, index, cmd) {
                     m.push_str(&format!(
                         ": `{flag}` takes one value: repeat the flag for each (`{flag} VALUE_1 {flag} VALUE_2`)"
                     ));
@@ -812,17 +816,41 @@ fn verb_usage(args: &[String], cmd: &clap::Command) -> Option<String> {
     u.starts_with("Usage:").then_some(u)
 }
 
+/// For repeated words, find the first prefix that clap rejects as an extra argument.
+/// Parsing a prefix never dispatches the command. Keep the common single match cheap.
+fn unexpected_index(args: &[String], value: &str, cmd: &clap::Command) -> Option<usize> {
+    let first = arg_position(args, value, None)?;
+    if !args[first + 1..].iter().any(|word| word == value) {
+        return Some(first);
+    }
+    let mut low = first;
+    let mut high = args.len() - 1;
+    while low < high {
+        let mid = low + (high - low) / 2;
+        if cmd
+            .clone()
+            .try_get_matches_from(&args[..=mid])
+            .is_err_and(|error| error.kind() == clap::error::ErrorKind::UnknownArgument)
+        {
+            high = mid;
+        } else {
+            low = mid + 1;
+        }
+    }
+    (args[low] == value).then_some(low)
+}
+
 /// The flag, among the repeatable flags that take one value (clap's append
 /// action, one value per occurrence), that sits two places before the
 /// argument `value` on the command line: `value` is then a second value
 /// given to it (journeys r8 R8-18).
 fn one_value_flag_before(
     args: &[String],
-    value: Option<&str>,
+    index: Option<usize>,
     cmd: &clap::Command,
 ) -> Option<String> {
-    let value = value?;
-    let n = arg_position(args, value, None)?;
+    let n = index?;
+    let value = args.get(n)?;
     let flag = args.get(n.checked_sub(2)?)?;
     if !flag.starts_with("--") || args.get(n - 1)?.starts_with('-') || value.starts_with('-') {
         return None;
@@ -930,13 +958,21 @@ fn after_whole_text() -> Result<(), Failure> {
 /// The line reader a host program sets (mr-sitting `root`, `child`: a read
 /// that a stop signal ends, E-SIT-70). `mr` sets none, so its reads stay
 /// std's `read_line` and nothing in `mr` changes.
-static LINE_READER: std::sync::OnceLock<fn() -> Option<Zeroizing<String>>> =
-    std::sync::OnceLock::new();
+enum LineReader {
+    Plain(fn() -> Option<Zeroizing<String>>),
+    Checked(fn() -> std::io::Result<Option<Zeroizing<String>>>),
+}
+static LINE_READER: std::sync::OnceLock<LineReader> = std::sync::OnceLock::new();
+
+/// Like set_line_reader, preserving input errors from the host.
+pub fn set_checked_line_reader(reader: fn() -> std::io::Result<Option<Zeroizing<String>>>) {
+    let _ = LINE_READER.set(LineReader::Checked(reader));
+}
 
 /// Sets the line reader of [`read_stdin_line`] (the first call wins). The
 /// reader returns one line without its line end, `None` at end of input.
 pub fn set_line_reader(reader: fn() -> Option<Zeroizing<String>>) {
-    let _ = LINE_READER.set(reader);
+    let _ = LINE_READER.set(LineReader::Plain(reader));
 }
 
 /// One line of stdin without its line end (`\n`, `\r\n`); `None` at end of
@@ -944,7 +980,12 @@ pub fn set_line_reader(reader: fn() -> Option<Zeroizing<String>>) {
 pub fn read_stdin_line() -> Result<Option<Zeroizing<String>>, Failure> {
     use std::io::BufRead;
     if let Some(reader) = LINE_READER.get() {
-        return Ok(reader());
+        return match reader {
+            LineReader::Plain(read) => Ok(read()),
+            LineReader::Checked(read) => {
+                read().map_err(|e| Failure::io(format!("reading stdin: {e}")))
+            }
+        };
     }
     let mut line = Zeroizing::new(String::new());
     let n = std::io::stdin()
@@ -1406,10 +1447,16 @@ fn seeds_file_kind(k: usize, meta: &std::fs::Metadata) -> Result<(), Failure> {
 fn seeds_file_check(k: usize, meta: &std::fs::Metadata) -> Result<(), Failure> {
     seeds_file_kind(k, meta)?;
     #[cfg(unix)]
+    check_seed_permissions(k, meta, crate::export::effective_user())?;
+    Ok(())
+}
+
+#[cfg(unix)]
+fn check_seed_permissions(k: usize, meta: &std::fs::Metadata, euid: u32) -> Result<(), Failure> {
+    use posix::fs::MetadataExt;
+    use std::os::unix as posix;
     {
-        use posix::fs::MetadataExt;
-        use std::os::unix as posix;
-        if meta.uid() != crate::export::effective_user() {
+        if meta.uid() != euid {
             return Err(Failure::refused(format!(
                 "`--seeds-file` {k} is a file of another user: a seeds file is private to whoever runs `mr`: give a file of your own"
             )));
@@ -1422,4 +1469,15 @@ fn seeds_file_check(k: usize, meta: &std::fs::Metadata) -> Result<(), Failure> {
         }
     }
     Ok(())
+}
+
+#[cfg(unix)]
+#[test]
+fn foreign_seed_file_refused_before_mode_check() {
+    use posix::fs::MetadataExt;
+    use std::os::unix as posix;
+    let meta = std::fs::metadata(std::env::current_exe().unwrap()).unwrap();
+    let refusal = check_seed_permissions(1, &meta, meta.uid() ^ 1).unwrap_err();
+    assert_eq!(refusal.code, 8);
+    assert!(refusal.message.contains("file of another user"));
 }

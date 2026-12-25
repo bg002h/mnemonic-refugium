@@ -184,6 +184,17 @@ impl Session<'_, '_> {
             .find(|l| *l != own)
     }
 
+    fn extra_storage_hint(&mut self, k: usize) {
+        if self.r2_items[k].kit == "Extra plates" {
+            let l = self.r2_extra_home(&self.r2_items[k].label);
+            self.say(&format!(
+                "Extra key plate {}: store it with seed {}'s plate, never with its own seed's.",
+                self.r2_items[k].label,
+                l.map_or('?', |l| l)
+            ));
+        }
+    }
+
     /// The copy of item `k` is made and read back.
     pub(super) fn r2_mark(&mut self, k: usize, form: &'static str) {
         if !self.r2_items[k].copies.contains(&form) {
@@ -251,17 +262,25 @@ impl Session<'_, '_> {
                 "Make root {n}'s label plate? It is public, but it tells a finder that root {n}'s plate is a seed-set root, and anyone holding both that plate and the label can test a guessed passphrase offline and learn whether the root has one. Without it, the root plate does not say what it is. (y/n, Enter = n)"
             );
             if self.r2_optional(&q)? {
-                let strings: Vec<String> = self
+                let Some(strings) = self
                     .labels
                     .as_array()
                     .and_then(|a| a.iter().find(|l| l["root"] == n))
                     .and_then(|l| l["strings"].as_array())
-                    .map(|s| {
-                        s.iter()
-                            .filter_map(|x| x.as_str().map(str::to_owned))
-                            .collect()
+                    .filter(|a| !a.is_empty())
+                    .and_then(|a| {
+                        a.iter()
+                            .map(|v| {
+                                v.as_str().filter(|s| {
+                                    !s.trim().is_empty() && !s.chars().any(char::is_control)
+                                })
+                            })
+                            .collect::<Option<Vec<_>>>()
                     })
-                    .unwrap_or_default();
+                else {
+                    self.say(&format!("Root {n}'s label plate cannot be made: this sitting has no complete label for it."));
+                    continue;
+                };
                 self.r2_items.push(R2Item {
                     kit: creator.clone(),
                     label: format!("Root {n} label plate"),
@@ -320,14 +339,7 @@ impl Session<'_, '_> {
         let mut printed: Vec<usize> = Vec::new();
         if !publics.is_empty() {
             for &k in &publics {
-                if self.r2_items[k].kit == "Extra plates" {
-                    let l = self.r2_extra_home(&self.r2_items[k].label);
-                    self.say(&format!(
-                        "Extra key plate {}: store it with seed {}'s plate, never with its own seed's.",
-                        self.r2_items[k].label,
-                        l.map_or('?', |l| l)
-                    ));
-                }
+                self.extra_storage_hint(k);
             }
             self.hint(crate::practice_ui::Hint::Form { steel: false });
             let f = self.r2_form(&format!(
@@ -424,6 +436,9 @@ impl Session<'_, '_> {
     /// SI-MM: the menu after a mismatch. `other` is the other form (`f` is offered with it).
     /// `Ok(Some(c))` ends the copy with `c`; `Ok(None)` is `a`; `Err` is a typed stop.
     pub(super) fn r2_menu(&mut self, other: Option<&str>) -> R<char> {
+        if self.moh() && other == Some("paper") {
+            return self.moh_b9m(other);
+        }
         let menu = match other {
             Some(o) => format!(
                 "type it again (a), make it again (e), make it on {o} instead (f), or stop the sitting (q)?"
@@ -763,9 +778,10 @@ impl Session<'_, '_> {
             (t.label.clone(), t.kit.clone(), t.value.clone())
         };
         let (x, y) = (p + 1, plans.len());
+        let digest = plan_digest(&plans[p]);
         loop {
             self.say(&format!(
-                "engrave backup \"{label}\" for {kit} again: {value}. Payload {x} of {y} should still be on the SeedHammer: choose this card there, cut it again, then press Enter. If the payload is not there, connect the SeedHammer in BOOTSEL, then type write to write it again:"
+                "engrave backup \"{label}\" for {kit} again: {value}. Payload {x} of {y} should still be on the SeedHammer: compare digest {digest}, choose this card, cut it again, press Back on the SeedHammer, then press Enter here. If the payload is not there, connect the SeedHammer in BOOTSEL, then type write to write it again:"
             ));
             match trim_eol(&self.ask()?).to_ascii_lowercase().as_str() {
                 "" => return Ok(true),
@@ -777,7 +793,7 @@ impl Session<'_, '_> {
                 return Ok(false);
             }
             self.say(&format!(
-                "Payload {x} of {y} is on the SeedHammer again. Compare this digest on the engraver before cutting: {}. Cut this card again, then press Enter.",
+                "Payload {x} of {y} is on the SeedHammer again. Compare this digest on the engraver before cutting: {}. Cut this card again, press Back on the SeedHammer, then press Enter here.",
                 plan_digest(&plans[p])
             ));
             self.ask()?;
@@ -896,7 +912,13 @@ impl Session<'_, '_> {
                 continue;
             }
             let digest = plan_digest(plan);
-            self.ui.named("Engrave the public cards",&format!("Payload {} of {}. Connect one SeedHammer in BOOTSEL. Compare this digest on the engraver before cutting: {digest}", p+1, plans.len()));
+            self.ui.named("Engrave the public cards",&format!("Payload {} of {}. Connect one SeedHammer in BOOTSEL, then press Enter to write. Compare this digest on the engraver before cutting: {digest}", p+1, plans.len()));
+            for &k in &mine {
+                self.extra_storage_hint(k);
+            }
+            while !trim_eol(&self.ask()?).is_empty() {
+                self.say("Press Enter when the SeedHammer is in BOOTSEL.");
+            }
             loop {
                 if self.r2_kit_write(plan)? {
                     self.say("Compare the digest, cut this payload’s cards, then press Enter.");

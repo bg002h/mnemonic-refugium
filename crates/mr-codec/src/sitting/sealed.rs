@@ -202,3 +202,8 @@ pub fn open_public(bytes: &[u8]) -> Result<Vec<String>, SealedError> {
     }
     Ok(body.split('\n').map(str::to_owned).collect())
 }
+
+#[test]
+fn normalise_uses_context_free_sigma() {
+    assert_eq!(normalise(" ΑΣ  Σ ").as_str(), "ασ σ");
+}

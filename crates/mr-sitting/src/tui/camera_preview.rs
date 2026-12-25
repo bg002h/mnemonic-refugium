@@ -336,6 +336,89 @@ mod tests {
         );
     }
 
+    fn preview_port(size: (u16, u16), events: Vec<Event>, pending: Vec<Event>) -> Tui<Terminal> {
+        Tui::with_port(
+            Terminal {
+                events: events.into(),
+                pending: pending.into(),
+                size,
+                enlarge_on_enter: false,
+                last: String::new(),
+            },
+            false,
+        )
+    }
+
+    #[test]
+    fn preview_small_screen_ignores_enter_and_tick() {
+        let mut ui = preview_port(
+            (31, 6),
+            vec![Event::Key(Key::Enter), Event::Tick, Event::Key(Key::Esc)],
+            vec![Event::Key(Key::Enter)],
+        );
+        let (action, _) = present(
+            &mut ui,
+            Some(GrayImage::new(2, 2)),
+            GrayImage::new(2, 2),
+            "",
+        );
+        assert_eq!(action, Some(PreviewAction::Cancel));
+    }
+
+    #[test]
+    fn preview_eof_ends_pending_and_displayed_frames() {
+        let mut ui = preview_port((80, 24), vec![Event::Eof], vec![Event::Eof]);
+        assert_eq!(pending(&mut ui, &mut None), None);
+        assert_eq!(present(&mut ui, None, GrayImage::new(2, 2), "").0, None);
+    }
+
+    #[test]
+    fn preview_resize_between_usable_sizes_needs_another_enter() {
+        let mut ui = preview_port(
+            (64, 20),
+            vec![Event::Key(Key::Enter), Event::Key(Key::Esc)],
+            vec![Event::Tick, Event::Key(Key::Enter)],
+        );
+        ui.port.enlarge_on_enter = true;
+        let old = Some(GrayImage::new(2, 2));
+        assert_eq!(
+            present(&mut ui, old, GrayImage::new(2, 2), "").0,
+            Some(PreviewAction::Cancel)
+        );
+    }
+
+    #[test]
+    fn preview_declining_quit_discards_the_old_image() {
+        let mut ui = preview_port(
+            (80, 24),
+            vec![Event::Key(Key::Byte(b'n'))],
+            vec![Event::Key(Key::CtrlC), Event::Key(Key::Enter)],
+        );
+        let mut old = Some(GrayImage::new(2, 2));
+        assert_eq!(pending(&mut ui, &mut old), Some(PreviewAction::Refresh));
+        assert!(old.is_none());
+    }
+
+    #[test]
+    fn preview_status_is_bounded_and_has_no_controls() {
+        let status = format!("a\x1b[2J{}", "b".repeat(50));
+        let frame = render(&GrayImage::new(2, 2), &status, 32, 6);
+        assert!(frame.contains(&format!("a[2J{}", "b".repeat(27))));
+        assert!(!frame.contains(&"b".repeat(28)));
+        assert!(!frame.contains("a\x1b"));
+    }
+
+    #[test]
+    fn preview_at_the_minimum_size_and_one_cell_short() {
+        let image = GrayImage::new(2, 2);
+        for (w, h) in [(31, 6), (32, 5)] {
+            assert!(!fits(w, h));
+            assert!(render(&image, "test", w, h).contains("Enlarge terminal"));
+        }
+        assert!(fits(32, 6));
+        assert!(render(&image, "test", 32, 6).contains("Enter: verify"));
+    }
+
     #[test]
     fn whole_frame_fits_in_landscape_and_portrait() {
         for (w, h) in [(5, 1), (1, 5)] {

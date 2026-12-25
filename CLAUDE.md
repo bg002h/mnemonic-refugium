@@ -23,8 +23,8 @@ Linux only; spec `design/SPEC_mr_sitting.md`).
   whatever a rule below, a comment or a spec says about filing one; every
   such name points to that private repository. If you cannot reach it, put
   the note in your answer, not in a file here.
-- **CI here:** `.github/workflows/ci.yml` (fmt, clippy, tests) and
-  `trace.yml` only. The `doc`, `regtest` and `manual-mr` jobs named below are
+- **CI here:** `.github/workflows/ci.yml` (fmt, clippy, tests, windows-check,
+  manual-mr) and `trace.yml` only. The `doc` and `regtest` jobs named below are
   not in this repository, so a green CI here says nothing about them.
 - **Trace:** `design/TRACE_mr_v0_1.md` — one spec rule = one test row. A phase's
   RED rows are its TRACE rows; test functions carry the row name exactly.
@@ -85,8 +85,11 @@ Linux only; spec `design/SPEC_mr_sitting.md`).
   nextest: `cargo test --locked -p <crate> --test <cli_tests|codec_tests|sitting_tests> --
   --exact <file>::<row>` (each test's name is `<file>::<row>`, see below).
 - Integration tests build as ONE binary per crate: `tests/all.rs` lists every
-  `tests/*.rs` file by `#[path]` (`cli_tests`, `codec_tests`, `sitting_tests`; `m14_regtest`
-  stays its own binary). A new test file goes in `tests/` as before AND gets a
+  `tests/*.rs` file by `#[path]` (`cli_tests`, `codec_tests`, `sitting_tests`; except
+  for the separate test binaries in each crate’s Cargo.toml). For example,
+  `scrub_residue` uses its own global allocator. Run it with
+  `cargo nextest run --locked -p mr-codec --test scrub_residue` or, without
+  nextest, `cargo test --locked -p mr-codec --test scrub_residue`. A new test file goes in `tests/` as before AND gets a
   `#[path] mod` line in `all.rs` (the `every_test_file_is_listed` test fails
   otherwise). A shared helper dir `<name>/mod.rs` is declared once in `all.rs`;
   test files reach it with `use crate::<name>;`, never `mod <name>;`. insta

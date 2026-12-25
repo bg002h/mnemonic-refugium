@@ -74,8 +74,24 @@ fn run_main(args: &[String]) -> ExitCode {
             let mut report = Report::default();
             let result = mr_cli::run(cli, &mut report);
             mr_cli::finish(result, report)
-        })
-        .expect("spawn the mr thread");
+        });
+    worker_status(worker)
+}
+
+fn worker_status(result: std::io::Result<std::thread::JoinHandle<u8>>) -> ExitCode {
+    let worker = match result {
+        Ok(worker) => worker,
+        Err(error) => {
+            out::Sink::stderr().line(format_args!("mr: cannot start the worker thread: {error}. Check available memory and process limits."));
+            return ExitCode::from(exit_codes::IO);
+        }
+    };
     // A panic in the worker is a bug: exit 101, as a panicking main does.
     ExitCode::from(worker.join().unwrap_or(exit_codes::INTERNAL))
+}
+
+#[test]
+fn worker_resource_failure_is_io() {
+    let error = std::io::Error::from(std::io::ErrorKind::OutOfMemory);
+    assert_eq!(worker_status(Err(error)), ExitCode::from(exit_codes::IO));
 }

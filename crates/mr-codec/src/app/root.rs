@@ -61,6 +61,18 @@ pub fn ask_new_root_passphrase(
 /// How a prompt takes "no passphrase", for [`passphrase_edge_line`].
 pub const EMPTY_LINE: &str = "answer with an empty line";
 
+/// The part remaining after excluding only the edge characters covered by
+/// the passphrase warning. Never use this for key derivation.
+pub fn passphrase_edge_interior(pass: &str) -> &str {
+    pass.trim_matches(|c| {
+        matches!(
+            c,
+            '\t' | ' ' | '\u{a0}' | '\u{2000}'
+                ..='\u{200a}' | '\u{202f}' | '\u{205f}' | '\u{3000}' | '\u{feff}'
+        )
+    })
+}
+
 /// The refusal of a passphrase that begins or ends with a space, a tab or a
 /// byte-order mark, or holds nothing else; `None` for every other one, the
 /// empty one included. Nobody can see that space on paper or on a screen,
@@ -69,13 +81,7 @@ pub const EMPTY_LINE: &str = "answer with an empty line";
 /// NFKD form is exactly U+0020, judged before NFKD, so a leading U+00B4 is
 /// none. The line shows nothing of the passphrase.
 pub fn passphrase_edge_line(pass: &str, none: Option<&str>) -> Option<String> {
-    let kept = pass.trim_matches(|c| {
-        matches!(
-            c,
-            '\t' | ' ' | '\u{a0}' | '\u{2000}'
-                ..='\u{200a}' | '\u{202f}' | '\u{205f}' | '\u{3000}' | '\u{feff}'
-        )
-    });
+    let kept = passphrase_edge_interior(pass);
     if kept.len() == pass.len() {
         None
     } else if kept.is_empty() {

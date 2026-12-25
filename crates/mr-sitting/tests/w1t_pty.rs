@@ -4,7 +4,7 @@
 use crate::common;
 use crate::tui::has;
 
-const ST_Q_01: &str = "quit the sitting? Nothing is kept: mr-sitting wipes every seed it made or read from its memory and deletes the plates file; the seeds it made are never used (a brought seed stays as it was). Destroy any plate or paper copy made in this sitting";
+const ST_Q_01: &str = "quit the sitting? Nothing is kept: mr-sitting wipes every seed it made or read from its memory and deletes any temporary plates file and print sheet; the seeds it made are never used (a brought seed stays as it was). Destroy any plate or paper copy made in this sitting";
 const ENTER: &str = "\r";
 const CTRL_C: &str = "\x03";
 const CTRL_Q: &str = "\x11";
@@ -361,7 +361,14 @@ fn ms_tip_check_runs_when_backups_skipped() {
 #[test]
 fn ms_brought_seed_always_gets_item() {
     let (_rt, _seam, mut p) = crate::sit_brought::r2_brought("plan-k.txt");
-    p.send(&format!("{}\r", common::k_words()));
+    let words = common::k_words();
+    let (first, rest) = words.split_once(' ').unwrap();
+    p.send(first);
+    p.wait_screen("brought word echoed before Enter", |rows| {
+        rows.iter()
+            .any(|line| line.split_whitespace().any(|w| w == first))
+    });
+    p.send(&format!(" {rest}\r"));
     p.send("\r");
     p.wait_body("the letter line", |r| has(r, "its letter is K"));
     p.send("\r");
@@ -1231,12 +1238,18 @@ fn ms_finalizer_refuges_must_match_card() {
     let mutates: Vec<(&str, Mutate)> = vec![
         (
             "seats differ",
-            Box::new(|v| v["refuges"][0]["paths"][0]["seats"] = serde_json::json!([7, 8])),
+            Box::new(|v| {
+                *v.pointer_mut("/refuges/0/paths/0/seats")
+                    .expect("existing seats") = serde_json::json!([7, 8])
+            }),
         ),
         (
             "quorum differs",
             Box::new(|v| {
-                let n = v["refuges"][0]["paths"][0]["opens"].clone();
+                let n = v
+                    .pointer("/refuges/0/paths/0/opens")
+                    .expect("existing opens")
+                    .clone();
                 v["refuges"][0]["paths"][0]["opens"] = if n == serde_json::json!("never") {
                     serde_json::json!({"time_lock": 9})
                 } else {
@@ -1247,13 +1260,19 @@ fn ms_finalizer_refuges_must_match_card() {
         (
             "no executors",
             Box::new(|v| {
-                v.as_object_mut().expect("answer").remove("executors");
+                v.as_object_mut()
+                    .expect("answer")
+                    .remove("executors")
+                    .expect("existing executors");
             }),
         ),
         (
             "no refuges",
             Box::new(|v| {
-                v.as_object_mut().expect("answer").remove("refuges");
+                v.as_object_mut()
+                    .expect("answer")
+                    .remove("refuges")
+                    .expect("existing refuges");
             }),
         ),
     ];
@@ -1327,7 +1346,9 @@ fn ms_r2_wallet_check_requires_the_exact_result_card() {
         assert!(!card.is_empty());
         card.push(serde_json::Value::Null);
     }));
-    p.wait_body("SI-6 result", |r| has(r, SI6_FAIL_A) || has(r, SI6_PASS));
+    p.wait_body("SI-6 result", |r| {
+        (has(r, SI6_CARD_DIFFERS) && has(r, SI6_FAIL_A) && has(r, SI6_FAIL_B)) || has(r, SI6_PASS)
+    });
     let body = p.term().body();
     for t in [SI6_CARD_DIFFERS, SI6_FAIL_A, SI6_FAIL_B] {
         assert!(has(&body, t), "{t}\n{}", text(&p));
@@ -1383,12 +1404,12 @@ fn ms_r2_kit_inventory_refused() {
     ];
     for (name, edit) in cases {
         let m: common::finalize::Mutate = Box::new(move |v| {
-            if let Some(s) = v["core"]["inventory"].as_str() {
-                let mut inv: Inv = serde_json::from_str(s).expect("inventory");
-                edit(&mut inv);
-                v["core"]["inventory"] =
-                    serde_json::json!(serde_json::to_string(&inv).expect("json"));
-            }
+            let s = v["core"]["inventory"]
+                .as_str()
+                .expect("an inventory string");
+            let mut inv: Inv = serde_json::from_str(s).expect("inventory");
+            edit(&mut inv);
+            v["core"]["inventory"] = serde_json::json!(serde_json::to_string(&inv).expect("json"));
         });
         let (rt, mut p) = to_check(m);
         p.wait_body("SI-6 pass", |r| has(r, SI6_PASS));
@@ -1396,7 +1417,7 @@ fn ms_r2_kit_inventory_refused() {
         let code = p.finish();
         let t = text(&p);
         let flat = t.split_whitespace().collect::<Vec<_>>().join(" ");
-        assert!(flat.contains("This kit inventory could not be matched to the wallet. No physical checks will be reported to the desktop."), "{name}: {t}");
+        assert!(flat.contains("This kit inventory could not be matched to the wallet. The sitting cannot continue. No physical checks will be reported to the desktop."), "{name}: {t}");
         assert!(
             flat.contains("The finalized kit inventory cannot be read. Kit preparation stopped."),
             "{name}: {t}"
@@ -1501,40 +1522,40 @@ fn public(i: &Inv) -> Vec<String> {
 fn ms_r2_kit_inventory_plan_digest() {
     for right in [false, true] {
         let m: common::finalize::Mutate = Box::new(move |v| {
-            if let Some(s) = v["core"]["inventory"].as_str() {
-                let mut inv: Inv = serde_json::from_str(s).expect("inventory");
-                let pubv = public(&inv);
-                let first = pubv
-                    .iter()
-                    .find(|v| v.starts_with("mr1"))
-                    .expect("a card")
-                    .clone();
-                let mut kept = false;
-                inv.1.retain(|(_, _, v)| {
-                    let public = ["mk1", "mr1", "md1"].iter().any(|p| v.starts_with(p));
-                    if !public {
-                        return true;
-                    }
-                    if *v == first && !kept {
-                        kept = true;
-                        return true;
-                    }
-                    false
-                });
-                let pubv = public(&inv);
-                assert_eq!(pubv.len(), 1, "{pubv:?}");
-                let card = pubv[0].clone();
-                let good = digest(&card);
-                let digest = if right {
-                    good
-                } else {
-                    let flip = if good.starts_with('0') { "1" } else { "0" };
-                    format!("{flip}{}", &good[1..])
-                };
-                inv.2 = vec![plan(&card, &digest)];
-                v["core"]["inventory"] =
-                    serde_json::json!(serde_json::to_string(&inv).expect("json"));
-            }
+            let s = v["core"]["inventory"]
+                .as_str()
+                .expect("an inventory string");
+            let mut inv: Inv = serde_json::from_str(s).expect("inventory");
+            let pubv = public(&inv);
+            let first = pubv
+                .iter()
+                .find(|v| v.starts_with("mr1"))
+                .expect("a card")
+                .clone();
+            let mut kept = false;
+            inv.1.retain(|(_, _, v)| {
+                let public = ["mk1", "mr1", "md1"].iter().any(|p| v.starts_with(p));
+                if !public {
+                    return true;
+                }
+                if *v == first && !kept {
+                    kept = true;
+                    return true;
+                }
+                false
+            });
+            let pubv = public(&inv);
+            assert_eq!(pubv.len(), 1, "{pubv:?}");
+            let card = pubv[0].clone();
+            let good = digest(&card);
+            let digest = if right {
+                good
+            } else {
+                let flip = if good.starts_with('0') { "1" } else { "0" };
+                format!("{flip}{}", &good[1..])
+            };
+            inv.2 = vec![plan(&card, &digest)];
+            v["core"]["inventory"] = serde_json::json!(serde_json::to_string(&inv).expect("json"));
         });
         let (rt, mut p) = to_check(m);
         p.wait_body("SI-6 pass", |r| has(r, SI6_PASS));
@@ -1609,7 +1630,18 @@ fn ms_r2_closing_hot_mismatch() {
 #[test]
 fn ms_r2_closing_i8_binding_refused() {
     type Edit = fn(&mut mr_codec::sitting::closing::ClosingIn);
-    let cases: [(&str, &str, Edit); 4] = [
+    let cases: [(&str, &str, Edit); 5] = [
+        (
+            "seat collision",
+            "fills seat @4 from a key record typed in mr-gui",
+            |c| {
+                let record = include_str!("fixtures/w2-hot-vectors.txt")
+                    .lines()
+                    .find_map(|l| l.strip_prefix("REC0 @0="))
+                    .unwrap();
+                c.records.push(format!("@4={record}"));
+            },
+        ),
         ("plan-id", "is not this plan's: its plan-id differs", |c| {
             c.plan_id = "ffffffff".to_owned()
         }),
@@ -1672,12 +1704,10 @@ fn ms_r2_kit_inventory_md1() {
     const OTHER: &str = "mr1pq2qzz3cjppatmxgqpqsgqpsfxh9q62f2p0nr6z9ddu2t08vknx6jst3uqj3t3dtvvke9h";
     for own in [false, true] {
         let m: common::finalize::Mutate = Box::new(move |v| {
-            let (Some(s), Some(c)) = (
-                v["core"]["inventory"].as_str(),
-                v["core"]["closing"].as_str(),
-            ) else {
-                return;
-            };
+            let s = v["core"]["inventory"]
+                .as_str()
+                .expect("an inventory string");
+            let c = v["core"]["closing"].as_str().expect("a closing string");
             let i8 = mr_codec::sitting::closing::parse_i8(c.as_bytes()).expect("i8");
             let mut inv: Inv = serde_json::from_str(s).expect("inventory");
             let mine = if own {

@@ -56,22 +56,43 @@ pub fn mr_bin() -> &'static Path {
     })
 }
 
+// A PID is not unique across containers sharing the same parent directory.
+// Reserve a fresh path atomically. RuntimeDir and Seam own cleanup.
+fn fresh_workspace(parent: &Path, prefix: &str) -> PathBuf {
+    use std::os::unix::fs::PermissionsExt;
+    tempfile::Builder::new()
+        .prefix(prefix)
+        .permissions(std::fs::Permissions::from_mode(0o700))
+        .tempdir_in(parent)
+        .expect("reserve private test workspace")
+        .keep()
+}
+
+#[test]
+fn harness_unique_workspace() {
+    use std::os::unix::fs::PermissionsExt;
+    let parent = tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).unwrap();
+    for prefix in ["seam-", "mr-sitting-test-"] {
+        let stale = parent
+            .path()
+            .join(format!("{prefix}{}-0", std::process::id()));
+        std::fs::create_dir(&stale).unwrap();
+        let a = fresh_workspace(parent.path(), prefix);
+        let b = fresh_workspace(parent.path(), prefix);
+        assert_ne!(a, stale);
+        assert_ne!(a, b);
+        assert_eq!(a.metadata().unwrap().permissions().mode() & 0o777, 0o700);
+        assert!(stale.is_dir());
+    }
+}
+
 /// A fresh `XDG_RUNTIME_DIR` under `/dev/shm` (tmpfs), removed on drop.
 pub struct RuntimeDir(pub PathBuf);
 
 impl RuntimeDir {
     /// A new, empty, mode-0700 folder.
     pub fn new() -> RuntimeDir {
-        use std::sync::atomic::{AtomicU32, Ordering};
-        static N: AtomicU32 = AtomicU32::new(0);
-        let p = PathBuf::from(format!(
-            "/dev/shm/mr-sitting-test-{}-{}",
-            std::process::id(),
-            N.fetch_add(1, Ordering::Relaxed)
-        ));
-        std::fs::create_dir_all(&p).expect("make the runtime dir");
-        use std::os::unix::fs::PermissionsExt;
-        std::fs::set_permissions(&p, std::fs::Permissions::from_mode(0o700)).expect("chmod");
+        let p = fresh_workspace(Path::new("/dev/shm"), "mr-sitting-test-");
         RuntimeDir(p)
     }
 }
@@ -1348,6 +1369,8 @@ impl Pty {
 
     /// Reads until a whole screen a terminal would show satisfies `ok`
     /// (`what` names it); panics after 60 seconds with the screen.
+    /// A screen replaced within [`STILL`] is not judged. If several frames arrive
+    /// more than [`STILL`] apart, match the final line to avoid accepting a partial screen.
     pub fn wait_screen(&mut self, what: &str, ok: impl Fn(&[String]) -> bool) {
         self.wait_rows(what, "the terminal", Term::used, ok);
     }
@@ -1450,6 +1473,7 @@ impl Pty {
     }
 
     /// Reads until 400 ms pass with no output and no screen is half drawn (or 10 s in all).
+    /// At the deadline this returns whatever arrived, even a partial frame.
     pub fn settle(&mut self) {
         use std::sync::mpsc::RecvTimeoutError;
         let end = std::time::Instant::now() + std::time::Duration::from_secs(10);
@@ -1693,14 +1717,7 @@ pub fn seam() -> Seam {
 /// [`seam`] with `mutate` over every computed response.
 pub fn seam_with(mutate: Option<finalize::Mutate>) -> Seam {
     use std::os::unix::fs::PermissionsExt;
-    use std::sync::atomic::{AtomicU32, Ordering};
-    static N: AtomicU32 = AtomicU32::new(0);
-    let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!(
-        "seam-{}-{}",
-        std::process::id(),
-        N.fetch_add(1, Ordering::Relaxed)
-    ));
-    std::fs::create_dir_all(&dir).expect("make the seam folder");
+    let dir = fresh_workspace(Path::new(env!("CARGO_TARGET_TMPDIR")), "seam-");
     let bin = dir.join("mr-sitting");
     if std::fs::hard_link(sitting_bin(), &bin).is_err() {
         std::fs::copy(sitting_bin(), &bin).expect("copy the binary");
@@ -1866,6 +1883,42 @@ pub fn receipt_item(rt: &RuntimeDir, label: &str) -> serde_json::Value {
         .clone()
 }
 
+// Section 4.4: the inventory is a prefix of the receipt, before optional items.
+fn inventory_matches_receipt(result: &serde_json::Value) -> bool {
+    use sha2::{Digest, Sha256};
+    let core = &result["core"];
+    let receipt = &result["receipt"];
+    let inventory = core["inventory"].as_str().expect("inventory");
+    let decoded: serde_json::Value = serde_json::from_str(inventory).expect("inventory JSON");
+    let required = decoded[1].as_array().expect("items");
+    let items = receipt["items"].as_array().expect("receipt items");
+    let digest = |s: &str| format!("{:x}", Sha256::digest(s.as_bytes()));
+    receipt["core_sha256"] == digest(&core.to_string())
+        && receipt["inventory_sha256"] == digest(inventory)
+        && items.len() >= required.len()
+        && required
+            .iter()
+            .zip(items)
+            .enumerate()
+            .all(|(i, (source, item))| {
+                item["index"] == i && item["kit"] == source[0] && item["label"] == source[1]
+            })
+}
+
+#[test]
+fn harness_inventory_needs_the_last_required_item() {
+    let mut result: serde_json::Value =
+        serde_json::from_str(include_str!("../fixtures/receipt-v1.golden.json")).unwrap();
+    assert!(inventory_matches_receipt(&result));
+    let required: serde_json::Value =
+        serde_json::from_str(result["core"]["inventory"].as_str().unwrap()).unwrap();
+    result["receipt"]["items"]
+        .as_array_mut()
+        .unwrap()
+        .remove(required[1].as_array().unwrap().len() - 1);
+    assert!(!inventory_matches_receipt(&result));
+}
+
 /// Asserts the delivered receipt is not a test-network skip and its item `label` is `verified` with
 /// at least one copy.
 pub fn assert_read_back(rt: &RuntimeDir, label: &str) {
@@ -1874,6 +1927,7 @@ pub fn assert_read_back(rt: &RuntimeDir, label: &str) {
         res["receipt"]["test_network_skip"],
         serde_json::json!(false)
     );
+    assert!(inventory_matches_receipt(&res));
     let it = receipt_item(rt, label);
     assert_eq!(it["state"], "verified", "{it}");
     assert!(!it["copies"].as_array().expect("copies").is_empty(), "{it}");

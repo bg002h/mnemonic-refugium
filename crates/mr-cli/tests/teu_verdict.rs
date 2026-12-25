@@ -146,3 +146,30 @@ fn teu_verdict_no_thief_path_stays_calm() {
     assert_eq!(h_count(&o, JOURNAL), 0, "{}", out(&o));
     assert_eq!(h_count(&o, "Shape 0 opens to them"), 0, "{}", out(&o));
 }
+
+#[test]
+fn delayed_holder_gets_an_actionable_urgent_verdict() {
+    let block = "template wsh(or_i(and_v(v:pk(@0),after(1600000)),and_v(v:pk(@1),after(1500000))))\nslots none\ndelta-blocks 52560";
+    let c = card(&[block], &[]);
+    let open = card(&[FF_BLOCK], &[]);
+    // Their path first, the holder's own path first, and no seed held while the
+    // creator's path is open today: the line is true and urgent in each.
+    for (c, items) in [
+        (&c, "signer@1 --held @0"),
+        (&c, "signer@0 --held @1"),
+        (&open, "signer@1 --held none"),
+    ] {
+        let o = run(c, items, H, T);
+        exit(&o, 0);
+        let text = out(&o);
+        assert!(text.contains("you cannot sweep shape 0 now"), "{text}");
+        assert!(
+            text.contains(
+                "alone meets its threshold. You cannot sweep all of shape 0 now with the seeds you hold: follow the sweep instructions for shape 0 below and move it as soon as they allow, before it opens to them if possible."
+            ),
+            "{text}"
+        );
+        assert!(!text.contains("may open first"), "{text}");
+        assert!(text.contains(JOURNAL), "{text}");
+    }
+}

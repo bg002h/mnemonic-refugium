@@ -40,6 +40,10 @@ fn ms_w1t_plates_count() {
     }
     let (_rt, r) = steel(&[], &d);
     assert_eq!(r.code, 0, "{r:?}");
+    assert_eq!(
+        d.answered.borrow().iter().filter(|&&r| r == count).count(),
+        5
+    );
     let p2 = "type a number from 6 to 12, or press Enter for 6".to_owned();
     let p1 = "How many words, from 6 to 12?".to_owned();
     let want: Vec<String> = vec![
@@ -327,7 +331,7 @@ fn ms_w1t_practice_dirs() {
     assert!(!r.err.contains("already exists"), "no ST-PR-05: {r:?}");
     assert!(
         r.err.contains(&format!(
-            "practice files go into {}: the plan refugium-plan-70000007.txt now",
+            "practice files go into {}: the plan refugium-plan-70000007.txt and approval now; the hand-back, result and closing files as the sitting goes on",
             emu.display()
         )),
         "ST-PR-08: {r:?}"

@@ -37,3 +37,6 @@ design/gui-schema-mr-expected.json text eol=lf
 # The shared version-rule vector file: rows pin the SHA-256 of its bytes, so a
 # Windows checkout must not CRLF-convert it (nightly 12-23, md and mk).
 testdata/version-rule.tsv text eol=lf
+
+# Practice material is embedded verbatim and parsed as LF-delimited records.
+crates/mr-sitting/practice/** text eol=lf

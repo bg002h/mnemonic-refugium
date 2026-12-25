@@ -133,7 +133,8 @@ impl Repair {
     /// The exit code (errata E105): 16 when something was corrected, plus 4
     /// for a string that is not chunked (no oracle), plus 2 when
     /// `decodes` is false; 2 alone when nothing is printed
-    /// ([`Repair::prints`]). A failed call exits [`EXIT_FAILED`].
+    /// ([`Repair::prints`]). Prefer [`Repair::exit_code`] for a known network.
+    /// A failed call exits [`EXIT_FAILED`].
     pub fn exit_code_with(&self, decodes: bool) -> u8 {
         use crate::app::exit_codes::{Bits, INVALID, REPAIRED, UNVERIFIED};
         if !self.prints(decodes) {
@@ -378,12 +379,14 @@ fn check_read(strings: &[String]) -> Result<(), Error> {
         },
         Error::NotAChunk(index) => Error::NotAChunk(place(index)),
         Error::ChunkSetIdMismatch {
+            first_index,
             index,
             expected,
             got,
             expected_count,
             got_count,
         } => Error::ChunkSetIdMismatch {
+            first_index: place(first_index),
             index: place(index),
             expected,
             got,
@@ -391,10 +394,12 @@ fn check_read(strings: &[String]) -> Result<(), Error> {
             got_count,
         },
         Error::ChunkCountMismatch {
+            first_index,
             index,
             expected,
             got,
         } => Error::ChunkCountMismatch {
+            first_index: place(first_index),
             index: place(index),
             expected,
             got,
@@ -405,7 +410,8 @@ fn check_read(strings: &[String]) -> Result<(), Error> {
 
 /// `mr repair <strings>` (module doc): one string is repaired as a
 /// single-string card ([`repair`]), two or more as one chunked card
-/// ([`repair_chunks`]).
+/// ([`repair_chunks`]). Before showing strings, check [`Repair::prints`] with
+/// the result of [`Repair::decodes`] for the requested network.
 pub fn repair_card<S: AsRef<str>>(strings: &[S]) -> Result<Repair, Error> {
     if strings.len() >= 2 {
         repair_chunks(strings)

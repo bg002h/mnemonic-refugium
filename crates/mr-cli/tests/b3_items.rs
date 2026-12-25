@@ -764,7 +764,7 @@ fn b3_extra_plate_later_card_guards() {
     exit(&o, 2);
     let e = err(&o);
     let warn = "warning: `--seat-check` value 1 names no card given here, so it checks nothing";
-    let refuse = "mr: seat @0's plate carries no stub of this addendum's shapes: it was minted for the parent card; give the parent card with `--card`";
+    let refuse = "mr: seat @0's plate carries no stub of this addendum's shapes: check the plate and wallet. If this seat came from the parent card, give that card with `--card`";
     let (w, r) = (
         e.lines().position(|l| l == warn),
         e.lines().position(|l| l == refuse),
@@ -857,6 +857,10 @@ fn u5(paths: Paths, md1_fps: bool, own_fp: bool) -> Up {
         rec = format!("[{own}/{rest}");
     }
     u.record_over.insert(3, rec);
+    // Seven letters typed at one path (errata E139).
+    if u.paths == Paths::Shared {
+        u = u.accept_letters();
+    }
     u
 }
 
@@ -948,6 +952,8 @@ fn b3_upgrade_funded_unsearched_md1_keys_text() {
     };
     let mut shared = keyed.clone();
     shared.paths = Paths::Shared;
+    // Letters typed at one path (errata E139).
+    let shared = shared.accept_letters();
     let want = format!(
         "{}check `--funded-address` and `--index`; if they are right, `upgrade` works only when the funded seating is the one the rule gives: the fix is a new md1 card or `create` on a new account (§4)",
         witness_lead(5, "md1")

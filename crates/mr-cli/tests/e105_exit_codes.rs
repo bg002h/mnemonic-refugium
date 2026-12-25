@@ -241,3 +241,37 @@ fn e105_write_error_adds_32() {
         assert!(e.contains("mr: cannot write the output"), "{e}");
     }
 }
+
+#[test]
+fn e105_verb_help_bits() {
+    use clap::CommandFactory;
+    for command in mr_cli::Cli::command().get_subcommands() {
+        let o = mr(&[command.get_name(), "--help"]);
+        code(&o, 0);
+        assert!(
+            out(&o)
+                .trim_end()
+                .lines()
+                .last()
+                .unwrap()
+                .starts_with("Exit bits:"),
+            "{}",
+            command.get_name()
+        );
+    }
+}
+
+/// `current` exits 1 when no epoch is left, so its help says so.
+#[test]
+fn e105_current_help_names_bit_1() {
+    let o = mr(&["current", "--help"]);
+    code(&o, 0);
+    let text = out(&o);
+    let last = text.trim_end().lines().last().unwrap();
+    assert!(last.contains("1 mismatch"), "{last}");
+}
+
+#[test]
+fn e105_invalid_template_before_missing_role() {
+    code(&mr(&["create", "garbage("]), 2);
+}

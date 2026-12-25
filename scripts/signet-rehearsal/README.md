@@ -52,8 +52,8 @@ recorded, not fatal, because refusals are the data Q4, Q5 and Q13 measure
 (except in `spend_control`, below, where a refusal means the control proves nothing).
 Results are `ok`, `refused` (the device said no), `mismatch`, `n.a.` (the device
 holds no seat in the member, or its Jade registration did not succeed) and
-`error` (jade.py never reached an unlocked Jade: no port, PIN not entered,
-pinserver down). An `error` is not an answer: `register` writes its rows, then stops; fix the
+`error` (jade.py never reached an unlocked Jade with the expected fingerprint:
+no port, PIN not entered, pinserver down, another unit or wallet). An `error` is not an answer: `register` writes its rows, then stops; fix the
 connection and rerun it (the unregistered Jade shows as `n.a.` in `display`). In `q13` and `heir_card` the stop skips the rest of that case and later q13 cases: rerun with `Q13_CASES=<remaining cases>` (or `heir_card` again), not the whole `q13`, which would repeat finished cases and append duplicate rows.
 `heir_early` also skips the broadcast, and stops, when the tip reaches L while
 the device is signing (`n.a.` row); run `heir_card` again.
@@ -165,11 +165,15 @@ using `jade_client` 1.0.41 installed from the Blockstream/Jade tag `1.0.41`
 Kivy app); do not use it. Jade has no `signet` network: it uses `testnet`, so
 the unit must be set up to allow test networks. Unlocking (`auth_user`) talks
 to Blockstream's pinserver, so it needs network access. In `run.sh`, list the
-Jade fingerprints in `JADE_FPS`; Coldcards stay on the SD/QR route.
+Jade fingerprints in `JADE_FPS`. The runner passes the selected fingerprint as
+`EXPECTED_JADE_FP`. Set it yourself for direct register, address or sign calls
+(eight hex digits). A mismatch stops the request before it reaches the signer.
+A fingerprint helps catch a wrong device or wallet. Check the full policy and
+transaction on the device as well. Coldcards stay on the SD/QR route.
 
-jade.py takes the first Jade serial port it finds and never compares the unit's
-fingerprint with `FPS`: connect one Jade at a time, and read the fingerprint in
-the pause prompt. `xpubs` reads a Jade through HWI, which in its uv environment
+jade.py takes the first Jade serial port it finds and stops when the unit's
+fingerprint is not `EXPECTED_JADE_FP`: connect one Jade at a time, and read the
+fingerprint in the pause prompt. `xpubs` reads a Jade through HWI, which in its uv environment
 lacks `requests`: unlock the Jade first (a locked Jade has no fingerprint to
 enumerate and `xpubs` stops with "Could not find device").
 

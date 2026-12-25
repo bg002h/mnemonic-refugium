@@ -7,7 +7,7 @@ use crate::common::{self, Opts, Run, Sat};
 use mr_codec::sitting::handback;
 
 const PHRASE: &str = "ACCEPT MEMORY RISK";
-const ST_HARD_12: &str = "this is a mainnet sitting and this computer could not apply all the memory protections warned of above, so a seed typed here may reach its disk or another program. For real funds, use the mr-sitting-stick on an offline computer. To go on here anyway, type this phrase: ACCEPT MEMORY RISK. Anything else stops before any secret is read:";
+const ST_HARD_12: &str = "this is a mainnet sitting and this computer could not apply all the memory protections warned of above, so a seed typed here may reach its disk or another program. For real funds, use the mr-sitting-stick on an offline computer. To go on here anyway, type this phrase without the quotes: \"ACCEPT MEMORY RISK\". Anything else stops before any secret is read:";
 const ST_HARD_14: &str = "mr-sitting: stopped: this computer could not protect mr-sitting's memory, and the consent to enter mainnet secrets here was not given";
 const LOCK_WARNING: &str = "warning: could not lock its memory in RAM (";
 

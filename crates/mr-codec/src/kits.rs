@@ -719,7 +719,7 @@ pub struct KitRoot {
 /// shape's own slot 0; fold I final review, WA-C1).
 #[derive(Debug, Clone)]
 pub struct KitShape<'a> {
-    /// The shape's number, from 1.
+    /// The shape's number, from 1 for the kit list. In chain_shapes each card numbers from 0.
     pub k: usize,
     /// The shape's evaluator, in the shape's own `@j`.
     pub ev: &'a Evaluator,
@@ -735,6 +735,7 @@ pub struct KitShape<'a> {
 /// hot seat of the card it belongs to.
 #[derive(Debug, Clone)]
 pub(crate) struct ChainShape<'a> {
+    pub digest: String,
     /// The shape, in its own card's seats.
     pub shape: KitShape<'a>,
     /// Its card's seat letters (`Card::seat_letters`).
@@ -1117,6 +1118,13 @@ pub struct RemintInputs {
     /// declares `00000000` for and does not key (spec PR 67 (10)'s kept
     /// changes).
     pub checked_letters: Vec<u32>,
+    /// The stored seats whose letter a given seed checked, and the seats that
+    /// an `--accept-typed-letter` value of the run names, in its numbering:
+    /// for the consents that a re-mint by `upgrade` without the seeds needs
+    /// where two or more letters are typed (errata E139).
+    pub seed_letters: BTreeSet<u8>,
+    /// See [`Self::seed_letters`].
+    pub named_letters: BTreeSet<u32>,
     /// `--check-all-epochs` was given (not a consent, but it changes the
     /// kit notes' checked-to lines).
     pub check_all_epochs: bool,
@@ -2669,7 +2677,7 @@ fn check_roles(card: &KitCard, roles: &[RoleDecl]) -> Result<(), Error> {
             }
         )
     });
-    for r in roles {
+    for (role_index, r) in roles.iter().enumerate() {
         for l in &r.listed {
             let s = match l {
                 Listed::Hot => {
@@ -2779,15 +2787,18 @@ fn check_roles(card: &KitCard, roles: &[RoleDecl]) -> Result<(), Error> {
         }
         // One seed listed twice in one role is refused, at the later item,
         // after this role's per-item refusals.
-        let mut earlier: Vec<&SeedRef> = Vec::new();
-        for s in r.seeds() {
-            if earlier.iter().any(|t| names_same_seed(&shared, t, s)) {
-                return Err(Error::RoleGrammar {
-                    token: r.text(),
-                    why: format!("`{s}` is listed twice"),
-                });
+        for (j, item) in r.listed.iter().enumerate() {
+            let Listed::Seed(seed) = item else { continue };
+            if let Some(i) = r.listed[..j].iter().position(
+                |prev| matches!(prev, Listed::Seed(first) if names_same_seed(&shared, first, seed)),
+            ) {
+                return Err(Error::RoleDuplicate(format!(
+                    "`--role` value {}: item {} of the letters names the same seed as item {}; write `--role NAME=ROLE[:LETTERS]`",
+                    role_index + 1,
+                    j + 1,
+                    i + 1
+                )));
             }
-            earlier.push(s);
         }
     }
     if let Some(h) = card.hot.or(card.chain_hot) {
@@ -2972,12 +2983,11 @@ fn heir_tests(card: &KitCard, roles: &[RoleDecl]) -> Result<HeirNotes, Error> {
                 continue;
             };
             if spends_today(card, v, &held, first, 0)? {
-                let keys = spending_seats(card, v, &held, first, 0)?;
                 return Err(Error::HeirSpendsToday {
                     name: r.name.clone(),
                     epoch: first,
                     path: spending_keys(card, v, &held, first, 0)?,
-                    seat_map: seat_map_clause(card, &r.name, &keys),
+                    seat_map: format!(" (card {})", card.chain_shapes[e].digest),
                 });
             }
         }
@@ -5003,6 +5013,37 @@ fn remint_note(
     {
         consents.push(format!("`--accept-typed-letter @{j}`"));
     }
+    // `upgrade`, on a card with fingerprints: each seat of two or more, which
+    // this run's seeds spared the consent and a re-mint without them does not
+    // (errata E139).
+    for (i, shares) in remint_typed_seats(card, plain) {
+        let j = u32::from(i);
+        if inputs.named_letters.contains(&j) || inputs.checked_letters.contains(&j) {
+            continue;
+        }
+        if plain.is_none() && inputs.seed_letters.contains(&i) {
+            consents.push(format!(
+                "`--accept-typed-letter @{j}` (this run checked seat @{j}'s letter against its seed; a re-mint without that seed takes it as typed, and the digest the re-mint must give checks it again)"
+            ));
+            continue;
+        }
+        let why = if shares {
+            format!(
+                "seat @{j} shares its origin path with another seat: a re-mint without the seeds this run was given takes their letters as typed"
+            )
+        } else {
+            format!(
+                "a re-mint without the seeds this run was given takes seat @{j}'s letter and another's as typed"
+            )
+        };
+        // The card without the hot child has another digest.
+        let check = if plain.is_some() {
+            ""
+        } else {
+            ", and the digest the re-mint must give checks them"
+        };
+        consents.push(format!("`--accept-typed-letter @{j}` ({why}{check})"));
+    }
     if !consents.is_empty() {
         have.push(format!("the consent flags ({})", consents.join(", ")));
     }
@@ -5033,6 +5074,36 @@ fn remint_note(
         have.join(", "),
         d = card.digest,
     )
+}
+
+/// The seats whose typed letters an `upgrade` re-mint of `card` from its note,
+/// which gives no seed of a cold seat, asks `--accept-typed-letter` for on a
+/// card with fingerprints: every one where they are two or more (spec §5c,
+/// errata E139), each with whether it shares its origin path with another
+/// of them (never on the path convention, whose paths all differ). The hot
+/// seat is among them only in a re-mint with no hot child (`plain`); else its
+/// letter is its child's.
+fn remint_typed_seats(card: &KitCard, plain: Option<&KitHot>) -> Vec<(u8, bool)> {
+    if card.ctx.verb != Verb::Upgrade || !card.fingerprints {
+        return Vec::new();
+    }
+    let hot = card
+        .hot
+        .as_ref()
+        .and_then(|h| h.seat)
+        .filter(|_| plain.is_none());
+    let typed: Vec<u8> = (0..card.n()).filter(|i| hot != Some(*i)).collect();
+    if typed.len() < 2 {
+        return Vec::new();
+    }
+    let shares = |i: u8| {
+        card.explicit_paths.as_ref().is_some_and(|p| {
+            typed
+                .iter()
+                .any(|&k| k != i && p.get(usize::from(k)) == p.get(usize::from(i)))
+        })
+    };
+    typed.iter().map(|&i| (i, shares(i))).collect()
 }
 
 /// Stored seat `i` as the run's own command reads it: its typed number on

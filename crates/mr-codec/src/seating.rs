@@ -3047,6 +3047,49 @@ impl<'c, 'i> Seater<'c, 'i> {
         self.finish()
     }
 
+    /// Whether `key`, at the path of keyed seat `i`, is placed there by its
+    /// fingerprint (spec §4 step (1)). Several seats can declare `00000000`,
+    /// so that value places no key that is exactly another keyed seat's at
+    /// the same path: that seat takes it (§5c (a0); errata E137). Nor does
+    /// it place one bound `@j=` to another seat, or one that a given seed of
+    /// another letter derives, the letter of a seat there that the card does
+    /// not key and declares `00000000` for too: (a) seats those (E151). A
+    /// key with no such evidence stays here, and is refused.
+    fn placed_by_fp(&self, i: usize, key: &KeyInput) -> Result<bool, Error> {
+        let zero = Some(Fingerprint::from([0u8; 4]));
+        if key.fingerprint.is_none() || key.fingerprint != self.seat_fp[i] {
+            return Ok(false);
+        }
+        if key.fingerprint != zero {
+            return Ok(true);
+        }
+        if other_keyed_seat(self.card, i, &key.xpub, self.n)
+            .is_some_and(|j| self.paths[usize::from(j)] == self.paths[i])
+        {
+            return Ok(false);
+        }
+        if let Some((&j, _)) = self
+            .inputs
+            .bindings
+            .and_then(|b| b.iter().find(|(_, p)| **p == key.position))
+        {
+            return Ok(usize::from(j) == i);
+        }
+        for si in self.live_seeds() {
+            let l = self.seeds[si].letter();
+            let free = (0..self.n).any(|j| {
+                self.letter(j) == l
+                    && self.paths[j] == self.paths[i]
+                    && self.seat_fp[j] == zero
+                    && self.card.keyed_xpub(j as u8).is_none()
+            });
+            if l != self.letter(i) && free && same_key(&self.xpub(self.seeds[si], i)?, &key.xpub) {
+                return Ok(false);
+            }
+        }
+        Ok(true)
+    }
+
     /// (a0): each seat the Pubkeys TLV keys.
     fn a0(&mut self) -> Result<(), Error> {
         for i in self.card.keyed() {
@@ -3083,8 +3126,7 @@ impl<'c, 'i> Seater<'c, 'i> {
                     continue;
                 }
                 let same = same_key(&key.xpub, &tlv);
-                let by_fp = key.fingerprint.is_some() && key.fingerprint == self.seat_fp[iu];
-                if !(unique || same || by_fp) {
+                if !(unique || same || self.placed_by_fp(iu, key)?) {
                     continue;
                 }
                 self.consumed.insert(k);
@@ -3133,8 +3175,7 @@ impl<'c, 'i> Seater<'c, 'i> {
                     continue;
                 }
                 let same = same_key(&r.xpub, &tlv);
-                let by_fp = r.fingerprint.is_some() && r.fingerprint == self.seat_fp[iu];
-                if !(unique || same || by_fp) {
+                if !(unique || same || self.placed_by_fp(iu, r)?) {
                     self.skipped_records.insert(r.position);
                     continue;
                 }
@@ -3223,7 +3264,16 @@ impl<'c, 'i> Seater<'c, 'i> {
                 let live: Vec<usize> = self.live_seeds().filter(|si| !would.contains(si)).collect();
                 for si in live {
                     let fp = self.fp(si);
-                    if declared.is_none_or(|d| d == fp || d == Fingerprint::from([0u8; 4])) {
+                    let zero = declared == Some(Fingerprint::from([0u8; 4]));
+                    // A declared `00000000` seats no seed (§9 Q38). Once a
+                    // plate or record has supplied the seat's key, a seed of
+                    // the seat's letter that derives it agrees with it, as
+                    // at a seat the card does not key (errata E136); one
+                    // of another letter is `extra_seeds`'s.
+                    if zero && !(supplier.is_some() && self.seeds[si].letter() == l) {
+                        continue;
+                    }
+                    if declared.is_none_or(|d| d == fp) {
                         continue;
                     }
                     let x = self.xpub(self.seeds[si], iu)?;
@@ -3231,6 +3281,11 @@ impl<'c, 'i> Seater<'c, 'i> {
                         continue;
                     }
                     let n = self.pos(si);
+                    if zero {
+                        self.used.insert(si);
+                        self.seed_seat(n, iu, Some("the card's xpub".into()), false);
+                        continue;
+                    }
                     self.declared_fp_check(iu, &format!("seed {n}"), fp, declared, None)?;
                     self.used.insert(si);
                     self.seed_seat(n, iu, Some("the card's xpub".into()), false);
@@ -5313,6 +5368,52 @@ impl<'c, 'i> Seater<'c, 'i> {
         self.out.retie(card, &BTreeSet::new());
     }
 
+    /// The refusal of seed `si` when it derives a filled seat's key and the
+    /// card gives that seat another letter; `others` leaves out the seats of
+    /// the seed's own letter. At a seat a plate or record filled, on a path
+    /// that a seat of the seed's letter shares, the plate or record may be
+    /// that seat's (errata E152).
+    fn letter_not_seat(&self, si: usize, others: bool) -> Result<Option<Error>, Error> {
+        let l = self.seeds[si].letter();
+        for i in 0..self.n {
+            if others && self.letter(i) == l {
+                continue;
+            }
+            let of = (0..self.n)
+                .find(|&j| j != i && self.letter(j) == l && self.paths[j] == self.paths[i]);
+            let mut known: Vec<Xpub> = self.out.seats[i].iter().map(|f| f.xpub).collect();
+            // A device record at the seat's path confirms and never
+            // supplies in `member` and `address`, yet a seed that
+            // derives its key shows the card's seat map wrong for that
+            // seat, as `verify` says it (errata E53 batch N1, M-d;
+            // journey J4 M2). At a path that a seat of the seed's letter
+            // shares, the record is that seat's own.
+            known.extend(
+                self.confirmers
+                    .iter()
+                    .filter(|r| r.path == self.paths[i] && !(others && of.is_some()))
+                    .map(|r| r.xpub),
+            );
+            if known.is_empty() {
+                continue;
+            }
+            let mine = self.xpub(self.seeds[si], i)?;
+            if !known.iter().any(|x| same_key(&mine, x)) {
+                continue;
+            }
+            let keyed = self.card.keyed_xpub(i as u8).is_some();
+            return Ok(Some(Error::SeedLetterNotSeat {
+                seed: self.pos(si),
+                letter: letter_char(l),
+                fingerprint: self.fp(si).to_string(),
+                seat: i as u8,
+                card_letter: letter_char(self.letter(i)),
+                of: of.filter(|_| !keyed).map(|j| j as u8),
+            }));
+        }
+        Ok(None)
+    }
+
     /// The given seeds that fill no seat and agree with none (errata E50;
     /// spec §5c precedence (a), §7 `verify`: "It fails when a seed does not
     /// derive the plate's or record's xpub for a seat it fills"), in this
@@ -5333,7 +5434,9 @@ impl<'c, 'i> Seater<'c, 'i> {
     /// --for-spend` warn and keep the seed (`export` derives `held` accounts
     /// and child discovery from it). Then [`Seater::no_seed_checked`]. A
     /// seed set aside (its own set-aside line, L6201) or already warned of
-    /// as disagreeing with a plate is not named again.
+    /// as disagreeing with a plate is not named again. Before them, in the
+    /// three verbs that refuse: any given seed, whatever it fills, against
+    /// the seats of the other letters, for 1.
     fn extra_seeds(&mut self, extras: &[usize]) -> Result<(), Error> {
         if self.verb == SeatVerb::Decode
             || self.verb == SeatVerb::Create
@@ -5341,8 +5444,26 @@ impl<'c, 'i> Seater<'c, 'i> {
         {
             return Ok(());
         }
+        // A seed that fills or confirms the seat of its letter, or was set
+        // aside, can derive the key of a seat of another letter as well
+        // (errata E152).
+        if self.hands_out() {
+            for si in 0..self.seeds.len() {
+                if let Some(e) = self.letter_not_seat(si, true)? {
+                    return Err(e);
+                }
+            }
+        }
         for &si in extras {
             if self.aside.contains(&si) || self.disagreed.contains(&si) {
+                continue;
+            }
+            if let Some(i) = self.own_letter_seat(si)? {
+                self.used.insert(si);
+                if let Some(f) = self.out.seats[i].clone() {
+                    let with = self.agree_text(&f.filler);
+                    self.seed_seat(self.pos(si), i, Some(with), false);
+                }
                 continue;
             }
             let (n, l, f) = (
@@ -5350,37 +5471,7 @@ impl<'c, 'i> Seater<'c, 'i> {
                 self.seeds[si].letter(),
                 self.fp(si).to_string(),
             );
-            let mut derived = None;
-            for i in 0..self.n {
-                let mut known: Vec<Xpub> = self.out.seats[i].iter().map(|f| f.xpub).collect();
-                // A device record at the seat's path confirms and never
-                // supplies in `member` and `address`, yet a seed that
-                // derives its key shows the card's seat map wrong for that
-                // seat, as `verify` says it (errata E53 batch N1, M-d;
-                // journey J4 M2).
-                known.extend(
-                    self.confirmers
-                        .iter()
-                        .filter(|r| r.path == self.paths[i])
-                        .map(|r| r.xpub),
-                );
-                if known.is_empty() {
-                    continue;
-                }
-                let mine = self.xpub(self.seeds[si], i)?;
-                if known.iter().any(|x| same_key(&mine, x)) {
-                    derived = Some(i);
-                    break;
-                }
-            }
-            if let Some(i) = derived {
-                let e = Error::SeedLetterNotSeat {
-                    seed: n,
-                    letter: letter_char(l),
-                    fingerprint: f,
-                    seat: i as u8,
-                    card_letter: letter_char(self.letter(i)),
-                };
+            if let Some(e) = self.letter_not_seat(si, false)? {
                 if self.hands_out() {
                     return Err(e);
                 }
@@ -5515,6 +5606,28 @@ impl<'c, 'i> Seater<'c, 'i> {
             return Err(Error::NoSeedChecked);
         }
         Ok(())
+    }
+
+    /// The filled seat of seed `si`'s own letter whose key it derives, when
+    /// it derives no filled seat's of another letter: the card's seat map is
+    /// right there. A seat that the card keys and declares `00000000` for is
+    /// filled by no seed, and its own seed comes to [`Seater::extra_seeds`]
+    /// (errata E136).
+    fn own_letter_seat(&self, si: usize) -> Result<Option<usize>, Error> {
+        let mut own = None;
+        for i in 0..self.n {
+            let Some(fill) = &self.out.seats[i] else {
+                continue;
+            };
+            if !same_key(&self.xpub(self.seeds[si], i)?, &fill.xpub) {
+                continue;
+            }
+            if self.letter(i) != self.seeds[si].letter() {
+                return Ok(None);
+            }
+            own = own.or(Some(i));
+        }
+        Ok(own)
     }
 }
 
@@ -6126,11 +6239,21 @@ pub fn create_letters(seats: &[CreateSeat], inputs: &LetterInputs) -> Result<Cre
     let zero_unkeyed = |i: usize| {
         declares_zero(i) && !u8::try_from(i).is_ok_and(|i| inputs.md1_keyed.contains(&i))
     };
+    // The hot seat of a record run is checked by the closing sitting's
+    // parentage check (§9 Q43), not by a holder's seat check.
+    let typed = |i: usize| {
+        by_seed[i].is_none() && !skip(i) && !by_record[i] && !inputs.chain_kept.contains(&(i as u8))
+    };
+    // `upgrade` with two or more such seats: letters typed the wrong way
+    // round show nowhere in the run, so each needs the consent, whatever the
+    // paths and whether the md1 keys the seats (errata E139). Neither a
+    // key bound to a seat nor `--word1` proves a letter: who types the
+    // letters types them too.
+    let typed_seats: Vec<usize> = (0..n).filter(|&i| typed(i)).collect();
+    let two_or_more = inputs.upgrade && typed_seats.len() >= 2;
+    let mut swappable: Vec<usize> = Vec::new();
     for i in 0..n {
-        // The hot seat of a record run is checked by the closing sitting's
-        // parentage check (§9 Q43), not by a holder's seat check.
-        if by_seed[i].is_some() || skip(i) || by_record[i] || inputs.chain_kept.contains(&(i as u8))
-        {
+        if !typed(i) {
             continue;
         }
         let (first, last) = crate::seeds::block_bounds(letters[i]);
@@ -6173,8 +6296,9 @@ pub fn create_letters(seats: &[CreateSeat], inputs: &LetterInputs) -> Result<Cre
             // `--word1 @j` lifts the refusal on a card without fingerprints
             // only (as built, FOLLOWUPS `mr-word1-lifts-typed-letter-consent`);
             // at a `00000000` seat of a card with the TLV it lifts nothing,
-            // and the remedy does not name it (spec PR 69 (1)).
-            let by_word1 = word1[i] && !inputs.fingerprints;
+            // and the remedy does not name it (spec PR 69 (1)); nor does it
+            // at one of two or more seats in `upgrade` (errata E139).
+            let by_word1 = word1[i] && !inputs.fingerprints && !two_or_more;
             if !by_word1 && !inputs.accept_typed.contains(&(i as u8)) {
                 unconfirmed.push(Error::LetterTypedUnconfirmed {
                     seat: i as u8,
@@ -6182,7 +6306,7 @@ pub fn create_letters(seats: &[CreateSeat], inputs: &LetterInputs) -> Result<Cre
                     letter: letter_char(letters[i]),
                     first,
                     last,
-                    word1: !inputs.fingerprints,
+                    word1: !inputs.fingerprints && !two_or_more,
                 });
                 continue;
             }
@@ -6190,17 +6314,35 @@ pub fn create_letters(seats: &[CreateSeat], inputs: &LetterInputs) -> Result<Cre
                 typed_taken.insert(i as u8);
             }
             line.push_str("; on this card a wrong letter cannot be corrected at recovery");
+        } else if two_or_more {
+            if !inputs.accept_typed.contains(&(i as u8)) {
+                swappable.push(i);
+                continue;
+            }
+            typed_taken.insert(i as u8);
         }
         if let Some(c) = seats[i].fingerprint.filter(|c| {
             inputs.fingerprints
                 && *c != zero
-                && u8::try_from(i).is_ok_and(|i| {
-                    inputs.md1_keyed.contains(&i) && inputs.md1_declared.contains(&i)
-                })
+                && (!inputs.upgrade || inputs.md1_keyed.contains(&(i as u8)))
         }) {
-            prints.push(format!(
-                "seat {i}: the md1 declares fingerprint {c} here and nothing in this run checks its key: its holder's check below is the only check"
-            ));
+            prints.push(if !inputs.upgrade {
+                // The card takes the fingerprint its key gives (errata
+                // E150).
+                format!(
+                    "seat {i}: the key given for it says fingerprint {c}, and nothing in this run checks that: its holder's check below is the only check"
+                )
+            } else if inputs.md1_declared.contains(&(i as u8)) {
+                format!(
+                    "seat {i}: the md1 declares fingerprint {c} here and nothing in this run checks its key: its holder's check below is the only check"
+                )
+            } else {
+                // The card takes the fingerprint of the key given beside the
+                // md1's own (errata E135).
+                format!(
+                    "seat {i}: the md1 declares no fingerprint here, the key given for it says {c}, and nothing in this run checks that: its holder's check below is the only check"
+                )
+            });
         }
         if !seat_lines {
             unverified.push((prints.len(), i as u8, command));
@@ -6215,7 +6357,7 @@ pub fn create_letters(seats: &[CreateSeat], inputs: &LetterInputs) -> Result<Cre
     // `--word1`'s or a device record's (review r1 M-4).
     for &i in &inputs.accept_typed {
         let u = usize::from(i);
-        if u >= n {
+        if u >= n || typed_taken.contains(&i) {
             continue;
         }
         let j = seats[u].typed;
@@ -6258,6 +6400,22 @@ pub fn create_letters(seats: &[CreateSeat], inputs: &LetterInputs) -> Result<Cre
     }
     // Every typed letter nothing confirms is named in one refusal (errata
     // E51 "fix-list Minors and Nits", journey J4 F9).
+    if !swappable.is_empty() {
+        let zeros: Vec<usize> = unconfirmed
+            .iter()
+            .filter_map(|e| match e {
+                Error::LetterTypedUnconfirmed { seat, .. } => Some(usize::from(*seat)),
+                _ => None,
+            })
+            .collect();
+        return Err(typed_letters_refusal(
+            seats,
+            &letters,
+            &typed_seats,
+            &swappable,
+            &zeros,
+        ));
+    }
     if unconfirmed.len() == 1 {
         return Err(unconfirmed.remove(0));
     }
@@ -6265,8 +6423,9 @@ pub fn create_letters(seats: &[CreateSeat], inputs: &LetterInputs) -> Result<Cre
         let mut seats_text = Vec::new();
         let mut flags = Vec::new();
         // On a card without fingerprints every such seat takes `--word1`;
-        // on one with the TLV none does (each is a `00000000` seat).
-        let word1 = !inputs.fingerprints;
+        // on one with the TLV none does (each is a `00000000` seat), and in
+        // `upgrade` none at two or more seats (errata E139).
+        let word1 = !inputs.fingerprints && !two_or_more;
         for u in &unconfirmed {
             if let Error::LetterTypedUnconfirmed {
                 seat,
@@ -6307,6 +6466,109 @@ pub fn create_letters(seats: &[CreateSeat], inputs: &LetterInputs) -> Result<Cre
             })
             .collect(),
     })
+}
+
+/// `upgrade`'s refusal of two or more typed letters that no given seed checks
+/// (spec §5c, errata E139). `typed`: those seats; `asked`: the ones among
+/// them that lack the consent; `zeros`: the ones that lack the consent a seat
+/// declared `00000000` needs, named in a clause of their own where no other
+/// typed seat has their path. Seats that share an origin path are said to; of
+/// other seats the text says nothing about paths. The seeds it asks for lift
+/// the whole refusal: all but one, since the seat left stands alone and
+/// recovery corrects its letter by its fingerprint; every one where a
+/// `00000000` seat is asked for, which only its own seed checks.
+fn typed_letters_refusal(
+    seats: &[CreateSeat],
+    letters: &[u8],
+    typed: &[usize],
+    asked: &[usize],
+    zeros: &[usize],
+) -> Error {
+    let named = |v: &[usize]| {
+        crate::seeds::and_list(
+            &v.iter()
+                .map(|&i| format!("@{i} (letter {})", letter_char(letters[i])))
+                .collect::<Vec<_>>(),
+        )
+    };
+    let at_path = |i: usize| -> Vec<usize> {
+        let same = |k: &usize| seats[*k].path == seats[i].path;
+        typed.iter().copied().filter(same).collect()
+    };
+    let apart: Vec<usize> = zeros
+        .iter()
+        .copied()
+        .filter(|&i| at_path(i).len() < 2)
+        .collect();
+    // The seats of the first clause: a swap takes two.
+    let mut all: Vec<usize> = typed
+        .iter()
+        .copied()
+        .filter(|i| !apart.contains(i))
+        .collect();
+    if all.len() < 2 {
+        all = typed.to_vec();
+    }
+    let mut groups: Vec<Vec<usize>> = Vec::new();
+    for &i in &all {
+        let g = at_path(i);
+        if g.len() > 1 && !groups.contains(&g) {
+            groups.push(g);
+        }
+    }
+    let share = match &groups[..] {
+        [] => String::new(),
+        [one] if *one == all => format!(
+            ", and these seats share the origin path m/{}",
+            seats[one[0]].path
+        ),
+        more => {
+            let each: Vec<String> = more
+                .iter()
+                .map(|g| {
+                    let at: Vec<String> = g.iter().map(|i| format!("@{i}")).collect();
+                    format!(
+                        "seats {} share the origin path m/{}",
+                        crate::seeds::and_list(&at),
+                        seats[g[0]].path
+                    )
+                })
+                .collect();
+            format!(", and {}", each.join(", "))
+        }
+    };
+    let mut what = format!(
+        "seats {}: letters typed, not checked against a seed{share}, so nothing in this run shows which seed each key is from: if a letter is wrong or two are swapped, at recovery a seat asks for the wrong person's seed",
+        named(&all)
+    );
+    if !apart.is_empty() {
+        let (seat, letter) = if apart.len() == 1 {
+            ("seat", "letter")
+        } else {
+            ("seats", "letters")
+        };
+        what.push_str(&format!(
+            "; {seat} {}: {letter} typed, not checked against a seed: on this card a wrong letter cannot be corrected at recovery",
+            named(&apart)
+        ));
+    }
+    let seeds = if !zeros.is_empty() {
+        "their seeds"
+    } else if typed.len() == 2 {
+        "the seed of one of the two"
+    } else {
+        "the seeds of all but one of them"
+    };
+    let flags: BTreeSet<usize> = asked.iter().chain(zeros).copied().collect();
+    Error::LettersTypedTwoSeats {
+        what,
+        seeds,
+        flags: flags
+            .iter()
+            .map(|&i| format!("--accept-typed-letter @{}", seats[i].typed))
+            .collect::<Vec<_>>()
+            .join(" "),
+    }
 }
 
 /// [`Error::SeatMapDisagreesSeed`]'s text (spec §4, the tie refusals; spec

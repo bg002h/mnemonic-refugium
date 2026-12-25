@@ -95,11 +95,16 @@ fn title(name: &Value, shape: u64) -> String {
 pub(super) fn refuge_facts(
     card: &[String],
     network: Network,
+    approved_tip: Option<mr_codec::eval::Tip>,
     refuges: &Value,
     executors: &Value,
     inventory_kits: &[String],
 ) -> Result<Vec<RefugeFacts>, String> {
     let bad = || INVALID.to_owned();
+    let tip = approved_tip.ok_or_else(bad)?;
+    // Offline minting takes the create request's default minimum lead.
+    let lead =
+        mr_codec::eval::Lead::from_days(mr_codec::app::request::CreateRequest::default().min_lead);
     let list = refuges.as_array().ok_or_else(bad)?;
     for pair in executors.as_array().ok_or_else(bad)? {
         for side in ["heir", "executor"] {
@@ -117,6 +122,15 @@ pub(super) fn refuge_facts(
     for (k, r) in list.iter().enumerate() {
         let epoch = r["epoch"].as_u64().ok_or_else(bad)?;
         let shape = card.shape(k).map_err(|_| bad())?;
+        // Match kits::refuges, including its fallback when no epoch can receive.
+        let expected = shape
+            .evaluator()
+            .try_first_receivable_epoch(tip, lead)
+            .map_err(|_| bad())?
+            .unwrap_or(0);
+        if epoch != expected {
+            return Err(bad());
+        }
         let sets = shape.card_seat_map().key_sets_to_card(
             &shape
                 .evaluator()
@@ -353,8 +367,31 @@ mod tests {
         }]
     }
 
+    #[test]
+    fn empty_signer_selection_does_not_prove_recovery() {
+        // No signing set was demonstrated, so this path cannot be called checked.
+        let rows = recovery_rows(
+            &refuge(Quorum::Sets(vec![set(&[])]), &[]),
+            &name,
+            &slots(0),
+            &[],
+            &[],
+            false,
+        );
+        assert_eq!(rows.len(), 1);
+        assert!(!rows[0].restorable);
+    }
+
     fn name(i: u8) -> String {
         format!("seed {}", (b'A' + i) as char)
+    }
+
+    #[test]
+    fn ms_receipt_keyless_path() {
+        let facts = refuge(Quorum::Over, &[]);
+        let rows = recovery_rows(&facts, &name, &slots(0), &[], &[], false);
+        assert_eq!(rows.len(), 1);
+        assert!(!rows[0].restorable);
     }
 
     /// Pm25 (4.4): holders by quorum kind. `Sets` takes the first set, `Groups` the mandatory seats
@@ -442,6 +479,21 @@ mod tests {
 
     /// Pm43 (4.4 / R-11, review fix of Pm42): every missing seat has a plate in the card kit, so only the
     /// "chosen seat has a read-back seed" rule and the executor join decide.
+    #[test]
+    fn recovery_needs_the_remaining_seats_plate_with_the_card() {
+        let paths = refuge(Quorum::Sets(vec![set(&[0, 1])]), &[0, 1, 2]);
+        let run = |plates: &[u8]| {
+            let kits = [
+                kit("A", &[("seed A", true)], true, plates),
+                kit("B", &[("seed B", true)], false, &[]),
+            ];
+            recovery_rows(&paths, &name, &slots(3), &kits, &[], false)[0].restorable
+        };
+        assert!(!run(&[]));
+        assert!(!run(&[1]));
+        assert!(run(&[2]));
+    }
+
     #[test]
     fn ms_recovery_pm42_isolated_rules() {
         let q = || Quorum::Sets(vec![set(&[0, 1])]);
@@ -558,4 +610,29 @@ mod tests {
             "estimated to open after the year 9999 (block 1,234,567)"
         );
     }
+}
+
+#[test]
+fn approval_tip_binds_recovery_epoch_even_when_seats_repeat() {
+    // M6 single-card vector: owner @0, heir @1 after height 1,260,000.
+    // At 900,000 the first epoch is still receivable with 30 days' lead.
+    let card = ["mr1pqtz7g65x9ql27ejqpqggqpsfs2ye5hdsqyeeuqdlnd53qja4rke".to_owned()];
+    let check = |epoch: u64| {
+        let facts = serde_json::json!([{"epoch":epoch, "paths":[
+            {"seats":[0], "opens":[]}, {"seats":[1], "opens":[]}
+        ]}]);
+        refuge_facts(
+            &card,
+            Network::Main,
+            Some(mr_codec::eval::Tip {
+                height: 900_000,
+                time: 1_800_000_000,
+            }),
+            &facts,
+            &serde_json::json!([]),
+            &[],
+        )
+    };
+    assert!(check(0).is_ok());
+    assert!(check(1).is_err());
 }

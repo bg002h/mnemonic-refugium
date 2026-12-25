@@ -190,7 +190,7 @@ fn stdio_r28d_create_question_kept_at_tty_after_keys_file_dash() {
     if !have_script("stdio_r28d") {
         return;
     }
-    values(&row("R28d"), "rc=0\n2\n223\n");
+    values(&row("R28d"), "rc=0\n2\n224\n");
 }
 
 // ---------------------------------------------------------------- J7
@@ -340,7 +340,7 @@ fn stdio_r33_dot_slash_dash_is_a_file() {
 
 #[test]
 fn stdio_r28c_create_question_kept_with_keys_file_path() {
-    values(&row("R28c"), "rc=0\n2\n223\n");
+    values(&row("R28c"), "rc=0\n2\n224\n");
 }
 
 // ---------------------------------------------------------------- J4
@@ -538,5 +538,17 @@ fn stdio_r61_heir_stream_refused_kept() {
     values(
         &row("R61"),
         "rc=8\nmr: the `--heir-file` path is the file this run's stdout or stderr goes to: give another path with `--heir-file`\n",
+    );
+}
+
+#[test]
+fn network_help_explains_unmarked_paths() {
+    let out = run_cmd("mr --help");
+    assert!(
+        out.stdout
+            .split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ")
+            .contains("A Pubkeys TLV does not identify the network")
     );
 }

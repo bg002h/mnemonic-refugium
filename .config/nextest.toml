@@ -4,3 +4,11 @@
 [[profile.default.overrides]]
 filter = 'test(/ms_kit_practice_/)'
 slow-timeout = { period = "30s", terminate-after = 2 }
+
+# Keep long interactive drives from competing with one another for terminal time.
+[test-groups.sitting-pty]
+max-threads = 1
+
+[[profile.default.overrides]]
+filter = 'package(mr-sitting) & test(/::ms_(kit_erase_failure|kit_order_steel_after_wallet_check|eos_stop_band_sweep|sit_hot_basic|sit_hot_words_screen|sit_plate_order|sit_transcript_hot)$/)'
+test-group = 'sitting-pty'

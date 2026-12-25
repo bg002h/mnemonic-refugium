@@ -1717,3 +1717,26 @@ pub fn shortfall_at(
     }
     best
 }
+
+#[test]
+fn time_lock_wait_rounds_any_partial_block_up() {
+    let tip = Tip {
+        height: 1_000_000,
+        time: 1_800_000_000,
+    };
+    for (seconds, expected) in [(599, 1), (600, 1), (601, 2)] {
+        let value = tip.time + seconds;
+        let lock = PathLock {
+            node: 0,
+            kind: LockKind::Time,
+            value,
+            unclamped: value,
+            clamped: false,
+            origin: crate::paths::LockOrigin::Template,
+        };
+        for at_most in [false, true] {
+            let (_, wait) = form_of(std::slice::from_ref(&lock), tip, at_most);
+            assert_eq!(wait, expected, "{seconds} seconds, at_most={at_most}");
+        }
+    }
+}
