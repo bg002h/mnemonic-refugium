@@ -1459,6 +1459,19 @@ fn card_run(name: &str, answers: &[&str]) -> (bool, Vec<String>, Vec<Vec<&'stati
     (r.is_ok(), ui.0, copies)
 }
 
+#[test]
+fn public_copy_eof_and_cancelled_quit() {
+    use crate::net::Ui;
+    use crate::tui::keys::Key;
+    for keys in [vec![], vec![Key::CtrlC, Key::Byte(b'n')]] {
+        let cancel = !keys.is_empty();
+        let frames = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+        let mut tui = crate::tui::Tui::with_port(KeyPort::new(&frames, keys), false);
+        assert_eq!(tui.public_copy("Kit", MR1), cancel.then_some(()));
+        assert_eq!(frames.borrow().join("\n").contains("Quit?"), cancel);
+    }
+}
+
 const CARD_AGAIN: &str = "This card was cut again: read back its other parts from the new plate too. Do not keep the plate it replaces.";
 
 /// SI-MM's `e` on a public steel copy: the SeedHammer cuts every part of the card again, so a part
