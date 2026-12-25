@@ -829,31 +829,7 @@ fn ms_eos_best_effort_oom_wipes() {
         }
         let code = p.finish();
         let r = common::drive::run_of(&p, code, &bodies, &[]);
-        let tail: Vec<&str> = r.err.lines().rev().take(2).collect();
-        let kind = match (r.code, r.signal) {
-            (0, None) => "end",
-            (32, None)
-                if tail.len() == 2
-                    && tail[0] == ST_END_19
-                    && ab_unwiped(tail[1])
-                    && !r
-                        .err
-                        .contains("mr-sitting: stopped: this sitting needs more memory") =>
-            {
-                "emergency"
-            }
-            // The wallet check's thread could not start under the limit (session.rs
-            // `run_closing`): ST-W-12, the sitting stops before any backup (SI-STOP-B).
-            (2, None)
-                if tail.len() == 2
-                    && tail[0] == ST_END_19
-                    && tail[1] == common::SI_STOP_B
-                    && r.err.contains("The wallet check did not run.") =>
-            {
-                "check-not-run"
-            }
-            _ => "BAD",
-        };
+        let kind = best_effort_kind(&r);
         let left = rt.0.join("refugium-sitting").exists();
         log.push(format!(
             "{lim} {kind} code={} sig={:?} left={left}",
@@ -1493,4 +1469,56 @@ fn ms_eos_thread_refused_signal_stack_sitting_goes_on() {
             .any(|l| l.contains(common::SI_STOP_C)),
         "{run:?}"
     );
+}
+
+fn best_effort_kind(r: &common::Run) -> &'static str {
+    let tail: Vec<&str> = r.err.lines().rev().take(2).collect();
+    match (r.code, r.signal) {
+        (0, None) => "end",
+        (32, None)
+            if tail.len() == 2
+                && tail[0] == ST_END_19
+                && ab_unwiped(tail[1])
+                && !r
+                    .err
+                    .contains("mr-sitting: stopped: this sitting needs more memory") =>
+        {
+            "emergency"
+        }
+        // The wallet check's thread could not start under the limit (session.rs
+        // `run_closing`): ST-W-12, the sitting stops before any backup (SI-STOP-B).
+        (2, None)
+            if tail.len() == 2
+                && tail[0] == ST_END_19
+                && tail[1] == common::SI_STOP_B
+                && r.err.contains("The wallet check did not run.") =>
+        {
+            "check-not-run"
+        }
+        _ => "BAD",
+    }
+}
+
+#[test]
+fn check_not_run_requires_the_complete_stop_tail() {
+    let warning = "The wallet check did not run.";
+    let stop = common::SI_STOP_B;
+    let mut r = common::Run {
+        code: 2,
+        signal: None,
+        out: String::new(),
+        err: format!("{warning}\n{stop}\n{ST_END_19}\n"),
+    };
+    assert_eq!(best_effort_kind(&r), "check-not-run");
+    r.signal = Some(15);
+    assert_eq!(best_effort_kind(&r), "BAD");
+    r.signal = None;
+    for bad in [
+        format!("{stop}\n{ST_END_19}"),
+        format!("{warning}\n{ST_END_19}"),
+        format!("{warning}\n{stop}"),
+    ] {
+        r.err = bad;
+        assert_eq!(best_effort_kind(&r), "BAD");
+    }
 }
