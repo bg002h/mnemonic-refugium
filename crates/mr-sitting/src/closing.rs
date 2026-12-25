@@ -533,7 +533,9 @@ mod seat_map_tests {
         let mut w = e.clone();
         w[0].path = "1h/2h".into();
         assert_eq!(seat_map(&cards, net, &w, &[]), [a(0, "key 0")], "path");
-        if e.len() >= 2 && e[0].fingerprint != e[1].fingerprint {
+        assert!(e.len() >= 2, "fixture needs two seats");
+        assert_ne!(e[0].fingerprint, e[1].fingerprint);
+        {
             let mut w = e.clone();
             w[0].seat = 1;
             w[1].seat = 0;
