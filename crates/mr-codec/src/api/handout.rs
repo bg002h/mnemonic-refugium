@@ -267,28 +267,7 @@ pub fn hand_out(req: HandOutRequest, network: Network, io: &mut dyn Io) -> HandO
             return HandOut::NotRun { forbidden };
         }
     }
-    // The public fields the lead search and the index warning need, copied
-    // one by one before the run consumes the request: never the request
-    // itself, which holds seeds.
-    let min_lead_days = guards.min_lead;
-    let (card, chain, shape, slot, tip, index) = match &req.what {
-        HandOutWhat::Address(a) => (
-            a.card.clone(),
-            a.chain.clone(),
-            a.shape,
-            a.slot,
-            a.tip,
-            Some(a.index),
-        ),
-        HandOutWhat::Member(m, _) => (
-            m.card.clone(),
-            m.chain.clone(),
-            m.shape,
-            m.slot,
-            m.tip,
-            None,
-        ),
-    };
+    let (search, index) = lead_request(&req.what, guards.min_lead);
     let lead_used = req.lead_used_seconds;
 
     let mut cap = capture(io);
@@ -320,20 +299,7 @@ pub fn hand_out(req: HandOutRequest, network: Network, io: &mut dyn Io) -> HandO
         .iter()
         .any(|r| r.kind == RefusalKind::ShortWindow)
         .then(|| {
-            let found = longest_lead(
-                LongestLeadRequest {
-                    card,
-                    chain,
-                    shape,
-                    tip,
-                    slot,
-                    min_lead: LeadValue {
-                        seconds: i64::from(min_lead_days) * 86_400,
-                        text: format!("{min_lead_days}d"),
-                    },
-                },
-                network,
-            );
+            let found = longest_lead(search, network);
             window_lead_of(found.map_err(|_| ()), lead_used)
         });
     let index_warning = index
@@ -347,10 +313,76 @@ pub fn hand_out(req: HandOutRequest, network: Network, io: &mut dyn Io) -> HandO
     })
 }
 
+fn lead_request(what: &HandOutWhat, min_lead_days: u32) -> (LongestLeadRequest, Option<u32>) {
+    // The public fields the lead search and the index warning need, copied
+    // one by one before the run consumes the request: never the request
+    // itself, which holds seeds.
+
+    let (card, chain, shape, slot, tip, index) = match what {
+        HandOutWhat::Address(a) => (
+            a.card.clone(),
+            a.chain.clone(),
+            a.shape,
+            a.slot,
+            a.tip,
+            Some(a.index),
+        ),
+        HandOutWhat::Member(m, _) => (
+            m.card.clone(),
+            m.chain.clone(),
+            m.shape,
+            m.slot,
+            m.tip,
+            None,
+        ),
+    };
+    (
+        LongestLeadRequest {
+            card,
+            chain,
+            shape,
+            tip,
+            slot,
+            min_lead: LeadValue {
+                seconds: i64::from(min_lead_days) * 86_400,
+                text: format!("{min_lead_days}d"),
+            },
+        },
+        index,
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::api::epoch::LeadSource;
+
+    #[test]
+    fn lead_search_carries_shape_and_chain_for_both_verbs() {
+        let mut a = AddressRequest::default();
+        let mut m = MemberRequest::default();
+        for (shape, chain) in [(&mut a.shape, &mut a.chain), (&mut m.shape, &mut m.chain)] {
+            *shape = Some(2);
+            chain.card = vec!["first".into(), "second".into()];
+        }
+        for what in [
+            HandOutWhat::Address(a),
+            HandOutWhat::Member(m, MemberForm::Policy),
+        ] {
+            let (query, _) = lead_request(&what, 45);
+            assert_eq!(query.shape, Some(2));
+            assert_eq!(query.chain.card, ["first", "second"]);
+            assert_eq!(query.min_lead.seconds, 45 * 86_400);
+        }
+        let offered = LongestLead {
+            seconds: 50 * 86_400,
+            source: LeadSource::RefusalAtMost,
+        };
+        assert_eq!(
+            window_lead_of(Ok(Some(offered.clone())), 45 * 86_400),
+            WindowLead::Longer(offered)
+        );
+    }
 
     #[test]
     fn window_lead_of_maps() {
