@@ -164,7 +164,7 @@ mod g6 {
         let want30 = st_sh_30(port_of(&l[i_30]));
         assert!(l[i_30].starts_with(&want30), "{}", l[i_30]);
         let want32 = format!(
-            "payload 1 of 1 is written to the emulator file {emu} and read back the same. In the SeedHammer emulator, load that file with Load sealed region, open Sealed Payload and type the 6 words of the plates password; it then works for about 80 seconds. Cut the plates it offers, in this order: \"SEED C: DEVICE\"; the emulator draws each plate beside its screen. Type each plate here from that drawing once it is cut."
+            "payload 1 of 1 is written to the emulator file {emu} and read back the same. In the SeedHammer emulator, load that file with Load sealed region. If asked to load a systemwide payload after restart, choose SKIP. Open Sealed Payload and type the 6 words of the plates password; it then works for about 80 seconds. Cut the plates it offers, in this order: \"SEED C: DEVICE\"; the emulator draws each plate beside its screen. Type each plate here from that drawing once it is cut."
         );
         let i_32 = pos(l, |x| x == want32, i_30);
         let i_08 = pos(l, |x| x.starts_with("steel plate 1 of 1,"), i_32);
