@@ -1327,7 +1327,9 @@ fn ms_r2_wallet_check_requires_the_exact_result_card() {
         assert!(!card.is_empty());
         card.push(serde_json::Value::Null);
     }));
-    p.wait_body("SI-6 result", |r| has(r, SI6_FAIL_A) || has(r, SI6_PASS));
+    p.wait_body("SI-6 result", |r| {
+        (has(r, SI6_CARD_DIFFERS) && has(r, SI6_FAIL_A) && has(r, SI6_FAIL_B)) || has(r, SI6_PASS)
+    });
     let body = p.term().body();
     for t in [SI6_CARD_DIFFERS, SI6_FAIL_A, SI6_FAIL_B] {
         assert!(has(&body, t), "{t}\n{}", text(&p));
