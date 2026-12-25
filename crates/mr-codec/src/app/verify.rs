@@ -1543,7 +1543,7 @@ struct Met {
 /// is at a seat by its origin path, a seed by its letter, the parent's for
 /// the hot seat. At a seat the other card carries no xpub for, only a seed
 /// whose master fingerprint is the one that card declares there counts as
-/// compared; at such a hot seat the parent's child, or the child's own seed,
+/// compared; check ordinary seeds as on that card alone. At a hot seat the parent's child, or the child's own seed,
 /// is compared with that fingerprint, and another one refused the same way.
 fn compare_other_cards_inputs(
     f: &ChainFills,
@@ -1610,6 +1610,11 @@ fn compare_other_cards_inputs(
             .filter(|s| {
                 hot.is_some_and(|h| [h.parent, h.child_letter].contains(&s.letter()))
                     || keyed.iter().any(|&i| letter(c, i) == s.letter())
+                    || keyless.iter().any(|&i| {
+                        declared(i)
+                            && letter(c, i) == s.letter()
+                            && f.scs[c].hot.is_none_or(|h| letter(c, i) != h.child_letter)
+                    })
             })
             .map(|s| (*s).clone())
             .collect();
