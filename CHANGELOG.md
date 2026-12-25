@@ -1,5 +1,29 @@
 # Changelog
 
+## mr [Unreleased, after 0.1.0-alpha.8]
+
+What guards money:
+
+- **A passphrase outside 1 to 100 printable ASCII characters makes nothing new any more.** `mr create`, `mr upgrade`,
+  `mr create --root -` and `mr root` refuse it, exit status 8, and no flag lifts that; `mr-sitting` asks for it again.
+  Before, a wallet could be made with a passphrase that holds a tab, and `mr verify`, `mr member`, `mr address` and
+  `mr export` then refused that passphrase. Those four now take every passphrase that is not empty. `mr child` warns and
+  goes on.
+- `mr-sitting`: after a check of a backup of a seed that has a passphrase, and before the wallet is delivered, it says
+  that the seed's backup restores nothing without the passphrase, which no backup holds.
+- `mr-sitting`: Back from a seed to a root that you keep no longer drops the root's children.
+- Typed seed words and dice rolls are wiped from the memory that reading them used.
+
+The rest:
+
+- `mr export` exits 8, not 2, when the only thing missing is the choice that `--try-seatings` makes.
+- `mr-sitting`: a new copy on paper that was answered `matches` is kept when a kit run stops before anything was put on
+  the SeedHammer; `verify` asks for the plate "not from memory"; the print notes say which word of a line is the job and
+  that a deleted page's data can stay on the disk; the list of backups names a skip only where it is offered; a wallet
+  card that differs twice is a fault of the finalizing program: report it.
+- Library: `min_lead_given` in `CurrentRequest`, `LongestLeadRequest` and `GuardRequest`; `HandOutRun::window_lead` is
+  `None` on a card without an epoch axis; the create request refuses the passphrases that `mr create` refuses.
+
 ## mr [0.1.0-alpha.8] — 2026-12-25
 
 Pre-release; not v0.1.0. This is unfinished alpha software and not for use: never give it a real seed phrase, private
