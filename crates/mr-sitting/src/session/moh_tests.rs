@@ -149,7 +149,7 @@ fn moh_review_line_shows_dates_not_unix() {
         std::path::PathBuf::from("/nonexistent/mr-finalize-sitting"),
     );
     let mut ui = Lines(Vec::new());
-    assert_eq!(approval.review(&mut ui), Some(()));
+    assert_eq!(approval.review(&mut ui), Ok(()));
     let line =
         ui.0.iter()
             .find(|l| l.starts_with("Approved wallet on"))
@@ -2224,7 +2224,7 @@ fn moh_first_screens_show_b3_before_b2() {
         std::path::PathBuf::from("/nonexistent/mr-finalize-sitting"),
     );
     let mut ui = Mh::new(&[""]);
-    assert!(crate::sit::moh_first_screens(&mut ui, plan, &approval, false, &[]).is_some());
+    assert!(crate::sit::moh_first_screens(&mut ui, plan, &approval, false, &[]).is_ok());
     let at = |needle: &str| ui.said.iter().position(|l| l.contains(needle));
     let b3 = at("Block 850,000").expect("B3's line");
     let b2 = at("This sitting makes").expect("B2's list");

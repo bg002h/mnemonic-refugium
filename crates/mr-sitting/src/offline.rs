@@ -242,9 +242,8 @@ impl Offline {
         d
     }
     /// The approval's text for the holder, then the chain-tip step when the policy has an absolute
-    /// lock (mr#278 review s1 I1). `None` at the end of input, or when the approval carries no
-    /// readable block height and median block time for that step.
-    pub(crate) fn review(&self, ui: &mut dyn crate::net::Ui) -> Option<()> {
+    /// lock. A stopped review has already printed its final text and returns its exit code.
+    pub(crate) fn review(&self, ui: &mut dyn crate::net::Ui) -> Result<(), u8> {
         ui.task_heading("Review the approved wallet");
         // D11: both times as dates (UTC), never a Unix time.
         let date = |key: &str| {
@@ -269,14 +268,16 @@ impl Offline {
         ui.say(&format!("Approval SHA-256: {}", self.id));
         let policy = self.value["policy"].as_str().unwrap_or_default();
         if crate::tipcheck::absolute_locks(policy).is_empty() {
-            return Some(());
+            return Ok(());
         }
         let (Some(height), Some(median_time)) = (
             self.value["height"].as_i64(),
             self.value["median_time"].as_i64(),
         ) else {
-            ui.say("The approval has no readable block height and median block time, so the chain tip cannot be checked. Approve the wallet again on the desktop.");
-            return None;
+            crate::wipe::mark_end_printed();
+            ui.say_final("The approval has no readable block height and median block time, so the chain tip cannot be checked. Approve the wallet again on the desktop.");
+            ui.say_final(crate::wipe::ST_END_19);
+            return Err(mr_cli::exit_codes::INVALID);
         };
         crate::tipcheck::confirm(
             ui,
@@ -287,6 +288,7 @@ impl Offline {
             },
             policy,
         )
+        .ok_or_else(|| crate::sit::end_of_input_stop(ui))
     }
     pub(crate) fn request(&self, handback: Option<&str>) -> Result<Value, String> {
         let mut cmd = Command::new(&self.companion);
@@ -1027,6 +1029,18 @@ mod tests {
         )
     }
 
+    #[test]
+    fn unreadable_tip_ends_with_approval_remedy_without_eof_text() {
+        let mut a = approval("template wsh(or_d(pk(@0),and_v(v:pkh(@1),after(870000))))\nname F");
+        a.value["height"] = Value::Null;
+        let mut ui = Script(Vec::new(), ["unused".to_owned()].into());
+        assert_eq!(a.review(&mut ui), Err(2));
+        assert_eq!(ui.1.len(), 1);
+        assert!(ui.0.iter().any(|l| l.contains("Approve the wallet again")));
+        assert_eq!(ui.0.last().unwrap(), crate::wipe::ST_END_19);
+        assert!(!ui.0.iter().any(|l| l.contains(crate::wipe::ST_END_03)));
+    }
+
     /// mr#278 review s1 I1, D11: the approval's own review is the chain-tip step's call site: a
     /// policy with an absolute lock shows B3 (Enter confirms the approval's tip), and one without
     /// asks nothing.
@@ -1034,7 +1048,7 @@ mod tests {
     fn rv_review_asks_the_chain_tip_only_for_a_policy_with_an_absolute_lock() {
         let locked = "template wsh(or_d(pk(@0),and_v(v:pkh(@1),after(870000))))\nname F";
         let mut ui = Script(Vec::new(), ["".to_owned()].into());
-        assert_eq!(approval(locked).review(&mut ui), Some(()));
+        assert_eq!(approval(locked).review(&mut ui), Ok(()));
         assert!(ui.1.is_empty(), "Enter answered B3");
         let said = ui.0.join("\n");
         assert!(
@@ -1045,11 +1059,12 @@ mod tests {
         );
         // End of input inside the step stops the review.
         let mut ui = Script(Vec::new(), std::collections::VecDeque::new());
-        assert_eq!(approval(locked).review(&mut ui), None);
+        assert_eq!(approval(locked).review(&mut ui), Err(2));
+        assert!(ui.0.iter().any(|l| l.contains(crate::wipe::ST_END_03)));
         // No absolute lock: the review shows the approval and asks nothing.
         let plain = "template wsh(pk(@0))\nname F";
         let mut ui = Script(Vec::new(), std::collections::VecDeque::new());
-        assert_eq!(approval(plain).review(&mut ui), Some(()));
+        assert_eq!(approval(plain).review(&mut ui), Ok(()));
         assert!(!ui.0.join("\n").contains("Block 850,000"));
     }
 

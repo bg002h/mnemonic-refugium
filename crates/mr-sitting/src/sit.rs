@@ -268,13 +268,13 @@ pub(crate) fn moh_first_screens(
     approval: &crate::offline::Offline,
     ram: bool,
     warnings: &[String],
-) -> Option<()> {
+) -> Result<(), u8> {
     start_header(ui, p, ram, warnings);
     approval.review(ui)?;
     for l in moh_b2(p, &|t| approval.name(t).to_owned()) {
         ui.say(&l);
     }
-    Some(())
+    Ok(())
 }
 
 /// ST-T-12 (§T9.1).
@@ -625,8 +625,8 @@ fn sit_after_lock(a: &SitArgs, pr: Option<&crate::practice::Run>) -> Result<u8, 
             && matches!(p.network.as_str(), "signet" | "testnet" | "regtest");
         let moh = offline.as_ref().is_some_and(|o| o.moh());
         if let (true, Some(a)) = (moh, &offline) {
-            if moh_first_screens(ui, &p, a, runtime.is_some(), &warnings).is_none() {
-                return end_of_input_stop(ui);
+            if let Err(code) = moh_first_screens(ui, &p, a, runtime.is_some(), &warnings) {
+                return code;
             }
         } else {
             start_screen_go(
@@ -661,8 +661,8 @@ fn sit_after_lock(a: &SitArgs, pr: Option<&crate::practice::Run>) -> Result<u8, 
             }
         }
         if let (false, Some(a)) = (moh, &offline) {
-            if a.review(ui).is_none() {
-                return end_of_input_stop(ui);
+            if let Err(code) = a.review(ui) {
+                return code;
             }
         }
         if moh {
