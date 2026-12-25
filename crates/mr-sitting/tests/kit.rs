@@ -1496,6 +1496,45 @@ fn view_pty(args: &[&str], rt: &Path) -> Pty {
     Pty::start(&common::sitting_bin(), args, &opts)
 }
 
+fn view_alice(rt: &Path) -> Pty {
+    let plan = common::fixture("public-kit-alice.txt");
+    let mut p = view_pty(
+        &[
+            "kit-view",
+            "--kit",
+            plan.to_str().unwrap(),
+            "--network",
+            "signet",
+        ],
+        rt,
+    );
+    p.wait_screen("the viewer", |r| r.join("\n").contains("Public kit"));
+    p
+}
+
+/// ST-QV-05: in kit-view a signal stop exits 128 + signal number.
+#[test]
+fn ms_kit_view_sigterm_ends_by_the_signal() {
+    let rt = RuntimeDir::new();
+    let mut p = view_alice(&rt.0);
+    // SAFETY: a signal to the child this test started.
+    let k = unsafe { libc::kill(i32::try_from(p.pid()).expect("pid"), libc::SIGTERM) };
+    assert_eq!(k, 0);
+    let code = p.finish();
+    assert_eq!((code, p.signal()), (-1, Some(libc::SIGTERM)));
+}
+
+/// Ctrl-C and Ctrl-Q close the viewer as Esc does.
+#[test]
+fn ms_kit_view_ctrl_c_and_ctrl_q_exit_0() {
+    for key in ["\x03", "\x11"] {
+        let rt = RuntimeDir::new();
+        let mut p = view_alice(&rt.0);
+        p.send(key);
+        assert_eq!(p.finish(), 0, "{key:?}");
+    }
+}
+
 /// `[` and `]` move through the records in the plan's order across a card
 /// boundary, the title names kit, card and part, and the exact-text view (T)
 /// shows the record the title names.

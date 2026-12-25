@@ -1107,6 +1107,10 @@ impl<P: Port> Tui<P> {
                 Err(_) => {
                     drop(inp);
                     self.model.input = Some(Zeroizing::new(Vec::new()));
+                    // The seed form draws only `seed_rows`.
+                    if self.seed_editing && !hidden {
+                        self.seed_rows.push(self.model.body.len());
+                    }
                     self.push_body(Zeroizing::new(NON_UTF8_ANSWER.to_owned()), false);
                     self.model.scroll = 0;
                     self.draw();
@@ -1862,6 +1866,43 @@ mod plain_frame_tests {
         t.flight = true;
         assert!(t.quit_text().contains(warning));
         crate::wipe::register_r2(None);
+    }
+
+    struct Typed {
+        keys: std::collections::VecDeque<Key>,
+        frames: std::rc::Rc<std::cell::RefCell<Vec<String>>>,
+    }
+    impl Port for Typed {
+        fn size(&mut self) -> (u16, u16) {
+            (80, 24)
+        }
+        fn write(&mut self, frame: &Zeroizing<String>) {
+            self.frames.borrow_mut().push(frame.to_string());
+        }
+        fn event(&mut self) -> Event {
+            self.keys.pop_front().map_or(Event::Eof, Event::Key)
+        }
+    }
+
+    /// secmn pp-s1-1: a refused answer says why, on the seed form too.
+    #[test]
+    fn seed_form_says_a_non_utf8_line_was_refused() {
+        let frames = std::rc::Rc::default();
+        let port = Typed {
+            keys: [Key::Byte(0xff), Key::Enter].into_iter().collect(),
+            frames: std::rc::Rc::clone(&frames),
+        };
+        let mut t = Tui::with_port(port, true);
+        t.seed_form(seed_form::SeedForm {
+            title: "Read back".into(),
+            instruction: "Type the plate as recorded.".into(),
+            notice: String::new(),
+        });
+        t.block(true);
+        let _ = t.ask_z();
+        let last = frames.borrow().last().cloned().unwrap_or_default();
+        assert!(last.contains("Seed words or ms1"), "not the seed form");
+        assert!(last.contains("this answer holds a character"), "{last:?}");
     }
 
     /// Q3 (Brian 2026-12-03, reaffirmed 2026-12-04): `verify`'s plate form

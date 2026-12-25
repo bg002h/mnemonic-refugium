@@ -261,6 +261,16 @@ fn e105_verb_help_bits() {
     }
 }
 
+/// `current` exits 1 when no epoch is left, so its help says so.
+#[test]
+fn e105_current_help_names_bit_1() {
+    let o = mr(&["current", "--help"]);
+    code(&o, 0);
+    let text = out(&o);
+    let last = text.trim_end().lines().last().unwrap();
+    assert!(last.contains("1 mismatch"), "{last}");
+}
+
 #[test]
 fn e105_invalid_template_before_missing_role() {
     code(&mr(&["create", "garbage("]), 2);

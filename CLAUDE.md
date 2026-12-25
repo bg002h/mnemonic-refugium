@@ -23,8 +23,8 @@ Linux only; spec `design/SPEC_mr_sitting.md`).
   whatever a rule below, a comment or a spec says about filing one; every
   such name points to that private repository. If you cannot reach it, put
   the note in your answer, not in a file here.
-- **CI here:** `.github/workflows/ci.yml` (fmt, clippy, tests) and
-  `trace.yml` only. The `doc`, `regtest` and `manual-mr` jobs named below are
+- **CI here:** `.github/workflows/ci.yml` (fmt, clippy, tests, windows-check,
+  manual-mr) and `trace.yml` only. The `doc` and `regtest` jobs named below are
   not in this repository, so a green CI here says nothing about them.
 - **Trace:** `design/TRACE_mr_v0_1.md` — one spec rule = one test row. A phase's
   RED rows are its TRACE rows; test functions carry the row name exactly.

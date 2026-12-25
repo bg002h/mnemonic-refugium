@@ -896,8 +896,7 @@ pub fn kit_view(kit: &Path, network: Option<mr_codec::Network>) -> u8 {
         match tui.public_backup(&item.title, &item.text, &description) {
             Exit::Previous => index = index.saturating_sub(1),
             Exit::Next => index = (index + 1).min(items.len() - 1),
-            Exit::Stop => return kit_stop_status(),
-            Exit::Close | Exit::Eof => return 0,
+            Exit::Close | Exit::Stop | Exit::Eof => return kit_stop_status(),
         }
     }
 }
@@ -1113,8 +1112,14 @@ pub fn erase_sealed() -> u8 {
     }
 }
 
+/// kit-view's status: 128 + signal number after a signal stop (ST-QV-05),
+/// else 0 (Esc, Ctrl-C, Ctrl-Q and the end of input).
 fn kit_stop_status() -> u8 {
-    crate::wipe::stop_code()
+    if crate::wipe::stop_requested() {
+        crate::wipe::stop_code()
+    } else {
+        0
+    }
 }
 
 #[test]
