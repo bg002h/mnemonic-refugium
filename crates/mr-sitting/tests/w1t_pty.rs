@@ -365,7 +365,8 @@ fn ms_brought_seed_always_gets_item() {
     let (first, rest) = words.split_once(' ').unwrap();
     p.send(first);
     p.wait_screen("brought word echoed before Enter", |rows| {
-        rows.iter().any(|line| line.split_whitespace().any(|w| w == first))
+        rows.iter()
+            .any(|line| line.split_whitespace().any(|w| w == first))
     });
     p.send(&format!(" {rest}\r"));
     p.send("\r");
