@@ -766,13 +766,25 @@ fn ms_sit_r2_paper_no_plates_file() {
         .iter()
         .position(|&r| r == prompt)
         .expect("first paper copy");
-    assert_eq!(answers.get(first + 1), Some(&prompt), "n must ask again");
+    // SI-7d: n returns to the paper copy before it asks for confirmation again.
+    assert_eq!(
+        &answers[first..first + 3],
+        &[prompt, "Press Enter when the backup is done", prompt],
+        "n must show the copy and ask again"
+    );
     assert_eq!(
         answers.iter().filter(|&&r| r == prompt).count(),
         3,
         "K twice, C once"
     );
-    assert!(r.err.lines().any(|l| l.trim_end() == row1.trim_end()));
+    assert_eq!(
+        r.err
+            .lines()
+            .filter(|l| l.trim_end() == row1.trim_end())
+            .count(),
+        2,
+        "the words shown at the copy and once again after n"
+    );
     common::assert_read_back(&rt, "Seed K");
     common::assert_read_back(&rt, "Seed C");
     let it = common::receipt_item(&rt, "Seed K");
