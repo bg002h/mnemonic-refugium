@@ -1853,6 +1853,17 @@ mod plain_frame_tests {
         }
     }
 
+    #[test]
+    fn quit_warns_while_the_wallet_check_is_running() {
+        crate::wipe::register_r2(Some(crate::wipe::Stage::B));
+        let mut t = Tui::with_port(Null, false);
+        let warning = "the check now running stops, and no result of it is written";
+        assert!(!t.quit_text().contains(warning));
+        t.flight = true;
+        assert!(t.quit_text().contains(warning));
+        crate::wipe::register_r2(None);
+    }
+
     /// Q3 (Brian 2026-12-03, reaffirmed 2026-12-04): `verify`'s plate form
     /// shows the lines entered and the line being typed; a hidden entry
     /// (a passphrase) shows nothing of either.
