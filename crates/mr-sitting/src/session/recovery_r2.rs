@@ -95,11 +95,16 @@ fn title(name: &Value, shape: u64) -> String {
 pub(super) fn refuge_facts(
     card: &[String],
     network: Network,
+    approved_tip: Option<mr_codec::eval::Tip>,
     refuges: &Value,
     executors: &Value,
     inventory_kits: &[String],
 ) -> Result<Vec<RefugeFacts>, String> {
     let bad = || INVALID.to_owned();
+    let tip = approved_tip.ok_or_else(bad)?;
+    // Offline minting takes the create request's default minimum lead.
+    let lead =
+        mr_codec::eval::Lead::from_days(mr_codec::app::request::CreateRequest::default().min_lead);
     let list = refuges.as_array().ok_or_else(bad)?;
     for pair in executors.as_array().ok_or_else(bad)? {
         for side in ["heir", "executor"] {
@@ -117,6 +122,15 @@ pub(super) fn refuge_facts(
     for (k, r) in list.iter().enumerate() {
         let epoch = r["epoch"].as_u64().ok_or_else(bad)?;
         let shape = card.shape(k).map_err(|_| bad())?;
+        // Match kits::refuges, including its fallback when no epoch can receive.
+        let expected = shape
+            .evaluator()
+            .try_first_receivable_epoch(tip, lead)
+            .map_err(|_| bad())?
+            .unwrap_or(0);
+        if epoch != expected {
+            return Err(bad());
+        }
         let sets = shape.card_seat_map().key_sets_to_card(
             &shape
                 .evaluator()
@@ -558,4 +572,29 @@ mod tests {
             "estimated to open after the year 9999 (block 1,234,567)"
         );
     }
+}
+
+#[test]
+fn approval_tip_binds_recovery_epoch_even_when_seats_repeat() {
+    // M6 single-card vector: owner @0, heir @1 after height 1,260,000.
+    // At 900,000 the first epoch is still receivable with 30 days' lead.
+    let card = ["mr1pqtz7g65x9ql27ejqpqggqpsfs2ye5hdsqyeeuqdlnd53qja4rke".to_owned()];
+    let check = |epoch: u64| {
+        let facts = serde_json::json!([{"epoch":epoch, "paths":[
+            {"seats":[0], "opens":[]}, {"seats":[1], "opens":[]}
+        ]}]);
+        refuge_facts(
+            &card,
+            Network::Main,
+            Some(mr_codec::eval::Tip {
+                height: 900_000,
+                time: 1_800_000_000,
+            }),
+            &facts,
+            &serde_json::json!([]),
+            &[],
+        )
+    };
+    assert!(check(0).is_ok());
+    assert!(check(1).is_err());
 }

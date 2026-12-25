@@ -1840,7 +1840,14 @@ impl Session<'_, '_> {
                 .filter_map(|c| c.as_str().map(str::to_owned))
                 .collect();
             let kits = recovery_r2::kit_titles(f.core["inventory"].as_str().unwrap_or_default());
-            let facts = recovery_r2::refuge_facts(&card, network, &f.refuges, &f.executors, &kits)?;
+            let facts = recovery_r2::refuge_facts(
+                &card,
+                network,
+                a.approved_tip(),
+                &f.refuges,
+                &f.executors,
+                &kits,
+            )?;
             a.save_kits(&f.core, cin)?;
             let pairs: Vec<(String, String)> = f
                 .executors

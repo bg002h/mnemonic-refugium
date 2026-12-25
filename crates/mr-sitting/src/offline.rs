@@ -135,6 +135,13 @@ impl Offline {
         }
         Ok(this)
     }
+    pub(crate) fn approved_tip(&self) -> Option<mr_codec::eval::Tip> {
+        Some(mr_codec::eval::Tip {
+            height: self.value["height"].as_i64()?,
+            time: self.value["median_time"].as_i64()?,
+        })
+    }
+
     /// Whether the approval runs the minimal owner-heir route. Without the `owner_heir` mark it
     /// keeps the route it was approved with: any line `preset owner-heir`. With it, the mark is
     /// true and the policy has exactly one `preset` or `template` line, the owner-and-heir one.
