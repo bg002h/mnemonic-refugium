@@ -1054,18 +1054,26 @@ pub const ROOT_RECORD_FIRST_LINE: &str = "root mode from a mr-sitting hand-back:
 /// ST-RR-09: in K44's place.
 pub const EXPORT_PASSPHRASE_AS_MADE: &str = "export each root child's key with the passphrase that seed was given when it was made, or with none if it was given none";
 
+// File names are user-controlled and may contain terminal control characters.
+fn root_record_label(path: &str) -> &'static str {
+    if path == "-" { "-" } else { "file" }
+}
+
 /// ST-RR-01.
 pub fn rr_cannot_read(path: &str, os: &str) -> String {
+    let path = root_record_label(path);
     format!("`--root-record` {path}: cannot read the file: {os}")
 }
 
 /// ST-RR-02: the parser's line and reason.
 pub fn rr_does_not_parse(path: &str, line: usize, reason: &str) -> String {
+    let path = root_record_label(path);
     format!("`--root-record` {path} line {line}: {reason}")
 }
 
 /// ST-RR-03.
 pub fn rr_wrong_network(path: &str, file_net: &str, run_net: &str) -> String {
+    let path = root_record_label(path);
     format!(
         "`--root-record` {path}: this hand-back is for network {file_net}; this run is on {run_net}"
     )
@@ -1073,6 +1081,7 @@ pub fn rr_wrong_network(path: &str, file_net: &str, run_net: &str) -> String {
 
 /// ST-RR-04.
 pub fn rr_no_root(path: &str) -> String {
+    let path = root_record_label(path);
     format!(
         "`--root-record` {path}: this hand-back has no root: give its keys with `--keys-file`, without `--root-record` and `--root-first-card`"
     )
@@ -1080,11 +1089,13 @@ pub fn rr_no_root(path: &str) -> String {
 
 /// ST-RR-05: `what` is one of its six forms.
 pub fn rr_not_together(path: &str, line: usize, what: &str) -> String {
+    let path = root_record_label(path);
     format!("`--root-record` {path} line {line}: the hand-back does not hold together: {what}")
 }
 
 /// ST-RR-06: `why` is one of its three forms.
 pub fn rr_record_check(path: &str, seat: u32, letter: char, root: usize, why: &str) -> String {
+    let path = root_record_label(path);
     format!(
         "seat @{seat} (letter {letter}) is root {root}'s child {letter} by the hand-back {path}, but the key given for seat @{seat} is not the hand-back's: {why}. Give each seat of a root's seed the key of the hand-back's record line for that seat"
     )
@@ -1132,6 +1143,7 @@ pub fn rr_kit_letter_line(name: &str, letter: char) -> String {
 /// ST-RR-11: the "has no key" refusal's root tail. `holds` is whether key
 /// `letter`'s block holds a `record @<seat>` line.
 pub fn rr_has_no_key_tail(path: &str, seat: u32, letter: char, holds: bool) -> String {
+    let path = root_record_label(path);
     if holds {
         format!(
             "`mr` never generates a seed: the hand-back {path} holds seat @{seat}'s key in key {letter}'s record lines; give it to `create` with the other records"
@@ -1198,6 +1210,7 @@ pub fn rr_remint_child_source(n: usize, net: &str, l: char, path: &str) -> Strin
 
 /// ST-RR-19.
 pub fn rr_hot_search_refused(path: &str, letter: char, root: usize) -> String {
+    let path = root_record_label(path);
     format!(
         "`--root-record` {path}: seed {letter} is root {root}'s child: this run makes no hot child of it; give the one the sitting made, from the hand-back's `hot` block, with `--hot-record`, `--hot-key`, `--hot-parent-passphrase` and `--hot-parent-fp`"
     )
