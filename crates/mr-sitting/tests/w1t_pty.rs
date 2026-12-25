@@ -1417,7 +1417,7 @@ fn ms_r2_kit_inventory_refused() {
         let code = p.finish();
         let t = text(&p);
         let flat = t.split_whitespace().collect::<Vec<_>>().join(" ");
-        assert!(flat.contains("This kit inventory could not be matched to the wallet. No physical checks will be reported to the desktop."), "{name}: {t}");
+        assert!(flat.contains("This kit inventory could not be matched to the wallet. The sitting cannot continue. No physical checks will be reported to the desktop."), "{name}: {t}");
         assert!(
             flat.contains("The finalized kit inventory cannot be read. Kit preparation stopped."),
             "{name}: {t}"

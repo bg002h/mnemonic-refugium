@@ -152,7 +152,7 @@ impl Session<'_, '_> {
                 return Some((sha256_hex(&bytes), items, plans));
             }
         }
-        self.say("This kit inventory could not be matched to the wallet. No physical checks will be reported to the desktop.");
+        self.say("This kit inventory could not be matched to the wallet. The sitting cannot continue. No physical checks will be reported to the desktop.");
         None
     }
 
