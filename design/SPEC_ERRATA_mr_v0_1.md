@@ -6609,7 +6609,7 @@ valid codeword; it never corrects silently. Correction is a separate
 verb". `mr` already refuses its own cards so (`Error::ChecksumInvalid`,
 `Error::Uncorrectable`, E51 "fix-list Minors and Nits" J7 F6), an md1
 given to `verify --against` (md-codec's `decode_md1_string` verifies only;
-`--against: not an md1 card: …`) and an ms1 seed (ms-codec/codex32
+`--against: cannot read this md1 card: …`) and an ms1 seed (ms-codec/codex32
 verify only; `seed <n>: …`, E51 item 11). mk1 plates were the one input
 corrected.
 

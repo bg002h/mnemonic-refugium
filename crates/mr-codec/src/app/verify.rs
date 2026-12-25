@@ -309,7 +309,7 @@ fn read_md1(text: &str) -> Result<Descriptor, Failure> {
     };
     r.map_err(|e| {
         Failure::invalid(format!(
-            "--against: not an md1 card: {}",
+            "--against: cannot read this md1 card: {}",
             crate::app::common::quiet_chars(&e.to_string())
         ))
     })

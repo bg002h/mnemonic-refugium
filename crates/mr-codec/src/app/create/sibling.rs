@@ -520,7 +520,7 @@ pub(crate) fn read_one(
         };
         let d = decoded.map_err(|e| {
             Failure::invalid(format!(
-                "{label}: not an md1 card: {}",
+                "{label}: cannot read this md1 card: {}",
                 crate::app::common::quiet_chars(&e.to_string())
             ))
         })?;
