@@ -3,8 +3,9 @@
 //! mode; one file in `$XDG_RUNTIME_DIR` for picotool, unlinked before the exit.
 
 use mr_cli::exit_codes as X;
-use std::io::Write;
+use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 use mr_codec::sitting::sealed;
 
@@ -405,15 +406,45 @@ fn plan_from_bytes(p: &std::path::Display<'_>, bytes: &[u8]) -> Result<Plan, u8>
     Ok(plan)
 }
 
+const KIT_LIMIT: u64 = 262_144;
+
+fn read_kit(path: &Path, kind: &str) -> Result<Vec<u8>, u8> {
+    use std::os::unix::fs::OpenOptionsExt;
+    let io = |e| {
+        err(
+            X::IO,
+            format!(
+                "mr-sitting: the {kind} {} cannot be read: {e}",
+                path.display()
+            ),
+        )
+    };
+    let refused = || {
+        err(X::REFUSED, "mr-sitting: --kit needs a regular file of at most 262144 bytes. Export the kit again from Refugium Wallet.".into())
+    };
+    let file = std::fs::OpenOptions::new()
+        .read(true)
+        .custom_flags(libc::O_NONBLOCK | libc::O_NOCTTY)
+        .open(path)
+        .map_err(io)?;
+    let meta = file.metadata().map_err(io)?;
+    if !meta.is_file() || meta.len() > KIT_LIMIT {
+        return Err(refused());
+    }
+    let mut bytes = Vec::new();
+    file.take(KIT_LIMIT + 1)
+        .read_to_end(&mut bytes)
+        .map_err(io)?;
+    if bytes.len() as u64 > KIT_LIMIT {
+        return Err(refused());
+    }
+    Ok(bytes)
+}
+
 /// `mr-sitting kit-write --kit <FILE>` (K9.1).
 fn load_plan(kit: &Path) -> Result<Plan, u8> {
     let p = kit.display();
-    let bytes = std::fs::read(kit).map_err(|e| {
-        err(
-            X::IO,
-            format!("mr-sitting: the kit payload plan {p} cannot be read: {e}"),
-        )
-    })?;
+    let bytes = read_kit(kit, "kit payload plan")?;
     if first_line(&bytes) == Some(PUBLIC_KIT_V1) {
         // ST-KIT-16
         return Err(err(
@@ -530,7 +561,7 @@ struct Shown {
 
 enum About {
     /// A card's records, decoded as `describe_card` does.
-    Card(Vec<String>),
+    Card(Arc<[String]>),
     /// A kit line's fixed sentence.
     Fixed(&'static str),
 }
@@ -539,6 +570,7 @@ enum About {
 fn shown_plan(plan: &Plan) -> Vec<Shown> {
     let mut out = Vec::new();
     for (card, range) in plan.cards.iter().enumerate() {
+        let records: Arc<[String]> = plan.records[range.clone()].into();
         for index in range.clone() {
             out.push(Shown {
                 title: format!(
@@ -550,7 +582,7 @@ fn shown_plan(plan: &Plan) -> Vec<Shown> {
                     range.len()
                 ),
                 text: plan.records[index].clone(),
-                about: About::Card(plan.records[range.clone()].to_vec()),
+                about: About::Card(records.clone()),
             });
         }
     }
@@ -587,16 +619,30 @@ fn shown_public(entries: &[Entry]) -> Vec<Shown> {
         cards.push(vec![i]);
         open = true;
     }
+    let mut locations = vec![None; entries.len()];
+    let records: Vec<Arc<[String]>> = cards
+        .iter()
+        .enumerate()
+        .map(|(card, members)| {
+            members
+                .iter()
+                .enumerate()
+                .map(|(part, &i)| {
+                    locations[i] = Some((card, part + 1));
+                    match &entries[i] {
+                        Entry::Record { text, .. } => text.clone(),
+                        Entry::Line { .. } => unreachable!("a card holds records"),
+                    }
+                })
+                .collect()
+        })
+        .collect();
     let mut out = Vec::new();
     for (i, e) in entries.iter().enumerate() {
         match e {
             Entry::Record { seat, text, .. } => {
-                let card = cards
-                    .iter()
-                    .position(|c| c.contains(&i))
-                    .expect("every record is on a card");
-                let members = &cards[card];
-                let part = members.iter().position(|&j| j == i).expect("member") + 1;
+                let (card, part) = locations[i].expect("every record is on a card");
+                let members = &records[card];
                 let mut title = format!(
                     "Public kit  Card {}  Part {part}/{}",
                     card + 1,
@@ -605,17 +651,10 @@ fn shown_public(entries: &[Entry]) -> Vec<Shown> {
                 if let Some(s) = seat {
                     title.push_str(&format!("  Seat @{s}"));
                 }
-                let records = members
-                    .iter()
-                    .map(|&j| match &entries[j] {
-                        Entry::Record { text, .. } => text.clone(),
-                        Entry::Line { .. } => unreachable!("a card holds records"),
-                    })
-                    .collect();
                 out.push(Shown {
                     title,
                     text: text.clone(),
-                    about: About::Card(records),
+                    about: About::Card(members.clone()),
                 });
             }
             Entry::Line { kind, text } => {
@@ -657,12 +696,7 @@ pub(crate) fn public_shown(bytes: &[u8]) -> Vec<(String, String)> {
 /// kit-view's file: line 1 says which kind it is (ST-QV-07, ST-QV-08, ST-QV-09, ST-QV-10).
 fn load_view(kit: &Path) -> Result<Vec<Shown>, u8> {
     let p = kit.display();
-    let bytes = std::fs::read(kit).map_err(|e| {
-        err(
-            X::IO,
-            format!("mr-sitting: the kit file {p} cannot be read: {e}"),
-        )
-    })?;
+    let bytes = read_kit(kit, "kit file")?;
     match first_line(&bytes) {
         Some(l) if plan_version(l).is_some() => Ok(shown_plan(&plan_from_bytes(&p, &bytes)?)),
         Some(PUBLIC_KIT_V1) => {
@@ -1130,4 +1164,43 @@ mod public_kit_tests {
         );
         assert_eq!(parse_public(b"").expect("empty").len(), 0);
     }
+}
+
+#[test]
+fn kit_record_storage_is_shared_per_card() {
+    fn check(items: Vec<Shown>) {
+        assert_eq!(items.len(), 2);
+        let (About::Card(a), About::Card(b)) = (&items[0].about, &items[1].about) else {
+            panic!()
+        };
+        assert_eq!(a.len(), 2);
+        assert!(std::ptr::eq(a.as_ptr(), b.as_ptr()));
+    }
+    let entries = parse_public(b"mr1a\nmr1p\n").unwrap();
+    check(shown_public(&entries));
+    check(shown_plan(&Plan {
+        x: 1,
+        y: 1,
+        digest: String::new(),
+        records: vec!["mr1a".into(), "mr1p".into()],
+        cards: std::iter::once(0..2).collect(),
+    }));
+}
+
+#[test]
+fn kit_read_limit_applies_before_parsing() {
+    let dir = std::env::temp_dir().join(format!("kit-limit-{}", std::process::id()));
+    std::fs::create_dir(&dir).unwrap();
+    let path = dir.join("kit");
+    let data = vec![b' '; 262145];
+    std::fs::write(&path, &data).unwrap();
+    let view = load_view(&path).err();
+    let plan = load_plan(&path).err();
+    std::fs::write(&path, &data[..262144]).unwrap();
+    assert_eq!(read_kit(&path, "kit").unwrap().len(), 262144);
+    assert_eq!(read_kit(&dir, "kit").err(), Some(X::REFUSED));
+    std::fs::remove_file(&path).unwrap();
+    std::fs::remove_dir(&dir).unwrap();
+    assert_eq!(view, Some(X::REFUSED));
+    assert_eq!(plan, Some(X::REFUSED));
 }
