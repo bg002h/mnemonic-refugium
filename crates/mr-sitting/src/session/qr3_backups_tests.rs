@@ -266,6 +266,13 @@ fn ms_r2_seed_print_offered_on_paper() {
         .find(|(n, _)| n == "seed-backup.html")
         .map(|(_, b)| b.clone())
         .unwrap_or_else(|| panic!("no seed-backup.html while the viewer line showed: {said}"));
+    let code = ms1(0x22);
+    let first_line = (0..40)
+        .step_by(4)
+        .map(|i| &code[i..i + 4])
+        .collect::<Vec<_>>()
+        .join(" ");
+    assert!(page.contains(&format!("{first_line}<br>{}", &code[40..44])));
     let flat: String = page.replace("<br>", "").split_whitespace().collect();
     assert!(
         flat.contains(&ms1(0x22)),
