@@ -274,7 +274,7 @@ fn m13b_upgrade_flag_funded_address() {
         let mut u = oh();
         u.witness = W::Off;
         let o = u.with(&["--funded-address", bad, "--index", "0"]).run();
-        code(&o, 2);
+        code(&o, if bad == mainnet { 8 } else { 2 });
         has(
             &o,
             &format!("`--funded-address` ({why}) is not a witness `upgrade` can read (not echoed)"),

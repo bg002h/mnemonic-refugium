@@ -4152,7 +4152,7 @@ fn jfn_upgrade_funded_address_network() {
     .unwrap()
     .to_string();
     let o = u.with(&["--funded-address", &main, "--index", "0"]).run();
-    code(&o, 2);
+    code(&o, 8);
     has(
         &o,
         "`--funded-address` (an address of main, not of testnet: check `--network`) is not a witness `upgrade` can read (not echoed)",

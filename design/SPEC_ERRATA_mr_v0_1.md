@@ -5896,7 +5896,7 @@ library rows in `crates/mr-codec/tests/jf_items.rs`.
   "1 symbol", "at slot 0", "locked at slot 1" (`jfn_plurals`,
   `jfm_repair_unquoted_groups_named`; changed `m10a_kits`, three m10a
   vectors, `m11_member`, `m13b_upgrade_hot`).
-- A `--funded-address` of another network says which: "(an address of
+- A `--funded-address` of another network exits 8 (E105, unreadable address remains 2) and says which: "(an address of
   main, not of testnet: check `--network`)" (`jfn_upgrade_funded_address_network`;
   changed `m13b_upgrade_seating`).
 - `upgrade`'s no-letter refusal says `--word1 @i=<word>` (the md1's
