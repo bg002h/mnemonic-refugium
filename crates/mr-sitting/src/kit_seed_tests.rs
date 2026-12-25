@@ -920,7 +920,7 @@ fn versioning_kit_seed_unread_plate() {
     let (_, ui) = b.run(&req, &a);
     assert_eq!(
         ui.text("KS-21"),
-        "The new copy is not right: it does not read as a seed (ms1 version 2 is not one this release reads (it reads 0)). Type a to type it again, e to cut it again, w to load the SeedHammer again, p for paper instead:"
+        "The new copy is not right: it does not read as a seed (ms1 version 2 is not one this release reads (it reads 0)). Type a to type it again, e to cut it again, w to load the SeedHammer again, p for paper instead, or press Ctrl-C to stop:"
     );
     let shown = format!("{:?}", ui.said);
     assert!(
@@ -971,7 +971,7 @@ fn ms_kit_seed_bad_plate() {
     assert!(!ui.has("KS-27"));
     assert_eq!(
         ui.text("KS-21"),
-        "The new copy is not right: it is a seed, but not SEED F. Type a to type it again, e to cut it again, w to load the SeedHammer again, p for paper instead:"
+        "The new copy is not right: it is a seed, but not SEED F. Type a to type it again, e to cut it again, w to load the SeedHammer again, p for paper instead, or press Ctrl-C to stop:"
     );
     assert_eq!(b.ran("load"), 1);
     // `y`, `ok`, `skip` ask again.
@@ -1099,12 +1099,8 @@ fn ms_kit_seed_paper_and_have() {
         .collect();
     assert!(plate.iter().any(|s| s.replace(' ', "").len() > 30));
     assert_eq!(
-        ui.text("KS-21").split("again").last(),
-        Some(", e to see it:").map(|_| ui.text("KS-21").split("again").last().unwrap())
-    );
-    assert!(
-        ui.text("KS-21")
-            .ends_with("Type a to type it again, e to see it again:")
+        ui.text("KS-21"),
+        "The new copy is not right: it is a seed, but not SEED F. Type a to type it again, e to see it again, or press Ctrl-C to stop:"
     );
     assert_eq!(ui.count("KS-33"), 2);
     // The screen is cleared after Enter at KS-33 and before KS-44.
@@ -1131,7 +1127,10 @@ fn ms_kit_seed_paper_and_have() {
     a.extend([l(&ms1(&e)), l(""), l("{code}")]);
     let (code, ui) = b.run(&req, &a);
     assert_eq!(code, 0, "{:#?}", ui.said);
-    assert!(ui.text("KS-21").ends_with("Type a to type it again:"));
+    assert_eq!(
+        ui.text("KS-21"),
+        "The new copy is not right: it is a seed, but not SEED F. Type a to type it again, or press Ctrl-C to stop:"
+    );
     assert_eq!(
         (ui.count("KS-21"), ui.count("KS-20"), ui.count("KS-19")),
         (3, 2, 1)
@@ -1686,7 +1685,7 @@ fn ms_kit_seed_type_back_skip() {
         assert_eq!(code, 2, "{:#?}", ui.said);
         assert_eq!(
             ui.text("KS-21"),
-            "The new copy is not right: it does not read as a seed (the ms1 string does not read as a seed: a character is mistyped). Type a to type it again, e to cut it again, w to load the SeedHammer again, p for paper instead:"
+            "The new copy is not right: it does not read as a seed (the ms1 string does not read as a seed: a character is mistyped). Type a to type it again, e to cut it again, w to load the SeedHammer again, p for paper instead, or press Ctrl-C to stop:"
         );
         assert!(!ui.has("KS-19") && !ui.has("KS-29") && !ui.has("KS-23"));
         assert_eq!(
