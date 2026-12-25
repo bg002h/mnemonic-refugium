@@ -225,3 +225,11 @@ fn fj1_kits_fp_spelling_unused_letter_fp_refused_as_unused() {
     lacks(&err(&o), "write `D`, the letter alone");
     lacks(&out(&o), "card digest:");
 }
+
+#[test]
+fn create_duplicate_seed_in_one_role_refuses_without_a_card() {
+    let o = n_with_bob("bob=heir:C,C");
+    exit(&o, 2);
+    holds(&err(&o), "listed twice");
+    lacks(&out(&o), "card digest:");
+}
