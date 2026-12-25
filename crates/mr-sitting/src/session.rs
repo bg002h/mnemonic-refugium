@@ -1993,8 +1993,10 @@ impl Session<'_, '_> {
     fn moh_b6_wait(&mut self) -> R<()> {
         loop {
             let a = self.ask()?;
-            if trim_eol(&a) != "?" {
-                return Ok(());
+            match trim_eol(&a) {
+                "" => return Ok(()),
+                "?" => {}
+                _ => continue,
             }
             self.say(ST_W_05);
             for l in self.moh_b.b6_detail.clone() {

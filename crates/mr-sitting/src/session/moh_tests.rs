@@ -2712,7 +2712,7 @@ fn moh_w_afterdice_1_b6_first_line_says_what_happened() {
 /// the lines at once as today.
 #[test]
 fn moh_w_b6_1_seat_lines_behind_question_mark_one_enter() {
-    let mut ui = Mh::new(&["?", ""]);
+    let mut ui = Mh::new(&["x", "?", ""]);
     let mut s = moh_session(&mut ui, false);
     s.closing_say("seat 1 matches", true);
     assert!(
