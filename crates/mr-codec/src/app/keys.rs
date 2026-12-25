@@ -707,7 +707,28 @@ pub fn read_with(
             card_fps,
             r,
         )
-        .map_err(|f| m.relabel(f, flag, values))?;
+        .map_err(|f| {
+            // A later value can be unread while an earlier plate is
+            // incomplete. Report that version without guessing its layout
+            // or accepting it as part of the earlier key.
+            if plate_open(&m.text) {
+                if let Some(next) = all.get(n + 1) {
+                    if is_plate_text(&next.text) && !next.text.trim_start().starts_with('@') {
+                        let parts = pieces(&next.text);
+                        let refs: Vec<_> = parts.iter().map(String::as_str).collect();
+                        if let Err(mr_codec::Error::KeyUnread { text, .. }) =
+                            read_key_in(keys.inputs.len() + 1, &refs, kind)
+                        {
+                            return Failure::invalid(format!(
+                                "{}: {text}",
+                                crate::app::common::nth(flag, next.first)
+                            ));
+                        }
+                    }
+                }
+            }
+            m.relabel(f, flag, values)
+        })?;
     }
     if let Some(p) = file {
         // A placeholder of `mr`'s printed text pasted unchanged (`KEYS_FILE`)

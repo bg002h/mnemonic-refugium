@@ -843,7 +843,7 @@ fn m9_guard_unengraved_text() {
             "rehearse on signet a spend by the path of seat @2, @5 (seed 3, Español), on the \
              signer that will hold it"
                 .to_owned(),
-            "`mr` cannot tell which seat a holder belongs at: a wrong plan or seat map mints a card, and a `--role` that swaps two letters mints kits, that pass every other check. So, before engraving: if this run re-mints a lost card, check it with `mr verify MR1_CARD --network testnet --digest KIT_DIGEST`, KIT_DIGEST the card digest your kit notes give, never 0011223344556677, the one this run prints, and if that check fails, engrave nothing, record nothing and correct the input that differs; otherwise, read the role table this run prints against your own plan: each seat's letter, and each holder's seeds, as you planned them"
+            "`mr` cannot tell which seat a holder belongs at: a wrong plan or seat map mints a card, and a `--role` that swaps two letters mints kits, that pass every other check. So, before engraving: if this run re-mints a lost card, check it with `mr verify MR1_CARD --network testnet --digest KIT_DIGEST`, KIT_DIGEST the card digest your kit notes give, never 0011223344556677, the one this run prints, and if that check fails, engrave nothing, record nothing and correct the input that differs. On every run, read the role table this run prints against your own plan: each seat's letter, and each holder's seeds, as you planned them"
                 .to_owned(),
             "record the set id a1b2c3d4 and the card digest 0011223344556677 in every kit, with \
              the horizon and own-wallet marks printed beside them, and check each kit's card \
@@ -5664,6 +5664,7 @@ fn every_error() -> Vec<Error> {
         },
         Error::ChunkPadding(Q),
         Error::ChunkSetIdMismatch {
+            first_index: 0,
             index: 3,
             expected: 0xabc12,
             got: 0xfed98,
@@ -5671,6 +5672,7 @@ fn every_error() -> Vec<Error> {
             got_count: 4,
         },
         Error::ChunkCountMismatch {
+            first_index: 0,
             index: 3,
             expected: 200,
             got: 100,

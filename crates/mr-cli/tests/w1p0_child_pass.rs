@@ -638,3 +638,54 @@ fn rv_s1_grown_unmasked_letter_not_asked() {
         }
     }
 }
+
+#[cfg(target_os = "linux")]
+#[test]
+fn child_terminal_questions_follow_the_plate() {
+    let mut j = root_fixtures::j2('C');
+    j.keys_from_children(net(), "");
+    let o = run_with_stdin(&j.create_args(NET, true), &j.stdin(&[""]));
+    code(&o, 0);
+    for (card, words, pass, own, rc) in [
+        (
+            card_strings(&o),
+            FX7.words,
+            "wrong\n",
+            Some(("\n", "\n")),
+            1,
+        ),
+        (card_own(false), FX1.words, "\n", None, 0),
+        (
+            card_own(true),
+            FX1.words,
+            "\n",
+            Some(("own-pass-B\n", "own-pass-D\n")),
+            0,
+        ),
+    ] {
+        let mut args = s(&["child", "--check", "--network", NET]);
+        args.extend(card);
+        let line = format!("{words}\n");
+        let mut answers = vec![
+            ("root: type or scan", line.as_str()),
+            ("the root's passphrase (empty for none; not shown):", pass),
+            ("the root's passphrase again:", pass),
+        ];
+        let (b, d) = (st_c_03('B'), st_c_03('D'));
+        if let Some((pb, pd)) = own {
+            answers.extend([(b.as_str(), pb), (d.as_str(), pd)]);
+        }
+        let text = crate::m13a_fold_r2::terminal_answers(&args, &answers, rc);
+        for l in ['C', 'E'] {
+            lacks(&text, &st_c_03(l));
+        }
+        if own.is_some() {
+            assert_eq!(count(&text, &b), 1);
+            assert_eq!(count(&text, &d), 1);
+            assert!(text.find(&b).unwrap() < text.find(&d).unwrap());
+        } else {
+            lacks(&text, &b);
+            lacks(&text, &d);
+        }
+    }
+}

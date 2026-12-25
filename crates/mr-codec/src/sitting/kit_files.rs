@@ -546,7 +546,11 @@ fn key(value: &str, network: Network) -> Option<KitKey> {
         return None;
     }
     let xpub = Xpub::from_str(text).ok().filter(|x| {
-        x.network == bitcoin::NetworkKind::from(network.to_bitcoin()) && x.to_string() == text
+        x.network == bitcoin::NetworkKind::from(network.to_bitcoin())
+            && x.to_string() == text
+            && (x.depth != 0
+                || (x.parent_fingerprint == Fingerprint::default()
+                    && u32::from(x.child_number) == 0))
     })?;
     Some(KitKey {
         seat,

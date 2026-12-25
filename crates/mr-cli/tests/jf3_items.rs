@@ -2248,6 +2248,7 @@ fn jf3_mn_set_mismatch_names_strings_and_engraved_ids() {
 fn jf3_mn_count_mismatch_names_strings() {
     use mr_codec::Error;
     let e = Error::ChunkCountMismatch {
+        first_index: 0,
         index: 2,
         expected: 4,
         got: 5,
@@ -3770,3 +3771,9 @@ fn jf3_r2_current_finds_an_open_row_by_is_open_row() {
 
 /// Spec section 18 item 6's warning (architect P3 ruling).
 const W6: &str = "warning: nothing on this card checks these seeds: a wrong seed or passphrase gives descriptors that find nothing; check with `mr verify MR1_CARD --network testnet --seeds - --keys \"KEY_1\" \"KEY_2\"` (at its seeds prompt, THESE_SEEDS), KEY_1, KEY_2 and so on a record or plate for each seat those seeds fill, one quoted value each";
+
+#[test]
+fn procedure_decode_network_is_explicit() {
+    let help = out(&mr(&["--help"]));
+    assert!(help.matches("mr decode MR1_CARD --network NETWORK").count() >= 2);
+}

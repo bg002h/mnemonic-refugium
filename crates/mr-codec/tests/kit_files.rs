@@ -519,3 +519,18 @@ fn kit_request_limits() {
         }
     }
 }
+
+#[test]
+fn request_rejects_inconsistent_master_metadata() {
+    let mut r = read_request(REQUEST.as_bytes()).unwrap();
+    let k = &mut r.seeds[0].keys[0].xpub;
+    k.depth = 0;
+    k.child_number = bitcoin::bip32::ChildNumber::from(0);
+    k.parent_fingerprint = bitcoin::bip32::Fingerprint::from([0; 4]);
+    assert!(read_request(r.to_text().as_bytes()).is_ok());
+    r.seeds[0].keys[0].xpub.child_number = bitcoin::bip32::ChildNumber::from(1);
+    assert!(read_request(r.to_text().as_bytes()).is_err());
+    r.seeds[0].keys[0].xpub.child_number = bitcoin::bip32::ChildNumber::from(0);
+    r.seeds[0].keys[0].xpub.parent_fingerprint = bitcoin::bip32::Fingerprint::from([0, 0, 0, 1]);
+    assert!(read_request(r.to_text().as_bytes()).is_err());
+}

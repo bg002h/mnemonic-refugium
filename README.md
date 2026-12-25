@@ -127,8 +127,8 @@ inside a four-module white border. **N** advances one cell, **P** goes back,
 `mr-sitting practice` serves the SeedHammer emulator from
 `/usr/share/mr-sitting/emulator/`: the files `index.html`, `wasm_exec.js` and
 `emu.wasm` that the seedhammer fork's `cmd/emu/build.sh` builds, readable by
-your user. The stick image will install them; until then, copy them there
-yourself, for example `sudo install -D -m 0644 -t
+your user. The stick image does not include the emulator. For practice on
+a separate development machine, copy the files there, for example `sudo install -D -m 0644 -t
 /usr/share/mr-sitting/emulator/ index.html wasm_exec.js emu.wasm`. Without
 them, practice warns and lets you cut no steel plate.
 

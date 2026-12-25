@@ -146,7 +146,9 @@ fn ms_tui_screen_layout() {
     p.settle();
     let rows = p.term().body();
     assert!(
-        rows.iter().any(|r| r.trim_end() == NAME_C),
+        rows.iter()
+            .enumerate()
+            .any(|(i, r)| r.trim_end() == NAME_C && (i == 0 || rows[i - 1].trim().is_empty())),
         "method screen:\n{}",
         rows.join("\n")
     );
@@ -170,7 +172,9 @@ fn ms_tui_screen_layout() {
     p.settle();
     let rows = p.term().body();
     assert!(
-        rows.iter().any(|r| r.trim_end() == NAME_C),
+        rows.iter()
+            .enumerate()
+            .any(|(i, r)| r.trim_end() == NAME_C && (i == 0 || rows[i - 1].trim().is_empty())),
         "passphrase screen:\n{}",
         rows.join("\n")
     );
@@ -428,7 +432,7 @@ fn ms_tui_verify_after_restore() {
     let tail = after_restore(&p);
     assert!(
         tail.contains(
-            "plate SEED C: DEVICE is key C (bob, cosigner): matches; its title must read \"SEED C: DEVICE\""
+            "plate SEED C: DEVICE (paper: SEED C: SIGNING DEVICE ONLY) is key C (bob, cosigner): matches; check the title on your backup: SEED C: DEVICE (paper: SEED C: SIGNING DEVICE ONLY)"
         ) && tail.contains("verify code "),
         "ST-V-02/ST-V-03 not after the restore: {all:?}"
     );

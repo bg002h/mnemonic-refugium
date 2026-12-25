@@ -350,7 +350,7 @@ fn ms_sit_passphrase_edge_space() {
     );
 }
 
-const ST_PP_10: &str = "the passphrase begins or ends with spaces, tabs or a byte-order mark, so it was not used. If they are only a slip, type it again without them. If they are part of the passphrase, this sitting cannot take it: stop the sitting (Ctrl-C) and run the same command again with --passphrase-exact added after `mr-sitting sit`. The stop wipes the seeds made so far.";
+const ST_PP_10: &str = "the passphrase begins or ends with spaces, tabs or a byte-order mark, so it was not used. If they are only a slip, type it again without them. If they are part of the passphrase, this sitting cannot take it: stop the sitting (Ctrl-C) and run the same command again with --passphrase-exact added after `mr-sitting sit`. Stopping loses the rolls and wipes the seeds made so far. The flag takes every passphrase in the new sitting exactly as typed.";
 
 /// The whole road ST-PP-10 names for a passphrase that does end in a space:
 /// refused, Ctrl-C, the same plan and hand-back again with
@@ -760,13 +760,29 @@ fn ms_sit_r2_paper_no_plates_file() {
     let k = common::k_words();
     let w: Vec<&str> = k.split(' ').collect();
     let row1 = format!(" 1 {:<10} 2 {:<10} 3 {:<10} 4 {}", w[0], w[1], w[2], w[3]);
-    let shows = r
-        .err
-        .lines()
-        .filter(|l| l.trim_end() == row1.trim_end())
-        .count();
+    let prompt = "written correctly? y = yes";
+    let answers = d.answered.borrow();
+    let first = answers
+        .iter()
+        .position(|&r| r == prompt)
+        .expect("first paper copy");
+    // SI-7d: n returns to the paper copy before it asks for confirmation again.
     assert_eq!(
-        shows, 2,
+        &answers[first..first + 3],
+        &[prompt, "Press Enter when the backup is done", prompt],
+        "n must show the copy and ask again"
+    );
+    assert_eq!(
+        answers.iter().filter(|&&r| r == prompt).count(),
+        3,
+        "K twice, C once"
+    );
+    assert_eq!(
+        r.err
+            .lines()
+            .filter(|l| l.trim_end() == row1.trim_end())
+            .count(),
+        2,
         "the words shown at the copy and once again after n"
     );
     common::assert_read_back(&rt, "Seed K");

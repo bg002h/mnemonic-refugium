@@ -1249,6 +1249,8 @@ pub const DESTINATION_KINDS: &str = "  check DESTINATION before you fill it in: 
 /// neither. The line is the command alone (prose after it would reach the
 /// shell); step (3) says one object per UTXO.
 fn recipe_sendall(cli: &str, p: &crate::paths::Path) -> String {
+    // The guard excludes mixed height/time and blocks/seconds on a path.
+    // Multiple locks of the same kind still need the maximum.
     let locktime = p
         .locks
         .iter()

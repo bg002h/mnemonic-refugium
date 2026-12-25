@@ -603,7 +603,7 @@ fn rr_text_legs() {
     // ST-RR-01 .. ST-RR-06.
     assert_eq!(
         e::rr_cannot_read(p, "No such file (os error 2)"),
-        "`--root-record` /x/hb.txt: cannot read the file: No such file (os error 2)"
+        "`--root-record` file: cannot read the file: No such file (os error 2)"
     );
     assert_eq!(
         e::rr_does_not_parse(
@@ -611,19 +611,19 @@ fn rr_text_legs() {
             7,
             "network mainnet: network is main, signet, testnet or regtest"
         ),
-        "`--root-record` /x/hb.txt line 7: network mainnet: network is main, signet, testnet or regtest"
+        "`--root-record` file line 7: network mainnet: network is main, signet, testnet or regtest"
     );
     assert_eq!(
         e::rr_wrong_network(p, "main", "signet"),
-        "`--root-record` /x/hb.txt: this hand-back is for network main; this run is on signet"
+        "`--root-record` file: this hand-back is for network main; this run is on signet"
     );
     assert_eq!(
         e::rr_no_root(p),
-        "`--root-record` /x/hb.txt: this hand-back has no root: give its keys with `--keys-file`, without `--root-record` and `--root-first-card`"
+        "`--root-record` file: this hand-back has no root: give its keys with `--keys-file`, without `--root-record` and `--root-first-card`"
     );
     assert_eq!(
         e::rr_not_together(p, 9, "root 1 lists letter B, but has no child B line"),
-        "`--root-record` /x/hb.txt line 9: the hand-back does not hold together: root 1 lists letter B, but has no child B line"
+        "`--root-record` file line 9: the hand-back does not hold together: root 1 lists letter B, but has no child B line"
     );
     assert_eq!(
         e::rr_record_check(
@@ -633,7 +633,7 @@ fn rr_text_legs() {
             2,
             "its fingerprint is 0badf00d; the hand-back's is fef1645d"
         ),
-        "seat @1 (letter D) is root 2's child D by the hand-back /x/hb.txt, but the key given for seat @1 is not the hand-back's: its fingerprint is 0badf00d; the hand-back's is fef1645d. Give each seat of a root's seed the key of the hand-back's record line for that seat"
+        "seat @1 (letter D) is root 2's child D by the hand-back file, but the key given for seat @1 is not the hand-back's: its fingerprint is 0badf00d; the hand-back's is fef1645d. Give each seat of a root's seed the key of the hand-back's record line for that seat"
     );
     // ST-RR-07: K41's pointer ends it.
     let pointer = e::t8_line(2, "signet", "B,D")
@@ -681,11 +681,11 @@ fn rr_text_legs() {
     );
     assert_eq!(
         e::rr_has_no_key_tail(p, 1, 'D', true),
-        "`mr` never generates a seed: the hand-back /x/hb.txt holds seat @1's key in key D's record lines; give it to `create` with the other records"
+        "`mr` never generates a seed: the hand-back file holds seat @1's key in key D's record lines; give it to `create` with the other records"
     );
     assert_eq!(
         e::rr_has_no_key_tail(p, 1, 'D', false),
-        "`mr` never generates a seed: the hand-back /x/hb.txt has no record for seat @1: that sitting's plan did not seat key D there; re-plan in mr-gui"
+        "`mr` never generates a seed: the hand-back file has no record for seat @1: that sitting's plan did not seat key D there; re-plan in mr-gui"
     );
     let first_sitting = e::destroy_line()
         .strip_prefix(e::DESTROY_LINE_BODY)
@@ -699,7 +699,7 @@ fn rr_text_legs() {
     );
     assert_eq!(
         e::rr_hot_search_refused(p, 'B', 1),
-        "`--root-record` /x/hb.txt: seed B is root 1's child: this run makes no hot child of it; give the one the sitting made, from the hand-back's `hot` block, with `--hot-record`, `--hot-key`, `--hot-parent-passphrase` and `--hot-parent-fp`"
+        "`--root-record` file: seed B is root 1's child: this run makes no hot child of it; give the one the sitting made, from the hand-back's `hot` block, with `--hot-record`, `--hot-key`, `--hot-parent-passphrase` and `--hot-parent-fp`"
     );
     // ST-RR-15 .. ST-RR-18: the shipped texts with their spans changed.
     assert_eq!(
@@ -2561,6 +2561,33 @@ mod blob_rows {
     /// V2-A's 52 header bytes (S1b 14.9).
     const V2A_HEADER: &str = "4d4e454d424c4f4202010106000927c0feedfeedfeedfeedfeedfeedfeedfeedfacefacefacefacefaceface00000000000000f2";
 
+    #[test]
+    fn line_display_matches_plate_spec() {
+        assert_eq!(
+            TitlesError::Line(2).to_string(),
+            "titles block line 2 is not one of the 59 plate titles"
+        );
+    }
+
+    #[test]
+    fn section_bounds_before_length_and_kdf() {
+        for offset in [44, 48] {
+            for size in [8190_u32, 8191, 8192] {
+                let mut header = unhex(V2A_HEADER);
+                header[offset..offset + 4].copy_from_slice(&size.to_be_bytes());
+                let error = blob::open(&header, BEEF6).unwrap_err();
+                if size <= 8191 {
+                    assert!(matches!(error, BlobError::Truncated));
+                }
+                assert_eq!(
+                    matches!(error, BlobError::SectionSize),
+                    size > 8191,
+                    "offset {offset}, size {size}, got {error}"
+                );
+            }
+        }
+    }
+
     fn hexs(b: &[u8]) -> String {
         use std::fmt::Write;
         b.iter().fold(String::new(), |mut s, x| {
@@ -2897,6 +2924,7 @@ mod blob_rows {
 /// 7cded54f43a8d5f538bc2a35083dcd0851804161 (the commit that last changed
 /// that file; mnemonic-engrave master was 696b6fde2e44a716fac31aacf12e6e8a18f2c39d when
 /// they were copied), unchanged.
+/// Check with `python3 scripts/check-public-pack-vectors.py PATH_TO_SYSW_VECTORS_JSON`.
 const SYSW_VECTORS: &str = include_str!("fixtures/sysw_vectors.json");
 
 #[test]

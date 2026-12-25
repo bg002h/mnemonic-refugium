@@ -1680,7 +1680,7 @@ fn verify_plate_of_a_parent_not_given_asks_for_the_parent() {
         has_line(
             &err(o),
             &format!(
-                "mr: {lead}seat @{seat}'s plate carries no stub of this addendum's shapes: it was minted for the parent card; give the parent card with `--card`"
+                "mr: {lead}seat @{seat}'s plate carries no stub of this addendum's shapes: check the plate and wallet. If this seat came from the parent card, give that card with `--card`"
             ),
         );
     };
@@ -1945,4 +1945,73 @@ fn verify_chain_keyless_first_card_ends_as_before() {
         .seeds(&[words('B', 0), words('G', 3), words('C', 1)])
         .go();
     ends(&o, &uncompared(&["@2 of card 2"]));
+}
+
+#[test]
+fn address_addendum_does_not_use_parent_only_record() {
+    // a_args fixes the addendum at multi(2,@0,@3). Parent seat @1 is absent.
+    let (parent, addendum, _) = three();
+    let address = Cmd::new("address")
+        .card(&addendum)
+        .net()
+        .flag_card(&parent)
+        .seeds(&[words('B', 0), words('G', 3)])
+        .with(&["--kits-updated", &addendum.digest])
+        .with(&["--epoch", "0", "--slot", "0", "--index", "0"])
+        .tip();
+    let alone = address.go();
+    code(&alone, 0);
+    let receive = |o: &Output| {
+        out(o)
+            .lines()
+            .filter(|line| line.starts_with("address (receive, index 0,"))
+            .map(str::to_owned)
+            .collect::<Vec<_>>()
+    };
+    let lines = receive(&alone);
+    assert_eq!(lines.len(), 1, "one receive address");
+    for key in [rec('C', 1, 0), wrong('C', 1, 0)] {
+        let supplied = Cmd(address.0.clone()).keys(&[key]).go();
+        code(&supplied, 0);
+        assert_eq!(receive(&supplied), lines);
+    }
+}
+
+#[test]
+fn parent_only_key_warning_identifies_position_without_echo() {
+    let (parent, addendum, _) = three();
+    for verb in ["address", "member"] {
+        let mut c = Cmd::new(verb)
+            .card(&addendum)
+            .net()
+            .flag_card(&parent)
+            .seeds(&[words('B', 0), words('G', 3)])
+            .with(&[
+                "--kits-updated",
+                &addendum.digest,
+                "--epoch",
+                "0",
+                "--slot",
+                "0",
+            ])
+            .tip();
+        if verb == "address" {
+            c = c.with(&["--index", "0"]);
+        }
+        let base = c.go();
+        code(&base, 0);
+        assert!(!err(&base).contains("was not checked"));
+        let bad = wrong('C', 1, 0);
+        let supplied = c.keys(std::slice::from_ref(&bad)).go();
+        code(&supplied, 0);
+        if verb == "address" {
+            assert_eq!(out(&base), out(&supplied));
+        }
+        let message = err(&supplied);
+        let expected = format!(
+            "record 1: no seat used by this {verb} takes this key, so it was not checked. Run `mr verify` with the card that uses it and this key."
+        );
+        assert_eq!(message.matches(&expected).count(), 1, "{verb}");
+        assert!(!message.contains(&bad));
+    }
 }

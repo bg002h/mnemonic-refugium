@@ -30,6 +30,9 @@ pub struct Anchor {
 /// more than 180 days, the margin the heir's default scan allows for").
 pub const TIP_TOLERANCE_SECONDS: i64 = 180 * 86_400;
 
+/// Expected seconds per block for the anchor check (§7), distinct from date estimates.
+const ANCHOR_SECONDS_PER_BLOCK: i128 = 600;
+
 /// Seconds per block for every date and duration (spec §6: "Dates and
 /// duration conversions use 9 minutes per block").
 pub const DATE_SECONDS_PER_BLOCK: i64 = 540;
@@ -141,7 +144,8 @@ pub const TEST_CHAIN_NOTE: &str = "test chains do not keep 10-minute blocks: the
 fn check_test_chain(anchor: Option<Anchor>, tip: Tip) -> Verdict {
     let mut lines = vec![tip_line(tip)];
     let off = anchor.map_or(0, |a| {
-        let expected = i128::from(a.time) + (i128::from(tip.height) - i128::from(a.height)) * 600;
+        let expected = i128::from(a.time)
+            + (i128::from(tip.height) - i128::from(a.height)) * ANCHOR_SECONDS_PER_BLOCK;
         (i128::from(tip.time) - expected).abs()
     });
     if off <= i128::from(TIP_TOLERANCE_SECONDS) {
@@ -223,7 +227,8 @@ pub fn check_tip_against(
         return Ok(Verdict::new(Guard::Tip, Outcome::Warn, lines));
     }
     // i128 throughout: the inputs are i64 and one product by 600 is formed.
-    let expected = i128::from(a.time) + (i128::from(tip.height) - i128::from(a.height)) * 600;
+    let expected = i128::from(a.time)
+        + (i128::from(tip.height) - i128::from(a.height)) * ANCHOR_SECONDS_PER_BLOCK;
     let off = (i128::from(tip.time) - expected).abs();
     if off <= i128::from(TIP_TOLERANCE_SECONDS) {
         return Ok(Verdict::new(Guard::Tip, Outcome::Pass, lines));

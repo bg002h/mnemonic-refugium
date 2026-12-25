@@ -801,15 +801,15 @@ const MUST_FLAG: &[&str] = &[
 /// Each entry is the exact text, found once in `gui_schema.rs`, and the
 /// same spelling anywhere else is a hit.
 const GUI_SCHEMA_ONLY: &[&str] = &[
-    "clap::Command::new(\"mr\")",
-    "clap::Command::new(\"shown\")",
-    "clap::Command::new(\"gone\")",
-    "clap::Command::new(\"sysw\")",
-    "clap::Command::new(\"pack\")",
-    "clap::Command::new(\"mr-built\")",
-    "clap::Command::new(\"v1\")",
-    "clap::Command::new(\"v2\")",
-    "clap::Command::new(\"v3\")",
+    "letroot=clap::Command::new(\"mr\")",
+    ".subcommand(clap::Command::new(\"shown\")",
+    ".subcommand(clap::Command::new(\"gone\")",
+    ".subcommand(clap::Command::new(\"sysw\")",
+    ".subcommand(clap::Command::new(\"pack\")",
+    "letroot=clap::Command::new(\"mr-built\")",
+    ".subcommand(clap::Command::new(\"v1\")",
+    ".subcommand(clap::Command::new(\"v2\")",
+    ".subcommand(clap::Command::new(\"v3\")",
 ];
 
 /// The code of the file `name` as the scan reads it: comments dropped,
@@ -959,6 +959,10 @@ fn m13a_fold_r5_single_writer_source_scan() {
     // `dup_fd(` is its definition, its non-Linux stub, `heir_check`,
     // `write_heir` and two unit-test calls.
     assert_eq!(uses("dup_fd("), ["export.rs:6"], "dup_fd call sites");
+    assert_eq!(uses("try_clone_to_owned("), ["common.rs:2"]);
+    assert_eq!(uses(".as_fd()"), ["common.rs:1"]);
+    assert_eq!(uses(".as_handle()"), ["common.rs:1"]);
+    assert_eq!(uses("stdin_metadata("), ["common.rs:2"]);
     assert_eq!(
         uses("PROC_SELF_FD"),
         // 10 before FIX stdio contract D8; its one added use is
@@ -1116,6 +1120,11 @@ fn m13a_fold_r5_single_writer_scan_bites() {
             scan_hits(&file("winacl.rs", t)).is_empty(),
             "winacl.rs's own use flagged: {t}"
         );
+        for &b in MUST_FLAG {
+            if !matches!(b, "windows_sys" | "RawHandle") {
+                flagged("winacl.rs", &format!("fn f() {{ let _ = {b}; }}"), b);
+            }
+        }
     }
     for (text, b) in [
         ("print!(\"x\");", "print!"),
@@ -1181,4 +1190,21 @@ fn m13a_fold_r5_role_name_in_refusal() {
     let t = text(&o);
     assert_eq!(o.status.code(), Some(2), "{t}");
     assert!(t.contains("role carol=helper lists seeds"), "{t}");
+}
+
+#[test]
+fn repeated_extra_position_is_the_first_rejected_word() {
+    for args in [
+        vec!["procedure", "abandon", "abandon"],
+        vec!["procedure", "abandon", "abandon", "abandon", "about"],
+    ] {
+        let o = mr(&args);
+        code(&o, 64);
+        assert!(
+            err(&o).contains("unexpected argument at position 3 (not echoed)"),
+            "{}",
+            err(&o)
+        );
+        lacks(&o, "abandon");
+    }
 }

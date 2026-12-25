@@ -362,7 +362,10 @@ fn sheet_image(payloads: &[&[u8]]) -> image::GrayImage {
 /// A PNG of one QR per payload, written under the build's temp folder.
 pub(super) fn sheet_png(name: &str, payloads: &[&[u8]]) -> String {
     let img = sheet_image(payloads);
-    let path = std::env::temp_dir().join(format!("mr274-{}-{name}.png", std::process::id()));
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    static NEXT: AtomicUsize = AtomicUsize::new(0);
+    let id = NEXT.fetch_add(1, Ordering::Relaxed);
+    let path = std::env::temp_dir().join(format!("mr274-{}-{name}-{id}.png", std::process::id()));
     img.save(&path).unwrap();
     path.to_str().unwrap().to_owned()
 }
@@ -589,7 +592,7 @@ impl crate::tui::Port for Scan {
 /// `seed_scan_line("raw12")` on `main` with `lines` typed: what it returned, what was drawn,
 /// how many scans ran and whether any typed key was left unread.
 fn scan(lines: &[&str], fired_before: bool) -> (Option<String>, String, usize, usize) {
-    crate::hardening::note_network("main");
+    crate::hardening::test_mainnet();
     let keys = lines
         .iter()
         .flat_map(|l| {
@@ -669,4 +672,105 @@ fn ms_eos_strict_st_hard_07_next() {
         );
         assert!(!t.contains("To go on"), "{t}");
     }
+}
+
+#[test]
+fn marked_session_queues_lock_failure_for_fallback() {
+    let mut ui = Script::tui(&[]);
+    let mut s = Session::new(inputs(plan_c()), &mut ui);
+    crate::valve::mark_stopping_for_test(libc::ENOMEM);
+    let notice = s.st_hard_07();
+    assert!(!wipe::pending_contains(&notice));
+    assert_eq!(s.stopped(), 32);
+    assert!(wipe::pending_contains(&notice));
+    crate::valve::clear_stopping_for_test();
+    wipe::wipe_texts_shown();
+    drop(s);
+    assert!(ui.said.contains(&notice));
+}
+
+#[test]
+fn mismatched_phone_block_has_no_success_banner() {
+    use mr_codec::seeds::{Seed, SeedLanguage};
+    use mr_codec::sitting::handback::{HandBack, Hot};
+    let p = mr_codec::sitting::plan::parse(include_bytes!("../../tests/fixtures/plan-full.txt"))
+        .unwrap();
+    let entropy = [1; 16];
+    let plate = mr_codec::root::entropy_plate_string(&entropy).unwrap();
+    let seed = Seed::from_entropy(SeedLanguage::English, &entropy, "").unwrap();
+    let keys = p
+        .hot
+        .as_ref()
+        .unwrap()
+        .paths
+        .iter()
+        .map(|path| {
+            let key = seed
+                .xpub_at(&path.parse().unwrap(), p.network.parse().unwrap())
+                .unwrap();
+            format!(
+                "[{}/{}]{key}",
+                seed.master_fingerprint(),
+                path.trim_start_matches("m/")
+            )
+        })
+        .collect();
+    let h = HandBack {
+        network: p.network.clone(),
+        plan_id: "00000000".into(),
+        plan_sha256: "0".repeat(64),
+        made_by_version: "0".into(),
+        made_by_commit: "0".repeat(8),
+        networked: false,
+        roots: vec![],
+        keys: vec![],
+        practice: false,
+        hot: Some(Hot {
+            letter: 'B',
+            words: 24,
+            index: 0,
+            word1: char::from(b'A' + mr_codec::seeds::letter_of(&entropy)).to_string(),
+            parent_passphrase: false,
+            seat: None,
+            keys,
+            verified: None,
+        }),
+    };
+    let mut ui = Script::tui(&[&plate, ""]);
+    let result = crate::verify::run(&p, &h, Some(crate::verify::Selector::Hot), &mut ui);
+    assert!(
+        matches!(result, Err(crate::verify::Stop(t,1)) if t.contains("it records 24 words, and this plate has 12"))
+    );
+    assert!(!ui.said.iter().any(|s| s.starts_with("BANNER ")));
+}
+
+#[test]
+fn partial_photo_feedback_keeps_the_version_sentence() {
+    let line = include_str!("../../../../testdata/version-rule.tsv")
+        .lines()
+        .find(|l| l.starts_with("ms1-version-2\t"))
+        .unwrap();
+    let fields: Vec<_> = line.split('\t').collect();
+    let png = sheet_png("partial-version", &[&seed(1), fields[3].as_bytes()]);
+    let mut ui = Script::new(&["photo", &png, "single"]);
+    let mut s = series_session(&mut ui, &[seed(1), seed(2)]);
+    assert!(s.read_seed_series(&[0, 1]).is_ok());
+    drop(s);
+    let _ = std::fs::remove_file(&png);
+    assert!(
+        ui.said
+            .iter()
+            .any(|line| line.contains(fields[4]) && line.contains("1 unrecognized QR record"))
+    );
+}
+
+#[test]
+fn device_warning_survives_a_later_cleared_device() {
+    let mut ui = Script::new(&[]);
+    let mut s = Session::new(inputs(plan_c()), &mut ui);
+    s.device_set(Device::None);
+    assert!(wipe::device_q02().is_empty());
+    s.device_set(Device::Left);
+    s.device_set(Device::None);
+    assert!(wipe::device_q02().contains("erase-sealed"));
 }

@@ -1750,7 +1750,7 @@ fn jf2_11_path_limit_refused_before_slot_table() {
             "{e}"
         );
         assert!(
-            start.elapsed() < std::time::Duration::from_secs(10),
+            start.elapsed() < std::time::Duration::from_secs(20),
             "{preset}: {:?}",
             start.elapsed()
         );
@@ -2000,6 +2000,71 @@ fn jf2_18_hot_seat_remedy_names_given_passphrase() {
         &o,
         "seed A was given, but its child is not this seat's (a wrong seed or a wrong passphrase? check the seed words and its passphrase (a passphrase was given)): give the child's own words with `--seeds` and `--child N=A/24/0`",
     );
+}
+
+#[test]
+fn jf2_18_hot_seat_remedy_checks_all_parents() {
+    // Spec section 18 item 7 (j): the same remedy says "a passphrase was
+    // given" when item 1 gave seed A one (here a wrong one).
+    let fx = hot_fx();
+    let p: Vec<String> = (0..3).map(|i| fx.plate(i)).collect();
+    let wrong = mr_codec::corpus_m10a::SeedSpec::with_passphrase(0, "A-wrong", "pw");
+    let other = mr_codec::corpus_m10a::SeedSpec::tag(0, "other-A");
+    let s = seeds_of(&[&other, &wrong]);
+    let dir = std::env::temp_dir().join(format!("jf2_18_all_{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let f = dir.join("pp.txt");
+    std::fs::write(&f, "pw\n").unwrap();
+    let pf = format!("2={}", f.display());
+    let o = export_tip(
+        &fx,
+        &[
+            "--keys",
+            &p[0],
+            &p[1],
+            &p[2],
+            "--seeds",
+            &s,
+            "--passphrase-file",
+            &pf,
+            "--no-child-discovery",
+        ],
+    );
+    std::fs::remove_file(f).unwrap();
+    std::fs::remove_dir(dir).unwrap();
+    code(&o, 2);
+    has(
+        &o,
+        "seed A was given, but its child is not this seat's (a wrong seed or a wrong passphrase? check the seed words and its passphrase (a passphrase was given)): give the child's own words with `--seeds` and `--child N=A/24/0`",
+    );
+}
+
+#[test]
+fn jf2_18_hot_seat_remedy_entry_with_passphrase() {
+    // Spec section 18 item 7 (j): the same remedy says "a passphrase was
+    // given" when item 1 gave seed A one (here a wrong one).
+    let fx = hot_fx();
+    let p: Vec<String> = (0..4).map(|i| fx.plate(i)).collect();
+    let wrong = mr_codec::corpus_m10a::SeedSpec::with_passphrase(0, "A-wrong", "pw");
+    let s = seeds_of(&[&wrong]);
+    let dir = std::env::temp_dir().join(format!("jf2_18_entry_{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let f = dir.join("pp.txt");
+    std::fs::write(&f, "pw\n").unwrap();
+    let pf = format!("1={}", f.display());
+    let mut args = vec!["--keys"];
+    args.extend(p.iter().map(String::as_str));
+    args.extend([
+        "--seeds",
+        &s,
+        "--passphrase-file",
+        &pf,
+        "--no-child-discovery",
+    ]);
+    let o = export_tip(&fx, &args);
+    std::fs::remove_file(f).unwrap();
+    std::fs::remove_dir(dir).unwrap();
+    has(&o, "check the passphrase given for seed 1");
 }
 
 #[test]

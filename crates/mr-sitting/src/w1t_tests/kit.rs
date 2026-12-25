@@ -164,7 +164,7 @@ mod g6 {
         let want30 = st_sh_30(port_of(&l[i_30]));
         assert!(l[i_30].starts_with(&want30), "{}", l[i_30]);
         let want32 = format!(
-            "payload 1 of 1 is written to the emulator file {emu} and read back the same. In the SeedHammer emulator, load that file with Load sealed region, open Sealed Payload and type the 6 words of the plates password; it then works for about 80 seconds. Cut the plates it offers, in this order: \"SEED C: DEVICE\"; the emulator draws each plate beside its screen. Type each plate here from that drawing once it is cut."
+            "payload 1 of 1 is written to the emulator file {emu} and read back the same. In the SeedHammer emulator, load that file with Load sealed region. If asked to load a systemwide payload after restart, choose SKIP. Open Sealed Payload and type the 6 words of the plates password; it then works for about 80 seconds. Cut the plates it offers, in this order: \"SEED C: DEVICE\"; the emulator draws each plate beside its screen. Type each plate here from that drawing once it is cut."
         );
         let i_32 = pos(l, |x| x == want32, i_30);
         let i_08 = pos(l, |x| x.starts_with("steel plate 1 of 1,"), i_32);
@@ -323,7 +323,7 @@ mod g6 {
         pos(
             l,
             |x| {
-                x == "steel plates: checked on steel: \"SEED C: DEVICE\"; the emulator file was not erased"
+                x == "steel plates: checked on steel: \"SEED C: DEVICE\"; the emulator file was not erased at this step. mr-sitting will try to wipe it when practice ends"
             },
             i_36,
         );
@@ -591,11 +591,11 @@ mod g6 {
                 // 8 idle connections: a ninth is closed at once with no response. The server
                 // notices a closed connection only after a while, so one of the 8 may be
                 // refused while it still counts the two above: replace it, until the server
-                // holds all 8. No clock read: a thread says when 60 s are over.
+                // holds all 8. No clock read: a thread says when 40 s are over.
                 let late = || {
                     let (tx, rx) = std::sync::mpsc::channel();
                     std::thread::spawn(move || {
-                        std::thread::sleep(std::time::Duration::from_secs(60));
+                        std::thread::sleep(std::time::Duration::from_secs(40));
                         let _ = tx.send(());
                     });
                     rx
@@ -610,7 +610,7 @@ mod g6 {
                 let mut eight: Vec<TcpStream> = (0..8).map(|_| connect()).collect();
                 let give_up = late();
                 loop {
-                    let ninth = http_within(p, get, 30)
+                    let ninth = http_within(p, get, 3)
                         .expect("the ninth is closed or answered, not left waiting");
                     // The server accepts in order, so by now it has taken or refused each
                     // of the 8. All 8 still open means it holds them.
@@ -694,6 +694,7 @@ mod g6 {
 
     /// No TCP socket of this process listens (K7.8's not-served form serves nothing): the
     /// LISTEN rows of `/proc/net/tcp` whose inode is one of this process's sockets.
+    /// Run with nextest only. A concurrent test in this process could own a listener.
     fn no_listener() {
         let mine: Vec<String> = std::fs::read_dir("/proc/self/fd")
             .expect("fds")

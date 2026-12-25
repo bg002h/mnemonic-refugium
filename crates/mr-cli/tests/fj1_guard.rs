@@ -708,10 +708,25 @@ pub(crate) fn s2_line(line: &str) -> bool {
 
 /// Whether `line` is the empty-window line PR 298 adds to a non-heir
 /// `export` run's quick-scan calls (the base's outputs have none).
-fn window_line(line: &str) -> bool {
-    line.trim_start().starts_with(
-        "if the window is empty, higher indexes may still hold funds; stop after two empty windows in a row (past them, run `--history`). To search the next index window: mr export SAME_ARGUMENTS ",
-    )
+fn window_line(line: &str, seen: &mut bool) -> bool {
+    if *seen
+        || line.trim_start()
+            != "if the window is empty, higher indexes may still hold funds; stop after two empty windows in a row (past them, run `--history`). To search the next index window: mr export SAME_ARGUMENTS --next 1"
+    {
+        return false;
+    }
+    *seen = true;
+    true
+}
+
+#[test]
+fn fj1_window_filter_keeps_changed_and_repeated_lines() {
+    let line = "if the window is empty, higher indexes may still hold funds; stop after two empty windows in a row (past them, run `--history`). To search the next index window: mr export SAME_ARGUMENTS --next 1";
+    let changed = format!("{line} extra");
+    let mut seen = false;
+    assert!(!window_line(&changed, &mut seen));
+    assert!(window_line(line, &mut seen));
+    assert!(!window_line(line, &mut seen));
 }
 
 /// `export`'s READ_RESULTS line as the base printed it, before E114 added
@@ -1078,7 +1093,11 @@ fn fj1_first_card_outputs_gain_only_j1_lines() {
     let head: BTreeMap<String, Run> = all_runs()
         .into_iter()
         .map(|(k, mut r)| {
-            r.stdout = g_unstage_e88(&r.stdout);
+            // Keep the frozen baseline's earlier card-check wording.
+            r.stdout = g_unstage_e88(&r.stdout).replace(
+                "correct the input that differs. On every run, read the role table",
+                "correct the input that differs; otherwise, read the role table",
+            );
             r.stderr = g_unstage_e88(&r.stderr);
             (k, r)
         })
@@ -1096,9 +1115,10 @@ fn fj1_first_card_outputs_gain_only_j1_lines() {
             "{name}: exit code"
         );
         for (what, hs) in [("stdout", &h.stdout), ("stderr", &h.stderr)] {
+            let mut seen_window = what != "stdout" || !name.ends_with("/export");
             let kept: Vec<&str> = hs
                 .lines()
-                .filter(|l| !j1_line(l) && !s2_line(l) && !window_line(l))
+                .filter(|l| !j1_line(l) && !s2_line(l) && !window_line(l, &mut seen_window))
                 .map(as_base)
                 .collect();
             match b[what].as_str() {

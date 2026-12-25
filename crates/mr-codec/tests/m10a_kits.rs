@@ -2348,7 +2348,7 @@ fn sec_twokits_extra_plate_prompt_fp_spelling() {
 fn xr_s12_kits_same_seed_twice_in_one_role() {
     assert_eq!(
         refusal(&t3fp(&["alice=creator:A,B,B#bb000002,H", "bob=heir:A"])),
-        "`--role alice=creator:A,B,B#bb000002,H`: `B#bb000002` is listed twice; write `--role NAME=ROLE[:LETTERS]`"
+        "`--role` value 1: item 3 of the letters names the same seed as item 2; write `--role NAME=ROLE[:LETTERS]`"
     );
 }
 

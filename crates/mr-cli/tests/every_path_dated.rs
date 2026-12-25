@@ -67,3 +67,55 @@ fn pqp_m1_silent_with_a_way_out() {
         assert_eq!(warning(a, b), None, "{a} {b}");
     }
 }
+
+#[test]
+fn dated_paths_warn_on_shapes_and_upgrade() {
+    let t = "wsh(or_i(and_v(v:pkh(@0),after(1260000)),and_v(v:pkh(@1),after(1312560))))";
+    let file = crate::root_fixtures::write_shapes_file(&format!(
+        "template {t}\nslots none\ndelta-blocks 52560\n"
+    ));
+    let create = Command::new(env!("CARGO_BIN_EXE_mr"))
+        .args(["--network", "signet", "create", "--height"])
+        .args([&TIP.to_string(), "--time", &TIME.to_string()])
+        .args(["--keys", REC0, REC1, "--seat-map", "B,P"])
+        .args(["--role", "owner=creator:B", "--role", "heir=heir:P"])
+        .args(["--no-other-cards-on-these-paths", "--shapes", &file])
+        .output()
+        .unwrap();
+    let upgrade = crate::m13b_common::Up::new(t).fully_keyed().run();
+    for out in [create, upgrade] {
+        let e = String::from_utf8_lossy(&out.stderr);
+        assert!(out.status.success(), "{e}");
+        assert_eq!(
+            e.matches("every spending path has an after()").count(),
+            1,
+            "{e}"
+        );
+        assert!(e.contains("before height 1,260,000"), "{e}");
+    }
+}
+
+#[test]
+fn mixed_relative_units_refused_in_create_and_upgrade() {
+    // §4, step D: one path requires both a block and a time older().
+    let t = "wsh(or_i(and_v(v:pk(@0),and_v(v:older(144),older(4194448))),pk(@1)))";
+    let create = Command::new(env!("CARGO_BIN_EXE_mr"))
+        .args(["--network", "signet", "create", "--height"])
+        .args([&TIP.to_string(), "--time", &TIME.to_string()])
+        .args(["--keys", REC0, REC1, "--seat-map", "B,P"])
+        .args(["--role", "owner=creator:B", "--role", "heir=heir:P"])
+        .args([
+            "--no-other-cards-on-these-paths",
+            "--preset",
+            "none",
+            &t.replace("@0", "@0/<0;1>/*").replace("@1", "@1/<0;1>/*"),
+        ])
+        .output()
+        .unwrap();
+    let upgrade = crate::m13b_common::Up::new(t).fully_keyed().run();
+    for out in [create, upgrade] {
+        let e = String::from_utf8_lossy(&out.stderr);
+        assert!(!out.status.success());
+        assert!(e.contains("timelock mixing"), "{e}");
+    }
+}

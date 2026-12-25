@@ -1882,3 +1882,15 @@ fn m10a_seed_prints_zeroized() {
             .any(|p| p.starts_with("seed 1 read as English: "))
     );
 }
+
+#[test]
+fn passphrase_position_zero_precedes_seed_parsing() {
+    assert_eq!(
+        err(&[""], &with_pass(opts(), 0, "")),
+        Error::SeedFlagPosition {
+            flag: "--passphrase",
+            n: 0,
+            count: 1
+        }
+    );
+}

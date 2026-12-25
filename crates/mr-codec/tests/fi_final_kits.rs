@@ -144,3 +144,16 @@ fn fi_final_kit_survivable_every_shape() {
     }
     assert!(!k.survivable(&c2, "alice", lost).unwrap());
 }
+
+#[test]
+fn shared_letters_excludes_either_position_of_the_hot_child() {
+    let policy = ev(OWNER_HEIR, &[]);
+    let mut c = KitCard::new(&policy, hot_ctx(), &[K, K], mr_codec::Network::Testnet);
+    c.seats[0].fingerprint = Some([1; 4].into());
+    c.seats[1].fingerprint = Some([2; 4].into());
+    assert!(c.shared_letters().contains(&K));
+    for seat in [0, 1] {
+        c.hot = Some(hot(Some(seat)));
+        assert!(c.shared_letters().is_empty());
+    }
+}

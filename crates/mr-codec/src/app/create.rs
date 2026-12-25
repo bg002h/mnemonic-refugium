@@ -1439,12 +1439,12 @@ fn upgrade_other_network(
     refuse_other_network(&wrong, network, || {
         let (elsewhere, here) = if network == Network::Main {
             (
-                "on signet, testnet or regtest, change no key: rerun with `--network signet`, `--network testnet` or `--network regtest` and that network's tip in `--height` and `--time`",
+                "on signet, testnet or regtest, first check that every key and descriptor is for that network. If any is for another network, export it again on the correct network at the same paths. Then rerun with `--network signet`, `--network testnet` or `--network regtest` and that network's tip in `--height` and `--time`",
                 "mainnet".to_owned(),
             )
         } else {
             (
-                "on mainnet, change no key: rerun with `--network main` and a mainnet tip in `--height` and `--time`",
+                "on mainnet, first check that every key and descriptor is for that network. If any is for another network, export it again on the correct network at the same paths. Then rerun with `--network main` and a mainnet tip in `--height` and `--time`",
                 network.to_string(),
             )
         };
@@ -2142,7 +2142,7 @@ fn run_numbered(
     }
 
     // The mandatory arguments.
-    // A missing tip is a usage error (exit 2), as the parser makes it in
+    // A missing tip is a missing input (exit 2), as the parser makes it in
     // `member`, `current` and `address`, where the flags are required
     // (errata E51 "fix-list Minors and Nits": added to spec L8596's closed
     // list); checked here, after the mainnet and template refusals.
@@ -2393,7 +2393,7 @@ fn run_numbered(
     };
 
     // `--compromised` and `--hot-on` values that name no given card, or a
-    // card's digest, are refused before any seed or passphrase is asked for
+    // card's digest, are refused before derivation. Standard input passphrases may already be collected
     // (errata E56 "Nits batch B"; journey J6 F6).
     if a.hot_child.is_some()
         && !(a.compromised.is_empty() && a.hot_on.is_empty() && a.accept_disproved_card.is_empty())
@@ -4244,6 +4244,9 @@ fn run_numbered(
         .as_deref()
         .filter(|_| !letters.by_map.is_empty())
         .map(|m| (m.trim().to_owned(), letters.by_map.clone()));
+    if let (Some(run), Some((_, seats))) = (&chain, &mut kc.seat_map_letters) {
+        seats.retain(|&i| !matches!(run.kept_letters.get(usize::from(i)), Some(Some(_))));
+    }
     kc.creator_lines = true;
     // Spec §5d *The room signal*, *Kit notes and pages* (fold J, slice J1,
     // Build impact (13)): AT1 or AT2, AT53 and AT54 in every kit of a card
@@ -4309,6 +4312,7 @@ fn run_numbered(
             for k in 0..cc.card.shape_count() {
                 let sh = cc.card.shape(k).map_err(Failure::from)?;
                 kc.chain_shapes.push(mr_codec::kits::ChainShape {
+                    digest: cc.card.digest().to_hex(),
                     shape: mr_codec::kits::KitShape {
                         k,
                         ev: sh.evaluator(),

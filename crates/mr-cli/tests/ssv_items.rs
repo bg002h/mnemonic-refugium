@@ -2,7 +2,7 @@
 //! seat-swap-verify (errata E101)". Every `create` and `upgrade` run's
 //! closing checklist carries the card check, just before its "record the
 //! set id" item (owner ruling 2026-11-23, product point P6, option (b)).
-//! Every fixture runs on signet, with public test seeds.
+//! Fixtures run on signet and testnet, with public test seeds.
 
 use crate::fj1_common::*;
 
@@ -16,7 +16,7 @@ const PLAN: &str = "read the role table this run prints against your own plan: e
 /// own card digest.
 fn item(net: &str, d: &str) -> String {
     format!(
-        "  - {HEAD}: if this run re-mints a lost card, check it with `mr verify MR1_CARD --network {net} --digest KIT_DIGEST`, KIT_DIGEST the card digest your kit notes give, never {d}, the one this run prints, and if that check fails, engrave nothing, record nothing and correct the input that differs; otherwise, {PLAN}"
+        "  - {HEAD}: if this run re-mints a lost card, check it with `mr verify MR1_CARD --network {net} --digest KIT_DIGEST`, KIT_DIGEST the card digest your kit notes give, never {d}, the one this run prints, and if that check fails, engrave nothing, record nothing and correct the input that differs. On every run, {PLAN}"
     )
 }
 
@@ -117,6 +117,14 @@ fn run_card_check(stdout: &str, card: &[String], kit_digest: &str) -> std::proce
 
 #[test]
 fn ssv_card_check_first_create() {
+    let mut args = f1_args("B,D");
+    let network = args.iter().position(|a| a == "--network").unwrap();
+    args[network + 1] = "testnet".to_owned();
+    let testnet = made_from(&args, &create_output(&args));
+    just_before_record(&testnet.stdout, &item("testnet", &testnet.digest));
+    let checked = run_card_check(&testnet.stdout, &testnet.strings, &testnet.digest);
+    assert!(checked.status.success(), "{}", all(&checked));
+
     let f = f1("B,D");
     just_before_record(&f.stdout, &item("signet", &f.digest));
     // The printed command runs as printed (KIT_DIGEST: this run's digest).

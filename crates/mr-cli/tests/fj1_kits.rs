@@ -30,7 +30,7 @@ fn at2(room: u32, parent_set_id: &str) -> String {
 /// AT10 (spec §5d *The stub check across a chain*).
 fn at10(seat: u8) -> String {
     format!(
-        "seat @{seat}'s plate carries no stub of this addendum's shapes: it was minted for the parent card; give the parent card with `--card`"
+        "seat @{seat}'s plate carries no stub of this addendum's shapes: check the plate and wallet. If this seat came from the parent card, give that card with `--card`"
     )
 }
 

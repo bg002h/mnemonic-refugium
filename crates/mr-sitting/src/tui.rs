@@ -26,7 +26,7 @@ const ST_T_04: &str = "Up/Down: choose a step  Enter: go to it  Esc: back to thi
 /// ST-T-07.
 const ST_T_07: &str = "that step comes later: finish the ones before it first";
 /// ST-T-10.
-const ST_Q_01: &str = "quit the sitting? Nothing is kept: mr-sitting wipes every seed it made or read from its memory and deletes the plates file; the seeds it made are never used (a brought seed stays as it was). Destroy any plate or paper copy made in this sitting";
+const ST_Q_01: &str = "quit the sitting? Nothing is kept: mr-sitting wipes every seed it made or read from its memory and deletes any temporary plates file and print sheet; the seeds it made are never used (a brought seed stays as it was). Destroy any plate or paper copy made in this sitting";
 /// ST-T-13.
 const ST_T_13: &str = "locked: the hand-back is written for mr-gui. You can go back once the wallet check has a result, passed or failed.";
 /// ST-SH-21 (S3 K11): the going back's erase-first question for row `row`.
@@ -51,11 +51,10 @@ const ST_T_09: &str = "y: yes  n or Esc: no";
 const ST_BK_06B_KEYS: &str = "n or Esc: no";
 const ST_T_05: &str = "  PgUp/PgDn: scroll";
 const ST_T_10: &str = "Up/Down, PgUp/PgDn: scroll  Esc: close";
-/// ST-G-03.
-/// What starts the TUI (§3.7).
 /// The refusal of a TUI answer that holds a byte that is not UTF-8 text (pp-s1-1).
 const NON_UTF8_ANSWER: &str = "this answer holds a character that is not UTF-8 text (set the terminal to UTF-8): type it again";
 
+/// What starts the TUI (§3.7).
 const ENTER_SEQ: &str = "\x1b[?1049h\x1b[?1000h\x1b[?1006h\x1b[2J";
 /// What every exit path writes before restoring termios (§3.7).
 const LEAVE_SEQ: &str = "\x1b[2J\x1b[3J\x1b[?1000l\x1b[?1006l\x1b[?1049l";
@@ -416,6 +415,7 @@ pub struct Tui<P: Port = FdPort> {
     block_at: Option<usize>,
     seed_form: Option<seed_form::SeedForm>,
     seed_editing: bool,
+    seed_rows: Vec<usize>,
     /// The step the holder chose in the list (§T6).
     goto: Option<crate::steps::Id>,
     /// The next answer line starts as this (§T7.1).
@@ -525,6 +525,7 @@ impl<P: Port> Tui<P> {
             block_at: None,
             seed_form: None,
             seed_editing: false,
+            seed_rows: Vec::new(),
             goto: None,
             prefill: None,
             verify,
@@ -563,13 +564,13 @@ impl<P: Port> Tui<P> {
     }
 
     fn frame_now(&self) -> Zeroizing<String> {
-        if let Some((form, at)) = self.seed_form.as_ref().zip(self.block_at).filter(|_| {
+        if let Some((form, _)) = self.seed_form.as_ref().zip(self.block_at).filter(|_| {
             self.seed_editing
                 && self.model.chosen.is_none()
                 && self.model.overlay.is_none()
                 && !Model::too_small(self.size.0, self.size.1)
         }) {
-            form.frame(&self.model, self.size.0, self.size.1, at)
+            form.frame(&self.model, self.size.0, self.size.1, &self.seed_rows)
         } else {
             frame(&self.model, self.size.0, self.size.1)
         }
@@ -613,7 +614,7 @@ impl<P: Port> Tui<P> {
             ""
         };
         format!(
-            "quit the sitting? The hand-back {} stays, for mr-gui; mr-sitting wipes your secrets from its memory and deletes the plates file. {check}{running}{}",
+            "quit the sitting? The hand-back {} stays, for mr-gui; mr-sitting wipes your secrets from its memory and deletes any temporary plates file and print sheet. {check}{running}{}",
             hb.display(),
             crate::wipe::device_q02()
         )
@@ -971,6 +972,7 @@ impl<P: Port> Tui<P> {
     }
 
     fn truncate_body(&mut self, at: usize) {
+        self.seed_rows.retain(|&row| row < at);
         self.model.body.truncate(at);
         self.model.hang.truncate(at);
     }
@@ -1113,6 +1115,10 @@ impl<P: Port> Tui<P> {
         };
         self.model.hidden = false;
         if !hold {
+            // Consent prompts and scanner messages share the body but are not seed entries.
+            if self.seed_editing && !hidden {
+                self.seed_rows.push(self.model.body.len());
+            }
             self.push_body(
                 if hidden {
                     Zeroizing::new(String::new())
@@ -1254,7 +1260,7 @@ impl<P: Port> Ui for Tui<P> {
             // ST-SW-01b (W5).
             "Q: view backup (QR, words or text) · P: print this backup · Enter: continue with your copy."
         } else {
-            "Q: view backup (QR, words or text). Enter: continue with your copy."
+            "Q: view backup (QR, words or text). Enter: continue."
         });
         loop {
             match self.key()? {
@@ -1428,6 +1434,7 @@ impl<P: Port> Ui for Tui<P> {
     }
     fn block(&mut self, on: bool) {
         if on {
+            self.seed_rows.clear();
             self.block_at = Some(self.model.body.len());
         } else if let Some(at) = self.block_at.take() {
             // The lines of a multi-line answer stay until the input ends.
@@ -1812,6 +1819,18 @@ mod plain_frame_tests {
     }
 
     #[test]
+    fn seed_viewer_continue_does_not_assume_a_plate() {
+        let mut t = Tui::with_port(Null, true);
+        let _ = t.seed_wait("seed", "", "", &[0; 16]);
+        assert!(
+            t.model
+                .body
+                .iter()
+                .any(|line| line.ends_with("Enter: continue."))
+        );
+    }
+
+    #[test]
     fn result_banners_replace_input_and_survive_monochrome() {
         let mut t = Tui::with_port(Null, false);
         for (ok, heading, color, icon) in [
@@ -1834,6 +1853,17 @@ mod plain_frame_tests {
         }
     }
 
+    #[test]
+    fn quit_warns_while_the_wallet_check_is_running() {
+        crate::wipe::register_r2(Some(crate::wipe::Stage::B));
+        let mut t = Tui::with_port(Null, false);
+        let warning = "the check now running stops, and no result of it is written";
+        assert!(!t.quit_text().contains(warning));
+        t.flight = true;
+        assert!(t.quit_text().contains(warning));
+        crate::wipe::register_r2(None);
+    }
+
     /// Q3 (Brian 2026-12-03, reaffirmed 2026-12-04): `verify`'s plate form
     /// shows the lines entered and the line being typed; a hidden entry
     /// (a passphrase) shows nothing of either.
@@ -1848,14 +1878,32 @@ mod plain_frame_tests {
         t.seed_editing = true;
         t.block_at = Some(0);
         t.model.body = vec![Zeroizing::new("cash dog negative".to_owned())];
+        t.seed_rows.push(0);
+        t.say(crate::hardening::ST_HARD_13);
+        t.push_body(Zeroizing::new(crate::hardening::PHRASE.to_owned()), false);
         t.model.input = Some(Zeroizing::new(b"stem include".to_vec()));
         let f = t.frame_now();
+        assert!(!f.contains(crate::hardening::PHRASE));
+        assert!(!f.contains("this is a mainnet sitting"));
         assert!(f.contains("Seed words or ms1"), "not the seed form");
         assert!(
             f.contains("cash dog negative") && f.contains("stem include"),
             "the verify form does not echo: {:?}",
             &*f
         );
+    }
+
+    #[test]
+    fn readback_labels_compact_scans() {
+        let mut t = Tui::with_port(Null, true);
+        t.seed_form(seed_form::SeedForm {
+            title: "Read back".into(),
+            instruction: "Scan CompactSeedQR or type words".into(),
+            notice: String::new(),
+        });
+        t.seed_editing = true;
+        t.block_at = Some(0);
+        assert!(t.frame_now().contains("Seed words or ms1 or CompactSeedQR"));
     }
 
     /// Standalone verification uses the shared layout and masks hidden input.

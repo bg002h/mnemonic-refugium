@@ -99,17 +99,27 @@ pub fn reference(approval: &Value, handback: &str) -> Value {
         extras.push((j, letter, rec.clone()));
         seats.push((letter, rec));
     }
-    let template = format!(
-        "wsh(sortedmulti(2,{}))",
-        (0..n)
-            .map(|j| format!("@{j}"))
-            .collect::<Vec<_>>()
-            .join(",")
-    );
+    let owner_heir = approval["owner_heir"] == true
+        && approval["policy"] == "template wsh(or_d(pk(@0),and_v(v:pkh(@1),after(870000))))";
+    let template = if owner_heir {
+        assert_eq!(n, 2);
+        assert!(extras.is_empty());
+        "wsh(or_d(pk(@0),and_v(v:pkh(@1),after(870000))))".to_owned()
+    } else {
+        format!(
+            "wsh(sortedmulti(2,{}))",
+            (0..n)
+                .map(|j| format!("@{j}"))
+                .collect::<Vec<_>>()
+                .join(",")
+        )
+    };
     let map: Vec<String> = seats.iter().map(|(l, _)| l.to_string()).collect();
     // ARCHITECT Q2 FIX: on main the tip check refuses a tip more than 180 days off the anchor
     // (mr-codec tip.rs check_tip); 840,000 + 160,000 blocks at 600 s from the anchor time.
-    let time = if h.network == "main" {
+    let time = if owner_heir {
+        "1700000000"
+    } else if h.network == "main" {
         "1809571767"
     } else {
         "1900000000"
@@ -121,7 +131,7 @@ pub fn reference(approval: &Value, handback: &str) -> Value {
         "--network",
         &h.network,
         "--height",
-        "1000000",
+        if owner_heir { "100" } else { "1000000" },
         "--time",
         time,
         "--preset",
@@ -150,6 +160,9 @@ pub fn reference(approval: &Value, handback: &str) -> Value {
     // one seed then fills them all, which `create` accepts only with `--same-seed`.
     if h.roots.is_empty() && h.keys.iter().any(|k| k.records.len() > 1) {
         a.push("--same-seed".into());
+    }
+    if owner_heir {
+        a.extend(["--delta-blocks".to_owned(), "52560".to_owned()]);
     }
     a.push("--keys".into());
     for (j, (_, r)) in seats.iter().enumerate() {

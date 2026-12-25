@@ -152,7 +152,8 @@ fn versioning_repair_complete_group_still_checked() {
     assert_eq!((code, stdout.as_str()), (Some(2), ""), "{stderr}");
     assert!(lines.is_empty(), "{stderr}");
     assert!(
-        stderr.contains("the strings pass the checksum but are not a card ("),
+        stderr.contains("the strings pass the checksum but are not a card (")
+            && stderr.contains("against the engraving"),
         "{stderr}"
     );
 }
@@ -771,6 +772,17 @@ fn carrying(id: &str) -> String {
 
 #[test]
 fn versioning_mr_carried_md1() {
+    use crate::m11_common::Fx;
+    use crate::m13a_common::Cr;
+    use crate::m13b_common::OH;
+    let create = Cr::new(OH).args();
+    let good = Fx::new(OH).strings().join(" ");
+    let shapes = private_file(
+        "carry-shapes",
+        "template wsh(and_v(v:pk(@0/<0;1>/*),after(A+delta)))\nslots 0\n",
+    );
+    let mut add = without(&without(&create, "--preset"), "--keys");
+    add.remove(1);
     for (id, sentence) in [
         (
             "md1-version-2-single",
@@ -782,6 +794,19 @@ fn versioning_mr_carried_md1() {
         ),
     ] {
         let s = carrying(id);
+        for (flag, base) in [
+            ("--addendum-to", plus(add.clone(), &["--shapes", &shapes])),
+            ("--supersedes", create.clone()),
+            ("--card", plus(create.clone(), &["--supersedes", &good])),
+            (
+                "--sibling",
+                without(&create, "--no-other-cards-on-these-paths"),
+            ),
+        ] {
+            let o = mr(&plus(base, &[flag, &s]));
+            assert_eq!(o.status.code(), Some(2), "{id} {flag}: {}", err(&o));
+            assert!(err(&o).contains(sentence), "{id} {flag}: {}", err(&o));
+        }
         let at = ["--epoch", "0", "--slot", "0"];
         let tip = ["--height", "800000", "--time", "1800000000"];
         let digest = ["--digest", "0000000000000000"];
@@ -810,5 +835,59 @@ fn versioning_mr_carried_md1() {
                 err(&o)
             );
         }
+    }
+}
+
+#[test]
+fn versioning_repair_mismatch_preserves_both_positions() {
+    let damaged = damage(row("mr1-version-2-set").strings[0], 8);
+    let two = row("mr1-ok-two-chunks").strings;
+    let four = row("mr1-ok-four-chunks").strings;
+    let (code, stdout, _, stderr) = repair(&[&damaged, two[0], four[1]]);
+    assert_eq!((code, stdout.as_str()), (Some(2), ""));
+    assert!(
+        stderr.contains("string 2") && stderr.contains("but string 1 of the set"),
+        "{stderr}"
+    );
+}
+
+#[test]
+fn versioning_repair_warns_about_incomplete_readable_group() {
+    let damaged = damage(row("mr1-version-2-set").strings[0], 8);
+    let four = row("mr1-ok-four-chunks").strings;
+    for n in [1, 2] {
+        let mut args = four[..n].to_vec();
+        args.push(&damaged);
+        let (code, _, _, stderr) = repair(&args);
+        assert_eq!(code, Some(22), "{stderr}");
+        assert!(
+            stderr.contains("missing") && stderr.contains("4 chunks"),
+            "{stderr}"
+        );
+    }
+}
+
+#[test]
+fn versioning_repair_warns_about_invalid_readable_string() {
+    let damaged = damage(row("mr1-version-2-set").strings[0], 8);
+    let short = codex32::wrap(&[mr_codec::layout::VERSION]).unwrap();
+    let (code, _, _, stderr) = repair(&[&short, &damaged]);
+    assert_eq!(code, Some(22), "{stderr}");
+    assert!(stderr.contains("not a card"), "{stderr}");
+}
+
+#[test]
+fn split_key_values_report_unread_version() {
+    let known = row("mk1-ok-set");
+    let newer = row("mk1-version-1-set");
+    let fx = crate::m11_common::Fx::new(crate::m13b_common::OH);
+    for i in 0..2 {
+        let mut parts = known.strings.clone();
+        parts[i] = newer.strings[i];
+        let mut rest = vec!["--network", "testnet", "--keys"];
+        rest.extend(parts);
+        let o = mr(&crate::m11_common::args("verify", &fx.strings(), &rest));
+        assert_eq!(o.status.code(), Some(2), "{}", err(&o));
+        assert!(err(&o).contains(newer.sentence), "{}", err(&o));
     }
 }

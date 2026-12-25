@@ -540,3 +540,15 @@ fn stdio_r61_heir_stream_refused_kept() {
         "rc=8\nmr: the `--heir-file` path is the file this run's stdout or stderr goes to: give another path with `--heir-file`\n",
     );
 }
+
+#[test]
+fn network_help_explains_unmarked_paths() {
+    let out = run_cmd("mr --help");
+    assert!(
+        out.stdout
+            .split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ")
+            .contains("A Pubkeys TLV does not identify the network")
+    );
+}

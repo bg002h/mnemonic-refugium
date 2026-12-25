@@ -461,7 +461,7 @@ pub fn g1_line(seat: u8, letter: char, root: usize, index: u32) -> String {
     format!("seat @{seat} (letter {letter}): grown from root {root} at BIP-85 index {index}")
 }
 
-/// **G5** (W-14 stage 3, section 3.3; exit 1, overridable): a co-signer's seat
+/// **G5** (W-14 stage 3, section 3.3; exit 8, overridable): a co-signer's seat
 /// made by a root.
 pub fn g5_refusal(seat: u8, letter: char, name: &str, root: usize) -> String {
     format!(
@@ -476,7 +476,7 @@ pub fn g5_override_warning(name: &str, seat: u8, root: usize) -> String {
     )
 }
 
-/// **G11** (usage, exit 2): the override given and no co-signer's seat grown.
+/// **G11** (invalid input, exit 2): the override given and no co-signer's seat grown.
 pub const G11_TEXT: &str = "`--accept-grown-cosigner`: no co-signer's seat is grown in this run";
 
 /// **G6** (stderr): an executor's seat made by a root.
@@ -1054,18 +1054,26 @@ pub const ROOT_RECORD_FIRST_LINE: &str = "root mode from a mr-sitting hand-back:
 /// ST-RR-09: in K44's place.
 pub const EXPORT_PASSPHRASE_AS_MADE: &str = "export each root child's key with the passphrase that seed was given when it was made, or with none if it was given none";
 
+// File names are user-controlled and may contain terminal control characters.
+fn root_record_label(path: &str) -> &'static str {
+    if path == "-" { "-" } else { "file" }
+}
+
 /// ST-RR-01.
 pub fn rr_cannot_read(path: &str, os: &str) -> String {
+    let path = root_record_label(path);
     format!("`--root-record` {path}: cannot read the file: {os}")
 }
 
 /// ST-RR-02: the parser's line and reason.
 pub fn rr_does_not_parse(path: &str, line: usize, reason: &str) -> String {
+    let path = root_record_label(path);
     format!("`--root-record` {path} line {line}: {reason}")
 }
 
 /// ST-RR-03.
 pub fn rr_wrong_network(path: &str, file_net: &str, run_net: &str) -> String {
+    let path = root_record_label(path);
     format!(
         "`--root-record` {path}: this hand-back is for network {file_net}; this run is on {run_net}"
     )
@@ -1073,6 +1081,7 @@ pub fn rr_wrong_network(path: &str, file_net: &str, run_net: &str) -> String {
 
 /// ST-RR-04.
 pub fn rr_no_root(path: &str) -> String {
+    let path = root_record_label(path);
     format!(
         "`--root-record` {path}: this hand-back has no root: give its keys with `--keys-file`, without `--root-record` and `--root-first-card`"
     )
@@ -1080,11 +1089,13 @@ pub fn rr_no_root(path: &str) -> String {
 
 /// ST-RR-05: `what` is one of its six forms.
 pub fn rr_not_together(path: &str, line: usize, what: &str) -> String {
+    let path = root_record_label(path);
     format!("`--root-record` {path} line {line}: the hand-back does not hold together: {what}")
 }
 
 /// ST-RR-06: `why` is one of its three forms.
 pub fn rr_record_check(path: &str, seat: u32, letter: char, root: usize, why: &str) -> String {
+    let path = root_record_label(path);
     format!(
         "seat @{seat} (letter {letter}) is root {root}'s child {letter} by the hand-back {path}, but the key given for seat @{seat} is not the hand-back's: {why}. Give each seat of a root's seed the key of the hand-back's record line for that seat"
     )
@@ -1132,6 +1143,7 @@ pub fn rr_kit_letter_line(name: &str, letter: char) -> String {
 /// ST-RR-11: the "has no key" refusal's root tail. `holds` is whether key
 /// `letter`'s block holds a `record @<seat>` line.
 pub fn rr_has_no_key_tail(path: &str, seat: u32, letter: char, holds: bool) -> String {
+    let path = root_record_label(path);
     if holds {
         format!(
             "`mr` never generates a seed: the hand-back {path} holds seat @{seat}'s key in key {letter}'s record lines; give it to `create` with the other records"
@@ -1198,6 +1210,7 @@ pub fn rr_remint_child_source(n: usize, net: &str, l: char, path: &str) -> Strin
 
 /// ST-RR-19.
 pub fn rr_hot_search_refused(path: &str, letter: char, root: usize) -> String {
+    let path = root_record_label(path);
     format!(
         "`--root-record` {path}: seed {letter} is root {root}'s child: this run makes no hot child of it; give the one the sitting made, from the hand-back's `hot` block, with `--hot-record`, `--hot-key`, `--hot-parent-passphrase` and `--hot-parent-fp`"
     )
@@ -1794,7 +1807,7 @@ pub enum Error {
 
     /// `--compromised` or `--hot-on` given a given card's card digest
     /// (prefix), which `export` prints as `[card <digest>]`, where the set id
-    /// goes (errata E55 nits; journey J6 F5; exit 1).
+    /// goes (errata E55 nits; journey J6 F5; exit 2).
     #[error("`{flag} {id}` is the card digest of the given set {set}: `{flag}` takes the set id")]
     FlagGivenCardDigest {
         /// The flag.
@@ -2102,7 +2115,7 @@ pub enum Error {
     /// fingerprint, or equal ones): it is byte for byte another wallet's
     /// card with those keys in other seats, so it is neither set aside as
     /// the md1 nor read as another wallet (spec §7 `upgrade`: "refuses
-    /// otherwise … never a guess"; review M13b r10 I-1; exit 1). `flag` is
+    /// otherwise … never a guess"; review M13b r10 I-1; exit 2). `flag` is
     /// `--sibling` or `--bundle-card`, `id` the md1's 32-bit id prefix.
     #[error(
         "`{flag}` md1 {id} has the payload of the md1 being upgraded, but its `--sibling-keys` fill its seats {seats} at {path} unbound, so nothing tells it from another wallet with those keys in other seats: leave the card out, or {}",
@@ -2125,7 +2138,7 @@ pub enum Error {
     /// fill, unbound, seats at one origin path: nothing tells it from
     /// another wallet with those keys in other seats, so it is neither set
     /// aside nor read as a collision to move away from (errata E55 R5-15
-    /// (a); journey J5 M4; exit 1). `flag` is `--sibling` or
+    /// (a); journey J5 M4; exit 2). `flag` is `--sibling` or
     /// `--bundle-card`.
     #[error(
         "`{flag}` md1 {id} has the md1 being upgraded's template and origin paths and declares no fingerprints, and its `--sibling-keys` fill its seats {seats} at {path} unbound, so nothing tells it from another wallet with those keys in other seats: leave the card out, or {}",
@@ -2396,7 +2409,7 @@ pub enum Error {
     /// looking like another card's (errata E52 R2-17, journey J7 N5).
     #[error(
         "verify fails: the mk1 plates are not bound to this card: its (0, 0) stub is {expected}; {plates}: {}",
-        if foreign.is_empty() { format!("re-mint {} before engraving", if plates.contains("; ") { "those plates" } else { "that plate" }) } else { format!("{}; re-mint a plate only if it is this card's", foreign_plate_text(foreign)) }
+        if foreign.is_empty() { format!("for a kept seat, retry with --card PREDECESSOR first. Otherwise re-mint {} before engraving", if plates.contains("; ") { "those plates" } else { "that plate" }) } else { format!("{}; re-mint a plate only if it is this card's", foreign_plate_text(foreign)) }
     )]
     StubMismatchVerify {
         /// The card's stub, 8 hex digits.
@@ -4356,12 +4369,14 @@ pub enum Error {
     /// Two chunks of the set carry different chunk-set ids (md-codec's T2g):
     /// chunks of different cards.
     #[error(
-        "string {index}{} is of the chunk set that begins `{}`, but string 0 of the set that begins `{}`: these strings are not one card",
+        "string {index}{} is of the chunk set that begins `{}`, but string {first_index} of the set that begins `{}`: these strings are not one card",
         from_zero_note(*index),
         engraved_set_prefix(*got, *got_count),
         engraved_set_prefix(*expected, *expected_count)
     )]
     ChunkSetIdMismatch {
+        /// Original position of the chunk used as the reference.
+        first_index: usize,
         /// The string's position in the caller's list.
         index: usize,
         /// The first chunk's chunk-set id.
@@ -4375,8 +4390,10 @@ pub enum Error {
     },
 
     /// Two chunks of the set carry different counts (md-codec's T2e).
-    #[error("string {index}{} says the card has {got} chunks, but string 0 says {expected}", from_zero_note(*index))]
+    #[error("string {index}{} says the card has {got} chunks, but string {first_index} says {expected}", from_zero_note(*index))]
     ChunkCountMismatch {
+        /// Original position of the chunk used as the reference.
+        first_index: usize,
         /// The string's position in the caller's list.
         index: usize,
         /// The first chunk's count.

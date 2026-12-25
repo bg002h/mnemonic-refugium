@@ -72,6 +72,11 @@ pub fn nofp_consequences(seats: &[String], closed: &[&str], keyed: Keyed) -> Str
         }
         Keyed::All => String::new(),
     };
+    if seats.is_empty() {
+        return format!(
+            "the creator has no seed seats: keep the device record of every seat with the creator's kit. {plates}Keep these records private: with a matching seed they allow offline passphrase checks (spec §1a){heirs}"
+        );
+    }
     format!(
         "nothing on the card confirms {} {}: keep the device record of every seat with the creator's kit, and bring it to every `mr address` and `mr verify`, or pass `--accept-unconfirmed-seeds`; {plates}an heir's or co-signer's own seat is then confirmed only by their device record; the hot seat is found only through the bundle entry from its parent, or by letter from the child's own plate, and confirmed only by a plate, record or witness; and `upgrade` cannot seat two seeds that share a letter; beside the creator's seeds, those device records let a thief of the creator's kit test passphrase guesses offline: use a strong passphrase and never store it with the kit (spec §1a){heirs}",
         if seats.len() == 1 { "seat" } else { "seats" },
@@ -264,4 +269,11 @@ pub fn block_table() -> Vec<String> {
     ];
     out.extend(seeds::block_table().into_iter().map(|l| format!("  {l}")));
     out
+}
+
+#[test]
+fn seedless_creator_warning_has_no_empty_seat_list() {
+    let warning = nofp_consequences(&[], &["Liz"], Keyed::None);
+    assert!(!warning.contains("seats :") && !warning.contains("beside the creator's seeds"));
+    assert!(warning.contains("heir Liz") && warning.contains("device record"));
 }

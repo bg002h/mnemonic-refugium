@@ -149,7 +149,7 @@ fn moh_review_line_shows_dates_not_unix() {
         std::path::PathBuf::from("/nonexistent/mr-finalize-sitting"),
     );
     let mut ui = Lines(Vec::new());
-    assert_eq!(approval.review(&mut ui), Some(()));
+    assert_eq!(approval.review(&mut ui), Ok(()));
     let line =
         ui.0.iter()
             .find(|l| l.starts_with("Approved wallet on"))
@@ -419,6 +419,10 @@ fn moh_passphrase_switch_on_grown_seed_asked() {
 /// instruction counts them; a grown seed B adds "one more to load seed B later".
 #[test]
 fn moh_b2_backup_list() {
+    let single = moh_plan(MOH_PLAN.split_once("\nkey C").unwrap().0);
+    let lines = crate::sit::moh_b2(single, &str::to_owned);
+    assert_eq!(lines[0], "This sitting makes 1 seed backup:");
+    assert!(lines.last().unwrap().contains("1 backup ready,"));
     let name = |t: &str| {
         match t {
             "alice" => "Alice",
@@ -799,7 +803,7 @@ fn stub_tools(name: &str, printer: bool, lp_fails: bool, cancel_fails: bool) -> 
     put(
         "lp",
         &format!(
-            "echo \"lp $*\" >> {l}\ncat > {d}/lp-stdin\n{}",
+            "[ \"$#\" = 2 ] && [ \"$1\" = -t ] && [ \"$2\" = 'Refugium page' ] || exit 2\necho \"lp $*\" >> {l}\ncat > {d}/lp-stdin\n{}",
             if lp_fails {
                 "echo 'lp: no printer' >&2; exit 1"
             } else {
@@ -1054,7 +1058,7 @@ fn moh_p_b8_page_ram_only() {
 }
 
 /// T15 (B7, SPEC section 7): an owner-heir sitting never shows the public-item print question,
-/// whatever the inventory holds (a guard row: it passes as soon as it is written).
+/// on the accepted secret-only inventory. The public-item case stops before B7.
 #[test]
 fn moh_never_shows_the_print_question() {
     let dir = shm("t15");
@@ -2220,7 +2224,7 @@ fn moh_first_screens_show_b3_before_b2() {
         std::path::PathBuf::from("/nonexistent/mr-finalize-sitting"),
     );
     let mut ui = Mh::new(&[""]);
-    assert!(crate::sit::moh_first_screens(&mut ui, plan, &approval, false, &[]).is_some());
+    assert!(crate::sit::moh_first_screens(&mut ui, plan, &approval, false, &[]).is_ok());
     let at = |needle: &str| ui.said.iter().position(|l| l.contains(needle));
     let b3 = at("Block 850,000").expect("B3's line");
     let b2 = at("This sitting makes").expect("B2's list");
@@ -2712,7 +2716,7 @@ fn moh_w_afterdice_1_b6_first_line_says_what_happened() {
 /// the lines at once as today.
 #[test]
 fn moh_w_b6_1_seat_lines_behind_question_mark_one_enter() {
-    let mut ui = Mh::new(&["?", ""]);
+    let mut ui = Mh::new(&["x", "?", ""]);
     let mut s = moh_session(&mut ui, false);
     s.closing_say("seat 1 matches", true);
     assert!(
@@ -3026,4 +3030,109 @@ fn moh_w_b11_1_checks_the_fingerprint_like_b10() {
         !flat.contains("If Carol's signing device is here"),
         "{flat}"
     );
+}
+
+#[test]
+fn heir_hand_copy_identifies_the_holder_and_device_step() {
+    for here in [false, true] {
+        let mut ui = Mh::new(&[""]);
+        let mut s = moh_after_b6(&mut ui, false, false, None);
+        s.moh_b.heir_here = Some(here);
+        assert!(s.moh_b8_hand(2, true).is_ok());
+        drop(s);
+        assert_eq!(
+            ui.count("Seed C gets its own backup because Carol does not hold root 1."),
+            1
+        );
+        assert_eq!(
+            ui.count("Carol loads seed C later from this page."),
+            usize::from(!here)
+        );
+        assert_eq!(
+            ui.count("Make seed C's backup, then load seed C on Carol's signing device."),
+            usize::from(here)
+        );
+    }
+}
+
+#[test]
+fn checked_steel_is_also_backed_up() {
+    let mut ui = Mh::new(&[""]);
+    let mut s = moh_after_b6(&mut ui, false, false, None);
+    assert!(!s.moh_b.st.get(&2).is_some_and(|st| st.backed_up));
+    assert!(s.moh_b9c(2, super::moh_backups::Medium::Steel).is_ok());
+    let st = &s.moh_b.st[&2];
+    assert!(st.checked && st.backed_up);
+}
+
+#[test]
+fn owner_heir_hand_help_names_both_forms() {
+    let mut ui = Mh::new(&["?", "hand", "?"]);
+    let mut s = moh_after_b6(&mut ui, false, false, None);
+    let _ = s.moh_backups(moh_inventory(false));
+    drop(s);
+    assert_eq!(
+        ui.count("Both makes one paper and one steel copy, each checked."),
+        1
+    );
+    assert_eq!(ui.count("Either one alone restores the seed."), 1);
+}
+
+#[test]
+fn owner_heir_page_and_signer_help() {
+    let mut keys = vec![Key::Byte(b'?')];
+    keys.extend(root_checked());
+    keys.push(Key::Byte(b'?'));
+    let (shown, ()) = moh_flow("", false, false, keys, |_| ());
+    let shown = fold(&shown);
+    assert!(shown.contains("Anyone who sees the page, a photo or a print can restore this seed."));
+    assert!(shown.contains("Seed B grows from root 1, so root 1's backup restores it"));
+}
+
+#[test]
+fn moh_b12_local_failure_visible() {
+    let (mut tui, frames, _) = win(vec![], (120, 60), None);
+    let mut s = moh_after_b6(&mut tui, false, false, None);
+    s.moh_b.tools = Some(PathBuf::from("missing-print-tools"));
+    s.moh_b.printer = true;
+    let tiles = [crate::tui::recovery_sheet::Tile {
+        label: "ROOT".into(),
+        text: "ms1 test tile",
+    }];
+    assert!(
+        s.moh_print_sheet(&tiles).is_err(),
+        "must wait for acknowledgment"
+    );
+    drop(s);
+    assert!(fold(&plain(&frames)).contains("Printing failed"));
+}
+
+#[test]
+fn moh_b12_local_no_printer() {
+    let keys = vec![Key::Byte(b'p'), Key::Byte(b't'), Key::Enter];
+    let (mut tui, frames, _) = win(keys, (160, 80), None);
+    let mut s = moh_after_b6(&mut tui, false, false, None);
+    s.moh_b.printer = false;
+    let tiles = [crate::tui::recovery_sheet::Tile {
+        label: "ROOT".into(),
+        text: "ms1 test tile",
+    }];
+    let _ = s.moh_show_tiles(&tiles);
+    drop(s);
+    let all = fold(&plain(&frames));
+    assert!(all.contains("Creator recovery sheet | ALL HOLDERS' SECRETS"));
+    assert!(all.contains("This sheet holds every seed"));
+    assert!(all.contains("T text"));
+    assert!(!all.contains("P print"));
+}
+
+#[test]
+fn moh_b12_local_steel_menu() {
+    let mut ui = Mh::new(&["f"]);
+    let mut s = moh_after_b6(&mut ui, false, false, None);
+    assert_eq!(s.r2_menu(Some("paper")).ok(), Some('f'));
+    drop(s);
+    assert!(ui.said.iter().any(|l| {
+        l.contains("No match. Type a: type again, e: make again, f: make on paper, q: stop.")
+    }));
 }

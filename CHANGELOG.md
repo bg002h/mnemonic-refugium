@@ -231,7 +231,7 @@ defects (see the caution in the README).
   is no block key (it could be a pasted secret).
 - `mr-sitting`, mainnet only (E-SIT-63): when a startup memory protection fails (core dumps, dumpable, or the
   RAM lock), or the allocator valve later unlocks memory mid-sitting, the holder must type `ACCEPT MEMORY RISK` before the
-  next secret is read; anything else stops (exit 130, ST-HARD-14, or ST-HARD-13 mid-sitting). Test networks warn and go on as
+  next secret is read; anything else stops (130 for a typed stop, 2 at end of input, ST-HARD-14, or ST-HARD-13 mid-sitting). Test networks warn and go on as
   before. ST-HARD-01's last sentence now names the mr-sitting-stick on an offline computer (it no longer says
   `mr-sitting goes on`).
 - `mr-sitting verify` refuses a hand-back that does not cover its plan (ST-V-10, exit 1, E-SIT-64), before any prompt.
@@ -242,8 +242,8 @@ defects (see the caution in the README).
   in `common::ask_until_empty` and `common::ask_secret`, before the prompt; an `Err` is the ask's result. `mr` sets none.
 - `mr-codec` public API: `root::root_master` returns `RootMaster` (it derefs to `bitcoin::bip32::Xpriv`, so calls keep
   compiling) instead of a bare `Xpriv`; its drop zeroes the key and its chain code, and `seeds::erase` now zeroes the
-  chain code too. A caller that stored the `Xpriv` by value by moving it out of the result must now copy it (`*master`)
-  or keep the wrapper.
+  chain code too. Keep the wrapper and borrow the key. Copies made by dereferencing the wrapper
+  are outside its wipe on drop.
 - `mr create --shapes FILE` reads FILE once: the re-mint sheet prints the text the card was made from, even when the file changes or is removed while `create` runs (it was read a second time for the sheet).
 - A seed-print line that stderr does not take (closed, read-only, full, or a pipe whose reader has gone) now stops the report and adds 32 to the exit code (errata E112).
 - md-codec 0.50.0 (was 0.48.7). `create` checks each new card with md-codec's authoring check (Daybreak mr-A): a template over a script resource limit (a `wsh()` script of more than 201 opcodes, which no spend can satisfy) is refused, exit 2, where it was minted before. `--hot-cold-seed`'s help now says the check covers this card only (MR-05). rustix 1.1.6 (RUSTSEC-2026-0486).
@@ -255,8 +255,8 @@ remain open. Built from master; the facts below come from the merged pull
 requests (`git log --first-parent`).
 
 - `mr gui-schema`, a hidden developer verb (spec §19, erratum E109): prints, as one line of JSON, the visible verbs,
-  their flags and positionals, for mnemonic-gui's `mr` tab. `mr --help` does not list it, and it changes no other verb,
-  flag, text or exit code. The GUI's pin needs an `mr` tag that holds it.
+  their flags and positionals, for mnemonic-gui's `mr` tab. `mr --help` does not list it. Adding this verb alone changed
+  no other verb, flag, text or exit code. The GUI's pin needs an `mr` tag that holds it.
 - Exit codes follow the constellation's table (erratum E105): 0 done, every check passed; 1 a check said no; 2 an
   input is invalid; 4 verify the result before trusting it; 8 refused; 16 a correction was applied; 32 a file,
   device or helper failed; a run sums the bits it sets (1 to 63). 64 is a bad command line (nothing ran), 101 an

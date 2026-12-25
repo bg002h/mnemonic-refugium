@@ -7,7 +7,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-/// The folder of the emulator's three built files (K7.8; W3's stick puts them there).
+/// The folder for the three emulator files on a practice machine (K7.8).
 pub const DIR: &str = "/usr/share/mr-sitting/emulator";
 /// The first port tried (K7.8).
 pub const PORT: u16 = 8270;

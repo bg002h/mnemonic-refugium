@@ -5896,7 +5896,7 @@ library rows in `crates/mr-codec/tests/jf_items.rs`.
   "1 symbol", "at slot 0", "locked at slot 1" (`jfn_plurals`,
   `jfm_repair_unquoted_groups_named`; changed `m10a_kits`, three m10a
   vectors, `m11_member`, `m13b_upgrade_hot`).
-- A `--funded-address` of another network says which: "(an address of
+- A `--funded-address` of another network exits 8 (E105, unreadable address remains 2) and says which: "(an address of
   main, not of testnet: check `--network`)" (`jfn_upgrade_funded_address_network`;
   changed `m13b_upgrade_seating`).
 - `upgrade`'s no-letter refusal says `--word1 @i=<word>` (the md1's
@@ -6609,7 +6609,7 @@ valid codeword; it never corrects silently. Correction is a separate
 verb". `mr` already refuses its own cards so (`Error::ChecksumInvalid`,
 `Error::Uncorrectable`, E51 "fix-list Minors and Nits" J7 F6), an md1
 given to `verify --against` (md-codec's `decode_md1_string` verifies only;
-`--against: not an md1 card: …`) and an ms1 seed (ms-codec/codex32
+`--against: cannot read this md1 card: …`) and an ms1 seed (ms-codec/codex32
 verify only; `seed <n>: …`, E51 item 11). mk1 plates were the one input
 corrected.
 
@@ -7064,7 +7064,7 @@ this card's kit``; `verify` fails ``…; plate <k> carries <s>: a plate of
 another card, or minted wrong: plate <k> looks like another card's plate
 (stub <s>, fp <fp>): check that you hold this card's kit; re-mint a plate
 only if it is this card's`` (`StubMismatchVerify`'s new `foreign`). A
-plate whose fingerprint is the seat's keeps "re-mint that plate before
+plate whose fingerprint is the seat's first gets the kept-seat reminder to retry with `--card PREDECESSOR` before "re-mint that plate before
 engraving". Row `jf2_17_other_cards_plate_named`. Re-pinned:
 `m10a_stub_mismatch_verify_fails` (field only).
 
@@ -13838,7 +13838,7 @@ under `crates/mr-codec/src`.
   rules of `hot_on_plan` that need the given cards alone, in its order:
   `--compromised` (`HotOnCompromised`) and no hot seat (`HotOnNoHotSeat`, with
   `--hot` or when the card has no child entry). `create` calls it where the
-  unknown-id refusals already were, before any seed or passphrase is asked for.
+  unknown-id refusals already were, before derivation (stdin passphrases may already have been read).
 - **R8-17.** `keys.rs` `file_keys` reads a groups-only line as `merged` reads
   a `--keys` value: after an mk1 start (`m`, `mk`) or a plate, a group joins
   the string unless that string already verifies or the line starts the next
@@ -15912,7 +15912,10 @@ now also read every shape of each live card given (the `--addendum-to` or `--sup
 each live `--card` addendum), each through its own card's seat letters (a successor's replaced seat
 holds another seed's key on its predecessor): the hot token holds a predecessor's hot seat for the
 every-seat test when the new card's hot child has the same parent and at its own first receivable
-epoch for a deposit at the tip, with the texts unchanged, exit 1. The other-rows note still reads
+epoch for a deposit at the tip. A spend-today refusal on a given card ends with
+"(card <digest>)" and never advises changing that card's seats with `--seat-map`.
+On the new card this advice applies only to seats whose letters are not fixed
+by the chain. The other-rows note still reads
 the new card's own shapes.
 
 ## E97 (erratum): a successor refuses an heir that lists a seatless hot child's parent (owner ruling 2026-11-22)
@@ -16081,7 +16084,7 @@ entry (FOLLOWUPS `mr-exit-codes-spec-text`).
   because it reads as a secret is 8 (`SECRET_ON_ARGV`, cleared once read), only when the error is
   that card parser's own: a command line that also has an unknown or misplaced flag is 64, the
   value still not echoed (final review M1; a seed phrase followed by a stray flag is 64, not 8). The usage-quiet trailer
-  prints only for 64. One exception to "before any input is read": `lost-or-stolen`'s AT33
+  prints only for 64. Input precedence: when a verb needs to parse its inputs before checking a combination, the first parse error keeps its class. In particular, create parses the template before the sibling and role checks, and verify parses the card before the parentage checks. An invalid template with no roles exits 2. Another exception to "before any input is read": `lost-or-stolen`'s AT33
   (`--held` absent) and AT34 (`root` without `--root-letters`) are 64 but are judged at §5f steps 4
   and 5, after step 3 reads the cards, because AT33's text lists the positional card's seats; a
   card that does not read is refused first, with its own class.
@@ -16114,7 +16117,7 @@ entry (FOLLOWUPS `mr-exit-codes-spec-text`).
   of --root …") is 8: the choice is the operator's, made by `--root`, `--key` or `--hot` (ruling 7;
   final review M3). ST-BR-07's letter
   conflict is 2 and ST-BR-09's refused 12-word seed is 8. `kit`'s device, picotool, random-byte and
-  read failures are 32 and its packer self-check 101; a signal before picotool ran (ST-KIT-14)
+  read failures are 32 and its packer self-check 101; a signal before the device change (ST-KIT-14)
   ends the command by that signal (128+N); `practice`'s unknown case and an unknown glossary term
   are 64, a missing `--dir` 32 and an existing output file 8; a hand-back that exists is 8, one of
   another plan 1; another session holding the lock (ST-START-02) is 32 (a system state: §7h, ruling
@@ -16299,7 +16302,7 @@ cli-5; no shipped verb holds two, so no holder reaches it); neither changes othe
 
 ## E113 (erratum): `--first-hot-child` beside a card the parent disproves is refused unless `--accept-disproved-card` (owner ruling 2026-11-25)
 
-§5c *The history input is mandatory*, §7 `create` and `upgrade`, §7 kit notes. `--first-hot-child <L>` beside a given card whose child entry names a child of seed L that the given seed L does not derive exited 0 with a warning (E53 R3-5, note 4: "warns (no override flag added)"), minting a child of another seed than that card's. Owner ruling 2026-11-25 (R7, finding `b017-first-hot-child-warn-only`): such a run refuses, exit 8 (E105: a refusal a flag lifts), and issues nothing, unless the new repeatable `--accept-disproved-card <set-id>` names every such card; it is refused, exit 2, without `--first-hot-child`, for a card not given and for a given card the parent does not disprove. With the flag, the warning stays, without "stop". The re-mint note names the flag's values. `verify`'s parentage form is unchanged. Every other text and exit code is unchanged.
+§5c *The history input is mandatory*, §7 `create` and `upgrade`, §7 kit notes. `--first-hot-child <L>` beside a given card whose child entry names a child of seed L that the given seed L does not derive exited 0 with a warning (E53 R3-5, note 4: "warns (no override flag added)"), minting a child of another seed than that card's. Owner ruling 2026-11-25 (R7, finding `b017-first-hot-child-warn-only`): such a run refuses, exit 8 (E105: a refusal a flag lifts), and issues nothing, unless the new repeatable `--accept-disproved-card <set-id>` names every such card; it is refused, exit 2, without `--first-hot-child`, for a card not given and for a given card the parent does not disprove. With the flag, the warning stays, without "stop". The re-mint note names the flag's values. When checking for the first unaccepted disproving card, the successor run appends its own `--supersedes` card after the ordinary history inputs and before additional compromised chain cards. `verify`'s parentage form is unchanged. Every other text and exit code is unchanged.
 
 ## E114 (erratum): the heir file and `export` send the reader past an empty index window, and stop after two empty windows in a row (review mr298-export-window-1208 I1; ruling architect-heir-window-rule-1208)
 

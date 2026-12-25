@@ -14,8 +14,8 @@ const OH: &str = "wsh(or_d(pk(@0),and_v(v:pkh(@1),after(1260000))))";
 
 /// The remedy names the `--network` to rerun with first: `upgrade` works on
 /// a wallet that exists, and its default is mainnet.
-const TO_TEST: &str = ", but `--network` is testnet: if this wallet is on mainnet, change no key: rerun with `--network main` and a mainnet tip in `--height` and `--time`. Only if the wallet is on testnet: export each key named again with its signer set to a test network (a tpub, at the same path), then rerun";
-const TO_MAIN: &str = ", but `--network` is main: if this wallet is on signet, testnet or regtest, change no key: rerun with `--network signet`, `--network testnet` or `--network regtest` and that network's tip in `--height` and `--time`. Only if the wallet is on mainnet: export each key named again with its signer set to mainnet (an xpub, at the same path), then rerun";
+const TO_TEST: &str = ", but `--network` is testnet: if this wallet is on mainnet, first check that every key and descriptor is for that network. If any is for another network, export it again on the correct network at the same paths. Then rerun with `--network main` and a mainnet tip in `--height` and `--time`. Only if the wallet is on testnet: export each key named again with its signer set to a test network (a tpub, at the same path), then rerun";
+const TO_MAIN: &str = ", but `--network` is main: if this wallet is on signet, testnet or regtest, first check that every key and descriptor is for that network. If any is for another network, export it again on the correct network at the same paths. Then rerun with `--network signet`, `--network testnet` or `--network regtest` and that network's tip in `--height` and `--time`. Only if the wallet is on mainnet: export each key named again with its signer set to mainnet (an xpub, at the same path), then rerun";
 
 /// The remedy `to` when a key of `--witness-descriptor` is named.
 fn witnessed(to: &str, network: &str) -> String {

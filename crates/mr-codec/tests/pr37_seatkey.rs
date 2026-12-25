@@ -182,3 +182,29 @@ fn pr37_seatkey_convention_at_270028() {
     assert_eq!(l[0].seat, 0);
     assert_eq!(mr_codec::layout::PURPOSE_NUMBER, 270_028);
 }
+
+#[test]
+fn seat_line_reports_passphrase_presence_per_matching_letter() {
+    use mr_codec::seeds::PassphraseKey;
+    let left = SeedSpec::tag(2, "pr37-other").words().unwrap();
+    let right = SeedSpec::tag(2, "pr37-third").words().unwrap();
+    let mut options = SeedOptions::default();
+    options.passphrases.push((
+        PassphraseKey::Position(2),
+        zeroize::Zeroizing::new(String::from("TREZOR")),
+    ));
+    let seeds = read_seeds(&[left.as_str(), right.as_str()], &options).unwrap();
+    let known = SeedSpec::tag(2, "pr37");
+    for fingerprint in [false, true] {
+        let key = line(2, 2, &known, PATH, fingerprint);
+        let refusal = seatkey::check(&[key], &seeds, Network::Testnet).unwrap_err();
+        if fingerprint {
+            assert!(matches!(
+                refusal,
+                Error::SeatLineFingerprint { given: true, .. }
+            ));
+        } else {
+            assert!(matches!(refusal, Error::SeatLineXpub { given, .. } if given == [false, true]));
+        }
+    }
+}

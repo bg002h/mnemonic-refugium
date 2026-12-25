@@ -213,7 +213,7 @@ fn ms_verify_reads_approval_embedded_plan() {
     let fp = c_fp(&s.hb);
     let sha = hand_back(&s.hb).plan_sha256;
     let want_out = format!(
-        "plate SEED C: DEVICE is key C (bob, cosigner): matches; its title must read \"SEED C: DEVICE\"\nverify code {}\n",
+        "plate SEED C: DEVICE (paper: SEED C: SIGNING DEVICE ONLY) is key C (bob, cosigner): matches; check the title on your backup: SEED C: DEVICE (paper: SEED C: SIGNING DEVICE ONLY)\nverify code {}\n",
         verify_code(&sha, "key C", &fp)
     );
     assert_eq!(v.out, want_out, "{v:?}");
@@ -237,7 +237,7 @@ fn ms_verify_key_match() {
     let fp = c_fp(&s.hb);
     let sha = hand_back(&s.hb).plan_sha256;
     let want_out = format!(
-        "plate SEED C: DEVICE is key C (bob, cosigner): matches; its title must read \"SEED C: DEVICE\"\nverify code {}\n",
+        "plate SEED C: DEVICE (paper: SEED C: SIGNING DEVICE ONLY) is key C (bob, cosigner): matches; check the title on your backup: SEED C: DEVICE (paper: SEED C: SIGNING DEVICE ONLY)\nverify code {}\n",
         verify_code(&sha, "key C", &fp)
     );
     assert_eq!(v.out, want_out, "{v:?}");
@@ -276,7 +276,7 @@ fn ms_verify_root_match() {
         .map(|c| c.fingerprint.clone())
         .collect();
     let want_out = format!(
-        "plate {KEEP} is root 1 (alice, creator): matches; its title must read \"{KEEP}\"\nverify code {}\n",
+        "plate {KEEP} (paper: ROOT 1: OFFLINE COMPUTER ONLY) is root 1 (alice, creator): matches; check the title on your backup: {KEEP} (paper: ROOT 1: OFFLINE COMPUTER ONLY)\nverify code {}\n",
         verify_code(&h.plan_sha256, "root 1", &fps.join(","))
     );
     assert_eq!(v.out, want_out, "{v:?}");

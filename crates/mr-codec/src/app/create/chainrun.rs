@@ -1350,7 +1350,13 @@ fn successor(
             let path = mr_codec::plates::show_path(&want);
             at76_lines.push(chain_text::at76(i, l, &path));
             if let Some(l) = l.filter(|&l| at29_seat(i, l)) {
-                at76_lines.push(chain_text::at29(i, l, &path, network));
+                at76_lines.push(chain_text::at29_for_roots(
+                    i,
+                    l,
+                    &path,
+                    network,
+                    root_letters.as_ref(),
+                ));
             }
         }
     }
@@ -2139,13 +2145,17 @@ impl Step7 {
                 }
             }
         };
-        chain_text::at21(&chain_text::At21In {
-            head: self.head(root_letters),
-            free: self.fresh.clone(),
-            hot_seat: h,
-            option2,
-            no_room: no_room.is_some(),
-        })
+        chain_text::at21_with_seats(
+            &chain_text::At21In {
+                head: self.head(root_letters),
+                free: self.fresh.clone(),
+                hot_seat: h,
+                option2,
+                no_room: no_room.is_some(),
+            },
+            &self.old,
+            self.hot.map(|h| h.1),
+        )
     }
 
     /// AT18 whole (spec §5e *No room*, lines 1 to 5): line 2's AT76 lines

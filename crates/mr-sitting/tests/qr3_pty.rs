@@ -60,7 +60,7 @@ fn ms_si_photo_withheld_at_8mib_memlock_pty() {
     let shown = flat(&p);
     assert!(
         shown.contains("The recovery sheet is not offered on this computer: checking it needs more memory than mr-sitting can keep locked in RAM (")
-            && shown.contains("). Every backup is already read back."),
+            && shown.contains("(Resource temporarily unavailable (os error 11)). Every backup is already read back."),
         "{shown}"
     );
     assert!(!text(&p).contains("Type sheet to make it"), "{}", text(&p));

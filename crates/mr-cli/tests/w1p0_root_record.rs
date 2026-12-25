@@ -58,8 +58,8 @@ fn st_rr_07(n: usize) -> String {
     )
 }
 
-fn st_rr_01(path: &str, os: &str) -> String {
-    format!("`--root-record` {path}: cannot read the file: {os}")
+fn st_rr_01(os: &str) -> String {
+    format!("`--root-record` file: cannot read the file: {os}")
 }
 
 fn st_rr_05(path: &str, line: usize, what: &str) -> String {
@@ -718,11 +718,12 @@ fn ms_rr_file_refusals() {
     // `--root-first-card`, exit 1 not 2).
     let missing = "/nonexistent-w1p0/hand-back.txt";
     let o = rec_run_at(&j, missing, &[], "");
-    refusal(&o, 32, &st_rr_01(missing, &os_error(missing)));
+    assert!(!String::from_utf8_lossy(&o.stderr).contains(missing));
+    refusal(&o, 32, &st_rr_01(&os_error(missing)));
     let mut a = j.create_args(NET, false);
     a.extend(["--root-record".to_owned(), missing.to_owned()]);
     let o = run_with_stdin(&a, "");
-    refusal(&o, 32, &st_rr_01(missing, &os_error(missing)));
+    refusal(&o, 32, &st_rr_01(&os_error(missing)));
     // ST-RR-02: version 2.
     let v2 = write_text(
         "hb-v2",
@@ -732,9 +733,7 @@ fn ms_rr_file_refusals() {
     refusal(
         &o,
         2,
-        &format!(
-            "`--root-record` {v2} line 1: version 2 is newer than this release reads (1): use a newer release of mr and mr-sitting"
-        ),
+        "`--root-record` file line 1: version 2 is newer than this release reads (1): use a newer release of mr and mr-sitting",
     );
     // ST-RR-03: network main, every record the same key at main's kind.
     let mut main_hb = hb.clone();
@@ -749,9 +748,7 @@ fn ms_rr_file_refusals() {
     refusal(
         &o,
         8,
-        &format!(
-            "`--root-record` {main}: this hand-back is for network main; this run is on signet"
-        ),
+        "`--root-record` file: this hand-back is for network main; this run is on signet",
     );
     // ST-RR-02: `network main` alone: the first record's xpub is signet's (§5).
     let only = edit(&hb_text(&hb), "network signet", "network main");
@@ -767,7 +764,7 @@ fn ms_rr_file_refusals() {
         &o,
         2,
         &format!(
-            "`--root-record` {p} line {n}: {first}: record is @<j>=[<fp>/<path>]<xpub>: a seat number 0 to 255, the block's fingerprint (8 lowercase hex digits), a path with h for hardened steps, and an extended public key of the network (tpub on a test network, xpub on main)"
+            "`--root-record` file line {n}: {first}: record is @<j>=[<fp>/<path>]<xpub>: a seat number 0 to 255, the block's fingerprint (8 lowercase hex digits), a path with h for hardened steps, and an extended public key of the network (tpub on a test network, xpub on main)"
         ),
     );
     // ST-RR-04: key blocks only.
@@ -778,9 +775,7 @@ fn ms_rr_file_refusals() {
     refusal(
         &o,
         2,
-        &format!(
-            "`--root-record` {p}: this hand-back has no root: give its keys with `--keys-file`, without `--root-record` and `--root-first-card`"
-        ),
+        "`--root-record` file: this hand-back has no root: give its keys with `--keys-file`, without `--root-record` and `--root-first-card`",
     );
     // Leg 2: `network main` and no root block: ST-RR-03, not ST-RR-04.
     let mut main_no_root = keys_only.clone();
@@ -791,7 +786,7 @@ fn ms_rr_file_refusals() {
     refusal(
         &o,
         8,
-        &format!("`--root-record` {p}: this hand-back is for network main; this run is on signet"),
+        "`--root-record` file: this hand-back is for network main; this run is on signet",
     );
 }
 
@@ -806,7 +801,7 @@ fn ms_rr_record_holds_together() {
     let case = |text: String, line: usize, what: &str| {
         let p = write_text("hb-holds", &text);
         let o = rec_run_at(&j, &p, &[], "");
-        refusal(&o, 2, &st_rr_05(&p, line, what));
+        refusal(&o, 2, &st_rr_05("file", line, what));
     };
     // (a) a letter with no child line, at the `letters` line.
     case(
@@ -915,12 +910,12 @@ fn ms_rr_record_check() {
     };
     // (a) fingerprint 00000000.
     let ja = with_key(&j, 1, wrong_fp(&j, 1));
-    let (o, p) = rec_run(&ja, &hb, &[]);
+    let (o, _) = rec_run(&ja, &hb, &[]);
     refusal(
         &o,
         1,
         &st_rr_06(
-            &p,
+            "file",
             1,
             'D',
             1,
@@ -935,12 +930,12 @@ fn ms_rr_record_check() {
     let rec = record(&other, 1, net());
     let (_, tail) = rec.split_once('/').expect("a record");
     let jb = with_key(&j, 1, format!("[{}/{tail}", d_fp("")));
-    let (o, p) = rec_run(&jb, &hb, &[]);
+    let (o, _) = rec_run(&jb, &hb, &[]);
     refusal(
         &o,
         1,
         &st_rr_06(
-            &p,
+            "file",
             1,
             'D',
             1,
@@ -950,12 +945,12 @@ fn ms_rr_record_check() {
     // (c) no `record @1` line for key D.
     let mut hc = hb.clone();
     hc.keys[1].records.clear();
-    let (o, p) = rec_run(&j, &hc, &[]);
+    let (o, _) = rec_run(&j, &hc, &[]);
     refusal(
         &o,
         1,
         &st_rr_06(
-            &p,
+            "file",
             1,
             'D',
             1,
@@ -964,12 +959,12 @@ fn ms_rr_record_check() {
     );
     // Leg 1: @0 and @1 both wrong: seat @0 only (letter B).
     let jboth = with_key(&ja, 0, wrong_fp(&j, 0));
-    let (o, p) = rec_run(&jboth, &hb, &[]);
+    let (o, _) = rec_run(&jboth, &hb, &[]);
     refusal(
         &o,
         1,
         &st_rr_06(
-            &p,
+            "file",
             0,
             'B',
             1,
@@ -1006,9 +1001,9 @@ fn ms_rr_has_no_key_tail() {
     let mut j = j1_signet();
     j.keys.retain(|k| !k.starts_with("@1="));
     let hb = j1_hb(&j);
-    let (o, p) = rec_run(&j, &hb, &[]);
+    let (o, _) = rec_run(&j, &hb, &[]);
     let want = format!(
-        "@1 has no key: give it as `--keys @1=KEY`, KEY its mk1 plate or the `[fingerprint/path]xpub` record its signer exports at {}; `mr` never generates a seed: the hand-back {p} holds seat @1's key in key D's record lines; give it to `create` with the other records",
+        "@1 has no key: give it as `--keys @1=KEY`, KEY its mk1 plate or the `[fingerprint/path]xpub` record its signer exports at {}; `mr` never generates a seed: the hand-back file holds seat @1's key in key D's record lines; give it to `create` with the other records",
         path_of(1)
     );
     refusal(&o, 2, &want);
@@ -1163,17 +1158,17 @@ fn ms_rr_hot_search_refused() {
         .words_text()
         .to_string();
     let seeds = vec!["--seeds".to_owned(), b_words];
-    let (o, p) = rec_run(&j, &hb, &seeds);
-    refusal(&o, 2, &st_rr_19(&p, 'B', 1));
+    let (o, _) = rec_run(&j, &hb, &seeds);
+    refusal(&o, 2, &st_rr_19("file", 'B', 1));
     // Leg 1: refused after the record check: `--keys` @1 wrong gives
     // ST-RR-06 for seat @1, not ST-RR-19.
     let other = own_seed('D', 1, "");
     let jw = with_key(&j, 1, record(&other, 1, net()));
-    let (o, p) = rec_run(&jw, &hb, &seeds);
+    let (o, _) = rec_run(&jw, &hb, &seeds);
     code(&o, 1);
     holds(
         &err(&o),
-        &format!("mr: seat @1 (letter D) is root 1's child D by the hand-back {p}"),
+        "mr: seat @1 (letter D) is root 1's child D by the hand-back file",
     );
     lacks(&err(&o), "this run makes no hot child of it");
 }
@@ -1454,11 +1449,11 @@ fn ms_rr_letters_none_root() {
     let r = record(&x, 1, net());
     let (_, xpub) = r.split_once(']').expect("a record");
     bad.keys[1].records[0].xpub = xpub.to_owned();
-    let (o, p) = rec_run(&j, &bad, &[]);
+    let (o, _) = rec_run(&j, &bad, &[]);
     code(&o, 1);
     holds(
         &err(&o),
-        &format!("mr: seat @1 (letter D) is root 1's child D by the hand-back {p}"),
+        "mr: seat @1 (letter D) is root 1's child D by the hand-back file",
     );
 }
 
@@ -1500,13 +1495,11 @@ fn typed_numbering_leg() {
     let mut tb = j1_signet();
     tb.template = t.template.clone();
     tb.keys = bad.clone();
-    let (o, p) = rec_run(&tb, &hb, &[]);
+    let (o, _) = rec_run(&tb, &hb, &[]);
     refusal(
         &o,
         1,
-        &format!(
-            "seat @0 (typed @1, letter B) is root 1's child B by the hand-back {p}, but the key given for seat @0 (typed @1) is not the hand-back's: its fingerprint is 00000000; the hand-back's is b38db19b. Give each seat of a root's seed the key of the hand-back's record line for that seat"
-        ),
+        "seat @0 (typed @1, letter B) is root 1's child B by the hand-back file, but the key given for seat @0 (typed @1) is not the hand-back's: its fingerprint is 00000000; the hand-back's is b38db19b. Give each seat of a root's seed the key of the hand-back's record line for that seat",
     );
     // Both wrong: typed @0 (D, stored @1) is the first in typed order.
     tb.keys = vec![
@@ -1521,11 +1514,11 @@ fn typed_numbering_leg() {
     );
     // D's key missing (typed @0, stored @1): the root tail names stored @1.
     tb.keys = vec![t.keys[0].clone()];
-    let (o, p) = rec_run(&tb, &hb, &[]);
+    let (o, _) = rec_run(&tb, &hb, &[]);
     code(&o, 2);
     holds(
         &err(&o),
-        &format!("the hand-back {p} holds seat @1 (typed @0)'s key in key D's record lines"),
+        "the hand-back file holds seat @1 (typed @0)'s key in key D's record lines",
     );
     // Key D's block has no record for typed @0 (stored @1): ST-RR-06 (c)
     // names the stored seat, and the print layer adds "(typed @0)".
@@ -1595,36 +1588,36 @@ fn ms_rr_record_check_root_made_excluded() {
     // Leg 1: an executor's letter (K59 (a)), the forged key: ST-RR-06 (b).
     let j = journey(&EXECUTOR);
     let hb = j1_hb(&j);
-    let (o, p) = rec_run(&with_key(&j, 1, forged()), &hb, &[]);
-    refusal(&o, 1, &st_rr_06(&p, 1, 'D', 1, WHY_B));
+    let (o, _) = rec_run(&with_key(&j, 1, forged()), &hb, &[]);
+    refusal(&o, 1, &st_rr_06("file", 1, 'D', 1, WHY_B));
     // Leg 2: a co-signer's letter, G5 overridden: ST-RR-06 (b), before G5's
     // override warning.
     let j = journey(&["alice=creator:B", "bob=cosigner:D"]);
     let hb = j1_hb(&j);
-    let (o, p) = rec_run(
+    let (o, _) = rec_run(
         &with_key(&j, 1, forged()),
         &hb,
         &s(&["--accept-grown-cosigner"]),
     );
-    refusal(&o, 1, &st_rr_06(&p, 1, 'D', 1, WHY_B));
+    refusal(&o, 1, &st_rr_06("file", 1, 'D', 1, WHY_B));
     lacks(&err(&o), "is grown from root 1 (--accept-grown-cosigner)");
     // Leg 3: a letter no role lists: ST-RR-06 (b), not the kit refusal.
     let j = journey(&["alice=creator:B"]);
     let hb = j1_hb(&j);
-    let (o, p) = rec_run(&with_key(&j, 1, forged()), &hb, &[]);
-    refusal(&o, 1, &st_rr_06(&p, 1, 'D', 1, WHY_B));
+    let (o, _) = rec_run(&with_key(&j, 1, forged()), &hb, &[]);
+    refusal(&o, 1, &st_rr_06("file", 1, 'D', 1, WHY_B));
     lacks(&err(&o), "no kit holds seed D");
     // Leg 4: leg 1's set, J1's own key, key D's block without `record @1`:
     // ST-RR-06 (c).
     let j = journey(&EXECUTOR);
     let mut hc = j1_hb(&j);
     hc.keys[1].records.clear();
-    let (o, p) = rec_run(&j, &hc, &[]);
+    let (o, _) = rec_run(&j, &hc, &[]);
     refusal(
         &o,
         1,
         &st_rr_06(
-            &p,
+            "file",
             1,
             'D',
             1,

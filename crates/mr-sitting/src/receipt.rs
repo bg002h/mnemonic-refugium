@@ -243,6 +243,18 @@ mod tests {
             crate::finalize::reference(&serde_json::json!({"names": {}}), hb)["core"].clone();
         let (_, inv, _): (String, Vec<(String, String, String)>, Vec<String>) =
             serde_json::from_str(core["inventory"].as_str().expect("inventory")).expect("json");
+        let named =
+            crate::finalize::reference(&serde_json::json!({"names":{"alice":"Alice Example"}}), hb);
+        let (_, renamed, _): (String, Vec<(String, String, String)>, Vec<String>) =
+            serde_json::from_str(named["core"]["inventory"].as_str().unwrap()).unwrap();
+        let mut expected = inv.clone();
+        assert!(expected.iter().any(|(name, _, _)| name == "alice"));
+        for (name, _, _) in &mut expected {
+            if name == "alice" {
+                *name = "Alice Example".into();
+            }
+        }
+        assert_eq!(renamed, expected);
         let creator = inv
             .iter()
             .find(|(_, _, v)| v.starts_with("root "))
@@ -270,11 +282,7 @@ mod tests {
             std::fs::write(&path, &file).expect("write the golden");
         }
         let golden = std::fs::read(&path).expect("tests/fixtures/receipt-v1.golden.json");
-        assert_eq!(
-            String::from_utf8_lossy(&file),
-            String::from_utf8_lossy(&golden),
-            "the result file of the fixed inputs"
-        );
+        assert_eq!(file, golden, "the result file of the fixed inputs");
     }
 
     /// Pm28 (4.4): a `main` receipt never has `test_network_skip` true.

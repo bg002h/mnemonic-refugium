@@ -97,7 +97,12 @@ pub(super) fn seed_page(
         if k > 0 {
             page.push_str("<br>");
         }
-        page.push_str(&row.join(" "));
+        for (i, group) in row.iter().enumerate() {
+            if i != 0 {
+                page.push(' ');
+            }
+            page.push_str(group);
+        }
     }
     page.push_str("</p><h2>Scan in mr-sitting · ms1</h2>");
     qr_svg(&mut page, ms1.as_bytes())?;
@@ -265,4 +270,18 @@ impl Session<'_, '_> {
             &[],
         )
     }
+}
+
+#[cfg(test)]
+#[test]
+fn seed_page_groups_without_an_intermediate_join() {
+    let page = seed_page(
+        "test",
+        "plan",
+        "test",
+        "12345678901234567890123456789012345678901234",
+        &[0; 16],
+    )
+    .unwrap();
+    assert!(page.contains("1234 5678 9012 3456 7890 1234 5678 9012 3456 7890<br>1234"));
 }

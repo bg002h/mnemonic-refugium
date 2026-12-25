@@ -270,7 +270,7 @@ fn m10a_stub_mismatch_verify_fails() {
     assert_eq!(
         text,
         format!(
-            "verify fails: the mk1 plates are not bound to this card: its (0, 0) stub is {}; plate 2 carries 01020304: re-mint that plate before engraving",
+            "verify fails: the mk1 plates are not bound to this card: its (0, 0) stub is {}; plate 2 carries 01020304: for a kept seat, retry with --card PREDECESSOR first. Otherwise re-mint that plate before engraving",
             plates::stub_hex(&stub)
         )
     );

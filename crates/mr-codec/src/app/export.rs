@@ -232,7 +232,7 @@ pub fn run(
         // Spec §7 `--network` (§9 Q47, *default*, build review M-4 of the
         // PR 34/35 build): `export`'s descriptors are what a watch-only
         // wallet imports, inactive, to watch, so a path-convention card that
-        // fills a seat from its Pubkeys TLV needs `--network` given, exit 1,
+        // fills a seat from its Pubkeys TLV needs `--network` given, exit 8,
         // before any seat is filled.
         mr_codec::network::check_tlv_handout(&card, crate::app::common::network_given()).map_err(
             |e| {
@@ -549,8 +549,19 @@ pub fn run(
         // Each shape's members the row check refuses (errata E117).
         let mut refused: Vec<ShapeSkips> = Vec::with_capacity(card.shape_count());
         for k in 0..card.shape_count() {
+            let shape_ev = mr_codec::chain::set_evaluator(&all, ci, k)?;
+            if k > 0 {
+                let shape = card.shape(k)?;
+                for line in guard::policy_warnings(&shape_ev, shape.table()).lines {
+                    r.warn(format!(
+                        "{card_tag}{}: {}",
+                        shape.label(),
+                        shape.in_card_seats(&line)
+                    ));
+                }
+            }
             refused.push(ShapeSkips::of(
-                mr_codec::chain::set_evaluator(&all, ci, k)?,
+                shape_ev,
                 (card.shape_count() > 1)
                     .then(|| card.shape(k).map(|x| x.label()))
                     .transpose()?,
@@ -1593,9 +1604,8 @@ fn unscanned_lines(
             // A seed of the parent's letter was given and did not seat the
             // hot child: giving it again does not help (errata E52 R2-18).
             let parent_given = seeds.and_then(|s| {
-                s.with_letter(h.parent)
-                    .first()
-                    .map(|sd| sd.has_passphrase())
+                let parents = s.with_letter(h.parent);
+                (!parents.is_empty()).then(|| parents.iter().any(|sd| sd.has_passphrase()))
             });
             if let Some(pp) = parent_given {
                 line.push_str(&format!(
@@ -3039,8 +3049,13 @@ fn entry_sources(
                         })
                 };
                 if let Some(why) = why {
+                    let remedy = if p.has_passphrase() {
+                        format!("check the passphrase given for seed {}", p.position())
+                    } else {
+                        format!("give it with `--passphrase-stdin {}`", p.position())
+                    };
                     not_child.push(format!(
-                        "seed {n} has letter {l} but its child {}/{index} {why}: it is not this entry's child, so its wallet is not printed; seed {n} is not this card's parent, or its passphrase is wrong (a BIP-85 child depends on its parent's passphrase: give it with `--passphrase-stdin {n}`): give the child's own words with `--seeds` and `--child N={l}/{}/{index}`",
+                        "seed {n} has letter {l} but its child {}/{index} {why}: it is not this entry's child, so its wallet is not printed; seed {n} is not this card's parent, or its passphrase is wrong (a BIP-85 child depends on its parent's passphrase: {remedy}): give the child's own words with `--seeds` and `--child N={l}/{}/{index}`",
                         c.length.words(),
                         c.length.words(),
                         n = p.position()

@@ -165,7 +165,11 @@ using `jade_client` 1.0.41 installed from the Blockstream/Jade tag `1.0.41`
 Kivy app); do not use it. Jade has no `signet` network: it uses `testnet`, so
 the unit must be set up to allow test networks. Unlocking (`auth_user`) talks
 to Blockstream's pinserver, so it needs network access. In `run.sh`, list the
-Jade fingerprints in `JADE_FPS`; Coldcards stay on the SD/QR route.
+Jade fingerprints in `JADE_FPS`. The runner passes the selected fingerprint as
+`EXPECTED_JADE_FP`. Set it yourself for direct register, address or sign calls
+(eight hex digits). A mismatch stops the request before it reaches the signer.
+A fingerprint helps catch a wrong device or wallet. Check the full policy and
+transaction on the device as well. Coldcards stay on the SD/QR route.
 
 jade.py takes the first Jade serial port it finds and never compares the unit's
 fingerprint with `FPS`: connect one Jade at a time, and read the fingerprint in

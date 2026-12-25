@@ -784,6 +784,25 @@ fn start_edge(bin: &str) -> u32 {
     hi
 }
 
+fn drive_panic_note(payload: &(dyn std::any::Any + Send)) -> String {
+    let text = payload
+        .downcast_ref::<String>()
+        .map(String::as_str)
+        .or_else(|| payload.downcast_ref::<&str>().copied())
+        .unwrap_or("non-text panic");
+    format!(" drive panic: {text:?}")
+}
+
+#[test]
+fn drive_panic_note_keeps_the_step_on_one_line() {
+    assert_eq!(
+        drive_panic_note(&"lost\nstep"),
+        r#" drive panic: "lost\nstep""#
+    );
+    assert!(drive_panic_note(&String::from("timeout")).contains("timeout"));
+    assert!(drive_panic_note(&1u8).contains("non-text"));
+}
+
 /// Ruling 1, best-effort (architect-mr295-abort-band-1208), the approval route on a pty: `sit
 /// --best-effort-memory` under an address-space limit (`prlimit --as`, which unlocking cannot
 /// lift) stepped by 1000000 from 1000000 to 12000000 above the binary's start edge, found at run
@@ -820,43 +839,23 @@ fn ms_eos_best_effort_oom_wipes() {
             &Opts::wrapped(&rt.0),
         );
         let mut bodies = Vec::new();
+        let mut note = String::new();
         if p.wait_tui_or_end() {
             let d = common::drive::approval_drive("plan-c.txt").bounded(60);
             bodies = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
                 common::drive::drive(&mut p, &d)
             }))
-            .unwrap_or_default();
+            .unwrap_or_else(|payload| {
+                note = drive_panic_note(payload.as_ref());
+                Vec::new()
+            });
         }
         let code = p.finish();
         let r = common::drive::run_of(&p, code, &bodies, &[]);
-        let tail: Vec<&str> = r.err.lines().rev().take(2).collect();
-        let kind = match (r.code, r.signal) {
-            (0, None) => "end",
-            (32, None)
-                if tail.len() == 2
-                    && tail[0] == ST_END_19
-                    && ab_unwiped(tail[1])
-                    && !r
-                        .err
-                        .contains("mr-sitting: stopped: this sitting needs more memory") =>
-            {
-                "emergency"
-            }
-            // The wallet check's thread could not start under the limit (session.rs
-            // `run_closing`): ST-W-12, the sitting stops before any backup (SI-STOP-B).
-            (2, None)
-                if tail.len() == 2
-                    && tail[0] == ST_END_19
-                    && tail[1] == common::SI_STOP_B
-                    && r.err.contains("The wallet check did not run.") =>
-            {
-                "check-not-run"
-            }
-            _ => "BAD",
-        };
+        let kind = best_effort_kind(&r);
         let left = rt.0.join("refugium-sitting").exists();
         log.push(format!(
-            "{lim} {kind} code={} sig={:?} left={left}",
+            "{lim} {kind} code={} sig={:?} left={left}{note}",
             r.code, r.signal
         ));
         if kind == "emergency" {
@@ -1493,4 +1492,56 @@ fn ms_eos_thread_refused_signal_stack_sitting_goes_on() {
             .any(|l| l.contains(common::SI_STOP_C)),
         "{run:?}"
     );
+}
+
+fn best_effort_kind(r: &common::Run) -> &'static str {
+    let tail: Vec<&str> = r.err.lines().rev().take(2).collect();
+    match (r.code, r.signal) {
+        (0, None) => "end",
+        (32, None)
+            if tail.len() == 2
+                && tail[0] == ST_END_19
+                && ab_unwiped(tail[1])
+                && !r
+                    .err
+                    .contains("mr-sitting: stopped: this sitting needs more memory") =>
+        {
+            "emergency"
+        }
+        // The wallet check's thread could not start under the limit (session.rs
+        // `run_closing`): ST-W-12, the sitting stops before any backup (SI-STOP-B).
+        (2, None)
+            if tail.len() == 2
+                && tail[0] == ST_END_19
+                && tail[1] == common::SI_STOP_B
+                && r.err.contains("The wallet check did not run.") =>
+        {
+            "check-not-run"
+        }
+        _ => "BAD",
+    }
+}
+
+#[test]
+fn check_not_run_requires_the_complete_stop_tail() {
+    let warning = "The wallet check did not run.";
+    let stop = common::SI_STOP_B;
+    let mut r = common::Run {
+        code: 2,
+        signal: None,
+        out: String::new(),
+        err: format!("{warning}\n{stop}\n{ST_END_19}\n"),
+    };
+    assert_eq!(best_effort_kind(&r), "check-not-run");
+    r.signal = Some(15);
+    assert_eq!(best_effort_kind(&r), "BAD");
+    r.signal = None;
+    for bad in [
+        format!("{stop}\n{ST_END_19}"),
+        format!("{warning}\n{ST_END_19}"),
+        format!("{warning}\n{stop}"),
+    ] {
+        r.err = bad;
+        assert_eq!(best_effort_kind(&r), "BAD");
+    }
 }

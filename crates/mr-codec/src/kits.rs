@@ -719,7 +719,7 @@ pub struct KitRoot {
 /// shape's own slot 0; fold I final review, WA-C1).
 #[derive(Debug, Clone)]
 pub struct KitShape<'a> {
-    /// The shape's number, from 1.
+    /// The shape's number, from 1 for the kit list. In chain_shapes each card numbers from 0.
     pub k: usize,
     /// The shape's evaluator, in the shape's own `@j`.
     pub ev: &'a Evaluator,
@@ -735,6 +735,7 @@ pub struct KitShape<'a> {
 /// hot seat of the card it belongs to.
 #[derive(Debug, Clone)]
 pub(crate) struct ChainShape<'a> {
+    pub digest: String,
     /// The shape, in its own card's seats.
     pub shape: KitShape<'a>,
     /// Its card's seat letters (`Card::seat_letters`).
@@ -2669,7 +2670,7 @@ fn check_roles(card: &KitCard, roles: &[RoleDecl]) -> Result<(), Error> {
             }
         )
     });
-    for r in roles {
+    for (role_index, r) in roles.iter().enumerate() {
         for l in &r.listed {
             let s = match l {
                 Listed::Hot => {
@@ -2779,15 +2780,18 @@ fn check_roles(card: &KitCard, roles: &[RoleDecl]) -> Result<(), Error> {
         }
         // One seed listed twice in one role is refused, at the later item,
         // after this role's per-item refusals.
-        let mut earlier: Vec<&SeedRef> = Vec::new();
-        for s in r.seeds() {
-            if earlier.iter().any(|t| names_same_seed(&shared, t, s)) {
-                return Err(Error::RoleGrammar {
-                    token: r.text(),
-                    why: format!("`{s}` is listed twice"),
-                });
+        for (j, item) in r.listed.iter().enumerate() {
+            let Listed::Seed(seed) = item else { continue };
+            if let Some(i) = r.listed[..j].iter().position(
+                |prev| matches!(prev, Listed::Seed(first) if names_same_seed(&shared, first, seed)),
+            ) {
+                return Err(Error::RoleDuplicate(format!(
+                    "`--role` value {}: item {} of the letters names the same seed as item {}; write `--role NAME=ROLE[:LETTERS]`",
+                    role_index + 1,
+                    j + 1,
+                    i + 1
+                )));
             }
-            earlier.push(s);
         }
     }
     if let Some(h) = card.hot.or(card.chain_hot) {
@@ -2972,12 +2976,11 @@ fn heir_tests(card: &KitCard, roles: &[RoleDecl]) -> Result<HeirNotes, Error> {
                 continue;
             };
             if spends_today(card, v, &held, first, 0)? {
-                let keys = spending_seats(card, v, &held, first, 0)?;
                 return Err(Error::HeirSpendsToday {
                     name: r.name.clone(),
                     epoch: first,
                     path: spending_keys(card, v, &held, first, 0)?,
-                    seat_map: seat_map_clause(card, &r.name, &keys),
+                    seat_map: format!(" (card {})", card.chain_shapes[e].digest),
                 });
             }
         }

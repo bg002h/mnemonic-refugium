@@ -2087,9 +2087,6 @@ fn fi_create_root_no_fp_known_names_no_refused_flag() {
     );
 }
 
-/// secmn pp-s1-3 (Brian 2026-12-06, `memory/secmn-held-rulings-1206.md` item 4):
-/// the end of input at root 1's passphrase prompt is refused, exit 2, and
-/// mints nothing.
 /// `create --root -` of J1 on signet, its root's passphrase `TREZOR` and a
 /// space, with `extra` flags.
 fn create_edge(extra: &[&str]) -> Output {
@@ -2129,6 +2126,7 @@ fn edge_space_child_check_reads_as_typed() {
     assert!(out(&o).contains("letter B: matched"), "{}", out(&o));
 }
 
+/// EOF at root 1’s passphrase prompt exits 2 and mints no card.
 #[test]
 fn create_root_passphrase_end_of_input_refused() {
     let mut j = root_fixtures::j1();

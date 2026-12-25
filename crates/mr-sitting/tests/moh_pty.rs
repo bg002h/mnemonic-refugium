@@ -137,10 +137,7 @@ fn sitting_child_shows_load_page_per_letter() {
     }
 }
 
-/// The approval policy of an owner-heir sitting with an absolute lock (B3 asks the tip). Its two
-/// seats are `plan-moh.txt`'s, both held: the reference finalizer's wallet is then 2 of seat 0
-/// (seed B, grown from root 1) and seat 1 (seed C), with no extra seat of its own, so a path is
-/// restorable from the two kits alone.
+/// The owner signs alone now, the heir alone after the approved height.
 const OWNER_HEIR_POLICY: &str = "template wsh(or_d(pk(@0),and_v(v:pkh(@1),after(870000))))";
 
 /// T14: an owner-heir sitting answered from B3 to B13 over the pty by the owner-heir arm of the
@@ -248,7 +245,18 @@ fn moh_b13_delivers_secret_only_inventory() {
         assert!(i["copies"].as_array().is_some_and(|c| !c.is_empty()), "{i}");
     }
     let rows = r["recovery"].as_array().expect("recovery");
-    assert!(!rows.is_empty(), "{r}");
+    assert_eq!(rows.len(), 2, "{r}");
+    for (person, when) in [("Alice", "any time"), ("Carol", "block 870,000")] {
+        assert!(
+            rows.iter().any(|row| {
+                let holders = row["holders"].as_array().unwrap();
+                holders.len() == 1
+                    && holders[0].as_str().unwrap().contains(person)
+                    && row["path"].as_str().unwrap().contains(when)
+            }),
+            "{r}"
+        );
+    }
     assert!(
         rows.iter().all(|row| row["restorable"] == true),
         "{}",
@@ -287,6 +295,10 @@ fn moh_public_item_in_inventory_stops_before_b7() {
     assert!(
         !shown.contains("Make every seed backup as a page on screen?"),
         "B7 was shown:\n{shown}"
+    );
+    assert!(
+        String::from_utf8_lossy(p.bytes()).contains("The finalized kit inventory cannot be read."),
+        "unexpected stop: {shown}"
     );
     assert_eq!(code, 2, "nothing delivered:\n{shown}");
     assert!(common::delivered_result(&rt.0).is_none());

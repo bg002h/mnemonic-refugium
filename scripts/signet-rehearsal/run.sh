@@ -76,7 +76,7 @@ is_jade() { [[ " $JADE_FPS " == *" $1 "* ]]; }
 jade() { "$JADE" "$HERE/jade.py" "$@" 2>>"$D/jade.err"; }
 # jade.py exit status: 0 ok, 1 the Jade refused, 2 no Jade / not unlocked / pinserver,
 # 64 usage. JRC/JOUT hold the last jade_try; jade_result names it for results.tsv.
-jade_try() { JRC=0; JOUT=$(jade "$@") || JRC=$?; }
+jade_try() { local expected=$1; shift; JRC=0; JOUT=$(EXPECTED_JADE_FP="$expected" jade "$@") || JRC=$?; }
 jade_result() { case $JRC in 0) echo ok;; 1) echo refused;; *) echo error;; esac; }
 jade_pause() { pause "connect and unlock the Jade $1 (pinserver needs network)"; }
 # Jade names must be under 16 characters: m15-<4 hex of case>-<e>.<s>.
@@ -286,7 +286,7 @@ stage_register() {
             seats=$((seats+1))
             if is_jade "$fp"; then
                 jade_pause "$fp"
-                jade_try register "$name" "$D/reg/policy-$e-$s.txt"; r=$(jade_result)
+                jade_try "$fp" register "$name" "$D/reg/policy-$e-$s.txt"; r=$(jade_result)
                 if [ "$r" = ok ]; then record register "$e,$s" "$fp" ok "jade.py $name: $JOUT"
                 else record register "$e,$s" "$fp" "$r" "jade.py $name: $(tail -1 "$D/jade.err")"; fi
                 echo "$r" > "$D/reg/jade-$fp-$e-$s"; [ "$r" != error ] || errs=$((errs+1))
@@ -411,7 +411,7 @@ stage_display() {
             fi
             if is_jade "$fp"; then
                 jade_pause "$fp"
-                jade_try address "$(jname "$e" "$s")" 0 0; r=$(jade_result); j=$(tail -1 <<<"$JOUT")
+                jade_try "$fp" address "$(jname "$e" "$s")" 0 0; r=$(jade_result); j=$(tail -1 <<<"$JOUT")
                 if [ "$r" = ok ] && [ "$j" = "$a" ]; then record display "$e,$s" "$fp" ok "jade.py $j"
                 elif [ "$r" = ok ]; then record display "$e,$s" "$fp" mismatch "jade.py: $j; expected $a"; bad=$((bad+1))
                 else record display "$e,$s" "$fp" "$r" "jade.py: $(tail -1 "$D/jade.err"); expected $a"; bad=$((bad+1)); fi
@@ -471,7 +471,7 @@ sign_send() { # name psbt
         q=
         if is_jade "$fp"; then
             jade_pause "$fp"
-            jade_try sign "$D/psbt/$n.psbt" "$D/psbt/$n-$fp.psbt"; r=$(jade_result)
+            jade_try "$fp" sign "$D/psbt/$n.psbt" "$D/psbt/$n-$fp.psbt"; r=$(jade_result)
             if [ "$r" = ok ]; then q=$(cat "$D/psbt/$n-$fp.psbt"); record "sign:$n" - "$fp" ok jade.py
             else record "sign:$n" - "$fp" "$r" "jade.py: $(tail -1 "$D/jade.err")"; fi
         else

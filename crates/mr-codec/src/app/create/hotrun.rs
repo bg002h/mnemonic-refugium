@@ -1789,3 +1789,20 @@ pub(crate) fn at80_parent_replaced_of(i: &SuccessorHotIn) -> Option<String> {
     };
     Some(at80_parent_replaced(i.h, p_seat, &hs))
 }
+
+#[test]
+fn history_orders_given_cards_before_the_superseded_one() {
+    // Identical public fixture in both roles isolates ordering from the
+    // contents. Only the superseded card is marked owner_own.
+    let text = "mr1pqtz7g65x9ql27ejqpqggqpsfs2ye5hdsqyeeuqdlnd53qja4rke";
+    let read = |flag| {
+        sibling::read_one(flag, 0, text, &[], Network::Main, &mut Default::default()).unwrap()
+    };
+    let mut a = CreateRequest::default();
+    a.supersedes = Some(text.to_owned());
+    let h = history(&a, &[read("--sibling")], &[&read("--supersedes")]).unwrap();
+    assert_eq!(
+        h.cards.iter().map(|c| c.owner_own).collect::<Vec<_>>(),
+        [false, true]
+    );
+}

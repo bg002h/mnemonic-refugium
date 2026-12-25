@@ -463,8 +463,11 @@ fn ms_w1t_x_practice_start_body() {
         dir.trim_end_matches('/').ends_with("practice-one-seed"),
         "{dir}"
     );
-    assert!(rest.contains("refugium-plan-70000007.txt now"), "{rest}");
-    assert!(body.contains("the hand-back and the closing files as the sitting goes on"));
+    assert!(
+        rest.contains("refugium-plan-70000007.txt and approval now"),
+        "{rest}"
+    );
+    assert!(body.contains("the hand-back, result and closing files as the sitting goes on"));
 }
 
 /// K14: every case runs both rows in line mode (K7.8): an empty line at every prompt but each

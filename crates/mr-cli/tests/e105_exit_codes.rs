@@ -241,3 +241,27 @@ fn e105_write_error_adds_32() {
         assert!(e.contains("mr: cannot write the output"), "{e}");
     }
 }
+
+#[test]
+fn e105_verb_help_bits() {
+    use clap::CommandFactory;
+    for command in mr_cli::Cli::command().get_subcommands() {
+        let o = mr(&[command.get_name(), "--help"]);
+        code(&o, 0);
+        assert!(
+            out(&o)
+                .trim_end()
+                .lines()
+                .last()
+                .unwrap()
+                .starts_with("Exit bits:"),
+            "{}",
+            command.get_name()
+        );
+    }
+}
+
+#[test]
+fn e105_invalid_template_before_missing_role() {
+    code(&mr(&["create", "garbage("]), 2);
+}

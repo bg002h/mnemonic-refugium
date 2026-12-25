@@ -216,7 +216,6 @@
 ["m2_str_vec_valid16", "mr1qqqqqqqqqqqqqqqq5saqe93dj7z0t"]
 ["m4_hdr_vec_version7_single_refused", "a single string whose card version is 7, refused, named as most"]
 ["m6_pay_vec_md1_version12_refused", "The known md1 payload versions of mr v1 are exactly 4 and 8"]
-["m8_chunk_header_layout", "Each chunk is mr1, a 37-bit chunk header"]
 ["m8_chunk_symbol_pad_refused", "so is a chunk whose data after the chunk header is not a whole"]
 ["m8_chunk_vec_first_symbol_l", "so every chunk string begins mr1l"]
 ["m8_chunk_vec_pad34_extra_byte_refused", "pad 3 or 4 (slice length 0 or 3 mod 5), read as one extra zero byte"]

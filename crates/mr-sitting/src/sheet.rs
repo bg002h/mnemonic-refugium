@@ -264,6 +264,13 @@ const MAX_CARD_CHOICES: usize = 256;
 /// sentence of any choice, whether or not a string is blamed for it, or the
 /// sentence for a set with too many ways.
 pub(crate) fn unread_cards(strings: &[&str]) -> (Vec<Option<String>>, Option<String>) {
+    judge_cards(strings, crate::kit::card_fault)
+}
+
+pub(crate) fn judge_cards(
+    strings: &[&str],
+    judge: impl Fn(&[String]) -> Option<Option<String>>,
+) -> (Vec<Option<String>>, Option<String>) {
     use mk_codec::string_layer::{StringLayerHeader, decode_string};
     use std::collections::{BTreeMap, BTreeSet};
     let mut faults = Vec::new();
@@ -361,7 +368,7 @@ pub(crate) fn unread_cards(strings: &[&str]) -> (Vec<Option<String>>, Option<Str
                 .collect();
         }
         for card in choices {
-            match crate::kit::card_fault(&card) {
+            match judge(&card) {
                 None => good.extend(card),
                 Some(sentence) => {
                     refused = refused.or_else(|| sentence.clone());
@@ -913,11 +920,15 @@ pub(crate) fn probe_refusal(e: &str, st17: bool) -> Option<String> {
     })
 }
 
+fn photo_budget(size: usize) -> usize {
+    MAX_PIXELS as usize * 16 + size
+}
+
 /// W9 (SI-PHOTO erratum): whether a photo read of the largest accepted image could run now.
 /// Best-effort mode always can (and probes nothing, so no refusal is left pending); otherwise the
 /// kernel is asked as `Prepared::try_new` asks, at the largest pixel count and file size.
 pub(crate) fn photo_check_fits() -> bool {
-    crate::valve::best_effort() || crate::valve::probe(MAX_PIXELS as usize * 16 + MAX_BYTES).is_ok()
+    crate::valve::best_effort() || crate::valve::probe(photo_budget(MAX_BYTES)).is_ok()
 }
 
 pub(crate) fn photo(path: &Path) -> Result<Prepared> {
@@ -1060,18 +1071,34 @@ impl Drop for Prepared {
     }
 }
 
+// Forget the handle only when the adapter has released every mapping.
+fn stop_stream<T: Copy>(stream: &mut Option<T>, stop: impl FnOnce(T) -> bool) -> Result<()> {
+    if let Some(handle) = *stream {
+        if !stop(handle) {
+            return Err("Could not stop the camera cleanly. Reconnect it and retry.");
+        }
+        *stream = None;
+    }
+    Ok(())
+}
+
+#[test]
+fn failed_stream_stop_preserves_the_handle_for_retry() {
+    let mut stream = Some(42);
+    assert!(stop_stream(&mut stream, |_| false).is_err());
+    assert_eq!(stream, Some(42));
+    stop_stream(&mut stream, |id| id == 42).unwrap();
+    assert_eq!(stream, None);
+    stop_stream(&mut stream, |_| panic!("already released")).unwrap();
+}
+
 impl Prepared {
     pub(crate) fn stop(&mut self) -> Result<()> {
         self.bad_frames = 0;
-        if let Some(stream) = self.stream.take() {
-            // SAFETY: take releases the single owner while its fd is still live.
-            if unsafe { sitting_camera_stop(stream.as_ptr()) } != 0 {
-                // The adapter kept its struct (a map would not release): keep the handle for a retry.
-                self.stream = Some(stream);
-                return Err("Could not stop the camera cleanly. Reconnect it and retry.");
-            }
-        }
-        Ok(())
+        stop_stream(&mut self.stream, |stream| {
+            // SAFETY: this exclusive borrow owns the stream and its file descriptor is live.
+            unsafe { sitting_camera_stop(stream.as_ptr()) == 0 }
+        })
     }
 
     /// The unit rows' constructor: they test the valve, so they run in best-effort mode (E-SIT-71).
@@ -1093,7 +1120,7 @@ impl Prepared {
         // is allocated only after the consent, for the same reason.
         // In default mode (E-SIT-71) a refusal refuses this read alone: nothing is unlocked and
         // nothing is read (the sentinel [`PROBE_REFUSED`]; each caller shows ST-HARD-16, -17 or -11).
-        if crate::valve::probe(MAX_PIXELS as usize * 16 + size).is_err() {
+        if crate::valve::probe(photo_budget(size)).is_err() {
             return Err(PROBE_REFUSED);
         }
         Ok(Self {
@@ -1224,6 +1251,38 @@ pub(crate) fn camera(index: usize) -> Result<Prepared> {
 mod tests {
     use super::*;
     use qrcodegen_no_heap::{QrCode, QrCodeEcc, Version};
+
+    #[test]
+    fn only_exact_ms1_counts_for_creator_verification() {
+        let line = include_str!("../../../testdata/version-rule.tsv")
+            .lines()
+            .find(|line| line.starts_with("ms1-ok-entropy\t"))
+            .unwrap();
+        let plate = line.split('\t').nth(3).unwrap();
+        let meta = r#"{"scope":"creator"}"#;
+        let digest = crate::session::sha256_hex(meta.as_bytes());
+        let part = format!("refugium-sheet-v1 {digest} 1/1\n{meta}");
+        let read = |s: &str| {
+            classify(vec![
+                Zeroizing::new(part.as_bytes().to_vec()),
+                Zeroizing::new(s.as_bytes().to_vec()),
+            ])
+            .unwrap()
+        };
+        let exact = read(plate);
+        assert_eq!(exact.canonical_ms1, 1);
+        assert_eq!(exact.creator_manifest().unwrap().as_str(), meta);
+        // Whitespace is accepted by the text reader but is not an exact photo record.
+        let padded = format!("{plate} ");
+        assert!(crate::brought::parse(&padded).is_ok());
+        let sheet = read(&padded);
+        assert_eq!(sheet.canonical_ms1, 0);
+        assert_eq!(sheet.seeds.len(), 1);
+        assert_eq!(
+            sheet.creator_manifest().unwrap_err(),
+            "Unexpected QR record on the creator sheet."
+        );
+    }
 
     #[test]
     fn rotated_png_sheet_keeps_raw_entropy_and_merges_equivalent_codes() {
@@ -1546,6 +1605,17 @@ mod tests {
     #[test]
     fn camera_stop_keeps_the_stream_when_unmap_fails() {
         run_camera_fixture("camera-teardown.c");
+    }
+
+    #[test]
+    fn short_camera_stride_is_rejected_even_with_a_full_buffer() {
+        let fmt = CameraFormat {
+            width: 2,
+            height: 2,
+            stride: 3,
+            ..Default::default()
+        };
+        assert!(fmt.image(&[0; 8]).is_err());
     }
 
     #[test]

@@ -227,6 +227,12 @@ fn sec_export_shapek_skip_line_every_shape() {
             "{}",
             out(&o)
         );
+        assert!(
+            err(&o).lines().any(|line| line.contains(&c.label[1])
+                && line.contains("owner policy, which `create` refuses; recovery")),
+            "{}",
+            err(&o)
+        );
         let file = std::fs::read_to_string(&heir).expect("the heir file");
         for k in 0..2 {
             let lead = format!("skipped: slot 1 of card {}, {}, at", c.d8, c.label[k]);

@@ -65,7 +65,7 @@ impl crate::net::Ui for StdinUi {
 pub(crate) fn install_valve_gate() {
     mr_cli::common::set_pre_secret_read(valve_read_gate);
     // A stop signal ends a read (E-SIT-70): std's buffered read does not return on one.
-    mr_cli::common::set_line_reader(|| crate::net::read_line_z(0));
+    mr_cli::common::set_checked_line_reader(|| crate::net::checked_line(0));
 }
 
 /// Runs `mr-sitting child`: `mr child` behind the valve's consent.
@@ -134,7 +134,7 @@ pub fn root(
 }
 
 /// §9.2 with N = 237: the rolls as a coins string (`1` -> `H`, `0` -> `T`).
-/// Refusals (exit 1): ST-D-16 by position, ST-D-07, ST-D-08, and `mr
+/// Refusals (exit 2): ST-D-16 by position, ST-D-07, ST-D-08, and `mr
 /// root`'s all-one-digit refusal.
 pub(crate) fn dice_hand_coins(rolls: &str) -> Result<Zeroizing<String>, Failure> {
     let chars: Zeroizing<Vec<char>> =

@@ -34,6 +34,8 @@ pub struct Drive {
     /// The longest the drive may run, in seconds (default 120; a no-skip plan-full run takes
     /// 97-102 s on an idle machine: see `bounded`).
     pub bound: u64,
+    /// Rule names only, recorded at answer time rather than scraped from old screen text.
+    pub answered: std::rc::Rc<std::cell::RefCell<Vec<&'static str>>>,
     /// The answers to the "Paper or steel?" questions, in the order asked ("" or absent: paper).
     pub forms: Vec<String>,
 }
@@ -53,6 +55,7 @@ impl Drive {
             until: None,
             over: Vec::new(),
             bound: 120,
+            answered: Default::default(),
             forms: Vec::new(),
         }
     }
@@ -255,6 +258,22 @@ const RULES: [(&str, Kind); 53] = [
     ),
 ];
 
+/// Scanner help is shared with brought seeds. Require the backup instruction too.
+fn plate_readback(body: &str) -> bool {
+    let text = body.split_whitespace().collect::<Vec<_>>().join(" ");
+    text.contains("Scan its ms1 or CompactSeedQR")
+        && text.contains("words from the paper or steel, not from memory.")
+}
+
+#[test]
+fn scanner_hint_alone_is_not_a_plate_readback() {
+    let hint = "Scan its ms1 or CompactSeedQR";
+    assert!(!plate_readback(hint));
+    assert!(plate_readback(&format!(
+        "{hint}. Or type its 24 words from the paper\n or steel, not from memory."
+    )));
+}
+
 /// The newest prompt in `b`: its rule index, the end of its text, and how many times its text
 /// shows.
 fn newest(b: &str) -> Option<(usize, usize, usize)> {
@@ -435,7 +454,8 @@ pub fn drive(p: &mut Pty, d: &Drive) -> Vec<Vec<String>> {
         if p.ended() {
             return bodies;
         }
-        let b = p.term_last().body().join(" ");
+        let screen = p.term_last();
+        let b = screen.body().join(" ");
         if d.until.as_ref().is_some_and(|u| b.contains(u.as_str())) {
             return bodies;
         }
@@ -447,10 +467,8 @@ pub fn drive(p: &mut Pty, d: &Drive) -> Vec<Vec<String>> {
             p.send("\r");
             return bodies;
         }
-        // The KIT BACKUP viewer a public hand copy opens before its "make backup ... now" line
-        // (restored; the seed viewer opens only on Q): Esc returns to the screen. The pty body shows
-        // only the QR, recognised by its finder pattern.
-        let viewer = b.contains("█▀▀▀▀▀█");
+        // Only the public hand-copy viewer opens without a user request.
+        let viewer = kit_viewer(&screen);
         if viewer {
             if !esc_sent {
                 p.send("\x1b");
@@ -472,8 +490,7 @@ pub fn drive(p: &mut Pty, d: &Drive) -> Vec<Vec<String>> {
         // FIX_walk_qr3_backups_1212 §W6: the r2 read-back's seed form (instruction ST-SF-09, "Scan its
         // ms1 or CompactSeedQR") carries the scanner help a brought seed's prompt has; it is the plate read-back
         // ("type it from the paper"), with that rule's `over`, count and shown words.
-        let i = if RULES[i].1 == Kind::Brought && b[..end].contains("Scan its ms1 or CompactSeedQR")
-        {
+        let i = if RULES[i].1 == Kind::Brought && plate_readback(&b[..end]) {
             RULES
                 .iter()
                 .position(|r| r.0 == "type it from the paper")
@@ -528,6 +545,7 @@ pub fn drive(p: &mut Pty, d: &Drive) -> Vec<Vec<String>> {
                 d.forms.get(nth[i]).map_or("", String::as_str)
             )];
         }
+        d.answered.borrow_mut().push(RULES[i].0);
         nth[i] += 1;
         if std::env::var_os("MR_DRIVE_TRACE").is_some() {
             eprintln!(
@@ -753,4 +771,35 @@ pub fn owner_heir_drive(p: &mut Pty) -> OwnerHeirScreens {
         b11,
         b13: p.term().body().join("\n"),
     }
+}
+
+fn kit_viewer(screen: &super::Term) -> bool {
+    let title = " REFUGIUM  /  KIT BACKUP";
+    let version = format!("{} ({})", env!("CARGO_PKG_VERSION"), mr_cli::GIT_COMMIT);
+    // seed_form::header leaves one cell clear on the right.
+    let expected = if screen.cols >= title.len() + version.len() + 4 {
+        format!(
+            "{title}{version:>width$}",
+            width = screen.cols - title.len() - 1
+        )
+    } else {
+        title.to_owned()
+    };
+    screen.lines()[0] == expected
+}
+
+#[test]
+fn harness_kit_viewer_uses_the_heading() {
+    let screen =
+        |name: &str| super::Term::render(format!(" REFUGIUM  /  {name}\r\n█▀▀▀▀▀█").as_bytes());
+    let version = format!("{} ({})", env!("CARGO_PKG_VERSION"), mr_cli::GIT_COMMIT);
+    let first = format!(
+        "KIT BACKUP{version:>width$}",
+        width = super::Term::COLS - " REFUGIUM  /  KIT BACKUP".len() - 1
+    );
+    assert!(kit_viewer(&screen(&first)));
+    assert!(!kit_viewer(&screen("KIT BACKUP")));
+    assert!(!kit_viewer(&screen("KIT BACKUP OTHER")));
+    assert!(!kit_viewer(&screen("SEED BACKUP")));
+    assert!(!kit_viewer(&screen("SCAN")));
 }

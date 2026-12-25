@@ -135,7 +135,7 @@ fn a24(i: u32) -> Seed {
 
 /// A record run on the owner-heir preset, hot `@0` (seed A fills no
 /// seat), child A/24/`i`, `--first-hot-child A`.
-fn oh_record(i: u32) -> Cr {
+pub(super) fn oh_record(i: u32) -> Cr {
     rec(
         oh_hot_seeds(&[1]).with(&["--first-hot-child", "A"]),
         &value_a(ChildLength::Words24, i),
@@ -3114,7 +3114,7 @@ fn xrkk_hot_key_upgrade_refused() {
     ok(&c);
     let remedy = |witness: &str| {
         format!(
-            ", but `--network` is testnet: if this wallet is on mainnet, change no key: rerun with `--network main` and a mainnet tip in `--height` and `--time`. Only if the wallet is on testnet: export each key named again with its signer set to a test network (a tpub, at the same path){witness}, then rerun"
+            ", but `--network` is testnet: if this wallet is on mainnet, first check that every key and descriptor is for that network. If any is for another network, export it again on the correct network at the same paths. Then rerun with `--network main` and a mainnet tip in `--height` and `--time`. Only if the wallet is on testnet: export each key named again with its signer set to a test network (a tpub, at the same path){witness}, then rerun"
         )
     };
     let o = run_with_stdin(&hot_at_main(a.clone(), &[5]), DEV);

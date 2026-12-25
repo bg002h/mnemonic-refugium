@@ -76,8 +76,15 @@ impl Offline {
         self.state = Some(dir);
         self
     }
+    pub(crate) fn is_practice(&self) -> bool {
+        self.practice.is_some()
+    }
+
     /// The power-loss note's path (`marker::path`, or under the seam's state folder).
     pub(crate) fn marker_path(&self) -> Option<PathBuf> {
+        if self.is_practice() {
+            return None;
+        }
         match &self.state {
             Some(dir) => crate::marker::path_in(Some(dir.as_os_str()), None, &self.id),
             None => crate::marker::path(&self.id),
@@ -135,6 +142,13 @@ impl Offline {
         }
         Ok(this)
     }
+    pub(crate) fn approved_tip(&self) -> Option<mr_codec::eval::Tip> {
+        Some(mr_codec::eval::Tip {
+            height: self.value["height"].as_i64()?,
+            time: self.value["median_time"].as_i64()?,
+        })
+    }
+
     /// Whether the approval runs the minimal owner-heir route. Without the `owner_heir` mark it
     /// keeps the route it was approved with: any line `preset owner-heir`. With it, the mark is
     /// true and the policy has exactly one `preset` or `template` line, the owner-and-heir one.
@@ -228,9 +242,8 @@ impl Offline {
         d
     }
     /// The approval's text for the holder, then the chain-tip step when the policy has an absolute
-    /// lock (mr#278 review s1 I1). `None` at the end of input, or when the approval carries no
-    /// readable block height and median block time for that step.
-    pub(crate) fn review(&self, ui: &mut dyn crate::net::Ui) -> Option<()> {
+    /// lock. A stopped review has already printed its final text and returns its exit code.
+    pub(crate) fn review(&self, ui: &mut dyn crate::net::Ui) -> Result<(), u8> {
         ui.task_heading("Review the approved wallet");
         // D11: both times as dates (UTC), never a Unix time.
         let date = |key: &str| {
@@ -255,14 +268,16 @@ impl Offline {
         ui.say(&format!("Approval SHA-256: {}", self.id));
         let policy = self.value["policy"].as_str().unwrap_or_default();
         if crate::tipcheck::absolute_locks(policy).is_empty() {
-            return Some(());
+            return Ok(());
         }
         let (Some(height), Some(median_time)) = (
             self.value["height"].as_i64(),
             self.value["median_time"].as_i64(),
         ) else {
-            ui.say("The approval has no readable block height and median block time, so the chain tip cannot be checked. Approve the wallet again on the desktop.");
-            return None;
+            crate::wipe::mark_end_printed();
+            ui.say_final("The approval has no readable block height and median block time, so the chain tip cannot be checked. Approve the wallet again on the desktop.");
+            ui.say_final(crate::wipe::ST_END_19);
+            return Err(mr_cli::exit_codes::INVALID);
         };
         crate::tipcheck::confirm(
             ui,
@@ -273,6 +288,7 @@ impl Offline {
             },
             policy,
         )
+        .ok_or_else(|| crate::sit::end_of_input_stop(ui))
     }
     pub(crate) fn request(&self, handback: Option<&str>) -> Result<Value, String> {
         let mut cmd = Command::new(&self.companion);
@@ -490,6 +506,13 @@ impl Offline {
     /// `<id>` and a newline at `path`, replacing an earlier mark (the folder is this user's alone).
     fn mark(path: &Path, id: &str) -> std::io::Result<()> {
         let parent = path.parent().unwrap_or(Path::new("."));
+        use std::os::unix::fs::MetadataExt;
+        let meta = std::fs::symlink_metadata(parent)?;
+        // SAFETY: geteuid has no preconditions.
+        let uid = unsafe { libc::geteuid() };
+        if !meta.is_dir() || meta.uid() != uid || meta.mode() & 0o022 != 0 {
+            return Err(std::io::ErrorKind::PermissionDenied.into());
+        }
         let mut f = tempfile::NamedTempFile::new_in(parent)?;
         f.write_all(format!("{id}\n").as_bytes())?;
         f.persist(path).map(|_| ()).map_err(|e| e.error)
@@ -503,6 +526,8 @@ impl Offline {
         f.write_all(bytes)
             .and_then(|_| f.as_file().sync_all())
             .map_err(|e| e.to_string())?;
+        #[cfg(test)]
+        tests::publication_probe(path, f.path());
         if let Err(e) = f.persist_noclobber(path) {
             if e.error.kind() != std::io::ErrorKind::AlreadyExists
                 || read_regular(path, bytes.len()).ok().as_deref() != Some(bytes)
@@ -597,6 +622,30 @@ pub(crate) fn read_regular(path: &Path, limit: usize) -> std::io::Result<Vec<u8>
 mod tests {
     use super::*;
 
+    thread_local! {
+        static EXPECT_STAGING: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    }
+
+    pub(super) fn publication_probe(target: &Path, staged: &Path) {
+        if EXPECT_STAGING.replace(false) {
+            assert_eq!(staged.parent(), target.parent());
+            assert!(!target.exists());
+            assert_eq!(std::fs::read(staged).unwrap(), b"complete");
+        }
+    }
+
+    #[test]
+    fn complete_public_file_precedes_publication() {
+        let dir = tempfile::tempdir().unwrap();
+        let target = dir.path().join("transfer");
+        EXPECT_STAGING.set(true);
+        Offline::write(&target, b"complete").unwrap();
+        assert!(!EXPECT_STAGING.get());
+        assert_eq!(std::fs::read(&target).unwrap(), b"complete");
+        assert!(Offline::write(&target, b"conflict").is_err());
+        assert_eq!(std::fs::read(target).unwrap(), b"complete");
+    }
+
     /// architect-handback-no-typed-hash-1208 MR-1: the result check the desktop also shows:
     /// the first 16 hex of SHA-256 of the result JSON, in four groups of four.
     #[test]
@@ -671,6 +720,17 @@ mod tests {
     }
 
     #[test]
+    fn offline_names_validate_display_values_only() {
+        let e = name_load(json!({"not\na label":"Dave"}))
+            .err()
+            .unwrap_or_default();
+        assert!(
+            e.starts_with("Could not start the matching offline finalizer"),
+            "{e}"
+        );
+    }
+
+    #[test]
     fn ms_offline_names_absent_not_refused() {
         let bytes = serde_json::to_vec(&json!({"format":"refugium-offline-sitting-3"})).unwrap();
         let id = crate::session::sha256_hex(&bytes);
@@ -706,6 +766,7 @@ mod tests {
             assert_eq!(sent["approval"][k], approved[k], "{k} was changed");
         }
         assert_eq!(sent["approval"], approved);
+        assert_eq!(sent["owner_heir"], true);
     }
 
     /// MR-2 (architect-handback-c1-1208): delivering marks the result in the session's RAM folder
@@ -757,6 +818,14 @@ mod tests {
             Some(want.as_str()),
             "the mark is written before the result"
         );
+    }
+
+    #[test]
+    fn practice_has_no_delivery_marker() {
+        let mut approval = approval2().with_state(std::env::current_dir().unwrap());
+        assert!(approval.marker_path().is_some());
+        approval.practice = Some(json!({}));
+        assert!(approval.marker_path().is_none());
     }
 
     fn approval2() -> Offline {
@@ -893,6 +962,8 @@ mod tests {
         let f = o.finalize(&hb).unwrap();
         let (core, labels) = (f.core, f.labels);
         assert_eq!(labels, json!([]));
+        assert!(!f.refuges.as_array().unwrap().is_empty());
+        assert_eq!(f.executors, json!([]));
         assert_eq!(core["format"], "refugium-offline-result-1");
         assert_eq!(core["approval"], o.id());
         assert_eq!(core["handback"], hb.as_str());
@@ -918,7 +989,10 @@ mod tests {
         let receipt = json!({"format":"refugium-sitting-receipt-1"});
         let file = Offline::result_file_v2(&core, &receipt);
         let v: Value = serde_json::from_slice(&file).unwrap();
-        assert!(v.get("labels").is_none() && !String::from_utf8(file).unwrap().contains("labels"));
+        let text = String::from_utf8(file).unwrap();
+        for field in ["labels", "refuges", "executors"] {
+            assert!(v.get(field).is_none() && !text.contains(field), "{field}");
+        }
         assert_eq!(
             v["core"], core,
             "the file's core is the finalizer's, unaltered"
@@ -937,6 +1011,15 @@ mod tests {
         }
     }
 
+    #[test]
+    fn printed_skip_needs_the_specific_receipt_state() {
+        let mut o = approval("template wsh(pk(@0))");
+        o.value["receipt_states"] = json!(["verified"]);
+        assert!(!o.takes_printed_not_read_back());
+        o.value["receipt_states"] = json!(["verified", "printed-not-read-back"]);
+        assert!(o.takes_printed_not_read_back());
+    }
+
     fn approval(policy: &str) -> Offline {
         Offline::for_test(
             json!({"format":"refugium-offline-sitting-1","network":"signet",
@@ -946,6 +1029,18 @@ mod tests {
         )
     }
 
+    #[test]
+    fn unreadable_tip_ends_with_approval_remedy_without_eof_text() {
+        let mut a = approval("template wsh(or_d(pk(@0),and_v(v:pkh(@1),after(870000))))\nname F");
+        a.value["height"] = Value::Null;
+        let mut ui = Script(Vec::new(), ["unused".to_owned()].into());
+        assert_eq!(a.review(&mut ui), Err(2));
+        assert_eq!(ui.1.len(), 1);
+        assert!(ui.0.iter().any(|l| l.contains("Approve the wallet again")));
+        assert_eq!(ui.0.last().unwrap(), crate::wipe::ST_END_19);
+        assert!(!ui.0.iter().any(|l| l.contains(crate::wipe::ST_END_03)));
+    }
+
     /// mr#278 review s1 I1, D11: the approval's own review is the chain-tip step's call site: a
     /// policy with an absolute lock shows B3 (Enter confirms the approval's tip), and one without
     /// asks nothing.
@@ -953,7 +1048,7 @@ mod tests {
     fn rv_review_asks_the_chain_tip_only_for_a_policy_with_an_absolute_lock() {
         let locked = "template wsh(or_d(pk(@0),and_v(v:pkh(@1),after(870000))))\nname F";
         let mut ui = Script(Vec::new(), ["".to_owned()].into());
-        assert_eq!(approval(locked).review(&mut ui), Some(()));
+        assert_eq!(approval(locked).review(&mut ui), Ok(()));
         assert!(ui.1.is_empty(), "Enter answered B3");
         let said = ui.0.join("\n");
         assert!(
@@ -964,11 +1059,12 @@ mod tests {
         );
         // End of input inside the step stops the review.
         let mut ui = Script(Vec::new(), std::collections::VecDeque::new());
-        assert_eq!(approval(locked).review(&mut ui), None);
+        assert_eq!(approval(locked).review(&mut ui), Err(2));
+        assert!(ui.0.iter().any(|l| l.contains(crate::wipe::ST_END_03)));
         // No absolute lock: the review shows the approval and asks nothing.
         let plain = "template wsh(pk(@0))\nname F";
         let mut ui = Script(Vec::new(), std::collections::VecDeque::new());
-        assert_eq!(approval(plain).review(&mut ui), Some(()));
+        assert_eq!(approval(plain).review(&mut ui), Ok(()));
         assert!(!ui.0.join("\n").contains("Block 850,000"));
     }
 
@@ -1041,4 +1137,18 @@ pub(crate) fn is_owner_heir_line(line: &str) -> bool {
                     && n.parse::<u64>()
                         .is_ok_and(|n| (1..500_000_000).contains(&n))
             })
+}
+
+#[test]
+fn result_mark_requires_private_directory() {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("mark");
+    for mode in [0o720, 0o702] {
+        std::fs::set_permissions(dir.path(), std::fs::Permissions::from_mode(mode)).unwrap();
+        assert!(Offline::mark(&path, "fixture").is_err());
+        assert!(!path.exists());
+    }
+    std::fs::set_permissions(dir.path(), std::fs::Permissions::from_mode(0o700)).unwrap();
+    Offline::mark(&path, "fixture").unwrap();
 }

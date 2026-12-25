@@ -211,3 +211,14 @@ fn sec_export_next_shape0_seats_every_seed() {
         assert_eq!(keys_of(&desc), want, "{desc}");
     }
 }
+
+#[test]
+fn parent_only_record_names_the_unused_path() {
+    let a = mix_addendum(&n_sig());
+    let e = mr_codec::api::record_plates(a, vec![rec('C', 1, 0)], SIG).unwrap_err();
+    assert!(
+        e.message.contains("not used by this card") && e.message.contains("parent"),
+        "{}",
+        e.message
+    );
+}

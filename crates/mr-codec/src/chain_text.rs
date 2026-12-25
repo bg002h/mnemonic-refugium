@@ -144,7 +144,7 @@ pub fn at9_not_given(k: usize, id: &str) -> String {
 /// AT10 (spec §5d *The stub check across a chain*, L21115-21117).
 pub fn at10(seat: u8) -> String {
     format!(
-        "seat @{seat}'s plate carries no stub of this addendum's shapes: it was minted for the parent card; give the parent card with `--card`"
+        "seat @{seat}'s plate carries no stub of this addendum's shapes: check the plate and wallet. If this seat came from the parent card, give that card with `--card`"
     )
 }
 
@@ -532,7 +532,7 @@ pub fn at89_kept_fingerprint(seat: u8, fp: &str, letter: u8, fp_seat: &str) -> S
 }
 
 /// A predecessor without the path convention and no `--room` (spec §5d
-/// L20544-20546), exit 1.
+/// L20544-20546), exit 2.
 pub fn no_path_convention(d: &str) -> String {
     format!(
         "card {d} has no path convention: its successor is a full move, every seat at a new round; give `--room 16 --shapes <file>` in place of every shape or field flag given but `--horizon` (<file> every shape you keep, in card seats, keys at the new round's paths; 16 keeps the default room)"
@@ -1148,7 +1148,7 @@ pub fn at77_hot_kept(h: u8, child: &str, p: char, x: char, r: u32) -> String {
 // passed already joined by `crate::seeds::and_list`.
 
 /// AT3 (spec §5d *The `--kits-updated` gate*, L21280-21289), `<d>` the
-/// positional card's digest. Refusal, exit 1 (the CLI adds "mr: ").
+/// positional card's digest. Refusal, exit 8 (the CLI adds "mr: ").
 pub fn at3_gate(d: &str) -> String {
     format!(
         "every kit must hold the card with digest {d} before an address is taken from it: an heir whose kit lacks it never finds these funds. Give `--kits-updated {d}` only after every holder has told you that `mr verify --digest {d}` passed at their kit; mailing the card is not enough. To register this card on a signer to sign, run `mr member` with `--for-spend --as policy` instead: it needs no `--kits-updated`. To watch this card's funds, import the descriptors `mr export` prints, given every card of this set with `--card`: your node hands out no address from them, so that needs no `--kits-updated`"
@@ -1390,7 +1390,7 @@ pub fn procedure_list_line(name: &str, title: &str) -> String {
     format!("{name}: {title}")
 }
 
-/// `mr procedure`'s unknown-name refusal, usage, exit 2 (spec §5d,
+/// `mr procedure`'s unknown-name refusal, usage, exit 64 (spec §5d,
 /// L21689-21691). The name is never printed (§7's output allowlist, E47:
 /// it may be pasted seed words), so the spec's "\<name\>" is named by its
 /// position.
@@ -1645,9 +1645,27 @@ pub fn at18_hot_line(h: u8, j: u32, c: &HotClauseIn) -> String {
 /// and on no signer of the creator's; `path` as in AT76, `network` printed
 /// even when it is main.
 pub fn at29(seat: u8, letter: u8, path: &str, network: Network) -> String {
+    at29_for_roots(seat, letter, path, network, None)
+}
+
+pub(crate) fn at29_for_roots(
+    seat: u8,
+    letter: u8,
+    path: &str,
+    network: Network,
+    roots: Option<&RootLetters>,
+) -> String {
+    let plate = match roots {
+        Some(RootLetters::PerRoot(map)) => map
+            .iter()
+            .find(|(_, ls)| ls.contains(&letter))
+            .map(|(n, _)| format!("root {n} plate")),
+        _ => None,
+    };
+    let plate = plate.as_deref().unwrap_or("root plate");
     let l = letter_char(letter);
     format!(
-        "seat @{seat} (letter {l}) is root-made and on no signer of yours: get its key at {path} in one of two ways: take the root plate out, run `mr child --network {network} --letters {l}`, load the words on a signer at this sitting with the passphrase that seed was given when it was made, or with none if it was given none, export the key, and wipe that signer; or ask its holder to export it from their own plate"
+        "seat @{seat} (letter {l}) is root-made and on no signer of yours: get its key at {path} in one of two ways: take the {plate} out, run `mr child --network {network} --letters {l}`, load the words on a signer at this sitting with the passphrase that seed was given when it was made, or with none if it was given none, export the key, and wipe that signer; or ask its holder to export it from their own plate"
     )
 }
 
@@ -1725,7 +1743,13 @@ pub fn at18(x: &At18In) -> String {
         );
         lines.push(at76(e.seat, e.letter, &e.path));
         if let (true, Some(l)) = (e.at29, e.letter) {
-            lines.push(at29(e.seat, l, &e.path, x.head.network));
+            lines.push(at29_for_roots(
+                e.seat,
+                l,
+                &e.path,
+                x.head.network,
+                x.head.root_letters.as_ref(),
+            ));
         }
     }
     if let Some((h, j, c)) = &x.hot {
@@ -1897,6 +1921,12 @@ fn at21_file(added: &[At21Added], eight_shapes: bool) -> String {
 /// unless `no_room` (*No room*); option (2) as [`At21Option2`] gives it.
 /// The root is root 1 (spec: "\<n\> is 1 (the first `--root -`)").
 pub fn at21(x: &At21In) -> String {
+    at21_with_seats(x, &[], None)
+}
+
+/// Use the old live letters, including the parent of a hot seat, to
+/// attribute the replacement seats without changing the successor map.
+pub(crate) fn at21_with_seats(x: &At21In, old: &[Option<u8>], parent: Option<u8>) -> String {
     let opt1 = format!(
         "a root makes seeds at its first card only, so root 1 cannot back a new seat here. Either (1), recommended for one person, funds stay where they are: give the new seat an ordinary seed at a free letter ({}), keep its ms1 plate, write it in the journal, and run {}",
         letters_list(&x.free),
@@ -1924,9 +1954,40 @@ pub fn at21(x: &At21In) -> String {
         format!("{opt1} without `--root`; or (2) a new root for the whole set: ")
     };
     let lead = |seats: &[u8]| -> String {
+        let made = match &x.head.root_letters {
+            Some(RootLetters::PerRoot(roots)) if !old.is_empty() => {
+                let groups = roots
+                    .iter()
+                    .map(|(number, letters)| {
+                        let group: Vec<_> = seats
+                            .iter()
+                            .copied()
+                            .filter(|&i| {
+                                let letter = if Some(i) == x.hot_seat {
+                                    parent
+                                } else {
+                                    old.get(usize::from(i)).copied().flatten()
+                                };
+                                letter.is_some_and(|l| letters.contains(&l))
+                            })
+                            .collect();
+                        let list = if group.is_empty() {
+                            "no live seats".into()
+                        } else {
+                            seats_list(&group)
+                        };
+                        format!("root {number}: {list}")
+                    })
+                    .collect::<Vec<_>>();
+                format!("every root-made seat ({})", groups.join("; "))
+            }
+            Some(RootLetters::PerRoot(_)) => {
+                format!("every root-made seat ({})", seats_list(seats))
+            }
+            _ => format!("every seat root 1 made {}", paren(seats)),
+        };
         format!(
-            "{open}a room successor (a full move) that replaces every seat root 1 made {} with a new root's children, gives every other seat a new round, and sweeps every shape: new seeds and plates for each holder of those seats, a new key export for every other holder: ",
-            paren(seats)
+            "{open}a room successor (a full move) that replaces {made} with a new root's children, gives every other seat a new round, and sweeps every shape: new seeds and plates for each holder of those seats, a new key export for every other holder: "
         )
     };
     match &x.option2 {
@@ -2179,7 +2240,7 @@ fn roots_named(roots: usize) -> String {
     }
 }
 
-/// **AT23** (T25), usage, exit 2 (spec §5e *`--root-first-card`*): a `--root
+/// **AT23** (T25), refused, exit 8 (spec §5e *`--root-first-card`*): a `--root
 /// -` run without `--root-first-card`; `roots` the number of `--root -`
 /// given, `network` the run's network as `mr` prints it.
 pub fn at23(roots: usize, network: &str) -> String {
@@ -2226,7 +2287,7 @@ pub const ROOT_LETTERS_NEEDED: &str = "`--root` on `--supersedes` needs `--root-
 /// (`Some(n)`), `n` 1 … 15 in decimal digits with no sign, no space and no
 /// leading zero; the letters B … P, comma-separated, either case, each item
 /// trimmed of spaces, a letter given twice counted once (1 … 15). Any other
-/// value is the parser's refusal (usage, exit 2): its reason
+/// value is the parser's refusal (invalid input, exit 2): its reason
 /// [`ROOT_LETTERS_NONE`] when the letters part (the whole value, or what
 /// follows its first `:`) is `none` in any case, spaces around it ignored,
 /// else [`ROOT_LETTERS_VALUE`].
@@ -2420,7 +2481,7 @@ pub enum GrownValue {
 
 /// `--grown`'s value parser (spec §5e *`--grown none`*): `none` in any
 /// case, spaces around it ignored; any other value is the parser's refusal
-/// (usage, exit 2), its reason [`GROWN_VALUE`].
+/// (invalid input, exit 2), its reason [`GROWN_VALUE`].
 pub fn parse_grown(text: &str) -> Result<GrownValue, String> {
     if text.trim().eq_ignore_ascii_case("none") {
         Ok(GrownValue::None)

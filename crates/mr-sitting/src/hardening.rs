@@ -352,8 +352,15 @@ fn memory_policy_on(
 static LOCK_ASKED_ON_MAIN: std::sync::atomic::AtomicBool =
     std::sync::atomic::AtomicBool::new(false);
 
+#[cfg(test)]
+std::thread_local! { static TEST_MAINNET: std::cell::Cell<bool> = const { std::cell::Cell::new(false) }; }
+
 /// Whether the network is `main`.
 pub fn is_mainnet() -> bool {
+    #[cfg(test)]
+    if TEST_MAINNET.with(|v| v.get()) {
+        return true;
+    }
     MAINNET.load(std::sync::atomic::Ordering::SeqCst)
 }
 
@@ -400,7 +407,7 @@ fn lock_writable() -> io::Result<()> {
 pub const PHRASE: &str = "ACCEPT MEMORY RISK";
 
 /// ST-HARD-12, asked at the end of step 4 on `main` when a step failed.
-pub const ST_HARD_12: &str = "this is a mainnet sitting and this computer could not apply all the memory protections warned of above, so a seed typed here may reach its disk or another program. For real funds, use the mr-sitting-stick on an offline computer. To go on here anyway, type this phrase: ACCEPT MEMORY RISK. Anything else stops before any secret is read:";
+pub const ST_HARD_12: &str = "this is a mainnet sitting and this computer could not apply all the memory protections warned of above, so a seed typed here may reach its disk or another program. For real funds, use the mr-sitting-stick on an offline computer. To go on here anyway, type this phrase without the quotes: \"ACCEPT MEMORY RISK\". Anything else stops before any secret is read:";
 
 /// ST-HARD-13, asked before the next secret read on `main` after the valve
 /// unlocked memory.
@@ -415,7 +422,7 @@ pub(crate) fn residue_row() -> bool {
     false
 }
 
-pub const ST_HARD_13: &str = "this is a mainnet sitting and this computer can no longer keep mr-sitting's memory locked in RAM (warned of above), so the seeds in it may now reach its disk (swap). For real funds, stop and use the mr-sitting-stick on an offline computer. To go on here anyway, type this phrase: ACCEPT MEMORY RISK. Anything else stops the sitting here:";
+pub const ST_HARD_13: &str = "this is a mainnet sitting and this computer can no longer keep mr-sitting's memory locked in RAM (warned of above), so the seeds in it may now reach its disk (swap). For real funds, stop and use the mr-sitting-stick on an offline computer. To go on here anyway, type this phrase without the quotes: \"ACCEPT MEMORY RISK\". Anything else stops the sitting here:";
 
 /// ST-HARD-14, the stop after a refused or unanswered ST-HARD-12.
 pub const ST_HARD_14: &str = "mr-sitting: stopped: this computer could not protect mr-sitting's memory, and the consent to enter mainnet secrets here was not given";
@@ -487,7 +494,7 @@ pub fn start_consent(protected: bool, network: &str, ui: &mut dyn crate::net::Ui
 /// True when a mainnet secret input must pause for memory protection consent.
 pub(crate) fn needs_valve_consent() -> bool {
     use std::sync::atomic::Ordering::SeqCst;
-    MAINNET.load(SeqCst) && crate::valve::fired() && !VALVE_CONSENTED.load(SeqCst)
+    is_mainnet() && crate::valve::fired() && !VALVE_CONSENTED.load(SeqCst)
 }
 
 /// The valve's consent (ST-HARD-13), before each secret read: on `main`,
@@ -505,6 +512,12 @@ pub fn valve_gate(ui: &mut dyn crate::net::Ui) -> Consent {
         VALVE_CONSENTED.store(true, SeqCst);
     }
     c
+}
+
+/// Select mainnet for a single test driver without affecting another test.
+#[cfg(test)]
+pub(crate) fn test_mainnet() {
+    TEST_MAINNET.with(|v| v.set(true));
 }
 
 #[cfg(test)]
@@ -542,8 +555,8 @@ mod tests {
     #[test]
     fn strict_marker_path_reads_present_dir_file_and_unreadable() {
         use std::os::unix::fs::PermissionsExt;
-        let base = std::path::PathBuf::from(format!("/dev/shm/ms-marker-{}", std::process::id()));
-        let inner = base.join("etc");
+        let base = tempfile::tempdir().expect("marker test directory");
+        let inner = base.path().join("etc");
         std::fs::create_dir_all(&inner).expect("mkdir");
         let file = inner.join("strict-memory");
         assert!(!super::marker_present(&file));
@@ -562,8 +575,9 @@ mod tests {
             std::fs::set_permissions(&inner, std::fs::Permissions::from_mode(0o755))
                 .expect("chmod");
             assert!(unreadable, "EACCES on the marker's path is strict");
+        } else {
+            eprintln!("skipped unreadable parent check because root bypasses folder permissions");
         }
-        let _ = std::fs::remove_dir_all(&base);
     }
 
     /// Strict mode stops a failed lock on a terminal too: no ST-HARD-05 question, exit 32.
@@ -594,6 +608,30 @@ mod tests {
         assert!(super::memory_policy_on("signet", &mut NoInput, true).is_err());
         assert_eq!(crate::start::refused_code(false), 32);
         assert!(crate::start::refused_text().contains("the mr-sitting-stick could not lock"));
+    }
+
+    #[test]
+    fn start_consent_keeps_only_applicable_warnings() {
+        #[derive(Default)]
+        struct Screen(Vec<String>);
+        impl crate::net::Ui for Screen {
+            fn ask(&mut self) -> Option<String> {
+                Some(super::PHRASE.to_owned())
+            }
+            fn say(&mut self, text: &str) {
+                self.0.push(text.to_owned());
+            }
+        }
+        super::keep_for_tui();
+        super::show_or_keep(super::ST_HARD_10.to_owned());
+        super::show_or_keep("other warning".to_owned());
+        assert!(super::kept().iter().any(|w| w == super::ST_HARD_10));
+        let mut ui = Screen::default();
+        assert_eq!(
+            super::start_consent(false, "main", &mut ui),
+            super::Consent::Given
+        );
+        assert_eq!(ui.0, ["other warning", super::ST_HARD_12]);
     }
 
     // Process-global hardening state. Like the root/child tests this runs under nextest.

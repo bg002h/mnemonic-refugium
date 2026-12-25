@@ -15,7 +15,7 @@ const MAGIC: &[u8; 8] = b"MNEMBLOB";
 /// The fixed header's length.
 const HEADER: usize = 52;
 /// The most bytes one section may hold (S1b section 6.2).
-const SECTION_MAX: usize = 32_734;
+const SECTION_MAX: usize = 8191;
 /// The tag AES-GCM appends.
 const TAG: usize = 16;
 /// The titles block's most bytes (S1b section 14.3).
@@ -87,10 +87,9 @@ impl std::fmt::Display for TitlesError {
             TitlesError::Magic => {
                 f.write_str("the titles block must start with the line refugium-plates 2")
             }
-            TitlesError::Line(n) => write!(
-                f,
-                "titles block line {n} is not title SEED <A-P>: DEVICE, title HOT SEED <A-P>, title ROOT <1-9>: OFFLINE PC, title ROOT: OFFLINE PC, title SEED <A-P> or title KEEP; DO NOT LOAD"
-            ),
+            TitlesError::Line(n) => {
+                write!(f, "titles block line {n} is not one of the 59 plate titles")
+            }
             TitlesError::Empty => f.write_str("the titles block names no plate"),
             TitlesError::NonMs1Secret(i) => write!(
                 f,
@@ -184,7 +183,7 @@ impl std::fmt::Display for BlobError {
             }
             BlobError::Short => f.write_str("shorter than the 52-byte header"),
             BlobError::Magic => f.write_str("the magic is not MNEMBLOB"),
-            BlobError::SectionSize => f.write_str("a section is over 32734 bytes"),
+            BlobError::SectionSize => write!(f, "a section is over {SECTION_MAX} bytes"),
             BlobError::Kdf => f.write_str("the KDF byte is not PBKDF2-SHA256"),
             BlobError::Aead => f.write_str("the AEAD byte is not AES-256-GCM"),
             BlobError::Iterations(n) => {

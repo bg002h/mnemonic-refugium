@@ -224,6 +224,13 @@ impl Ui1 {
             }
             A::L(s) => {
                 match s.as_str() {
+                    "{wrong-last}" => {
+                        let six = self.six();
+                        let (first, last) = six.rsplit_once(' ').unwrap();
+                        let other = if last == "apple" { "away" } else { "apple" };
+                        Some(format!("{first} {other}").into())
+                    }
+                    "{prefix}" => self.code().map(|c| c[..4].to_owned().into()),
                     "{six}" => Some(self.six().into()),
                     // No check file: the input ends here.
                     "{code}" => self.code().map(Into::into),
@@ -608,6 +615,13 @@ fn ms_kit_seed_texts() {
         start_files(&r, &c).err(),
         Some((k43(&c, "it already exists; name a new file"), 8))
     );
+    let dangling = b.p("dangling");
+    std::os::unix::fs::symlink(&missing, &dangling).unwrap();
+    assert_eq!(
+        start_files(&r, &dangling).err(),
+        Some((k43(&dangling, "it already exists; name a new file"), 8))
+    );
+    assert!(!missing.exists());
     let nowhere = b.p("no/check.txt");
     assert_eq!(
         start_files(&r, &nowhere).err(),
@@ -906,7 +920,7 @@ fn versioning_kit_seed_unread_plate() {
     let (_, ui) = b.run(&req, &a);
     assert_eq!(
         ui.text("KS-21"),
-        "The new copy is not right: it does not read as a seed (ms1 version 2 is not one this release reads (it reads 0)). Type a to type it again, e to cut it again, w to load the SeedHammer again, p for paper instead:"
+        "The new copy is not right: it does not read as a seed (ms1 version 2 is not one this release reads (it reads 0)). Type a to type it again, e to cut it again, w to load the SeedHammer again, p for paper instead, or press Ctrl-C to stop:"
     );
     let shown = format!("{:?}", ui.said);
     assert!(
@@ -941,6 +955,13 @@ fn ms_kit_seed_bad_plate() {
         (b, code, ui)
     };
     let typed = |s: &str| vec![l(s), l("")];
+    // Words do not count as reading the new steel. Uppercase ms1 is normalized.
+    let mut retry = typed(&words(&[0x22; 16]));
+    retry.extend(typed(&ms1(&e).to_ascii_uppercase()));
+    let (_, _, accepted) = go(retry);
+    assert!(accepted.said_line(sealed_io::ST_SH_09));
+    assert_eq!(accepted.count("KS-18"), 2);
+    assert!(accepted.has("KS-19"));
     // `a`: type it again.
     let mut t1 = typed(&ms1(&wrong));
     t1.push(l("a"));
@@ -950,7 +971,7 @@ fn ms_kit_seed_bad_plate() {
     assert!(!ui.has("KS-27"));
     assert_eq!(
         ui.text("KS-21"),
-        "The new copy is not right: it is a seed, but not SEED F. Type a to type it again, e to cut it again, w to load the SeedHammer again, p for paper instead:"
+        "The new copy is not right: it is a seed, but not SEED F. Type a to type it again, e to cut it again, w to load the SeedHammer again, p for paper instead, or press Ctrl-C to stop:"
     );
     assert_eq!(b.ran("load"), 1);
     // `y`, `ok`, `skip` ask again.
@@ -1009,9 +1030,9 @@ fn ms_kit_seed_bad_plate() {
     let b = Box1::new();
     let mut a = lines(&["bob", "steel"]);
     a.extend([l(&ms1(&e)), l("")]);
-    a.extend(lines(&["away", "one two", ""]));
+    a.extend(lines(&["away", "one two", "{wrong-last}", ""]));
     let (_, ui) = b.run(&req, &a);
-    assert_eq!((ui.count("KS-16"), ui.count("KS-15")), (2, 3));
+    assert_eq!((ui.count("KS-16"), ui.count("KS-15")), (3, 4));
     // KS-07: the reason without "type it again", and no second KS-06.
     let b = Box1::new();
     let mut a = lines(&["bob", "have"]);
@@ -1078,12 +1099,8 @@ fn ms_kit_seed_paper_and_have() {
         .collect();
     assert!(plate.iter().any(|s| s.replace(' ', "").len() > 30));
     assert_eq!(
-        ui.text("KS-21").split("again").last(),
-        Some(", e to see it:").map(|_| ui.text("KS-21").split("again").last().unwrap())
-    );
-    assert!(
-        ui.text("KS-21")
-            .ends_with("Type a to type it again, e to see it again:")
+        ui.text("KS-21"),
+        "The new copy is not right: it is a seed, but not SEED F. Type a to type it again, e to see it again, or press Ctrl-C to stop:"
     );
     assert_eq!(ui.count("KS-33"), 2);
     // The screen is cleared after Enter at KS-33 and before KS-44.
@@ -1110,7 +1127,10 @@ fn ms_kit_seed_paper_and_have() {
     a.extend([l(&ms1(&e)), l(""), l("{code}")]);
     let (code, ui) = b.run(&req, &a);
     assert_eq!(code, 0, "{:#?}", ui.said);
-    assert!(ui.text("KS-21").ends_with("Type a to type it again:"));
+    assert_eq!(
+        ui.text("KS-21"),
+        "The new copy is not right: it is a seed, but not SEED F. Type a to type it again, or press Ctrl-C to stop:"
+    );
     assert_eq!(
         (ui.count("KS-21"), ui.count("KS-20"), ui.count("KS-19")),
         (3, 2, 1)
@@ -1346,7 +1366,10 @@ fn ms_kit_seed_check_file() {
     WRITES.store(0, Ordering::SeqCst);
     b.write = other_once;
     std::fs::write(b.p("out/keep"), "keep").unwrap();
-    let (code, ui) = b.run(&req, &answers(vec![l(""), l("wrong"), l("{code}")]));
+    let (code, ui) = b.run(
+        &req,
+        &answers(vec![l(""), l("wrong"), l("{prefix}"), l("{code}")]),
+    );
     assert_eq!(code, 0, "{:#?}", ui.said);
     assert!(ui.text("KS-22").contains("it read back different bytes"));
     assert!(b.check_text().unwrap().ends_with("end\n"));
@@ -1355,7 +1378,7 @@ fn ms_kit_seed_check_file() {
         ui.text("KS-23")
             .contains(&kf::check_code(b.check_text().unwrap().as_bytes()))
     );
-    assert_eq!((ui.count("KS-25"), ui.count("KS-24")), (1, 2));
+    assert_eq!((ui.count("KS-25"), ui.count("KS-24")), (2, 3));
     // The code in small letters with a space for the dash.
     let b = Box1::new();
     let text_code = {
@@ -1404,7 +1427,7 @@ fn place(b: &Box1, ui: &Ui1, started_at_ks30: bool) -> String {
         return t::KS_39.to_owned();
     }
     if b.ran("load") == 0 {
-        return t::KS_34.to_owned();
+        return if ui.has("KS-19") { t::KS_36 } else { t::KS_34 }.to_owned();
     }
     if !ui.said_line("erased and reads back blank") {
         return l(t::KS_35);
@@ -1662,7 +1685,7 @@ fn ms_kit_seed_type_back_skip() {
         assert_eq!(code, 2, "{:#?}", ui.said);
         assert_eq!(
             ui.text("KS-21"),
-            "The new copy is not right: it does not read as a seed (the ms1 string does not read as a seed: a character is mistyped). Type a to type it again, e to cut it again, w to load the SeedHammer again, p for paper instead:"
+            "The new copy is not right: it does not read as a seed (the ms1 string does not read as a seed: a character is mistyped). Type a to type it again, e to cut it again, w to load the SeedHammer again, p for paper instead, or press Ctrl-C to stop:"
         );
         assert!(!ui.has("KS-19") && !ui.has("KS-29") && !ui.has("KS-23"));
         assert_eq!(
@@ -1699,10 +1722,22 @@ fn ms_kit_seed_paper_after_failed_load() {
     let mut a = lines(&["1", "steel"]);
     a.extend([l(&ms1(&e)), l("")]);
     // KS-17 Enter (the load fails), KS-17 paper, the erase, KS-29, KS-33, the type-back.
-    a.extend(lines(&["away", "{six}", "", "paper", "", "destroyed", ""]));
+    a.extend(lines(&[
+        "away",
+        "{six}",
+        "wait",
+        "",
+        "paper",
+        "",
+        "destroyed",
+        "wait",
+        "",
+    ]));
     a.extend([l(&ms1(&e)), l(""), l("{code}")]);
     let (code, ui) = b.run(&req, &a);
     assert_eq!(code, 0, "{:#?}", ui.said);
+    assert_eq!(ui.count("KS-17"), 3);
+    assert_eq!(ui.count("KS-33"), 2);
     assert_eq!(b.ran("erase"), 1);
     let at = |id: &str| ui.ids().iter().position(|x| *x == id).expect("said");
     assert!(at("KS-29") < at("KS-33"));
@@ -1712,4 +1747,75 @@ fn ms_kit_seed_paper_after_failed_load() {
         "{c}"
     );
     assert_eq!(b.marker(), "loaded\nerased\n");
+}
+
+#[test]
+fn kit_stop_claim_is_scoped_to_this_run() {
+    assert!(t::KS_34.contains("in this run"));
+    assert!(t::KS_34.contains("earlier load"));
+}
+
+#[test]
+fn kit_plate_prompts_allow_a_root_source() {
+    assert!(t::KS_08.contains("matches your wallets"));
+    assert!(!t::KS_08.starts_with("This is SEED"));
+    assert!(!t::KS_14.contains("looks exactly the same"));
+}
+
+#[test]
+fn copy_retry_names_the_stop_key() {
+    assert!(t::KS_21.contains("Ctrl-C"));
+}
+
+#[test]
+fn matched_copy_without_a_load_is_kept() {
+    assert_eq!(super::copy_stop_text(true, false, true), t::KS_35);
+    assert_eq!(super::copy_stop_text(false, false, false), t::KS_34);
+    assert_eq!(super::copy_stop_text(false, false, true), t::KS_36);
+}
+
+#[test]
+fn named_answers_have_a_wiping_owner() {
+    fn check(answer: R<Zeroizing<String>>) -> R<Zeroizing<String>> {
+        answer
+    }
+    let _typed = |run: &mut Run<'_>| check(run.ask());
+}
+
+#[test]
+fn retry_root_password_without_reentering_plate() {
+    let entropy = root();
+    let expected = grown(&entropy, "rootpw", 'F');
+    let req = req_of(&[block('F', "bob", 2, &expected, "")]);
+    let env = Env {
+        rng,
+        runtime: Err("no folder".into()),
+        runner: Runner::current(),
+        markers: None,
+        write,
+    };
+    let mut ui = Ui1::new(&lines(&["mistyped", "", "rootpw"]));
+    let mut run = Run {
+        ui: StopUi(&mut ui),
+        r: &req,
+        env: &env,
+        ram: None,
+        chosen: 0,
+        at_marker: false,
+        earlier: false,
+        wrote: false,
+        blank: false,
+        left: false,
+        matched: false,
+        done: None,
+        asked: false,
+        no_marker_said: false,
+    };
+    let Ok(Some((actual, kf::From::Root, kf::Passphrase::None))) =
+        run.judge(Zeroizing::new(entropy))
+    else {
+        panic!("the correct root password must match the fixture")
+    };
+    assert!(actual.as_slice() == expected);
+    assert!(ui.has("KS-08") && !ui.has("KS-13"));
 }
