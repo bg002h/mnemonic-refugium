@@ -1191,3 +1191,20 @@ fn m13a_fold_r5_role_name_in_refusal() {
     assert_eq!(o.status.code(), Some(2), "{t}");
     assert!(t.contains("role carol=helper lists seeds"), "{t}");
 }
+
+#[test]
+fn repeated_extra_position_is_the_first_rejected_word() {
+    for args in [
+        vec!["procedure", "abandon", "abandon"],
+        vec!["procedure", "abandon", "abandon", "abandon", "about"],
+    ] {
+        let o = mr(&args);
+        code(&o, 64);
+        assert!(
+            err(&o).contains("unexpected argument at position 3 (not echoed)"),
+            "{}",
+            err(&o)
+        );
+        lacks(&o, "abandon");
+    }
+}
