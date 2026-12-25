@@ -360,6 +360,8 @@ mod pr51_build;
 mod pr52_build;
 #[path = "pr54_build.rs"]
 mod pr54_build;
+#[path = "printed_roads.rs"]
+mod printed_roads;
 #[path = "record_compared.rs"]
 mod record_compared;
 #[path = "sch_alias.rs"]

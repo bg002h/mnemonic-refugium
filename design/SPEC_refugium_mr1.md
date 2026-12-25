@@ -16486,6 +16486,15 @@ the header cleaner than a must-be-0 flag would. With it goes
     them refuses a foreign plate at once, so the label's `verify --digest`
     step stays one step; the extra plate's value, §5c *Extra plates*,
     ruled (owner, 2026-10-06 16:17 UTC, decision card "On the label")),
+    (since errata E-PRT-1, on a later card the label says after <m> mk1
+    plates what the bag of a kit new to the set holds besides, " (if this
+    kit is new to this set, also a copy of card <d> and <n> more mk1
+    plates)"; on an addendum its `mr export`, and the ones in an open
+    heir's and an executor's notes, carry `--card "CHAIN_CARD"` for each
+    other card given to the run, glossed with those cards' digests and set
+    ids and where the reader finds them: a plate minted for an earlier card
+    carries no stub of the addendum's shapes and is refused without that
+    card),
     and, in the creator's kit notes, "heir <name>'s
     bag: seal it after your `mr verify` runs, write its serial here
     (________), and check the seal whenever you see that kit; if the seal
@@ -22663,10 +22672,17 @@ network, a usage error, exit 2, as printed):
   I prints ("see \"NAME\" in `mr --help`") are unchanged.
 - **For a co-signer** (AT55, AT53, AT54), body:
   "You are a co-signer. When a new card of this set reaches you: check
-  it with `mr verify`, register it on your signer to sign with `mr
-  member … --for-spend --as policy` (your kit notes give the command),
-  and keep both cards. You never need `mr export`: it is the heir's tool
-  for finding funds."
+  it with `mr verify`, and keep both cards. To sign for a member of a
+  card, register that member on your signer first: `mr member MR1_CARD
+  --network NET --epoch E --slot S --height H --time T --for-spend --as
+  policy --seeds - --keys THEIR_KIT_MK1_PLATES THEIR_KIT_SEAT_CHECKS`
+  (at its seeds prompt, THEIR_SEEDS) prints its policy, MR1_CARD the
+  card's strings, E and S the member's epoch and slot (ask the person
+  who asks you to sign), H and T the tip's `blocks` and `mediantime`
+  from your node's `bitcoin-cli getblockchaininfo`, the rest as below;
+  add `--shape K` on a card of two or more shapes, and every other card
+  of the set in your kit as `--card`. You never need `mr export`: it is
+  the heir's tool for finding funds."
   "When a newer card for this set reaches you: 1. Run `mr verify
   NEW_CARD --card MR1_CARD --network NET --seeds - --keys
   THEIR_KIT_MK1_PLATES THEIR_KIT_SEAT_CHECKS` (at its seeds prompt,
@@ -26308,7 +26324,16 @@ Every refusal below names its override flag and prints why it exists.
   `importdescriptors` JSON with `"active": false` and `"timestamp": 0`
   (§7a's spend recipe, stress-2 I7), so Core never hands out
   its addresses; other coordinators will, which is why §7a says never to
-  derive a destination with it. It refuses `--as md1`: a card carries no
+  derive a destination with it. Each entry's `"range"` is `[0, 999]`, and
+  with `--next <k>` (errata E-PRT-1; `export`'s window number, no target,
+  usage without `--for-spend`) 0 to window k's last index, k·1000 + 999:
+  a coin that `export --next <k>` finds is in the wallet the import makes,
+  with those of the windows before it. A range holds at most 1,000,000
+  indexes, Core's limit, so past that it is the last 1,000,000. The spend
+  lines and `stem:` lines of a run in window k ≥ 1 carry `--next <k>`,
+  those of a `--history` run the window of 1,000 its indexes lie in; the
+  recipe's own commands keep it, and its step (1) says which indexes the
+  JSON covers and when to add `--next`. It refuses `--as md1`: a card carries no
   such mark.
 - **Members beyond the heir's default scan.** `current`, `member` and
   `address` refuse any member of an epoch e > e_hi, where e_hi is computed
@@ -29408,10 +29433,12 @@ register the `-tr` members
   `00719e574`, `mr-codec/src/kits.rs` `remint_note`; *default*, journeys
   r5 R5-8(a)); the seat map (`--seat-map`); the `--own-wallet` slots; on a
   `create` run the seats' rounds (`--round`); `--no-fingerprints`; the
-  bundle, by the flags of its entries (`--bundle-card`,
-  `--bundle-account`), a card whose only entry is its hot child's printing
+  bundle, by the flags of its entries (`--bundle-card` with the card's
+  prefix, `--bundle-account` with its value, errata E-PRT-1), a card whose only entry is its hot child's printing
   no bundle item (that entry is the hot child's, next); the hot child
-  (`--hot-child`, `--hot`) and the history input that fixed its index,
+  (`--hot-child`, `--hot` with the seat's typed number on a `create` run,
+  as `create` reads it, errata E-PRT-1) and the history input that fixed its
+  index,
   "hot child <len>/<i> of seed <L>: re-mint with <input>", <input> the
   run's own `--first-hot-child <L>`, `--retire-child`, `--hot-on`,
   `--compromised` or `--accept-disproved-card` values (the last, E113),
@@ -29447,7 +29474,7 @@ register the `-tr` members
   "Nits": a re-mint from the note, which gives no seed, was refused on
   such a card; `--word1` in the note would put 11 bits of each seed in
   every kit; the seat map is on the card, so a wrong letter gives another
-  digest, §3); `--check-all-epochs` when given, not a consent but it
+  digest, §3); `--epochs` when given (errata E-PRT-1); `--check-all-epochs` when given, not a consent but it
   changes the kit notes' checked-to lines; and "`--sibling` with the cards
   on these paths (with `--sibling-keys` for a keyless md1), or
   `--no-other-cards-on-these-paths`")
@@ -29571,13 +29598,41 @@ register the `-tr` members
   restore (above); the bag-serial lines' place above, and this one,
   are *default*, the PR 31 build's reading, FOLLOWUPS
   `mr-spec-pr31-build-defaults` (7).
+  **A kit without the hot child's parent seed** (errata E-PRT-1, owner ruling
+  2026-12-24). `--hot-child` derives the child from its parent, so only a
+  person who holds that seed can make such a card again. Every other kit
+  prints, in place of the note, "if this card is lost: every other copy of
+  it is the same card (check one with `mr verify …`). With no copy left,
+  only a person who holds seed <L> can make this card again: its hot child
+  <len>/<i> is derived from that seed, which this kit does not hold", and
+  then what it can do alone. On a first card: make a card of the same
+  wallet, by the note's inputs with no hot flag: the former hot seat's key
+  is its mk1 plate (or its seat-key line's record, in a kit that lists
+  `hot`), `--seat-map` gives its letter in place of `hot`, and `--role`
+  lists that letter in place of `hot`, or, where only an heir or no role
+  lists `hot`, beside the parent's; the parent's letter is left out where
+  it fills no other seat and no bundle entry, and a role left empty with
+  it. That card has the same set id, so the same addresses, and another
+  digest; the lines say to use it only if the run prints that set id, and
+  the sheet's first line says "check its set id" for "check its digest".
+  On a later card with a new hot child, which is bound to the cards it
+  follows, the line ends "and this kit makes no card alone. Its seeds and
+  plates still spend with any copy of the card", and no other re-mint line
+  is printed. A kept hot child is not derived again: its card's lines
+  stay, and name the seat's mk1 plate beside the hot device's record.
   **Re-mint lines on a shapes or root-mode card** (fold I, *default*).
   Recovery is `export`'s. The re-mint sheet carries **every input of
   the run**: the template or **the shapes file printed in full** (every
   block verbatim; a block the card stores otherwise than typed with its
   stored template, and, where its table is a rows file whose rows moved, a
   `slots` line that names `<FILE>.stored<k>` and those rows below the file,
-  errata E-HMA-1) and `--room` when not the default, the roles as given,
+  errata E-HMA-1; since errata E-PRT-1 also every row of each slot rows file
+  that a `slots` line of the printed file still names as given, under its name,
+  or, where those files hold more than 4,000 characters, a head that says which
+  file is missing here and that the card cannot be made again without it, never
+  "in full"; the rows of a `<FILE>.stored<k>` are printed at any length, since
+  no other copy of them exists) and `--room`
+  when not the default, the roles as given,
   the seat map as given (`--seat-map B,D,hot` where a seat is the hot
   seat), and per seat its letter and its key's source. **The re-mint
   sheet's first line**, **in the creator's kit notes of a `--root` card
@@ -31580,7 +31635,7 @@ register the `-tr` members
   [--seed-language <n>=<lang> …] [--accept-seed-language <n> …]
   [--passphrase-stdin <n> …] [--passphrase-file <n>=<path> …])] --height H --time T
   [--as descriptor|md1|policy] [--open-slot] [--accept-deadline]
-  [--beyond-horizon] [--for-spend] [--min-lead L] [--accept-stub-mismatch]
+  [--beyond-horizon] [--for-spend [--next <k>]] [--min-lead L] [--accept-stub-mismatch]
   [--accept-clamped] [--lockup-slot] [--lockup-no-window]
   [--accept-unconfirmed-seeds]
   [--seat-check [<set-id>:]@<i>=sc:<32 hex> …]
@@ -31717,7 +31772,10 @@ register the `-tr` members
   needs, not all" or "nothing you gave signs it". <when> is "open now"
   when the tip has reached every absolute lock of the path (§6 *Ranges
   and bounds*: a time lock equal to `--time` has not, and reads "opens
-  <date> (less than 1 hour)"), or "opens <date> (<wait>)" from the
+  <date> (less than 1 hour)"; since errata E-PRT-1, where the latest date
+  passed less than 2 hours before `--time`, "open now, if `--time` is the
+  tip's `mediantime` (it runs about an hour behind the clock, and nodes
+  refuse the spend as non-final until it is past the lock)"), or "opens <date> (<wait>)" from the
   path's absolute locks at 9
   minutes a block (wait in years from one year, else in days), then ",
   then <N days> after each UTXO confirms" per relative lock. A path

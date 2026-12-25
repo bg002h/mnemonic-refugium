@@ -89,6 +89,11 @@ pub struct MemberArgs {
     pub compromised: bool,
     #[command(flatten)]
     pub chain: crate::common::ChainArgs,
+    /// With --for-spend, import the indexes up to the end of window k, as
+    /// `mr export --next k` searched it: 0 … k·1000 + 999 (default 0 … 999;
+    /// one import takes 1,000,000 indexes, the last ones).
+    #[arg(long, value_name = "k", value_parser = parse_window, requires = "for_spend")]
+    pub next: Option<u64>,
     /// The card's digest (16 hex digits), given only once every holder has
     /// told you that `mr verify --digest` passed at their kit: a member of
     /// an addendum or a successor needs it (not with --for-spend).
@@ -97,7 +102,7 @@ pub struct MemberArgs {
 }
 
 impl crate::member::MemberArgs {
-    /// B1-2: moves the fifteen request fields (the secrets moved, never copied),
+    /// B1-2: moves the sixteen request fields (the secrets moved, never copied),
     /// leaving `form` and `for_spend` and the rest empty.
     pub fn take_request(&mut self) -> MemberRequest {
         let crate::member::MemberArgs {
@@ -121,6 +126,7 @@ impl crate::member::MemberArgs {
             min_deposit,
             compromised,
             chain,
+            next,
             kits_updated,
         } = self;
         MemberRequest {
@@ -140,9 +146,15 @@ impl crate::member::MemberArgs {
             min_deposit: take(min_deposit),
             compromised: take(compromised),
             chain: chain.take_request(),
+            next: take(next),
             kits_updated: take(kits_updated),
         }
     }
+}
+
+/// `--next`: the library's reason, without the value (errata E47).
+fn parse_window(s: &str) -> Result<u64, String> {
+    mr_codec::export::parse_member_window(s).map_err(crate::export::next_reason)
 }
 
 /// Runs `mr member` on its parsed flags: `--as policy` without `--for-spend`

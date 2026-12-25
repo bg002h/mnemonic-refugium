@@ -187,6 +187,8 @@ fn fj2_root_outputs_gain_only_j2_lines() {
         // AT73 end the kits' notes at HEAD (`fj3_kit_outputs_gain_only_j3_lines`
         // pins where they stand); the base has none.
         hl.retain(|l| !crate::fj3_common::k_j3_kit_line(l));
+        let heads: Vec<&str> = hl.iter().map(|l| l.as_ref()).collect();
+        crate::seeds_stdin::same_wallet_lines(&mut bl, &heads);
         assert_eq!(
             hl, bl,
             "{name}: stdout differs from the base by more than AT26, the later-card line, AT31, the heir plate check's `--keys`, W-14 stage 1's `--letters` and ST-C-16"

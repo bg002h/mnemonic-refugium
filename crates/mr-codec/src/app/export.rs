@@ -782,6 +782,7 @@ pub fn run(
             card.shape_count(),
             a.accept_unconfirmed_seeds,
             &pp_positions,
+            &ex::spend_next(k, a.history),
             r,
         )?;
         // Review M12 m-6: the heir file carries the card's rule and seat
@@ -863,6 +864,7 @@ pub fn run(
             // from them; whole-diff r1 b1 I-2).
             let given: Vec<&mr_codec::card::Card> = runs.iter().map(|x| &x.card).collect();
             let peers = mr_codec::chain::set_peers(&given, ci);
+            let next_flag = ex::spend_next(k, a.history);
             let chain_flag = if !peers.is_empty() {
                 format!(
                     " {}",
@@ -903,7 +905,8 @@ pub fn run(
                         *sk,
                         &sc,
                         &pp_positions,
-                    ) + &chain_flag;
+                    ) + &next_flag
+                        + &chain_flag;
                     let (used, bound) = stem_inputs(&choice.seats, &seating.seed_seats);
                     let child = choice.seats.seats.iter().flatten().any(|f| {
                         matches!(f.filler, Filler::Child { parent: n, .. }
@@ -2097,6 +2100,7 @@ fn seatings(
     shapes: usize,
     accept_unconfirmed: bool,
     with_passphrase: &[usize],
+    next: &str,
     r: &mut Report,
 ) -> Result<Vec<Choice>, Failure> {
     let plates_too = try_k.is_some();
@@ -2284,7 +2288,7 @@ fn seatings(
             };
             for sk in per_shape {
                 r.line(format!(
-                    "  stem: {}",
+                    "  stem: {}{next}",
                     stem(
                         &e,
                         &seating.seed_seats,

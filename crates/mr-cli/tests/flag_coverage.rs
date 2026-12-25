@@ -160,7 +160,7 @@ fn flag_coverage_synopses_parse() {
     assert_eq!(count("create"), 57);
     assert_eq!(count("upgrade"), 57);
     assert_eq!(count("verify"), 22);
-    assert_eq!(count("member"), 24);
+    assert_eq!(count("member"), 25);
     assert_eq!(count("address"), 24);
     assert_eq!(count("current"), 7);
     assert_eq!(count("export"), 17);
@@ -177,9 +177,9 @@ fn flag_coverage_every_synopsis_flag_has_a_row() {
         .into_iter()
         .filter(|(verb, _)| LIVE.contains(&verb.as_str()))
         .collect();
-    // verify 22, member 24, address 24, current 7, export 17, create 57,
+    // verify 22, member 25, address 24, current 7, export 17, create 57,
     // upgrade 57.
-    assert_eq!(flags.len(), 208);
+    assert_eq!(flags.len(), 209);
     let missing: Vec<String> = flags
         .into_iter()
         .filter(|(verb, flag)| !names.iter().any(|n| is_row(n, verb, flag)))
