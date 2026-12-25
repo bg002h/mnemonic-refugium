@@ -12,7 +12,7 @@ use mr_codec::seeds::{Seed, SeedLanguage};
 use mr_codec::sitting::{handback, verify_code};
 use std::path::{Path, PathBuf};
 
-const ST_V_01: &str = "type the plate as recorded, from the steel or the paper: its 12 or 24 words or its ms1 string, then an empty line:";
+const ST_V_01: &str = "type the plate as recorded, from the steel or the paper, not from memory: its 12 or 24 words or its ms1 string, then an empty line:";
 const ST_BR_02_W5: &str = "word 5 is not a word of the BIP-39 English list (mr-sitting reads English seeds only): type the seed again";
 const ST_BR_04: &str =
     "the words' checksum fails: a word is mistyped or out of order: type the seed again";

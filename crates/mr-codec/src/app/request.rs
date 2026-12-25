@@ -751,6 +751,9 @@ pub struct GuardRequest {
     pub beyond_horizon: bool,
     /// The minimum lead, in days (default 30).
     pub min_lead: u32,
+    /// Whether the caller chose `min_lead` (`--min-lead` typed): a text that
+    /// names it then leaves off "(the default)" and offers another value.
+    pub min_lead_given: bool,
 }
 
 impl Default for GuardRequest {
@@ -764,6 +767,7 @@ impl Default for GuardRequest {
             accept_deadline: Default::default(),
             beyond_horizon: Default::default(),
             min_lead: 30,
+            min_lead_given: Default::default(),
         }
     }
 }

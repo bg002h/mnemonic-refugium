@@ -119,6 +119,7 @@ fn current_req(fx: &Fx, lead: LeadValue, slot: Option<usize>) -> CurrentRequest 
         tip: tip(),
         lead,
         min_lead: min_30(),
+        min_lead_given: false,
         slot,
         beyond_horizon: false,
     }
@@ -139,6 +140,7 @@ fn api_longest(fx: &Fx, slot: usize) -> Option<LongestLead> {
         tip: tip(),
         slot,
         min_lead: min_30(),
+        min_lead_given: false,
     };
     let network = fx.network;
     on_stack(move || api::longest_lead(req, network)).expect("longest_lead reads the card")
@@ -1238,6 +1240,7 @@ fn m0r_handout_window_lead_longer() {
                 seconds: 2000 * DAY,
                 text: "2000d".to_owned(),
             },
+            min_lead_given: true,
         };
         on_stack(move || api::longest_lead(req, mr_codec::Network::Testnet))
             .expect("the card reads")
@@ -1292,6 +1295,76 @@ fn m0r_handout_window_lead_no_longer() {
     let (run, _) = Addr::at(Fx::new(OH), 0, 0).receive();
     passed(&run.outcome);
     assert_eq!(run.window_lead, None);
+}
+
+/// A card with no epoch axis has the one epoch: no lead gives another, so a
+/// lock-up window refusal offers no rerun.
+#[test]
+fn m0r_handout_window_lead_epochless_none() {
+    let relative = "wsh(or_d(pk(@0),and_v(v:pkh(@1),older(52560))))";
+    let fx = Fx::new(relative).axis(NO_AXIS).rows(&["add-wait:144 keep"]);
+    let a = Addr::at(fx, 0, 1).with(|g| {
+        g.lockup_slot = true;
+        g.accept_deadline = true;
+        g.min_lead = 2000;
+    });
+    for used in [30 * DAY, 315_576_000] {
+        let (h, _) = a.hand(HandOutMode::Receive, used);
+        let run = ran(h);
+        assert!(
+            run.refusals
+                .iter()
+                .any(|r| r.kind == RefusalKind::ShortWindow),
+            "{:#?}",
+            run.refusals
+        );
+        assert_eq!(run.window_lead, None, "{used}");
+    }
+}
+
+/// A caller that chose the minimum lead says so in the request: the texts are
+/// those of `mr` with `--min-lead` typed. Unsaid, they name the default.
+#[test]
+fn m0r_min_lead_given_reaches_the_texts() {
+    let chosen = "`--min-lead` 9.1y (the longest is 8.9y): move to a new set, or give the `--min-lead` you meant";
+    let unsaid = "`--min-lead` 9.1y (the default) (the longest is 8.9y): move to a new set";
+    let fx = oh(&["add-wait:144 shift:-2"]);
+    let o = mr_current(
+        &fx,
+        &["--slot", "1", "--lead", "10y", "--min-lead", "3300d"],
+    );
+    assert_ne!(o.status.code(), Some(0));
+    has(&o, chosen);
+    for given in [true, false] {
+        let mut req = current_req(&fx, years(10), Some(1));
+        req.min_lead = LeadValue {
+            seconds: 3300 * DAY,
+            text: "3300d".to_owned(),
+        };
+        req.min_lead_given = given;
+        let got = api_current(&fx, req).expect("current");
+        let SlotResult::Refused { text } = &got.slots[0].result else {
+            panic!("{got:?}")
+        };
+        assert!(
+            text.ends_with(if given { chosen } else { unsaid }),
+            "{given}: {text}"
+        );
+    }
+    // An address refused for its deadline, with the lead line after it.
+    let a = shifted_window(3300).with(|g| {
+        g.accept_deadline = false;
+        g.min_lead_given = true;
+    });
+    let (run, seen) = a.receive();
+    same_as_mr(&run.outcome, &seen.said, &a.mr());
+    let message = failure_of(&run.outcome);
+    assert!(
+        message.contains("or give the `--min-lead` you meant"),
+        "{message}"
+    );
+    let (run, _) = a.with(|g| g.min_lead_given = false).receive();
+    assert!(failure_of(&run.outcome).contains("(the default)"));
 }
 
 #[test]

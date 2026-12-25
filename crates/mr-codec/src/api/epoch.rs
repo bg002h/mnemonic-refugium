@@ -38,6 +38,9 @@ pub struct CurrentRequest {
     pub lead: LeadValue,
     /// The minimum lead (`--min-lead`; `mr`'s default is 30 days, text `30`).
     pub min_lead: LeadValue,
+    /// Whether the caller chose `min_lead` (`--min-lead` typed): a text that
+    /// names it then leaves off "(the default)" and offers another value.
+    pub min_lead_given: bool,
     /// The slot S (`--slot`); `None` answers slot 0 and each own-wallet row.
     pub slot: Option<usize>,
     /// Answer an epoch beyond the heir's default scan (`--beyond-horizon`).
@@ -121,13 +124,12 @@ pub enum SlotResult {
 /// **Stack**: call on a thread with at least `mr_codec::par::STACK_BYTES` of
 /// stack.
 ///
-/// **The minimum lead's "(the default)".** In a library the process-wide
-/// "was `--min-lead` given" flag is unset, so a text that names the minimum
-/// lead in force (the within-scan refusal) says "(the default)" after it
-/// even when `req.min_lead` is not the default, and leaves off the remedy
-/// ", or give the `--min-lead` you meant". The number printed is the
-/// caller's, and every epoch, lead and verdict is computed from the caller's
-/// value.
+/// **The minimum lead's "(the default)".** A text that names the minimum
+/// lead in force (the within-scan refusal) says "(the default)" after it,
+/// and leaves off the remedy ", or give the `--min-lead` you meant", unless
+/// `req.min_lead_given` says that the caller chose it. The field reaches
+/// texts only: the number printed is the caller's, and every epoch, lead and
+/// verdict is computed from the caller's value.
 ///
 /// A call names its network; this compiles:
 ///
@@ -140,6 +142,7 @@ pub enum SlotResult {
 ///     tip: TipRequest::default(),
 ///     lead: LeadValue { seconds: 63_115_200, text: "2y".into() },
 ///     min_lead: LeadValue { seconds: 2_592_000, text: "30".into() },
+///     min_lead_given: false,
 ///     slot: None,
 ///     beyond_horizon: false,
 /// };
@@ -157,6 +160,7 @@ pub enum SlotResult {
 ///     tip: TipRequest::default(),
 ///     lead: LeadValue { seconds: 63_115_200, text: "2y".into() },
 ///     min_lead: LeadValue { seconds: 2_592_000, text: "30".into() },
+///     min_lead_given: false,
 ///     slot: None,
 ///     beyond_horizon: false,
 /// };
@@ -169,6 +173,7 @@ pub fn current(req: CurrentRequest, network: Network) -> Result<CurrentAnswer, F
         shape: req.shape,
         tip: req.tip,
         min_lead: &req.min_lead,
+        min_lead_given: req.min_lead_given,
         slot: req.slot,
         beyond_horizon: req.beyond_horizon,
     };
@@ -183,6 +188,7 @@ struct CurrentParts<'a> {
     shape: Option<usize>,
     tip: TipRequest,
     min_lead: &'a LeadValue,
+    min_lead_given: bool,
     slot: Option<usize>,
     beyond_horizon: bool,
 }
@@ -261,7 +267,7 @@ fn run_current(
             lead_text: &lead.text,
             min_lead: parts.min_lead.seconds,
             min_lead_text: &parts.min_lead.text,
-            min_lead_given: common::min_lead_given(),
+            min_lead_given: parts.min_lead_given,
             min_lead_days: false,
             beyond_horizon: parts.beyond_horizon,
             horizon_years: horizon,
@@ -370,6 +376,9 @@ pub struct LongestLeadRequest {
     pub slot: usize,
     /// The minimum lead (`--min-lead`).
     pub min_lead: LeadValue,
+    /// Whether the caller chose `min_lead` (`--min-lead` typed): a text that
+    /// names it then leaves off "(the default)" and offers another value.
+    pub min_lead_given: bool,
 }
 
 /// The lead mr1 §7a step (2) reruns at, or `None` when `current` offers
@@ -384,9 +393,9 @@ pub struct LongestLeadRequest {
 /// **Stack**: call on a thread with at least `mr_codec::par::STACK_BYTES` of
 /// stack.
 ///
-/// **The minimum lead's "(the default)".** As [`current()`]: the library does
-/// not know whether the caller chose `req.min_lead`, which reaches texts
-/// only; the lead returned is computed from the caller's value.
+/// **The minimum lead's "(the default)".** As [`current()`]:
+/// `req.min_lead_given` reaches texts only; the lead returned is computed
+/// from the caller's `min_lead`.
 ///
 /// A call names its network; this compiles:
 ///
@@ -399,6 +408,7 @@ pub struct LongestLeadRequest {
 ///     tip: TipRequest::default(),
 ///     slot: 0,
 ///     min_lead: LeadValue { seconds: 2_592_000, text: "30".into() },
+///     min_lead_given: false,
 /// };
 /// let _ = api::longest_lead(req, Network::Signet);
 /// ```
@@ -414,6 +424,7 @@ pub struct LongestLeadRequest {
 ///     tip: TipRequest::default(),
 ///     slot: 0,
 ///     min_lead: LeadValue { seconds: 2_592_000, text: "30".into() },
+///     min_lead_given: false,
 /// };
 /// let _ = api::longest_lead(req);
 /// ```
@@ -421,12 +432,22 @@ pub fn longest_lead(
     req: LongestLeadRequest,
     network: Network,
 ) -> Result<Option<LongestLead>, Failure> {
+    longest_lead_and_axis(req, network).map(|x| x.0)
+}
+
+/// [`longest_lead`], and whether the card has an epoch axis: without one the
+/// lead offered is the horizon's, at which a rerun finds the same epoch.
+pub(super) fn longest_lead_and_axis(
+    req: LongestLeadRequest,
+    network: Network,
+) -> Result<(Option<LongestLead>, bool), Failure> {
     let parts = CurrentParts {
         card: &req.card,
         chain: &req.chain,
         shape: req.shape,
         tip: req.tip,
         min_lead: &req.min_lead,
+        min_lead_given: req.min_lead_given,
         slot: Some(req.slot),
         beyond_horizon: false,
     };
@@ -435,10 +456,11 @@ pub fn longest_lead(
         text: format!("{h}y"),
     };
     let (answer, horizon) = run_current(parts, &horizon_lead, network)?;
+    let axis = !answer.epochless;
     let Some(one) = answer.slots.first() else {
-        return Ok(None);
+        return Ok((None, axis));
     };
-    Ok(match (&one.result, one.facts) {
+    let lead = match (&one.result, one.facts) {
         (
             SlotResult::Refused { .. },
             LeadFacts {
@@ -458,7 +480,8 @@ pub fn longest_lead(
             source: LeadSource::Horizon,
         }),
         (SlotResult::Refused { .. } | SlotResult::TimeMembersEnded, _) => None,
-    })
+    };
+    Ok((lead, axis))
 }
 
 /// `years` in seconds, a year at 365.25 days (`guard::SECONDS_PER_YEAR`).

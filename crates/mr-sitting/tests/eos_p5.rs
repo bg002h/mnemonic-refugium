@@ -10,7 +10,7 @@ const ST_END_19: &str = "The terminal program that showed your words can keep te
 /// ST-V-09.
 const ST_V_09: &str = "mr-sitting: stopped: the plate was not checked";
 
-const ST_V_01: &str = "type the plate as recorded, from the steel or the paper: its 12 or 24 words or its ms1 string, then an empty line:";
+const ST_V_01: &str = "type the plate as recorded, from the steel or the paper, not from memory: its 12 or 24 words or its ms1 string, then an empty line:";
 
 const COINS_PROMPT: &str =
     "type your 237 coin flips (H or T), on as many lines as you like, then an empty line to end:";

@@ -79,7 +79,7 @@ fn jf3_export_zero_descriptors_exit_1() {
     sh.shared_path = true;
     let p = plates(&sh);
     let o = export(&sh, &["--keys", &p[0], &p[1]]);
-    code(&o, 2);
+    code(&o, 8);
     has(&o, "seats @0, @1 are undecided");
     has(&o, "rerun with `--try-seatings`");
     no_scan_printed(&o);

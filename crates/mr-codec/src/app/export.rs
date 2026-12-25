@@ -491,6 +491,8 @@ pub fn run(
     // Each card that emits no member for want of a seat, and why (errata
     // E51, journeys J3 F3, J4 F8, J7 F2/F11).
     let mut unscanned: Vec<(usize, String)> = Vec::new();
+    // Whether `--try-seatings` alone would seat every card of `unscanned`.
+    let mut flag_seats_them = true;
     // Each card whose range or targets hold no valid member (review r1-M-4),
     // or whose targets emit none, named by their causes (spec PR 44 (2)).
     let mut no_member: Vec<(usize, String)> = Vec::new();
@@ -939,6 +941,7 @@ pub fn run(
             for l in unscanned_lines(&sc, &seating, &choices, seeds.as_ref(), false) {
                 unscanned.push((c.number, l));
             }
+            flag_seats_them &= choices.is_empty() && only_undecided(&seating, &keys.inputs);
         }
         // The heads of the targets the row check refuses (spec §7 `export`
         // *Members the row check refuses*): a <reason> head once per target;
@@ -1398,6 +1401,11 @@ pub fn run(
         if a.heir_file.is_some() {
             m.push_str("; no heir file is written (`--heir-file`)");
         }
+        // A choice that `--try-seatings` makes is a refusal (exit-code
+        // ruling 7); keys and seeds that do not suffice are not.
+        if !unscanned.is_empty() && no_member.is_empty() && flag_seats_them {
+            return Err(Failure::refused(m));
+        }
         return Err(Failure::invalid(m));
     }
     // A card with no valid member beside a run that scans says why, on
@@ -1655,6 +1663,23 @@ fn unscanned_lines(
         );
     }
     v
+}
+
+/// Whether every seat is filled, or undecided with keys enough at its origin
+/// path: `--try-seatings` then finds whole seatings of the keys and seeds
+/// given.
+fn only_undecided(seating: &Seating, keys: &[plates::KeyInput]) -> bool {
+    let enough = |g: &plates::OriginGroup| g.keys.len() >= g.seats.len();
+    !seating.undecided.is_empty()
+        && seating.missing().is_empty()
+        && seating.undecided.iter().all(|g| {
+            enough(g)
+                || seating
+                    .group_seeds
+                    .iter()
+                    .filter_map(|s| s.rest(g, keys))
+                    .any(|(_, left)| enough(&left))
+        })
 }
 
 /// A path written from the master, `m/…`.

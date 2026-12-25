@@ -218,7 +218,7 @@ pub fn run(
             ev,
             a.guards.lead(),
             horizon,
-            crate::app::common::min_lead_given(),
+            a.guards.min_lead_given,
         ) {
             text.push('\n');
             text.push_str(&l);
