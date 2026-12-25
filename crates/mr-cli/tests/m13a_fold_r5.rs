@@ -801,15 +801,15 @@ const MUST_FLAG: &[&str] = &[
 /// Each entry is the exact text, found once in `gui_schema.rs`, and the
 /// same spelling anywhere else is a hit.
 const GUI_SCHEMA_ONLY: &[&str] = &[
-    "clap::Command::new(\"mr\")",
-    "clap::Command::new(\"shown\")",
-    "clap::Command::new(\"gone\")",
-    "clap::Command::new(\"sysw\")",
-    "clap::Command::new(\"pack\")",
-    "clap::Command::new(\"mr-built\")",
-    "clap::Command::new(\"v1\")",
-    "clap::Command::new(\"v2\")",
-    "clap::Command::new(\"v3\")",
+    "letroot=clap::Command::new(\"mr\")",
+    ".subcommand(clap::Command::new(\"shown\")",
+    ".subcommand(clap::Command::new(\"gone\")",
+    ".subcommand(clap::Command::new(\"sysw\")",
+    ".subcommand(clap::Command::new(\"pack\")",
+    "letroot=clap::Command::new(\"mr-built\")",
+    ".subcommand(clap::Command::new(\"v1\")",
+    ".subcommand(clap::Command::new(\"v2\")",
+    ".subcommand(clap::Command::new(\"v3\")",
 ];
 
 /// The code of the file `name` as the scan reads it: comments dropped,
