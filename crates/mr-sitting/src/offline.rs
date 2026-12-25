@@ -720,6 +720,7 @@ mod tests {
             assert_eq!(sent["approval"][k], approved[k], "{k} was changed");
         }
         assert_eq!(sent["approval"], approved);
+        assert_eq!(sent["owner_heir"], true);
     }
 
     /// MR-2 (architect-handback-c1-1208): delivering marks the result in the session's RAM folder
