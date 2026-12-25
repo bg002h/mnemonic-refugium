@@ -987,3 +987,52 @@ fn pp_rv_warn_two_seeds_once_each() {
 fn pp_rv_root_procedure_words() {
     gated("pp_rv_root_procedure_words");
 }
+
+#[test]
+fn missing_seeds_names_the_first_input_flag() {
+    for (first, second) in [
+        (
+            ["--passphrase-file", "B=unused"],
+            ["--passphrase-stdin", "P"],
+        ),
+        (
+            ["--passphrase-stdin", "P"],
+            ["--passphrase-file", "B=unused"],
+        ),
+    ] {
+        let mut args = s(&[
+            "export",
+            &card("CARD_FP"),
+            "--height",
+            "300000",
+            "--time",
+            "1700000000",
+        ]);
+        args.extend(s(&first));
+        args.extend(s(&second));
+        let o = run_mr(&args, &[]);
+        assert_eq!(o.rc, 64, "{}", o.err);
+        assert!(o.err.contains(&format!("`{}`: no --seeds given", first[0])));
+    }
+}
+
+#[test]
+fn input_letter_above_p_is_invalid_before_seed_lookup() {
+    for flag in [
+        ["--passphrase-stdin", "q"],
+        ["--passphrase-file", "Q=unused"],
+    ] {
+        let mut args = s(&[
+            "export",
+            &card("CARD_FP"),
+            "--height",
+            "300000",
+            "--time",
+            "1700000000",
+        ]);
+        args.extend(s(&flag));
+        let o = run_mr(&args, &[]);
+        assert_eq!(o.rc, 2, "{}", o.err);
+        assert!(o.err.contains("A to P"));
+    }
+}
