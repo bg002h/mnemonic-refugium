@@ -19,7 +19,7 @@ fn root_words() -> &'static str {
     })
 }
 const NAME_05_ALICE: &str = "Phone wallet seed (Alice), from seed B";
-const ST_HOT_03: &str = "no phone wallet in this sitting: the cold keys finish";
+const ST_HOT_03: &str = "no phone wallet in this sitting: wallet finalization cannot finish";
 const ST_HOT_05: &str = "these words go into mr-gui's hot wallet (to spend from that computer) or into Alice's phone wallet app (mr-gui then only watches): mr-gui asks which, after the card is made";
 
 /// The vector file's lines, `C5WORDS`, `C1WORDS`, `SEED Z`'s words.
