@@ -1082,7 +1082,7 @@ fn parse_next(s: &str) -> Result<Next, String> {
     ex::parse_next(s).map_err(next_reason)
 }
 
-/// "export: `--next <value>`: <why>" → "<why>".
+/// ``"export: `--next <value>`: <why>"`` → `"<why>"`.
 pub(crate) fn next_reason(e: mr_codec::Error) -> String {
     let t = e.to_string();
     match t.split_once("`: ") {
