@@ -772,6 +772,17 @@ fn carrying(id: &str) -> String {
 
 #[test]
 fn versioning_mr_carried_md1() {
+    use crate::m11_common::Fx;
+    use crate::m13a_common::Cr;
+    use crate::m13b_common::OH;
+    let create = Cr::new(OH).args();
+    let good = Fx::new(OH).strings().join(" ");
+    let shapes = private_file(
+        "carry-shapes",
+        "template wsh(and_v(v:pk(@0/<0;1>/*),after(A+delta)))\nslots 0\n",
+    );
+    let mut add = without(&without(&create, "--preset"), "--keys");
+    add.remove(1);
     for (id, sentence) in [
         (
             "md1-version-2-single",
@@ -783,6 +794,19 @@ fn versioning_mr_carried_md1() {
         ),
     ] {
         let s = carrying(id);
+        for (flag, base) in [
+            ("--addendum-to", plus(add.clone(), &["--shapes", &shapes])),
+            ("--supersedes", create.clone()),
+            ("--card", plus(create.clone(), &["--supersedes", &good])),
+            (
+                "--sibling",
+                without(&create, "--no-other-cards-on-these-paths"),
+            ),
+        ] {
+            let o = mr(&plus(base, &[flag, &s]));
+            assert_eq!(o.status.code(), Some(2), "{id} {flag}: {}", err(&o));
+            assert!(err(&o).contains(sentence), "{id} {flag}: {}", err(&o));
+        }
         let at = ["--epoch", "0", "--slot", "0"];
         let tip = ["--height", "800000", "--time", "1800000000"];
         let digest = ["--digest", "0000000000000000"];
