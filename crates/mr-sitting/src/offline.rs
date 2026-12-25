@@ -718,6 +718,12 @@ mod tests {
     }
 
     #[test]
+    fn offline_names_validate_display_values_only() {
+        let e = name_load(json!({"not\na label":"Dave"})).err().unwrap_or_default();
+        assert!(e.starts_with("Could not start the matching offline finalizer"), "{e}");
+    }
+
+    #[test]
     fn ms_offline_names_absent_not_refused() {
         let bytes = serde_json::to_vec(&json!({"format":"refugium-offline-sitting-3"})).unwrap();
         let id = crate::session::sha256_hex(&bytes);
