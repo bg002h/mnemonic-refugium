@@ -1,6 +1,10 @@
 # Changelog
 
-## mr [Unreleased]
+## mr [0.1.0-alpha.7] — 2026-12-24
+
+Pre-release; not v0.1.0. This is unfinished alpha software and not for use: never give it a real seed phrase, private
+key or passphrase, and never keep bitcoin with what it makes. It has not been audited and it has known, unfixed
+defects (see the caution in the README).
 
 - `mr upgrade` compares the master fingerprints that `--witness-descriptor` or `--witness-md1` gives with the ones the new
   card would declare for the same keys, and refuses when they differ, exit status 1. It took such a witness without a
