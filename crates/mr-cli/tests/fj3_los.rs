@@ -584,7 +584,7 @@ fn fj3_refuse_step2_order() {
     // Run what it prints: its command, MR1_CARD N's strings, ITEM the value
     // given (`stolen`), each "…" left out, with `--held @0`: the card is
     // given, so step 2 goes on to the not-an-item refusal.
-    let ran = step2_no_card_followed(&n);
+    let ran = step2_no_card_followed(&n, "stolen");
     v_refused(&ran, 2, &item("`ITEM` value 1"));
     assert!(!err(&ran).contains("stolen"), "{}", err(&ran));
     lacks(&err(&ran), "give the card's strings");
@@ -614,8 +614,8 @@ fn fj3_refuse_step2_order() {
 /// strings" prints, run as printed: its own words from `mr` on, MR1_CARD
 /// N's strings, ITEM `stolen`, each "…" left out, then `--held @0`, the
 /// network and the tip added; returns that run.
-fn step2_no_card_followed(n: &Made) -> std::process::Output {
-    let given = los(&s(&["stolen", "--held", "@0"]));
+fn step2_no_card_followed(n: &Made, item: &str) -> std::process::Output {
+    let given = los(&s(&[item, "--held", "@0"]));
     exit(&given, 2);
     let line = err_lines(&given)
         .into_iter()
@@ -629,7 +629,7 @@ fn step2_no_card_followed(n: &Made) -> std::process::Output {
     for w in shell_words(&cmd).into_iter().skip(1) {
         match w.as_str() {
             "MR1_CARD" => v.extend(n.strings.iter().cloned()),
-            "ITEM" => v.push("stolen".to_owned()),
+            "ITEM" => v.push(item.to_owned()),
             "…" => {}
             _ => v.push(w),
         }
@@ -883,27 +883,7 @@ fn fj3_refuse_remedies_run() {
     let n = n();
     // "give the card's strings": its command, MR1_CARD N's strings, ITEM
     // `ms1@2`, each "…" left out, with `--held @0`.
-    let o = los(&s(&["ms1@2", "--held", "@0"]));
-    exit(&o, 2);
-    let line = err_lines(&o)
-        .into_iter()
-        .find(|l| l.starts_with("mr: give the card's strings"))
-        .expect("the refusal");
-    let cmd = v_spans(&line)
-        .into_iter()
-        .find(|x| x.starts_with("mr lost-or-stolen "))
-        .expect("its command");
-    let mut v: Vec<String> = Vec::new();
-    for w in shell_words(&cmd).into_iter().skip(2) {
-        match w.as_str() {
-            "MR1_CARD" => v.extend(n.strings.iter().cloned()),
-            "ITEM" => v.push("ms1@2".to_owned()),
-            "…" => {}
-            _ => v.push(w),
-        }
-    }
-    v.extend(s(&["--held", "@0"]));
-    exit(&los(&v), 0);
+    exit(&step2_no_card_followed(&n, "ms1@2"), 0);
     // Step 2's `--held` text: the items before `--held`.
     v_refused(
         &los_on(&[&n], "--held @0 ms1@2"),

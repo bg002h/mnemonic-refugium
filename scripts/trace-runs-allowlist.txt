@@ -160,7 +160,6 @@
 ["fj3_proc_list_and_help", "runs nothing printed"]
 ["fj3_proc_replacing_a_seat_clause", "runs nothing printed"]
 ["fj3_refuse_no_card", "runs nothing printed"]
-["fj3_refuse_remedies_run", "runs nothing printed"]
 ["fj3_retired_hot_warning", "runs nothing printed"]
 ["fj3_retired_seat_warning", "runs nothing printed"]
 ["fjf_create_flag_no_other_retired_cards", "runs nothing printed"]
