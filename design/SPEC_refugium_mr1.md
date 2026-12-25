@@ -14007,6 +14007,8 @@ names this one", as built, for a row with no spending path (above); and
 "owner policy, which `create` refuses; recovery derives its members as any
 other's" for a duplicate row (*default* wording, review r168 C-1).
 
+On export, apply these warnings to each shape and label later shapes by number and ID in card-seat numbering.
+
 **A bare `sh()` holds only what Core parses there (P).** (Owner
 ruling, Brian 2026-10-05, Refuse; scope per the follow-up card,
 Brian 2026-10-05, "Admit them": lock-free `sh(pk)` and `sh(pkh)`; build

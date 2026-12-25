@@ -549,8 +549,19 @@ pub fn run(
         // Each shape's members the row check refuses (errata E117).
         let mut refused: Vec<ShapeSkips> = Vec::with_capacity(card.shape_count());
         for k in 0..card.shape_count() {
+            let shape_ev = mr_codec::chain::set_evaluator(&all, ci, k)?;
+            if k > 0 {
+                let shape = card.shape(k)?;
+                for line in guard::policy_warnings(&shape_ev, shape.table()).lines {
+                    r.warn(format!(
+                        "{card_tag}{}: {}",
+                        shape.label(),
+                        shape.in_card_seats(&line)
+                    ));
+                }
+            }
             refused.push(ShapeSkips::of(
-                mr_codec::chain::set_evaluator(&all, ci, k)?,
+                shape_ev,
                 (card.shape_count() > 1)
                     .then(|| card.shape(k).map(|x| x.label()))
                     .transpose()?,
