@@ -666,6 +666,23 @@ fn st_d_01_n(bits: usize) -> String {
 /// What the session keeps of the plates password's key (§T9.2 step 6).
 const ST_HOT_03: &str = "no phone wallet in this sitting: the cold keys finish";
 
+fn missing_hot_text(route_two: bool) -> &'static str {
+    if route_two {
+        "no phone wallet in this sitting: wallet finalization cannot finish"
+    } else {
+        ST_HOT_03
+    }
+}
+
+#[test]
+fn missing_hot_text_respects_finalization() {
+    assert_eq!(missing_hot_text(false), ST_HOT_03);
+    assert_eq!(
+        missing_hot_text(true),
+        "no phone wallet in this sitting: wallet finalization cannot finish"
+    );
+}
+
 /// ST-HOT-05.
 fn st_hot_05(person: &str) -> String {
     format!(
@@ -3273,7 +3290,7 @@ impl Session<'_, '_> {
             }
         };
         let Some((words, index, child, named)) = found else {
-            self.say(ST_HOT_03);
+            self.say(missing_hot_text(self.r2()));
             self.hold()?;
             return Ok(None);
         };
