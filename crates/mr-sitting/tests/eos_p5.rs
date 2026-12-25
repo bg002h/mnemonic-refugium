@@ -589,8 +589,6 @@ fn ms_eos_verify_stop() {
 
 /// ST-HARD-07 with `<os error>` ENOMEM and the off-stick, hand-back-not-written `<next>`.
 const AB_ST_HARD_07: &str = "mr-sitting: stopped: this sitting needs more memory than can be locked in RAM (Cannot allocate memory (os error 12)), and mr-sitting does not go on unlocked. It now wipes your secrets with its memory still locked; the lines below say what was wiped. To go on, run the plan again with a higher memory lock limit (ulimit -l), or with --best-effort-memory.";
-/// ST-END-03 (clean stop, no plates file registered).
-const AB_ST_END_03: &str = "mr-sitting: the sitting stopped before the hand-back was written: the seeds and passphrases are wiped from mr-sitting's memory, and nothing is kept. The seeds it made are never used (a brought seed stays as it was): destroy any plate or paper copy made of them, then run the plan again (new draws make new seeds)";
 /// The approval route's emergency report (architect-bw-mr2b-quit-custody-1211 Q2): SI-STOP-A, -B or
 /// -C with the stop-beat-the-wipe sentence (spec 3.2), never ST-END-16; plan-c cuts no steel, so no
 /// `<device>`.
@@ -617,7 +615,7 @@ fn ab_unwiped(line: &str) -> bool {
 const AB_ST_HARD_09: &str = "mr-sitting: stopped before any secret was read: its memory could not be locked in RAM (Cannot allocate memory (os error 12)). To go on without the lock, run it again with --best-effort-memory; for real funds, run mr-sitting from the mr-sitting-stick on an offline computer.";
 
 /// C-1, the approval route: inside the abort band (4000000 here) the run never ends by a signal;
-/// it takes the emergency stop: ST-HARD-07, an unwiped SI-STOP text (`ab_unwiped`) or ST-END-03 (code 32), ST-END-19, exit 32,
+/// it takes the emergency stop: ST-HARD-07, an unwiped SI-STOP text (`ab_unwiped`), ST-END-19, exit 32,
 /// the RAM folder gone.
 #[test]
 fn ms_eos_abort_band_line_emergency() {
@@ -639,7 +637,8 @@ fn ms_eos_abort_band_line_emergency() {
     assert!(!s.err.contains("memory allocation of"), "{s:?}");
     let tail: Vec<&str> = s.err.lines().rev().take(3).collect();
     assert_eq!(tail[0], ST_END_19, "{s:?}");
-    assert!(ab_unwiped(tail[1]) || tail[1] == AB_ST_END_03, "{s:?}");
+    // Not the clean stop's ST-END-03: a fall back to it is a fault here.
+    assert!(ab_unwiped(tail[1]), "{s:?}");
     assert_eq!(tail[2], AB_ST_HARD_07, "{s:?}");
 }
 

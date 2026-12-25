@@ -92,7 +92,7 @@ fn ms_w1t_record_screen_print_key() {
     let shown = flat(&p);
     assert!(
         shown.contains("anyone who reads it can restore this seed. The viewer and the printer's own memory can keep a copy")
-            && shown.contains("this program cannot check that file. After printing, run lpstat -W all -o, then cancel -x <job> for each of your jobs it lists."),
+            && shown.contains("this program cannot check that file, and its data can stay on the disk after it is deleted. After printing, run lpstat -W all -o, then cancel -x <job> (the first word of each line) for each of your jobs it lists."),
         "{shown}"
     );
     let path = shown
@@ -168,7 +168,7 @@ fn ms_r2_seed_print_end_screen_names_printer_queue() {
         assert_eq!(si10.contains(LINE), printed, "printed {printed}: {si10}");
         if printed {
             assert!(
-                si10.contains("which clearing the queue does not remove and this program cannot check: run lpstat -W all -o, then cancel -x <job> for each of your jobs it lists")
+                si10.contains("which clearing the queue does not remove and this program cannot check, and whose data can stay on the disk after it is deleted: run lpstat -W all -o, then cancel -x <job> (the first word of each line) for each of your jobs it lists")
                     && si10.contains("before you leave this computer."),
                 "{si10}"
             );
@@ -197,7 +197,7 @@ fn ms_print_purge_si_photo() {
     });
     let shown = flat(&p);
     assert!(
-        shown.contains("print one page. Close the viewer and press Enter to remove the RAM copy. The print system (CUPS) keeps each printed page as a file on this computer's disk for a day, and clearing the queue does not remove it; this program cannot check that file. After printing, run lpstat -W all -o, then cancel -x <job> for each of your jobs it lists."),
+        shown.contains("print one page. Close the viewer and press Enter to remove the RAM copy. The print system (CUPS) keeps each printed page as a file on this computer's disk for a day, and clearing the queue does not remove it; this program cannot check that file, and its data can stay on the disk after it is deleted. After printing, run lpstat -W all -o, then cancel -x <job> (the first word of each line) for each of your jobs it lists."),
         "{shown}"
     );
     p.send("\r");
@@ -212,7 +212,7 @@ fn ms_print_purge_si_photo() {
     assert!(
         si10.contains("The recovery sheet you printed was removed from this program's memory, but")
             && si10.contains(
-                "then cancel -x <job> for each of your jobs it lists before you leave this computer."
+                "then cancel -x <job> (the first word of each line) for each of your jobs it lists before you leave this computer."
             ),
         "{si10}"
     );

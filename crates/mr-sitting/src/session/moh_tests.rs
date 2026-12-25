@@ -2464,7 +2464,7 @@ fn moh_b12_sheet_print() {
 }
 
 /// What is said when `lp` takes a job and reports no number.
-const NO_JOB_ID: &str = "A page with a seed was printed and its print job's number was not reported, so mr-sitting cannot purge it. Before you leave this computer, in another terminal, run lpstat -W all -o, then cancel -x <job> for each of your jobs it lists.";
+const NO_JOB_ID: &str = "A page with a seed was printed and its print job's number was not reported, so mr-sitting cannot purge it. Before you leave this computer, in another terminal, run lpstat -W all -o, then cancel -x <job> (the first word of each line) for each of your jobs it lists. The deleted file\'s data can stay on the disk.";
 
 /// Makes the stub `lp` of `tools` succeed and report no job number.
 fn lp_reports_no_job(tools: &Path) {

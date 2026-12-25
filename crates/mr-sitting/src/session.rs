@@ -2531,9 +2531,9 @@ impl Session<'_, '_> {
     fn memory_disclosure(&self) -> String {
         let clause = if self.seed_sheet_written {
             let held = if self.swap_active() {
-                "this computer's disk (swap) can still hold every seed, and the print system (CUPS) keeps the printed sheet as a file on this disk for a day, which clearing the queue does not remove and this program cannot check: run lpstat -W all -o, then cancel -x <job> for each of your jobs it lists"
+                "this computer's disk (swap) can still hold every seed, and the print system (CUPS) keeps the printed sheet as a file on this disk for a day, which clearing the queue does not remove and this program cannot check, and whose data can stay on the disk after it is deleted: run lpstat -W all -o, then cancel -x <job> (the first word of each line) for each of your jobs it lists"
             } else {
-                "the print system (CUPS) keeps the printed sheet as a file on this computer's disk for a day, which clearing the queue does not remove and this program cannot check: run lpstat -W all -o, then cancel -x <job> for each of your jobs it lists"
+                "the print system (CUPS) keeps the printed sheet as a file on this computer's disk for a day, which clearing the queue does not remove and this program cannot check, and whose data can stay on the disk after it is deleted: run lpstat -W all -o, then cancel -x <job> (the first word of each line) for each of your jobs it lists"
             };
             match self.seed_sheet_left() {
                 None => format!(
@@ -2608,7 +2608,7 @@ impl Session<'_, '_> {
         // closing input and the result are separate finalizer fields. Refuse
         // before the worker can record a successful check for a different card.
         if self.r2() && !same_finalized_card(self.finalized.as_ref(), &loaded.i8.cards) {
-            self.say("The finalized wallet card does not match the card supplied for its check.");
+            self.say("The finalized wallet card does not match the card supplied for its check. If this happens again, the finalizing program is at fault: do not run the sitting again; report it.");
             return Ok(false);
         }
         let network: Network = self

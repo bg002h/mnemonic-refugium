@@ -338,8 +338,8 @@ fn ms_r2_seed_print_offered_on_paper() {
 /// still in the RAM folder, the left-page form in both; without a print there is no line.
 #[test]
 fn ms_r2_si10_printer_line_forms() {
-    const OFF: &str = "Each seed backup page you printed was removed from this program's memory, but the print system (CUPS) keeps each printed page as a file on this computer's disk for a day, which clearing the queue does not remove and this program cannot check: run lpstat -W all -o, then cancel -x <job> for each of your jobs it lists before you leave this computer.";
-    const SWAP: &str = "Each seed backup page you printed was removed from this program's memory, but this computer's disk (swap) can still hold those seeds, and the print system (CUPS) keeps each printed page as a file on this disk for a day, which clearing the queue does not remove and this program cannot check: run lpstat -W all -o, then cancel -x <job> for each of your jobs it lists before you leave this computer.";
+    const OFF: &str = "Each seed backup page you printed was removed from this program's memory, but the print system (CUPS) keeps each printed page as a file on this computer's disk for a day, which clearing the queue does not remove and this program cannot check, and whose data can stay on the disk after it is deleted: run lpstat -W all -o, then cancel -x <job> (the first word of each line) for each of your jobs it lists before you leave this computer.";
+    const SWAP: &str = "Each seed backup page you printed was removed from this program's memory, but this computer's disk (swap) can still hold those seeds, and the print system (CUPS) keeps each printed page as a file on this disk for a day, which clearing the queue does not remove and this program cannot check, and whose data can stay on the disk after it is deleted: run lpstat -W all -o, then cancel -x <job> (the first word of each line) for each of your jobs it lists before you leave this computer.";
     for printed in [true, false] {
         let d = ramdir(if printed { "w5e" } else { "w5f" });
         let off: &'static Path = Box::leak(d.join("swaps-off").into_boxed_path());
@@ -376,11 +376,11 @@ fn ms_r2_si10_printer_line_forms() {
             for (swaps, held) in [
                 (
                     off,
-                    "the print system (CUPS) keeps each printed page as a file on this computer's disk for a day, which clearing the queue does not remove and this program cannot check: run lpstat -W all -o, then cancel -x <job> for each of your jobs it lists",
+                    "the print system (CUPS) keeps each printed page as a file on this computer's disk for a day, which clearing the queue does not remove and this program cannot check, and whose data can stay on the disk after it is deleted: run lpstat -W all -o, then cancel -x <job> (the first word of each line) for each of your jobs it lists",
                 ),
                 (
                     on,
-                    "this computer's disk (swap) can still hold those seeds, and the print system (CUPS) keeps each printed page as a file on this disk for a day, which clearing the queue does not remove and this program cannot check: run lpstat -W all -o, then cancel -x <job> for each of your jobs it lists",
+                    "this computer's disk (swap) can still hold those seeds, and the print system (CUPS) keeps each printed page as a file on this disk for a day, which clearing the queue does not remove and this program cannot check, and whose data can stay on the disk after it is deleted: run lpstat -W all -o, then cancel -x <job> (the first word of each line) for each of your jobs it lists",
                 ),
             ] {
                 x.inp.swaps = swaps;
@@ -790,7 +790,7 @@ fn ms_r2_readback_seed_form_names_scan() {
     );
 }
 
-const SEED_P_NOTE: &str = "This page is a copy of SEED C: SIGNING DEVICE ONLY: anyone who reads it can restore this seed. The viewer and the printer's own memory can keep a copy: use a printer that is not shared and not on a network. The print system (CUPS) keeps each printed page as a file on this computer's disk for a day, and clearing the queue does not remove it; this program cannot check that file. After printing, run lpstat -W all -o, then cancel -x <job> for each of your jobs it lists. Show the page to no one, and do not photograph it.";
+const SEED_P_NOTE: &str = "This page is a copy of SEED C: SIGNING DEVICE ONLY: anyone who reads it can restore this seed. The viewer and the printer's own memory can keep a copy: use a printer that is not shared and not on a network. The print system (CUPS) keeps each printed page as a file on this computer's disk for a day, and clearing the queue does not remove it; this program cannot check that file, and its data can stay on the disk after it is deleted. After printing, run lpstat -W all -o, then cancel -x <job> (the first word of each line) for each of your jobs it lists. Show the page to no one, and do not photograph it.";
 const VIEWER_ONE: &str = "in a local offline viewer and print one page. Close the viewer and press Enter to remove the RAM copy.";
 const ST_HARD_18: &str = "The recovery sheet is not offered on this computer: checking it needs more memory than mr-sitting can keep locked in RAM (";
 
@@ -1036,6 +1036,31 @@ fn ms_r2_public_no_skip_without_receipt_states() {
     );
 }
 
+/// SI-7a names the skip only where a page can be printed: on the full screen with a RAM folder.
+#[test]
+fn ms_r2_si7a_names_the_skip_only_where_it_can_happen() {
+    const SKIP: &str =
+        "has been read back; only a printed public item's read-back can be skipped. A photo";
+    for (tui, ram) in [(true, true), (true, false), (false, true), (false, false)] {
+        let d = ramdir(&format!("w7c{}{}", u8::from(tui), u8::from(ram)));
+        let mut ui = t(tui, &[], &[], Some(&d));
+        {
+            let mut x = r2(&mut ui, Some(&d));
+            if !ram {
+                x.ram = None;
+            }
+            let _ = x.backups_r2(two_kits());
+        }
+        let _ = std::fs::remove_dir_all(&d);
+        let said = ui.said.join("\n");
+        assert!(
+            said.contains("Make each one now, on paper or steel"),
+            "{said}"
+        );
+        assert_eq!(said.contains(SKIP), tui && ram, "{tui} {ram}: {said}");
+    }
+}
+
 /// W7 skip, the cases with no skip: after a mismatch (the prompt drops skip, and `skip` is then a
 /// mismatch), and for an item written by hand because its page did not print (`hand`).
 #[test]
@@ -1170,13 +1195,12 @@ fn ms_r2_public_skip_withheld_sheet_names_exception() {
     assert!(said.contains("Every backup is already read back, except the printed public items whose read-back you skipped."), "{said}");
 }
 
-const PP_FILE: &str = "The print system (CUPS) keeps each printed page as a file on this computer's disk for a day, and clearing the queue does not remove it; this program cannot check that file.";
-const PP_RUN: &str =
-    "After printing, run lpstat -W all -o, then cancel -x <job> for each of your jobs it lists.";
-const PP_HELD_SHEET_OFF: &str = "the print system (CUPS) keeps the printed sheet as a file on this computer's disk for a day, which clearing the queue does not remove and this program cannot check: run lpstat -W all -o, then cancel -x <job> for each of your jobs it lists";
-const PP_HELD_SHEET_ON: &str = "this computer's disk (swap) can still hold every seed, and the print system (CUPS) keeps the printed sheet as a file on this disk for a day, which clearing the queue does not remove and this program cannot check: run lpstat -W all -o, then cancel -x <job> for each of your jobs it lists";
-const PP_HELD_PAGE_OFF: &str = "the print system (CUPS) keeps each printed page as a file on this computer's disk for a day, which clearing the queue does not remove and this program cannot check: run lpstat -W all -o, then cancel -x <job> for each of your jobs it lists";
-const PP_HELD_PAGE_ON: &str = "this computer's disk (swap) can still hold those seeds, and the print system (CUPS) keeps each printed page as a file on this disk for a day, which clearing the queue does not remove and this program cannot check: run lpstat -W all -o, then cancel -x <job> for each of your jobs it lists";
+const PP_FILE: &str = "The print system (CUPS) keeps each printed page as a file on this computer's disk for a day, and clearing the queue does not remove it; this program cannot check that file, and its data can stay on the disk after it is deleted.";
+const PP_RUN: &str = "After printing, run lpstat -W all -o, then cancel -x <job> (the first word of each line) for each of your jobs it lists.";
+const PP_HELD_SHEET_OFF: &str = "the print system (CUPS) keeps the printed sheet as a file on this computer's disk for a day, which clearing the queue does not remove and this program cannot check, and whose data can stay on the disk after it is deleted: run lpstat -W all -o, then cancel -x <job> (the first word of each line) for each of your jobs it lists";
+const PP_HELD_SHEET_ON: &str = "this computer's disk (swap) can still hold every seed, and the print system (CUPS) keeps the printed sheet as a file on this disk for a day, which clearing the queue does not remove and this program cannot check, and whose data can stay on the disk after it is deleted: run lpstat -W all -o, then cancel -x <job> (the first word of each line) for each of your jobs it lists";
+const PP_HELD_PAGE_OFF: &str = "the print system (CUPS) keeps each printed page as a file on this computer's disk for a day, which clearing the queue does not remove and this program cannot check, and whose data can stay on the disk after it is deleted: run lpstat -W all -o, then cancel -x <job> (the first word of each line) for each of your jobs it lists";
+const PP_HELD_PAGE_ON: &str = "this computer's disk (swap) can still hold those seeds, and the print system (CUPS) keeps each printed page as a file on this disk for a day, which clearing the queue does not remove and this program cannot check, and whose data can stay on the disk after it is deleted: run lpstat -W all -o, then cancel -x <job> (the first word of each line) for each of your jobs it lists";
 
 fn pp_swaps(d: &Path) -> (&'static Path, &'static Path) {
     let off: &'static Path = Box::leak(d.join("swaps-off").into_boxed_path());

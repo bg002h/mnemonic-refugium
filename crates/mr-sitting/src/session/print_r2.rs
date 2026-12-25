@@ -238,7 +238,7 @@ impl Session<'_, '_> {
         );
         let page = seed_page(&title, &self.inp.plan.plan_id, &words, &ms1, &m.entropy);
         let note = format!(
-            "This page is a copy of {title}: anyone who reads it can restore this seed. The viewer and the printer's own memory can keep a copy: use a printer that is not shared and not on a network. The print system (CUPS) keeps each printed page as a file on this computer's disk for a day, and clearing the queue does not remove it; this program cannot check that file. After printing, run lpstat -W all -o, then cancel -x <job> for each of your jobs it lists. Show the page to no one, and do not photograph it."
+            "This page is a copy of {title}: anyone who reads it can restore this seed. The viewer and the printer's own memory can keep a copy: use a printer that is not shared and not on a network. The print system (CUPS) keeps each printed page as a file on this computer's disk for a day, and clearing the queue does not remove it; this program cannot check that file, and its data can stay on the disk after it is deleted. After printing, run lpstat -W all -o, then cancel -x <job> (the first word of each line) for each of your jobs it lists. Show the page to no one, and do not photograph it."
         );
         let made = self.print_page(SEED_PAGE, "Print this backup", page, SEED_VIEWER, &[note])?;
         self.seed_page_printed |= made;

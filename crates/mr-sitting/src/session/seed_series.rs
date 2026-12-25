@@ -428,7 +428,7 @@ impl Session<'_, '_> {
                     feedback = match self.print_seed_series(indices) {
                         Ok((path, note)) => {
                             let mut text = format!(
-                                "Private print sheet: {}. Open locally and print before leaving this check. The sitting removes its file when you leave. The pages can contain every seed. The print system (CUPS) keeps each printed page as a file on this computer's disk for a day, and clearing the queue does not remove it; this program cannot check that file. After printing, run lpstat -W all -o, then cancel -x <job> for each of your jobs it lists.",
+                                "Private print sheet: {}. Open locally and print before leaving this check. The sitting removes its file when you leave. The pages can contain every seed. The print system (CUPS) keeps each printed page as a file on this computer's disk for a day, and clearing the queue does not remove it; this program cannot check that file, and its data can stay on the disk after it is deleted. After printing, run lpstat -W all -o, then cancel -x <job> (the first word of each line) for each of your jobs it lists.",
                                 path.display()
                             );
                             if let Some(note) = note {
