@@ -34,6 +34,8 @@ pub struct Drive {
     /// The longest the drive may run, in seconds (default 120; a no-skip plan-full run takes
     /// 97-102 s on an idle machine: see `bounded`).
     pub bound: u64,
+    /// Rule names only, recorded at answer time rather than scraped from old screen text.
+    pub answered: std::rc::Rc<std::cell::RefCell<Vec<&'static str>>>,
     /// The answers to the "Paper or steel?" questions, in the order asked ("" or absent: paper).
     pub forms: Vec<String>,
 }
@@ -53,6 +55,7 @@ impl Drive {
             until: None,
             over: Vec::new(),
             bound: 120,
+            answered: Default::default(),
             forms: Vec::new(),
         }
     }
@@ -527,6 +530,7 @@ pub fn drive(p: &mut Pty, d: &Drive) -> Vec<Vec<String>> {
                 d.forms.get(nth[i]).map_or("", String::as_str)
             )];
         }
+        d.answered.borrow_mut().push(RULES[i].0);
         nth[i] += 1;
         if std::env::var_os("MR_DRIVE_TRACE").is_some() {
             eprintln!(

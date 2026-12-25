@@ -760,15 +760,19 @@ fn ms_sit_r2_paper_no_plates_file() {
     let k = common::k_words();
     let w: Vec<&str> = k.split(' ').collect();
     let row1 = format!(" 1 {:<10} 2 {:<10} 3 {:<10} 4 {}", w[0], w[1], w[2], w[3]);
-    let shows = r
-        .err
-        .lines()
-        .filter(|l| l.trim_end() == row1.trim_end())
-        .count();
+    let prompt = "written correctly? y = yes";
+    let answers = d.answered.borrow();
+    let first = answers
+        .iter()
+        .position(|&r| r == prompt)
+        .expect("first paper copy");
+    assert_eq!(answers.get(first + 1), Some(&prompt), "n must ask again");
     assert_eq!(
-        shows, 2,
-        "the words shown at the copy and once again after n"
+        answers.iter().filter(|&&r| r == prompt).count(),
+        3,
+        "K twice, C once"
     );
+    assert!(r.err.lines().any(|l| l.trim_end() == row1.trim_end()));
     common::assert_read_back(&rt, "Seed K");
     common::assert_read_back(&rt, "Seed C");
     let it = common::receipt_item(&rt, "Seed K");
