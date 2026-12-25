@@ -24,7 +24,7 @@
 | KS-23 | The check file is written: <path>. It holds no secret. Write this check code on paper: <code>. Refugium Wallet asks for it. |
 | KS-24 | Type the check code from your paper: |
 | KS-25 | That is not the code. It is on the screen above. |
-| KS-26 | Done. Put the new SEED <L> copy in an envelope marked <NAME>, SECRET, and keep it apart from your backup box until you pack the kit. Take the check file and the code to Refugium Wallet. For the next person, run this command again. |
+| KS-26 | Done. Put the new SEED <L> copy in an envelope marked <NAME>, SECRET, and keep it apart from your backup box until you pack the kit. Take the check file and the code to Refugium Wallet. For the next person, run this command with a new --check file name. |
 | KS-27 | If the SeedHammer cut a new SEED <L> plate in this run, that plate still holds readable parts of the seed. Destroy that plate only, never a plate that was not cut in this run: cut through every line. Type destroyed when it is done, or none if nothing was cut: |
 | KS-27a | The plate you typed is SEED <M>, <other name>, so this run did not cut it. It may be the only plate of that seed: do not destroy it. Put it back where it came from. If the SeedHammer also cut a new SEED <L> plate in this run, cut through every line of that one. Type destroyed when it is done, or none if nothing was cut: |
 | KS-28 | The SeedHammer was not erased and may still hold SEED <L>, locked with the six words. Destroy the paper with the six words now. Keep the SeedHammer with you until mr-sitting erase-sealed says it is blank. If somebody could have both the SeedHammer and that paper, treat SEED <L> as stolen: in Refugium Wallet open Kits and choose This kit is gone. |
