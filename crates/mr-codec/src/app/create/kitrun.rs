@@ -238,9 +238,10 @@ fn nonchild(who: &str, whose: &str, first: bool) -> String {
     )
 }
 
-/// The lines of a non-English seed that name its word 1 (secret).
-fn secret_notes(seeds: Option<&SeedSet>) -> BTreeSet<String> {
-    let mut out = BTreeSet::new();
+/// The lines of a non-English seed that name its word 1 (secret), wiped on
+/// drop.
+fn secret_notes(seeds: Option<&SeedSet>) -> Zeroizing<Vec<String>> {
+    let mut out = Zeroizing::new(Vec::new());
     for s in seeds.map(|s| s.seeds.iter()).into_iter().flatten() {
         if s.language() != SeedLanguage::English {
             out.extend(mr_codec::seeds::letter_lines(s));
@@ -435,8 +436,8 @@ fn kit_body(
 }
 
 /// A hidden note contributes only the stdout placeholder to public captures.
-fn public_note(note: &str, nb: &Numbering, secret: &BTreeSet<String>) -> String {
-    if secret.contains(note) {
+fn public_note(note: &str, nb: &Numbering, secret: &[String]) -> String {
+    if secret.iter().any(|s| s == note) {
         "    (a letter line naming a seed's word 1: printed on stderr)".to_owned()
     } else {
         format!("    {}", nb.line(note))

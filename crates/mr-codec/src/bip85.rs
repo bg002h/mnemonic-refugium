@@ -225,7 +225,7 @@ pub fn grown_probe(
             continue;
         };
         let mut engine = hmac::HmacEngine::<sha512::Hash>::new(HMAC_KEY);
-        engine.input(&k.secret_bytes());
+        engine.input(&Zeroizing::new(k.secret_bytes())[..]);
         k.non_secure_erase();
         let ent = Zeroizing::new(hmac::Hmac::<sha512::Hash>::from_engine(engine).to_byte_array());
         if ent[0] >> 4 != letter {
@@ -267,7 +267,7 @@ fn ckd_hardened(
     let n = ChildNumber::from_hardened_idx(i).ok()?;
     let mut engine = hmac::HmacEngine::<sha512::Hash>::new(code);
     engine.input(&[0u8]);
-    engine.input(&key.secret_bytes());
+    engine.input(&Zeroizing::new(key.secret_bytes())[..]);
     engine.input(&u32::from(n).to_be_bytes());
     let h = Zeroizing::new(hmac::Hmac::<sha512::Hash>::from_engine(engine).to_byte_array());
     let il = bitcoin::secp256k1::SecretKey::from_slice(&h[..32]).ok()?;

@@ -653,7 +653,11 @@ pub fn valid_lists(text: &str) -> Vec<SeedLanguage> {
 fn sentence(language: SeedLanguage, entropy: &[u8]) -> Result<Zeroizing<String>, Error> {
     let m = bip39::Mnemonic::from_entropy_in(language.bip39(), entropy)
         .map_err(|_| Error::Derivation(format!("BIP-39 entropy of {} bytes", entropy.len())))?;
-    let mut s = Zeroizing::new(String::new());
+    // Sized up front: a growing buffer would free its old block, half the
+    // sentence, unwiped.
+    let mut s = Zeroizing::new(String::with_capacity(
+        m.words().map(|w| w.len() + 1).sum::<usize>(),
+    ));
     for (i, w) in m.words().enumerate() {
         if i > 0 {
             s.push(' ');
