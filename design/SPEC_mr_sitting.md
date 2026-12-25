@@ -1025,7 +1025,8 @@ expected-seat rule) and that the seat to root map (§14.4) does not give to a ro
 seat order (typed numbering `@<j>`, as `--keys` and the hand-back give it). A seat of a `--seeds`
 seed's letter is left out even when the map gives it to a root: the shipped `--seeds` checks hold
 that seat's key to the seed given. The seat passes iff key `<L>`'s block holds a `record @<j>=…` line and the key given for
-seat `@<j>` equals it: the same fingerprint, the same path and the same xpub. The first seat that
+seat `@<j>` equals it: the same fingerprint, the same path and the same xpub public key and chain code
+(the record check does not compare the serialized xpub metadata). The first seat that
 fails is refused with ST-RR-06, exit 1, its `<why>`: (a) the fingerprints differ (a key given with
 `00000000` included); (b) the fingerprint matches and the path or xpub differs; (c) key `<L>`'s
 block has no `record @<j>` line. Nothing in this check reads a signer: the keys of a hand-back
