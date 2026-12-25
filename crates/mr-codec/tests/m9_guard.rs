@@ -5664,6 +5664,7 @@ fn every_error() -> Vec<Error> {
         },
         Error::ChunkPadding(Q),
         Error::ChunkSetIdMismatch {
+            first_index: 0,
             index: 3,
             expected: 0xabc12,
             got: 0xfed98,
@@ -5671,6 +5672,7 @@ fn every_error() -> Vec<Error> {
             got_count: 4,
         },
         Error::ChunkCountMismatch {
+            first_index: 0,
             index: 3,
             expected: 200,
             got: 100,

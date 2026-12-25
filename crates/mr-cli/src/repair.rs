@@ -91,7 +91,18 @@ fn card_check(
 ) -> (Vec<String>, bool) {
     let fixed = rep.corrected();
     if let Some(e) = &rep.refused {
-        return (vec![corrected_but(e)], false);
+        let mut lines = vec![corrected_but(e)];
+        let read = readable_strings(rep);
+        if !read.is_empty() && read.len() < rep.strings.len() {
+            // Reuse the ordinary warning for the readable subset. It is already
+            // checksum-correct, so this cannot recurse into a corrected refusal.
+            if let Ok(group) = mr_codec::repair::repair_card(&read) {
+                if group.incomplete() || !group.decodes(network) {
+                    lines.extend(card_check(&group, network, given).0);
+                }
+            }
+        }
+        return (lines, false);
     }
     // Two or more chunks of one set, chunks missing (errata E105): each was
     // corrected as a chunk; the card is checked when the set is whole.
@@ -228,6 +239,16 @@ fn corrected_but(e: &mr_codec::Error) -> String {
     format!("mr: repair: corrected, but {}", own_text(e))
 }
 
+fn readable_strings(rep: &mr_codec::repair::Repair) -> Vec<&String> {
+    rep.strings
+        .iter()
+        .filter(|s| {
+            mr_codec::codex32::unwrap(s)
+                .is_ok_and(|d| d.first() == Some(&mr_codec::layout::VERSION))
+        })
+        .collect()
+}
+
 /// A corrected card that is not read for its version or a field is printed
 /// with that reason. Strings of a read version beside a string that is not
 /// read are still a card or refused: a whole set of them that is no card
@@ -243,20 +264,13 @@ fn refuse_unread(rep: &mut mr_codec::repair::Repair, network: Network) -> Result
         }
         return Ok(());
     }
-    let read: Vec<&String> = rep
-        .strings
-        .iter()
-        .filter(|s| {
-            mr_codec::codex32::unwrap(s)
-                .is_ok_and(|d| d.first() == Some(&mr_codec::layout::VERSION))
-        })
-        .collect();
+    let read = readable_strings(rep);
     if read.len() < 2 || mr_codec::chunked::check_set(&read).is_err() {
         return Ok(());
     }
     match mr_codec::chunked::decode_strings(&read, network) {
         Err(e) if !unread(&e) => Err(Failure::invalid(format!(
-            "the strings pass the checksum but are not a card ({})",
+            "the strings pass the checksum but are not a card ({}): check the readable strings character by character against the engraving",
             own_text(&e)
         ))),
         _ => Ok(()),

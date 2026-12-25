@@ -364,6 +364,7 @@ pub fn check_set<S: AsRef<str>>(strings: &[S]) -> Result<ChunkSet, Error> {
     for (index, c) in chunks.iter().enumerate() {
         if c.header.set_id != first.set_id {
             return Err(Error::ChunkSetIdMismatch {
+                first_index: 0,
                 index,
                 expected: first.set_id,
                 got: c.header.set_id,
@@ -373,6 +374,7 @@ pub fn check_set<S: AsRef<str>>(strings: &[S]) -> Result<ChunkSet, Error> {
         }
         if c.header.count != first.count {
             return Err(Error::ChunkCountMismatch {
+                first_index: 0,
                 index,
                 expected: first.count,
                 got: c.header.count,

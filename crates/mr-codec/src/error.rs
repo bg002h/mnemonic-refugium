@@ -4356,12 +4356,14 @@ pub enum Error {
     /// Two chunks of the set carry different chunk-set ids (md-codec's T2g):
     /// chunks of different cards.
     #[error(
-        "string {index}{} is of the chunk set that begins `{}`, but string 0 of the set that begins `{}`: these strings are not one card",
+        "string {index}{} is of the chunk set that begins `{}`, but string {first_index} of the set that begins `{}`: these strings are not one card",
         from_zero_note(*index),
         engraved_set_prefix(*got, *got_count),
         engraved_set_prefix(*expected, *expected_count)
     )]
     ChunkSetIdMismatch {
+        /// Original position of the chunk used as the reference.
+        first_index: usize,
         /// The string's position in the caller's list.
         index: usize,
         /// The first chunk's chunk-set id.
@@ -4375,8 +4377,10 @@ pub enum Error {
     },
 
     /// Two chunks of the set carry different counts (md-codec's T2e).
-    #[error("string {index}{} says the card has {got} chunks, but string 0 says {expected}", from_zero_note(*index))]
+    #[error("string {index}{} says the card has {got} chunks, but string {first_index} says {expected}", from_zero_note(*index))]
     ChunkCountMismatch {
+        /// Original position of the chunk used as the reference.
+        first_index: usize,
         /// The string's position in the caller's list.
         index: usize,
         /// The first chunk's count.

@@ -2248,6 +2248,7 @@ fn jf3_mn_set_mismatch_names_strings_and_engraved_ids() {
 fn jf3_mn_count_mismatch_names_strings() {
     use mr_codec::Error;
     let e = Error::ChunkCountMismatch {
+        first_index: 0,
         index: 2,
         expected: 4,
         got: 5,

@@ -152,7 +152,8 @@ fn versioning_repair_complete_group_still_checked() {
     assert_eq!((code, stdout.as_str()), (Some(2), ""), "{stderr}");
     assert!(lines.is_empty(), "{stderr}");
     assert!(
-        stderr.contains("the strings pass the checksum but are not a card ("),
+        stderr.contains("the strings pass the checksum but are not a card (")
+            && stderr.contains("against the engraving"),
         "{stderr}"
     );
 }
@@ -811,4 +812,42 @@ fn versioning_mr_carried_md1() {
             );
         }
     }
+}
+
+#[test]
+fn versioning_repair_mismatch_preserves_both_positions() {
+    let damaged = damage(row("mr1-version-2-set").strings[0], 8);
+    let two = row("mr1-ok-two-chunks").strings;
+    let four = row("mr1-ok-four-chunks").strings;
+    let (code, stdout, _, stderr) = repair(&[&damaged, two[0], four[1]]);
+    assert_eq!((code, stdout.as_str()), (Some(2), ""));
+    assert!(
+        stderr.contains("string 2") && stderr.contains("but string 1 of the set"),
+        "{stderr}"
+    );
+}
+
+#[test]
+fn versioning_repair_warns_about_incomplete_readable_group() {
+    let damaged = damage(row("mr1-version-2-set").strings[0], 8);
+    let four = row("mr1-ok-four-chunks").strings;
+    for n in [1, 2] {
+        let mut args = four[..n].to_vec();
+        args.push(&damaged);
+        let (code, _, _, stderr) = repair(&args);
+        assert_eq!(code, Some(22), "{stderr}");
+        assert!(
+            stderr.contains("missing") && stderr.contains("4 chunks"),
+            "{stderr}"
+        );
+    }
+}
+
+#[test]
+fn versioning_repair_warns_about_invalid_readable_string() {
+    let damaged = damage(row("mr1-version-2-set").strings[0], 8);
+    let short = codex32::wrap(&[mr_codec::layout::VERSION]).unwrap();
+    let (code, _, _, stderr) = repair(&[&short, &damaged]);
+    assert_eq!(code, Some(22), "{stderr}");
+    assert!(stderr.contains("not a card"), "{stderr}");
 }

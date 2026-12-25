@@ -378,12 +378,14 @@ fn check_read(strings: &[String]) -> Result<(), Error> {
         },
         Error::NotAChunk(index) => Error::NotAChunk(place(index)),
         Error::ChunkSetIdMismatch {
+            first_index,
             index,
             expected,
             got,
             expected_count,
             got_count,
         } => Error::ChunkSetIdMismatch {
+            first_index: place(first_index),
             index: place(index),
             expected,
             got,
@@ -391,10 +393,12 @@ fn check_read(strings: &[String]) -> Result<(), Error> {
             got_count,
         },
         Error::ChunkCountMismatch {
+            first_index,
             index,
             expected,
             got,
         } => Error::ChunkCountMismatch {
+            first_index: place(first_index),
             index: place(index),
             expected,
             got,

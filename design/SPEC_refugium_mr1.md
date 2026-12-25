@@ -12239,6 +12239,10 @@ with shapes, the card seat, §3 *Shapes*); and **r**
     space after mr1 splits the string". The rule order of *Decode* below
     is unchanged (*default*, E53 M-n and Minors fold r1 M4, batch N2
     choice 6; mk1 plate strings count from 1, §7).
+    In mixed-version repair, both positions in a set or count disagreement
+    refer to the original input order. Keep the readable subset's incomplete
+    or invalid warning beside the version notice. If a complete readable set
+    fails to decode, refuse it and direct the holder to check the engraving.
   - **Content**: the header's symbols (its field bits and their
     alignment pad to a 5-bit boundary, as on a single string), then P,
     then the zero bits that bring the whole to a byte boundary (0 to 7,

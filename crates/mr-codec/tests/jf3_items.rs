@@ -690,6 +690,7 @@ fn jf3_r1_mn_string_refusals_count_from_zero_and_say_so() {
     use mr_codec::Error;
     let note = "(strings count from 0, as in `mr repair`)";
     let e = Error::ChunkSetIdMismatch {
+        first_index: 0,
         index: 1,
         expected: 0x1395c,
         got: 0x2395c,
@@ -712,6 +713,7 @@ fn jf3_r1_mn_string_refusals_count_from_zero_and_say_so() {
         "{t}"
     );
     let t = Error::ChunkCountMismatch {
+        first_index: 0,
         index: 3,
         expected: 4,
         got: 5,
