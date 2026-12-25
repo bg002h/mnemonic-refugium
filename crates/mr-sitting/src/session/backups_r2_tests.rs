@@ -1610,3 +1610,47 @@ fn a_single_inventory_record_cannot_match_two_scans() {
         ));
     }
 }
+
+#[test]
+fn ms_two_root_labels_follow_the_root_numbers() {
+    let mut ui = say(&["y", "y", "", "", "", MR1, "", "FIRST", "", "SECOND"]);
+    let mut s = session(&mut ui, &[("Bob", "creator")]);
+    s.made = vec![
+        Made {
+            kind: Kind::Root {
+                number: 1,
+                children: vec![],
+            },
+            ..seed(&s, 'C', 0x55)
+        },
+        Made {
+            kind: Kind::Root {
+                number: 2,
+                children: vec![],
+            },
+            ..seed(&s, 'D', 0x66)
+        },
+    ];
+    s.labels = serde_json::json!([{"root":2,"strings":["SECOND"]},{"root":1,"strings":["FIRST"]}]);
+    assert!(
+        s.backups_r2(inventory(vec![item(
+            "Bob",
+            "Refugium card (mr1) part 1 of 1",
+            MR1
+        )]))
+        .is_ok()
+    );
+    let labels: Vec<_> = s
+        .r2_items
+        .iter()
+        .filter(|i| i.kind == "label")
+        .map(|i| (i.label.as_str(), i.value.as_str(), i.copies.as_slice()))
+        .collect();
+    assert_eq!(
+        labels,
+        [
+            ("Root 1 label plate", "FIRST", &["paper"][..]),
+            ("Root 2 label plate", "SECOND", &["paper"][..])
+        ]
+    );
+}
