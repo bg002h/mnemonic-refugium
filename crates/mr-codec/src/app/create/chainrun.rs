@@ -2139,13 +2139,17 @@ impl Step7 {
                 }
             }
         };
-        chain_text::at21(&chain_text::At21In {
-            head: self.head(root_letters),
-            free: self.fresh.clone(),
-            hot_seat: h,
-            option2,
-            no_room: no_room.is_some(),
-        })
+        chain_text::at21_with_seats(
+            &chain_text::At21In {
+                head: self.head(root_letters),
+                free: self.fresh.clone(),
+                hot_seat: h,
+                option2,
+                no_room: no_room.is_some(),
+            },
+            &self.old,
+            self.hot.map(|h| h.1),
+        )
     }
 
     /// AT18 whole (spec §5e *No room*, lines 1 to 5): line 2's AT76 lines

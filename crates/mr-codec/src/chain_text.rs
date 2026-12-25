@@ -1897,6 +1897,12 @@ fn at21_file(added: &[At21Added], eight_shapes: bool) -> String {
 /// unless `no_room` (*No room*); option (2) as [`At21Option2`] gives it.
 /// The root is root 1 (spec: "\<n\> is 1 (the first `--root -`)").
 pub fn at21(x: &At21In) -> String {
+    at21_with_seats(x, &[], None)
+}
+
+/// Use the old live letters, including the parent of a hot seat, to
+/// attribute the replacement seats without changing the successor map.
+pub(crate) fn at21_with_seats(x: &At21In, old: &[Option<u8>], parent: Option<u8>) -> String {
     let opt1 = format!(
         "a root makes seeds at its first card only, so root 1 cannot back a new seat here. Either (1), recommended for one person, funds stay where they are: give the new seat an ordinary seed at a free letter ({}), keep its ms1 plate, write it in the journal, and run {}",
         letters_list(&x.free),
@@ -1924,9 +1930,40 @@ pub fn at21(x: &At21In) -> String {
         format!("{opt1} without `--root`; or (2) a new root for the whole set: ")
     };
     let lead = |seats: &[u8]| -> String {
+        let made = match &x.head.root_letters {
+            Some(RootLetters::PerRoot(roots)) if !old.is_empty() => {
+                let groups = roots
+                    .iter()
+                    .map(|(number, letters)| {
+                        let group: Vec<_> = seats
+                            .iter()
+                            .copied()
+                            .filter(|&i| {
+                                let letter = if Some(i) == x.hot_seat {
+                                    parent
+                                } else {
+                                    old.get(usize::from(i)).copied().flatten()
+                                };
+                                letter.is_some_and(|l| letters.contains(&l))
+                            })
+                            .collect();
+                        let list = if group.is_empty() {
+                            "no live seats".into()
+                        } else {
+                            seats_list(&group)
+                        };
+                        format!("root {number}: {list}")
+                    })
+                    .collect::<Vec<_>>();
+                format!("every root-made seat ({})", groups.join("; "))
+            }
+            Some(RootLetters::PerRoot(_)) => {
+                format!("every root-made seat ({})", seats_list(seats))
+            }
+            _ => format!("every seat root 1 made {}", paren(seats)),
+        };
         format!(
-            "{open}a room successor (a full move) that replaces every seat root 1 made {} with a new root's children, gives every other seat a new round, and sweeps every shape: new seeds and plates for each holder of those seats, a new key export for every other holder: ",
-            paren(seats)
+            "{open}a room successor (a full move) that replaces {made} with a new root's children, gives every other seat a new round, and sweeps every shape: new seeds and plates for each holder of those seats, a new key export for every other holder: "
         )
     };
     match &x.option2 {

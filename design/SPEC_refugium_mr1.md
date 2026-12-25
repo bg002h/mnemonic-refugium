@@ -23454,6 +23454,10 @@ successor command", part 3; review r8 I-5 with O31).
   item "the new person's seat's `--keys @<s>=KEY`" is printed here, not
   in "…".
 
+For numbered root-letter lists the second option below groups the live seats
+by root number. Count the hot seat with its parent's root. This affects the
+explanation only, not the successor command.
+
 **AT21** (`--addendum-to` with `--root -`; owner, walk J-B1, J-B2;
 review r2 I-C; review r8 I-5), exit 1, on stderr after "mr: ", in step 7
 of *What `create` checks*, right after the `--shapes` file is read and
