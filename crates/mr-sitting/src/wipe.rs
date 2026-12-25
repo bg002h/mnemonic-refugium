@@ -1395,6 +1395,28 @@ pub fn untracked_print() {
 static EM_UNTRACKED_PRINT: std::sync::atomic::AtomicBool =
     std::sync::atomic::AtomicBool::new(false);
 
+// The emergency path cannot run a print client or acquire the session lock.
+// Set before handing a page to lp, clear only after the last confirmed purge.
+static PRINT_PENDING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+pub fn print_pending(pending: bool) {
+    PRINT_PENDING.store(pending, std::sync::atomic::Ordering::SeqCst);
+}
+
+fn pending_warning() {
+    if PRINT_PENDING.load(std::sync::atomic::Ordering::SeqCst) {
+        em_write(b"A Refugium page may still be in the print queue. Before leaving, run lpstat -W all -o and cancel -x <job> for each of your jobs. The disk may retain deleted data.\n");
+    }
+}
+
+pub fn print_warnings() {
+    pending_warning();
+    if EM_UNTRACKED_PRINT.load(std::sync::atomic::Ordering::SeqCst) {
+        em_write(UNTRACKED_PRINT.as_bytes());
+        em_write(b"\n");
+    }
+}
+
 fn stop_on_signal() -> ! {
     use std::io::Write;
     crate::tui::restore_terminal();
@@ -1452,6 +1474,7 @@ fn stop_on_signal() -> ! {
         }
         say(ST_END_19);
     }
+    pending_warning();
     // R10: a failed wipe exits 32; else the signal itself ends the process
     // (128+N to the shell), with `_exit(128+N)` as the fallback.
     if code != mr_cli::exit_codes::IO {
@@ -1769,10 +1792,7 @@ fn emergency_body(head: &[u8], report: &[u8]) {
     em_write(head);
     em_wipe();
     em_write(report);
-    if EM_UNTRACKED_PRINT.load(std::sync::atomic::Ordering::SeqCst) {
-        em_write(UNTRACKED_PRINT.as_bytes());
-        em_write(b"\n");
-    }
+    print_warnings();
 }
 
 /// Ruling 1's build row: the emergency stop's body (all but `_exit`) allocates nothing and
@@ -1825,6 +1845,32 @@ mod emergency_tests {
                 assert!(out.status.success() && err.is_empty(), "{err}");
             }
         }
+    }
+
+    /// The emergency stop says a pending print job of a seed page, after its report.
+    #[test]
+    fn ms_eos_emergency_says_pending_print_job() {
+        const NAME: &str = "wipe::emergency_tests::ms_eos_emergency_says_pending_print_job";
+        if std::env::var_os("MS_EM_PRINT_CHILD").is_some() {
+            super::SESSION.store(true, std::sync::atomic::Ordering::SeqCst);
+            super::leak_into(&super::EM_HEAD, b"HEAD\n".to_vec());
+            super::print_pending(true);
+            crate::valve::arm_reserve().expect("the reserve");
+            let v: Vec<u8> = Vec::with_capacity(std::hint::black_box(isize::MAX as usize / 2));
+            std::hint::black_box(v);
+            std::process::exit(0);
+        }
+        let out = std::process::Command::new(std::env::current_exe().expect("exe"))
+            .args(["--exact", NAME, "--nocapture", "--test-threads", "1"])
+            .env("MS_EM_PRINT_CHILD", "1")
+            .output()
+            .expect("the child");
+        let err = String::from_utf8_lossy(&out.stderr);
+        assert!(
+            err.contains("Refugium page"),
+            "{:?}: {err}",
+            out.status
+        );
     }
 
     /// The emergency stop says an untracked print job of a seed page, after its report.

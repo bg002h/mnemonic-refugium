@@ -443,7 +443,10 @@ fn main() -> std::process::ExitCode {
         .spawn(run_main)
         .expect("spawn the mr-sitting thread");
     // A panic in the worker is a bug: exit 101, as a panicking main does.
-    let code = worker.join().unwrap_or(mr_cli::exit_codes::INTERNAL);
+    let code = worker.join().unwrap_or_else(|_| {
+        wipe::print_warnings();
+        mr_cli::exit_codes::INTERNAL
+    });
     // Waits for live closing-check runs; ends the watcher's grace.
     wipe::finished();
     // A session a signal stopped re-raises it once wiped (errata E105, the

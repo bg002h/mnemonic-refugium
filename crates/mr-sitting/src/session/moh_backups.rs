@@ -149,8 +149,13 @@ fn run_tool(
 impl Drop for MohB {
     /// Quit, B-STOP and any error path: a printed page's job is purged (SPEC B8).
     fn drop(&mut self) {
-        for (_, id) in std::mem::take(&mut self.jobs) {
-            let _ = run_tool(&self.tools, "cancel", &["-x", &id], None);
+        if !self.jobs.is_empty() {
+            let mut pending = false;
+            for (_, id) in std::mem::take(&mut self.jobs) {
+                pending |= !run_tool(&self.tools, "cancel", &["-x", &id], None)
+                    .is_some_and(|(ok, _, _)| ok);
+            }
+            wipe::print_pending(pending);
         }
     }
 }
@@ -414,6 +419,7 @@ impl Session<'_, '_> {
             .filter(|l| !l.starts_with("Printing"))
             .cloned()
             .collect();
+        wipe::print_pending(true);
         match self.moh_tool("lp", &["-t", "Refugium page"], Some(&pdf)) {
             Some((true, out, _)) => {
                 page.shows = base;
@@ -469,6 +475,7 @@ impl Session<'_, '_> {
             }
             !run_tool(&tools, "cancel", &["-x", id], None).is_some_and(|(ok, _, _)| ok)
         });
+        wipe::print_pending(!self.moh_b.jobs.is_empty());
     }
 
     /// B8 by hand: the title, only the form chosen, and for root 1 its fingerprint.
@@ -972,6 +979,7 @@ impl Session<'_, '_> {
                 failed = true;
                 break;
             };
+            wipe::print_pending(true);
             match self.moh_tool("lp", &["-t", "Refugium page"], Some(&pdf)) {
                 Some((true, out, _)) => match job_id(&out) {
                     Some(id) => self.moh_b.jobs.push((usize::MAX - n, id)),
