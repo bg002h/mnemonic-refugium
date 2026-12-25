@@ -47,7 +47,7 @@ pub struct RootArgs {
     /// argument.
     #[arg(long, required = true, value_enum)]
     pub from: From,
-    /// Take the passphrase exactly as typed, a space or tab at its start or end included (without this, such a passphrase is refused)
+    /// Take the passphrase exactly as typed, a space at its start or end included (without this, such a passphrase is refused)
     #[arg(long)]
     pub passphrase_exact: bool,
 }
@@ -70,8 +70,26 @@ pub fn preamble(letters: &[String]) -> Result<(), Failure> {
     Ok(())
 }
 
+/// What a root passphrase outside a new card's limit meets in `mr root`.
+pub fn refuse_outside_limit() -> String {
+    format!(
+        "A new root takes {PASSPHRASE_LIMIT}. Nothing was made: run the command again with the same draws and such a passphrase."
+    )
+}
+
 /// Runs `mr root`.
-pub fn run(a: &RootArgs, _network: Network, r: &mut Report) -> Result<u8, Failure> {
+pub fn run(a: &RootArgs, network: Network, r: &mut Report) -> Result<u8, Failure> {
+    run_with_limit(a, network, OutsideLimit::Refuse(&refuse_outside_limit()), r)
+}
+
+/// [`run`], `outside` saying what a passphrase outside a new card's limit
+/// meets.
+pub fn run_with_limit(
+    a: &RootArgs,
+    _network: Network,
+    outside: OutsideLimit<'_>,
+    r: &mut Report,
+) -> Result<u8, Failure> {
     preamble(&a.letters)?;
     let mut e = Sink::stderr();
     let (source, prompt) = match a.from {
@@ -92,17 +110,18 @@ pub fn run(a: &RootArgs, _network: Network, r: &mut Report) -> Result<u8, Failur
         e.line(format_args!("{TOSS_RULE}"));
     }
     let draws = ask_until_empty(prompt)?.unwrap_or_else(|| Zeroizing::new(String::new()));
-    run_with_input(&a.letters, source, draws, a.passphrase_exact, r)
+    run_with_input(&a.letters, source, draws, a.passphrase_exact, outside, r)
 }
 
 /// Everything after the read: the root from `draws`, its passphrase, the
 /// fingerprint line, the words and the plate lines. `exact` is
-/// `--passphrase-exact`.
+/// `--passphrase-exact`, `outside` as in [`run_with_limit`].
 pub fn run_with_input(
     letters: &[String],
     source: Source,
     draws: Zeroizing<String>,
     exact: bool,
+    outside: OutsideLimit<'_>,
     r: &mut Report,
 ) -> Result<u8, Failure> {
     let mut e = Sink::stderr();
@@ -125,6 +144,7 @@ pub fn run_with_input(
         "this root's passphrase (empty for none; not shown):",
         "this root's passphrase again:",
         exact,
+        outside,
     )?;
     let fp_line = screen_fingerprint_line(&entropy, &pass)?;
     drop(pass);

@@ -94,8 +94,19 @@ pub fn plate_check(n: usize, network: Network) -> String {
 
 /// `--passphrase <n>=…` or `--passphrase <letter>=…`. The value is never
 /// echoed: a malformed one is named by its position among the flags.
+/// One outside a new card's limit is refused (exit 8).
 fn passphrases(a: &CreateRequest) -> Result<Vec<(PassphraseKey, Zeroizing<String>)>, Failure> {
-    parse_passphrases(&a.passphrase)
+    let given = parse_passphrases(&a.passphrase)?;
+    for (key, pass) in &given {
+        let key = match *key {
+            PassphraseKey::Position(n) => n.to_string(),
+            PassphraseKey::Letter(l) => mr_codec::header::letter_char(l).to_string(),
+        };
+        if let Some(refusal) = crate::app::root::seed_passphrase_refusal(&key, pass) {
+            return Err(refusal);
+        }
+    }
+    Ok(given)
 }
 
 /// The `--passphrase` values' syntax, as `create` parses them (also

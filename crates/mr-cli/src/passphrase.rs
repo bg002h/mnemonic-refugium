@@ -144,8 +144,8 @@ impl Plan {
     }
 }
 
-/// Item 2 step 6: UTF-8, one trailing line end dropped, no control character or
-/// byte order mark, not empty.
+/// Item 2 step 6: UTF-8, one trailing line end dropped, not empty. Any other
+/// passphrase is taken: an existing card may have been made on it.
 fn byte_rule(bytes: &[u8], flag: &'static str, key: &str) -> Result<Zeroizing<String>, Failure> {
     let name = format!("`{flag} {key}`");
     let text = std::str::from_utf8(bytes)
@@ -154,24 +154,6 @@ fn byte_rule(bytes: &[u8], flag: &'static str, key: &str) -> Result<Zeroizing<St
         .strip_suffix("\r\n")
         .or_else(|| text.strip_suffix('\n'))
         .unwrap_or(text);
-    for (i, c) in text.chars().enumerate() {
-        let what = if c == '\u{feff}' {
-            "a byte order mark (U+FEFF)"
-        } else if c <= '\u{1f}' || c == '\u{7f}' {
-            "a control character"
-        } else {
-            continue;
-        };
-        let tail = if flag == FILE {
-            " (the file holds the passphrase and at most one line end after it)"
-        } else {
-            ""
-        };
-        return Err(Failure::invalid(format!(
-            "{name}: the passphrase has {what} at character {}: a passphrase holds none{tail}",
-            i + 1
-        )));
-    }
     if text.is_empty() {
         return Err(Failure::invalid(format!(
             "{name}: the passphrase is empty: to use no passphrase, leave out `{STDIN}`/`{FILE}`"

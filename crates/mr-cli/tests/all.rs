@@ -322,6 +322,8 @@ mod mra1205_shapes;
 mod output_errors;
 #[path = "p13s_items.rs"]
 mod p13s_items;
+#[path = "passphrase_random.rs"]
+mod passphrase_random;
 #[path = "pe_items.rs"]
 mod pe_items;
 #[path = "pp_rv_items.rs"]

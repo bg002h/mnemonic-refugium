@@ -1122,7 +1122,8 @@ pub fn passphrase_on_argv(k: usize) -> Failure {
 /// is asked twice through [`ask_secret`], in flag order, and the value
 /// becomes `KEY=<answer>` in memory only. Unless `exact`
 /// (`--passphrase-exact`), a first answer that begins or ends with a space
-/// is refused (exit 8).
+/// is refused (exit 8); one outside a new card's limit is refused with or
+/// without it.
 pub fn ask_passphrases(
     values: &mut [String],
     seeds_given: bool,
@@ -1188,6 +1189,10 @@ fn ask_passphrase_values(
         };
         let first =
             ask_secret(&format!("seed {key}'s passphrase (not shown):"))?.ok_or_else(none)?;
+        // First, since `--passphrase-exact` does not lift it.
+        if let Some(refusal) = mr_codec::app::root::seed_passphrase_refusal(&key, &first) {
+            return Err(refusal);
+        }
         if !exact {
             let left_out = format!("leave out --passphrase {}", v.as_str());
             if let Some(line) = mr_codec::app::root::passphrase_edge_line(&first, Some(&left_out)) {

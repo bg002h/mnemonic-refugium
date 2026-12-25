@@ -107,9 +107,17 @@ fn finalized_card_requires_every_part_in_order() {
     assert!(!same_finalized_card(None, &expected));
 }
 
-/// The line that refuses `pass` for a space at an end (ST-PP-10), unless
+/// The line that refuses `pass`: outside the limit of a new card, which no
+/// flag lifts, or for a space at an end (ST-PP-10), unless
 /// [`PASSPHRASE_EXACT`]; `may_be_empty` as the question allows none.
 fn edge_line(pass: &str, may_be_empty: bool, practice: bool) -> Option<String> {
+    // First, so that nobody restarts the sitting with a flag that lifts nothing.
+    if let Some(fault) = mr_codec::app::root::passphrase_limit_fault(pass) {
+        return Some(format!(
+            "the passphrase {fault}, so it was not used. Type {}. A seed that already has another passphrase cannot be used in this sitting.",
+            mr_codec::app::root::PASSPHRASE_LIMIT
+        ));
+    }
     if PASSPHRASE_EXACT.load(std::sync::atomic::Ordering::Relaxed) {
         return None;
     }
@@ -5143,9 +5151,16 @@ mod edge_line_tests {
     }
 
     #[test]
-    fn st_pp_10_line_separator_is_not_an_edge_space() {
-        let line = super::edge_line(" \u{2028}", false, false).unwrap();
-        assert!(line.contains("begins or ends with"));
+    fn limit_comes_before_the_edge_space() {
+        // The exact flag would not lift it: the line does not name the flag.
+        for (pass, place) in [(" \u{2028}", 2), ("\tx", 1), ("x\u{feff}", 2)] {
+            let line = super::edge_line(pass, false, false).unwrap();
+            assert!(
+                line.contains(&format!("holds a character at place {place} that")),
+                "{line}"
+            );
+            assert!(!line.contains("--passphrase-exact"), "{line}");
+        }
     }
 
     #[test]

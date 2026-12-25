@@ -22,11 +22,29 @@ pub fn ask_root_passphrase(
     first: &str,
     again: &str,
 ) -> Result<Zeroizing<String>, Failure> {
-    ask_new_root_passphrase(io, root, first, again, true)
+    ask_new_root_passphrase(io, root, first, again, true, OutsideLimit::Take)
+}
+
+/// What a verb does with a root passphrase that [`passphrase_limit_fault`]
+/// finds outside a new card's limit.
+#[derive(Clone, Copy)]
+pub enum OutsideLimit<'a> {
+    /// Refuses it (exit 8) after its first entry; the text is what follows
+    /// the fault.
+    Refuse(&'a str),
+    /// Says so and asks the same question again; the text is what follows
+    /// the fault.
+    AskAgain(&'a str),
+    /// Warns and goes on: the verb may grow again what an older root made.
+    Warn,
+    /// Takes it as typed: the verb makes nothing.
+    Take,
 }
 
 /// [`ask_root_passphrase`] for a verb that makes something with the
-/// passphrase: unless `exact`, one that begins or ends with a space is
+/// passphrase: one outside a new card's limit goes as `outside` says, before
+/// `exact` is looked at, since `--passphrase-exact` does not lift the limit;
+/// then, unless `exact`, one that begins or ends with a space is
 /// refused after its first entry ([`passphrase_edge_line`]; exit 8).
 pub fn ask_new_root_passphrase(
     io: &mut dyn Io,
@@ -34,6 +52,7 @@ pub fn ask_new_root_passphrase(
     first: &str,
     again: &str,
     exact: bool,
+    outside: OutsideLimit<'_>,
 ) -> Result<Zeroizing<String>, Failure> {
     // The end of input is no answer: refused, as `--passphrase-stdin` is
     // (secmn pp-s1-3, Brian 2026-12-06). An empty line is "none".
@@ -42,7 +61,22 @@ pub fn ask_new_root_passphrase(
             "root {root}'s passphrase was asked for on stdin, and none was given"
         ))
     };
-    let p = io.ask_secret(first)?.ok_or_else(none)?;
+    let p = loop {
+        let p = io.ask_secret(first)?.ok_or_else(none)?;
+        match (passphrase_limit_fault(&p), outside) {
+            (Some(fault), OutsideLimit::Refuse(rest)) => {
+                return Err(Failure::refused(format!(
+                    "root {root}'s passphrase {fault}, so it was not used. {rest}"
+                )));
+            }
+            (Some(fault), OutsideLimit::AskAgain(rest)) => {
+                io.stderr_line(&format!(
+                    "the passphrase {fault}, so it was not used. {rest}"
+                ));
+            }
+            _ => break p,
+        }
+    };
     if !exact {
         if let Some(line) = passphrase_edge_line(&p, Some(EMPTY_LINE)) {
             return Err(Failure::refused(line));
@@ -51,6 +85,11 @@ pub fn ask_new_root_passphrase(
     let q = io.ask_secret(again)?.ok_or_else(none)?;
     if *p != *q {
         return Err(mr_codec::Error::RootPassphraseRepeat(root).into());
+    }
+    if let OutsideLimit::Warn = outside {
+        if let Some(w) = mr_codec::seeds::outside_limit_warning("the root's passphrase", &p) {
+            io.stderr_line(&format!("warning: {w}"));
+        }
     }
     if !p.is_empty() {
         io.stderr_line(T22_ROOT_FORM);
@@ -95,6 +134,39 @@ pub fn passphrase_edge_line(pass: &str, none: Option<&str>) -> Option<String> {
                 .to_owned(),
         )
     }
+}
+
+/// The most characters a new card's or plate's passphrase holds.
+pub const PASSPHRASE_MAX: usize = 100;
+
+/// What a new card, plate or root takes as its passphrase, for the texts
+/// that ask for another one.
+pub const PASSPHRASE_LIMIT: &str =
+    "a passphrase of 1 to 100 printable ASCII characters: letters, digits, punctuation and spaces";
+
+/// What keeps `pass` out of a new card or a new plate, which take 1 to
+/// [`PASSPHRASE_MAX`] printable ASCII characters (ruling of 2026-11-23; no
+/// flag lifts it); `None` for one inside the limit, the empty one included.
+/// The text shows nothing of the passphrase but a character's place.
+pub fn passphrase_limit_fault(pass: &str) -> Option<String> {
+    if let Some(at) = pass.chars().position(|c| !matches!(c, ' '..='~')) {
+        return Some(format!(
+            "holds a character at place {} that is not printable ASCII",
+            at + 1
+        ));
+    }
+    // Only ASCII is left: one byte is one character.
+    (pass.len() > PASSPHRASE_MAX).then(|| format!("is longer than {PASSPHRASE_MAX} characters"))
+}
+
+/// The refusal (exit 8) of a new card's seed passphrase outside the limit;
+/// `key` names the seed as `--passphrase KEY=-` does.
+pub fn seed_passphrase_refusal(key: &str, pass: &str) -> Option<Failure> {
+    passphrase_limit_fault(pass).map(|fault| {
+        Failure::refused(format!(
+            "seed {key}'s passphrase {fault}, so it was not used. A new card takes {PASSPHRASE_LIMIT}. If this seed already has this passphrase, leave the seed out and give its seat's key from its signer with `--keys`."
+        ))
+    })
 }
 
 /// The 15-bit mask of `letters` (letter B its top bit).

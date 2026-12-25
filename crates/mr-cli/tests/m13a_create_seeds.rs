@@ -568,9 +568,11 @@ fn edge_space_create_and_upgrade_refuse() {
     };
     for (typed, line) in [
         (pw, edge),
-        ("\u{feff}x", edge),
-        ("x\u{feff}", edge),
-        (" \t", only),
+        // Outside a new card's limit, which the flag does not lift.
+        ("\u{feff}x", "holds a character at place 1 that"),
+        ("x\u{feff}", "holds a character at place 2 that"),
+        (" \t", "holds a character at place 2 that"),
+        ("  ", only),
     ] {
         let o = create(&[], typed);
         code(&o, 8);
@@ -593,6 +595,57 @@ fn edge_space_create_and_upgrade_refuse() {
     code(&o, 8);
     has(&o, edge);
     lacks(&upgrade(&["--passphrase-exact"]), edge);
+}
+
+/// A new card takes a passphrase of 1 to 100 printable ASCII characters
+/// (ruling of 2026-11-23; no flag lifts it): the read verbs refuse some of the
+/// others, so a card made on one could never be checked with its own seed.
+#[test]
+fn passphrase_limit_create_and_upgrade_refuse() {
+    let long = "x".repeat(101);
+    let odd = |n: usize| format!("holds a character at place {n} that is not printable ASCII");
+    for (typed, line) in [
+        ("TRE\tZOR", odd(4)),
+        ("\tTREZOR", odd(1)),
+        ("TREZOR\u{1b}[D", odd(7)),
+        ("caf\u{e9}", odd(4)),
+        ("a\u{200b}b", odd(2)),
+        (long.as_str(), "is longer than 100 characters".to_owned()),
+    ] {
+        // The record on the seat is this seed's with this passphrase: only its
+        // characters can be the reason of a refusal.
+        let seed = seed_in(0, m13a_common::TAG, 32, SeedLanguage::English, typed);
+        let c = oh_with_seed0(&seed);
+        let p = plates(&c);
+        for extra in [&[][..], &["--passphrase-exact"][..]] {
+            let o = c
+                .clone()
+                .with(&["--seeds", &p, "--passphrase", "1=-"])
+                .with(extra)
+                .run_in(&format!("{typed}\n{typed}\n"));
+            code(&o, 8);
+            has(&o, &line);
+            assert!(!out(&o).contains("mr1"), "no card minted");
+            let mut a: Vec<String> = ["upgrade", "--network", "signet", "--seeds", &p]
+                .map(str::to_owned)
+                .to_vec();
+            a.extend(["--passphrase", "1=-"].map(str::to_owned));
+            a.extend(extra.iter().map(|s| (*s).to_owned()));
+            a.push("md1qqqq".to_owned());
+            let o = m13a_common::run_with_stdin(&a, &format!("{typed}\n{typed}\n"));
+            code(&o, 8);
+            has(&o, &line);
+        }
+    }
+    // The longest one and the first and last character a card takes.
+    for typed in ["x".repeat(100), "a ~!".to_owned()] {
+        let seed = seed_in(0, m13a_common::TAG, 32, SeedLanguage::English, &typed);
+        let c = oh_with_seed0(&seed);
+        let p = plates(&c);
+        ok(&c
+            .with(&["--seeds", &p, "--passphrase", "1=-"])
+            .run_in(&format!("{typed}\n{typed}\n")));
+    }
 }
 
 #[test]

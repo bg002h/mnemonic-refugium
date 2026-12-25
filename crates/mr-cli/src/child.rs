@@ -21,7 +21,7 @@ use zeroize::Zeroizing;
 use crate::common::{CardString, Failure, Report, ask_root_until_complete, ask_secret, read_card};
 use crate::exit_codes;
 use crate::out::Sink;
-use crate::root::{ask_new_root_passphrase, mask_letters};
+use crate::root::{OutsideLimit, ask_new_root_passphrase, mask_letters};
 
 /// A letter `--letters` takes (W-14 stage 3: B to P; A is a parse error).
 const LETTERS: [&str; 15] = [
@@ -75,7 +75,7 @@ enum Seat {
 /// wipe clause (spec §5c *Root mode*), so a refusal's `mr: …` line is
 /// printed before it.
 pub fn run(a: &ChildArgs, network: Network, r: &mut Report) -> Result<u8, Failure> {
-    run_with_pages(a, network, r, None)
+    run_with_pages(a, network, OutsideLimit::Warn, r, None)
 }
 
 /// What shows one grown seed on a terminal (E-SIT-85): its letter and its 24 words.
@@ -84,14 +84,16 @@ pub type ShowSeed<'a> = dyn FnMut(char, &str) -> Result<(), Failure> + 'a;
 /// [`run`] with `show` set: a run with no card shows each letter's seed through `show`, in
 /// order, instead of printing the root fingerprint line, the plate-letters line, the card
 /// note and the words (E-SIT-85: `mr-sitting child` on a terminal). With a card, `show` is
-/// not used.
+/// not used. `outside` is what a root passphrase outside a new card's limit
+/// meets, except with `--check`, which takes any.
 pub fn run_with_pages(
     a: &ChildArgs,
     network: Network,
+    outside: OutsideLimit<'_>,
     r: &mut Report,
     show: Option<&mut ShowSeed<'_>>,
 ) -> Result<u8, Failure> {
-    let code = match run_checks(a, network, r, show) {
+    let code = match run_checks(a, network, outside, r, show) {
         Ok(code) => code,
         Err(f) => {
             r.trailer.push(format!("mr: {}", f.message));
@@ -108,6 +110,7 @@ pub fn run_with_pages(
 fn run_checks(
     a: &ChildArgs,
     network: Network,
+    outside: OutsideLimit<'_>,
     r: &mut Report,
     show: Option<&mut ShowSeed<'_>>,
 ) -> Result<u8, Failure> {
@@ -170,6 +173,7 @@ fn run_checks(
         "the root's passphrase (empty for none; not shown):",
         "the root's passphrase again:",
         a.check || a.passphrase_exact,
+        if a.check { OutsideLimit::Take } else { outside },
     )?;
     let master = root_master(&entropy, &pass)?;
     drop(pass);

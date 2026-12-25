@@ -1456,6 +1456,11 @@ pub fn read_seeds(inputs: &[&str], opts: &SeedOptions) -> Result<SeedSet, Error>
 /// "is longer than 100 characters" counting Unicode scalar values. It names no
 /// character, position or length beyond the two facts (rule 9).
 pub fn passphrase_warning(n: usize, value: &str) -> Option<String> {
+    outside_limit_warning(&format!("seed {n}'s passphrase"), value)
+}
+
+/// [`passphrase_warning`] for the passphrase `whose` names.
+pub fn outside_limit_warning(whose: &str, value: &str) -> Option<String> {
     let long = value.chars().count() > 100;
     let odd = value.chars().any(|c| !('\u{20}'..='\u{7e}').contains(&c));
     let why = match (long, odd) {
@@ -1467,7 +1472,7 @@ pub fn passphrase_warning(n: usize, value: &str) -> Option<String> {
         }
     };
     Some(format!(
-        "seed {n}'s passphrase {why}, so it cannot go on a plate or into a new kit (those take 1 to 100 printable ASCII characters); this run uses it as given"
+        "{whose} {why}, so it cannot go on a plate or into a new kit (those take 1 to 100 printable ASCII characters); this run uses it as given"
     ))
 }
 

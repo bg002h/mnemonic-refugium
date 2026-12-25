@@ -350,6 +350,29 @@ fn ms_sit_passphrase_edge_space() {
     );
 }
 
+/// A sitting takes a passphrase of 1 to 100 printable ASCII characters (ruling
+/// of 2026-11-23): another one is asked for again.
+#[test]
+fn ms_sit_passphrase_limit() {
+    let mut d = kc_drive()
+        .over("Use a BIP39 passphrase with this seed?", 0, &["y"])
+        .over("Type your seed passphrase now", 0, &["caf\u{e9}\r", "x\r"]);
+    d.pass = vec![('C', "x".to_owned())];
+    let s = kc_with(&d);
+    let r = &s.run;
+    assert_eq!(r.code, 0, "{r:?}");
+    let line = "the passphrase holds a character at place 4 that is not printable ASCII, so it was not used. Type a passphrase of 1 to 100 printable ASCII characters: letters, digits, punctuation and spaces. A seed that already has another passphrase cannot be used in this sitting.";
+    assert_eq!(
+        common::flat_in_order(r, &[line.to_owned(), ST_PP_03.to_owned()]),
+        Ok(()),
+        "{r:?}"
+    );
+    assert_eq!(
+        key_c(&read_hb(&s)).fingerprint,
+        hex8(seed_c("x").master_fingerprint())
+    );
+}
+
 const ST_PP_10: &str = "the passphrase begins or ends with spaces, tabs or a byte-order mark, so it was not used. If they are only a slip, type it again without them. If they are part of the passphrase, this sitting cannot take it: stop the sitting (Ctrl-C) and run the same command again with --passphrase-exact added after `mr-sitting sit`. Stopping loses the rolls and wipes the seeds made so far. The flag takes every passphrase in the new sitting exactly as typed.";
 
 /// The whole road ST-PP-10 names for a passphrase that does end in a space:

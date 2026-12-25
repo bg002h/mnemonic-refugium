@@ -2111,6 +2111,40 @@ fn edge_space_create_root_refuses() {
     code(&create_edge(&["--passphrase-exact"]), 0);
 }
 
+/// `create --root -` takes a passphrase of 1 to 100 printable ASCII
+/// characters, and no flag lifts that. What the refusal says to do instead, done.
+#[test]
+fn passphrase_limit_create_root_refuses() {
+    let p = "TRE\tZOR";
+    let mut j = root_fixtures::j1();
+    j.keys_from_children(Network::Signet, p);
+    let stdin = format!("{}\n\n{p}\n{p}\n", FX1.words);
+    for exact in [&[][..], &["--passphrase-exact"][..]] {
+        let mut a = j.create_args("signet", true);
+        a.extend(exact.iter().map(|s| (*s).to_owned()));
+        let o = run_with_stdin(&a, &stdin);
+        code(&o, 8);
+        assert!(
+            err(&o).contains("mr: root 1's passphrase holds a character at place 4 that is not printable ASCII, so it was not used. A new card takes a passphrase of 1 to 100 printable ASCII characters: letters, digits, punctuation and spaces. If this root already has this passphrase, leave out `--root` and `--root-first-card`, and give its seats' keys from their signers with `--keys`."),
+            "{}",
+            err(&o)
+        );
+        assert!(!out(&o).contains("mr1"), "no card minted: {}", out(&o));
+    }
+    // The same command without the two flags; its keys are given already.
+    let o = run_with_stdin(&j.create_args("signet", false), "");
+    code(&o, 0);
+    // The root still grows the children of that card.
+    let mut a: Vec<String> = ["child", "--check", "--network", "signet"]
+        .map(str::to_owned)
+        .to_vec();
+    a.extend(card_strings(&o));
+    let o = run_with_stdin(&a, &stdin);
+    code(&o, 0);
+    assert!(out(&o).contains("letter B: matched"), "{}", out(&o));
+    assert!(!err(&o).contains("cannot go on a plate"), "{}", err(&o));
+}
+
 /// Errata E120: `child --check` makes nothing, so it reads the passphrase as
 /// typed, with no flag.
 #[test]

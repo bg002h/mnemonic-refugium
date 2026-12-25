@@ -558,20 +558,25 @@ fn edge_space_root_and_child_refuse() {
     let e = draws_entropy(Source::Dice, FD92.input, 0x5000).expect("FD92");
     let words = words_of(&e[..]);
     let draws = |p: &str| format!("{}\n\n{p}\n{p}\n", FD92.input);
-    for (p, line) in [
-        ("TREZOR ", EDGE),
-        (" TREZOR", EDGE),
-        ("TREZOR\t", EDGE),
-        ("TREZOR\u{a0}", EDGE),
-        ("\u{feff}TREZOR", EDGE),
-        ("TREZOR\u{feff}", EDGE),
-        ("TREZOR \u{feff}", EDGE),
-        ("\u{feff}\u{feff}", EDGE_ONLY),
-        ("  ", EDGE_ONLY),
+    // A new root's limit comes first (the flag does not lift it); `child` has none.
+    let odd = |n: usize| format!("root 1's passphrase holds a character at place {n} that");
+    for (p, line, root_line) in [
+        ("TREZOR ", EDGE, EDGE.to_owned()),
+        (" TREZOR", EDGE, EDGE.to_owned()),
+        ("TREZOR\t", EDGE, odd(7)),
+        ("TREZOR\u{a0}", EDGE, odd(7)),
+        ("\u{feff}TREZOR", EDGE, odd(1)),
+        ("TREZOR\u{feff}", EDGE, odd(7)),
+        ("TREZOR \u{feff}", EDGE, odd(8)),
+        ("\u{feff}\u{feff}", EDGE_ONLY, odd(1)),
+        ("  ", EDGE_ONLY, EDGE_ONLY.to_owned()),
     ] {
-        for o in [
-            root_run("B,D", "dice", &draws(p)),
-            child_run(&["--letters", "B"], &root_stdin(FX1.words, p)),
+        for (o, line) in [
+            (root_run("B,D", "dice", &draws(p)), root_line.as_str()),
+            (
+                child_run(&["--letters", "B"], &root_stdin(FX1.words, p)),
+                line,
+            ),
         ] {
             code(&o, 8);
             assert!(err(&o).contains(line), "{p:?}: {}", err(&o));
@@ -583,8 +588,12 @@ fn edge_space_root_and_child_refuse() {
         }
     }
     // Inner spaces, and a leading U+00B4 whose NFKD begins with a space.
+    code(&root_run("B,D", "dice", &draws("a b")), 0);
     for p in ["a b", "\u{b4}TREZOR"] {
-        code(&root_run("B,D", "dice", &draws(p)), 0);
+        code(
+            &child_run(&["--letters", "B"], &root_stdin(FX1.words, p)),
+            0,
+        );
     }
     let o = run_with_stdin(
         &args(&[
@@ -606,6 +615,66 @@ fn edge_space_root_and_child_refuse() {
     code(&o, 0);
     let x = read_root(1, FX1.words).expect("FX1");
     assert!(err(&o).contains(&root_fp(&x, "TREZOR ")), "{}", err(&o));
+}
+
+/// `mr root` makes a new root, so it refuses a passphrase outside 1 to 100
+/// printable ASCII characters, and no flag lifts that. `mr child` may grow an
+/// older root's children again: it warns, once, and goes on; `--check` makes
+/// nothing and says nothing.
+#[test]
+fn passphrase_limit_root_refuses_child_warns() {
+    let long = "x".repeat(101);
+    let e = draws_entropy(Source::Dice, FD92.input, 0x5000).expect("FD92");
+    let words = words_of(&e[..]);
+    let x = read_root(1, FX1.words).expect("FX1");
+    for (p, fault, why) in [
+        (
+            "TRE\tZOR",
+            "holds a character at place 4 that is not printable ASCII",
+            "holds a character outside printable ASCII",
+        ),
+        (
+            "caf\u{e9}",
+            "holds a character at place 4 that is not printable ASCII",
+            "holds a character outside printable ASCII",
+        ),
+        (
+            long.as_str(),
+            "is longer than 100 characters",
+            "is longer than 100 characters",
+        ),
+    ] {
+        for exact in [&[][..], &["--passphrase-exact"][..]] {
+            let mut a = args(&["root", "--letters", "B,D", "--from", "dice"]);
+            a.extend(args(exact));
+            let o = run_with_stdin(&a, &format!("{}\n\n{p}\n{p}\n", FD92.input));
+            code(&o, 8);
+            let line = format!(
+                "mr: root 1's passphrase {fault}, so it was not used. A new root takes a passphrase of 1 to 100 printable ASCII characters: letters, digits, punctuation and spaces. Nothing was made: run the command again with the same draws and such a passphrase."
+            );
+            assert!(err(&o).contains(&line), "{p:?}: {}", err(&o));
+            assert!(!err(&o).contains(p) && !err(&o).contains(&words));
+            let mut a = vec!["--letters", "B"];
+            a.extend(exact);
+            let o = child_run(&a, &root_stdin(FX1.words, p));
+            code(&o, 0);
+            let line = format!(
+                "warning: the root's passphrase {why}, so it cannot go on a plate or into a new kit (those take 1 to 100 printable ASCII characters); this run uses it as given"
+            );
+            assert_eq!(err(&o).matches(&line).count(), 1, "{p:?}: {}", err(&o));
+            assert!(err(&o).contains(&root_fp(&x, p)), "{}", err(&o));
+        }
+    }
+    let longest = "~".repeat(100);
+    let o = root_run(
+        "B,D",
+        "dice",
+        &format!("{}\n\n{longest}\n{longest}\n", FD92.input),
+    );
+    code(&o, 0);
+    let o = child_run(&["--letters", "B"], &root_stdin(FX1.words, &longest));
+    code(&o, 0);
+    assert!(!err(&o).contains("cannot go on a plate"), "{}", err(&o));
 }
 
 #[test]

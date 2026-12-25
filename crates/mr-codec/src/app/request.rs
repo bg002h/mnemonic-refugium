@@ -162,7 +162,8 @@ pub struct CreateRequest {
     pub passphrase: Vec<String>,
     /// Refuse a root's passphrase that begins or ends with a space (`mr
     /// create` sets it unless `--passphrase-exact`; the seeds' passphrases
-    /// are judged where they are asked). Default: false.
+    /// are judged where they are asked). One outside 1 to 100 printable ASCII
+    /// characters is refused either way. Default: false.
     pub refuse_edge_passphrase: bool,
     /// Accept 12-word seed n.
     pub accept_12_word: Vec<usize>,

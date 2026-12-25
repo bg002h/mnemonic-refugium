@@ -258,7 +258,7 @@ mod cli {
         /// The closing check result to write (I9); needs `--closing-in`.
         #[arg(long, requires = "closing_in")]
         pub closing_out: Option<PathBuf>,
-        /// Take every passphrase of this sitting exactly as typed, a space or tab at its start or end included (without this, such a passphrase is asked for again).
+        /// Take every passphrase of this sitting exactly as typed, a space at its start or end included (without this, such a passphrase is asked for again).
         #[arg(long)]
         pub passphrase_exact: bool,
         /// Go on even if mr-sitting's memory cannot be locked in RAM: this computer can then write the seeds in its memory to its disk (swap).
@@ -305,7 +305,7 @@ mod cli {
         /// Where the draws come from; they are read from stdin.
         #[arg(long, required = true, value_enum)]
         pub from: crate::rootchild::From,
-        /// Take the passphrase exactly as typed, a space or tab at its start or end included (without this, such a passphrase is refused).
+        /// Take the passphrase exactly as typed, a space at its start or end included (without this, such a passphrase is refused).
         #[arg(long)]
         pub passphrase_exact: bool,
         /// Go on even if mr-sitting's memory cannot be locked in RAM: this computer can then write the seeds in its memory to its disk (swap).
