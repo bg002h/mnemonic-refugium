@@ -615,11 +615,6 @@ fn m13a_create_epochs_anchor_only() {
     let axis = minted(&o, Network::Testnet).header.axis;
     assert_eq!(axis.delta_height, Some(52_560));
     assert_eq!(axis.anchor_height, Some(1_100_000));
-    assert!(
-        crate::m11_common::out(&o)
-            .lines()
-            .any(|l| l.contains("consent flags") && l.contains("`--epochs`"))
-    );
     // And with the time kind.
     let o = Cr::new(OLDER)
         .with(&[

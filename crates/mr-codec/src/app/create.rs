@@ -5721,9 +5721,6 @@ fn remint_inputs(
         }
     }
     let mut consents: Vec<String> = Vec::new();
-    if a.epochs {
-        consents.push("--epochs".to_owned());
-    }
     for flag in mr_codec::kits::REMINT_CONSENT_FLAGS {
         let given = match flag {
             "--open-slot" => a.open_slot,
