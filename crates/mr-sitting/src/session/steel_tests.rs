@@ -124,7 +124,14 @@ fn ms_kit_payload_holds_the_steel_set() {
         salt,
     };
     s.pw_drawn = Some(Zeroizing::new(words.to_owned()));
-    let image = s.steel_image(&set, &key, &[0xfa; 12]).expect("an image");
+    // A distinctive synthetic display fingerprint must not enter either payload field.
+    s.made[0].fingerprint = "deadbeef".to_owned();
+    let dir = tempfile::tempdir().unwrap();
+    s.ram = Some(wipe::Ram::create(dir.path()).unwrap());
+    s.pw_key = Some(key);
+    s.steel_write(&set).expect("write the route 2 plates file");
+    let image = std::fs::read(dir.path().join("refugium-sitting/plates")).unwrap();
+    assert_eq!(s.ram.take().unwrap().wipe(0, &mut |_| {}), 0);
     assert_eq!(image.len(), blob::REGION_LEN);
     assert_eq!(image[11], 12, "byte 11 is the pw_form given");
     let o = blob::open(&image, words).expect("opens");

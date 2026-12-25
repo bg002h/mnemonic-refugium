@@ -248,7 +248,10 @@ impl Session<'_, '_> {
 
     /// K7.2 step 3: the plates file of payload `plates`, a fresh iv. The first
     /// call after a failed salt draw draws the salt again.
-    fn steel_write(&mut self, plates: &[usize]) -> Result<Vec<String>, (String, Vec<String>)> {
+    pub(super) fn steel_write(
+        &mut self,
+        plates: &[usize],
+    ) -> Result<Vec<String>, (String, Vec<String>)> {
         // §T9.3: `plates.tmp` is made by this attempt, whether or not it succeeds.
         self.plates_file = true;
         // Before the key's work, so a signal during it names the file too.
