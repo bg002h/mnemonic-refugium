@@ -123,6 +123,29 @@ pub(crate) fn refuse_two(readers: &[Reader]) -> Result<(), Failure> {
     let Some(b) = (0..readers.len()).find(|i| *i != a) else {
         return Ok(());
     };
+    if readers.len() > 2 {
+        let names = readers
+            .iter()
+            .map(|r| r.place.as_str())
+            .collect::<Vec<_>>()
+            .join(", ");
+        let advice = if readers.iter().all(|r| r.whole) {
+            "Give files to all but one of them.".to_owned()
+        } else {
+            let files = readers
+                .iter()
+                .filter(|r| r.whole)
+                .map(|r| r.place.as_str())
+                .collect::<Vec<_>>();
+            format!(
+                "Give {} a file each instead of `-`, leaving stdin for the questions.",
+                mr_codec::seeds::and_list(&files)
+            )
+        };
+        return Err(Failure::usage(format!(
+            "{names} read stdin, and stdin can be read once. {advice}"
+        )));
+    }
     let (first, second) = (a.min(b), a.max(b));
     let advice = if readers[b].whole {
         "Give `-` to one of them and a file to the other.".to_owned()
