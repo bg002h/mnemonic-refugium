@@ -9328,7 +9328,7 @@
 > `--shapes` file's errors (mr-cli `create/shapes.rs`: "`--shapes`:
 > cannot read the file: <e>", "… the file holds no block", "… a card
 > has at most 8 shapes; the file holds <n>", "`--shapes` line <n>
-> (block <k>): `<key>` is not a block key: <keys>", "… `<key>` is given
+> (block <k>): the line does not begin with a block key: <keys>", "… `<key>` is given
 > twice in the block", "… `<key>` takes a whole number", "… `own-wallet`
 > takes slot numbers, comma-separated", "`--shapes` block <k>: give one
 > `template` or `preset` line" and "… give its slot table: `slots
@@ -28109,7 +28109,7 @@ Under that ruling, the build's bounds and mechanisms are adopted as
   MD31 item 1 (a), RF L210; the coordinator's decision told to the
   owner, RF L217; errata E62 item 5, its FIXED half void, §15, errata
   E67). A `--shapes` block takes one more key, which joins the list the
-  "is not a block key" refusal prints ("template, preset, slots, epochs,
+  "the line does not begin with a block key" refusal prints ("template, preset, slots, epochs,
   delta-blocks, delta-seconds, anchor-height, anchor-time, own-wallet,
   name"):
   - `name <text>`, the refuge's name. <text> is what follows `name` and
@@ -37362,8 +37362,8 @@ justification):
    pages are spec `8b41e843`'s, word for word; the FIXED/ETERNAL choice
    line goes; *Refuge names and FIXED* is retitled *Refuge names*. E67
    item 1.
-2. A `fixed` line is refused as any unknown block key, exit 1: "mr:
-   `--shapes` line <n> (block <b>): `fixed` is not a block key: template,
+2. A `fixed` line is refused as any unknown block key, exit 2: "mr:
+   `--shapes` line <n> (block <b>): the line does not begin with a block key: template,
    preset, slots, epochs, delta-blocks, delta-seconds, anchor-height,
    anchor-time, own-wallet, name" (§7 `create` *Refuge names*). E67 item 2.
 3. W-LOUD refuses with no override (§5c *A refuge the creator holds no

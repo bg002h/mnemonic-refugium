@@ -3140,16 +3140,13 @@ const BLOCK_KEYS: &str = "template, preset, slots, epochs, delta-blocks, delta-s
 
 #[test]
 fn w14s2_shapes_fixed() {
-    // TRACE: QMS's file with a `fixed` line after block 1's name (or `fixed
-    // yes`): exit 1, "mr: `--shapes` line 7 (block 1): `fixed` is not a block
-    // key: <BLOCK_KEYS>"; an unknown key: "… `colour` is not a block key: …".
-    for line in ["fixed", "fixed yes", "colour red"] {
-        let key = line.split(' ').next().unwrap();
+    // Unknown words, including the first word of a pasted phrase, are never echoed.
+    for line in ["fixed", "fixed yes", "colour red", "abandon ability able"] {
         let mut b = qms_blocks();
         b[1].insert(1, line.to_owned());
         shapes_refused(
             &b,
-            &format!("mr: `--shapes` line 7 (block 1): `{key}` is not a block key: {BLOCK_KEYS}"),
+            &format!("mr: `--shapes` line 7 (block 1): the line does not begin with a block key: {BLOCK_KEYS}"),
         );
     }
 }
