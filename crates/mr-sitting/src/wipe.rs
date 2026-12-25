@@ -887,9 +887,12 @@ static PIPE_W: std::sync::atomic::AtomicI32 = std::sync::atomic::AtomicI32::new(
 extern "C" fn on_signal(sig: libc::c_int) {
     let b = u8::try_from(sig).unwrap_or(0);
     let fd = PIPE_W.load(std::sync::atomic::Ordering::Relaxed);
-    // SAFETY: `write` is async-signal-safe; `fd` is the pipe's write end.
+    // SAFETY: preserve this thread's interrupted errno across the async-signal-safe write.
     unsafe {
+        let errno = libc::__errno_location();
+        let saved = *errno;
         libc::write(fd, std::ptr::addr_of!(b).cast(), 1);
+        *errno = saved;
     }
 }
 
@@ -1033,7 +1036,10 @@ pub(crate) fn request_stop() {
         let b = 1u8;
         // SAFETY: `fd` is the stop pipe's write end; one valid byte.
         unsafe {
+            let errno = libc::__errno_location();
+            let saved = *errno;
             libc::write(fd, std::ptr::addr_of!(b).cast(), 1);
+            *errno = saved;
         }
     }
 }
@@ -1263,12 +1269,15 @@ pub type Spawn<'a> = &'a dyn Fn(Box<dyn FnOnce() + Send>) -> std::io::Result<()>
 pub fn install_signals_with(spawn: Spawn<'_>) {
     use std::io::Read;
     use std::os::fd::FromRawFd;
+    let warn = || {
+        em_write(b"mr-sitting: warning: the signal watcher could not start. Closing the terminal can leave sensitive files in RAM. Quit from inside the program.\n")
+    };
     // Both pipes are non-blocking: a flood of signals cannot block a handler.
     let flags = libc::O_CLOEXEC | libc::O_NONBLOCK;
     let mut fds = [0i32; 2];
     // SAFETY: a valid two-int out-buffer.
     if unsafe { libc::pipe2(fds.as_mut_ptr(), flags) } != 0 {
-        return;
+        return warn();
     }
     let mut stop = [0i32; 2];
     // SAFETY: a valid two-int out-buffer.
@@ -1278,7 +1287,7 @@ pub fn install_signals_with(spawn: Spawn<'_>) {
             libc::close(fds[0]);
             libc::close(fds[1]);
         }
-        return;
+        return warn();
     }
     // SAFETY: `fds[0]` is the pipe's read end, owned by the thread.
     let rd = unsafe { std::fs::File::from_raw_fd(fds[0]) };
@@ -1331,7 +1340,7 @@ pub fn install_signals_with(spawn: Spawn<'_>) {
             libc::close(stop[0]);
             libc::close(stop[1]);
         }
-        return;
+        return warn();
     }
     STOP_R.store(stop[0], std::sync::atomic::Ordering::Relaxed);
     STOP_W.store(stop[1], std::sync::atomic::Ordering::Relaxed);
@@ -2599,6 +2608,34 @@ mod tests {
 
 #[cfg(test)]
 mod w1b_signals_tests {
+    #[test]
+    fn signal_notification_preserves_errno() {
+        assert_eq!(super::PIPE_W.load(std::sync::atomic::Ordering::Relaxed), -1);
+        // SAFETY: the test writes only this thread's errno. The closed pipe sets EBADF.
+        unsafe { *libc::__errno_location() = libc::EINTR };
+        super::on_signal(libc::SIGTERM);
+        assert_eq!(super::em_errno(), libc::EINTR);
+    }
+
+    #[test]
+    fn failed_signal_watcher_warns_the_holder() {
+        if std::env::var_os("MS_TEST_WATCHER_FAILURE").is_some() {
+            super::install_signals_with(&|_| Err(std::io::Error::other("no thread")));
+            return;
+        }
+        let out = std::process::Command::new(std::env::current_exe().unwrap())
+            .args([
+                "--exact",
+                "wipe::w1b_signals_tests::failed_signal_watcher_warns_the_holder",
+                "--nocapture",
+            ])
+            .env("MS_TEST_WATCHER_FAILURE", "1")
+            .output()
+            .unwrap();
+        assert!(out.status.success());
+        assert!(String::from_utf8_lossy(&out.stderr).contains("signal watcher"));
+    }
+
     /// The handler `sig` has now.
     fn handler(sig: libc::c_int) -> usize {
         // SAFETY: a query only (null new action).
