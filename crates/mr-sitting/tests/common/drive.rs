@@ -258,6 +258,22 @@ const RULES: [(&str, Kind); 53] = [
     ),
 ];
 
+/// Scanner help is shared with brought seeds. Require the backup instruction too.
+fn plate_readback(body: &str) -> bool {
+    let text = body.split_whitespace().collect::<Vec<_>>().join(" ");
+    text.contains("Scan its ms1 or CompactSeedQR")
+        && text.contains("words from the paper or steel, not from memory.")
+}
+
+#[test]
+fn scanner_hint_alone_is_not_a_plate_readback() {
+    let hint = "Scan its ms1 or CompactSeedQR";
+    assert!(!plate_readback(hint));
+    assert!(plate_readback(&format!(
+        "{hint}. Or type its 24 words from the paper\n or steel, not from memory."
+    )));
+}
+
 /// The newest prompt in `b`: its rule index, the end of its text, and how many times its text
 /// shows.
 fn newest(b: &str) -> Option<(usize, usize, usize)> {
@@ -474,8 +490,7 @@ pub fn drive(p: &mut Pty, d: &Drive) -> Vec<Vec<String>> {
         // FIX_walk_qr3_backups_1212 §W6: the r2 read-back's seed form (instruction ST-SF-09, "Scan its
         // ms1 or CompactSeedQR") carries the scanner help a brought seed's prompt has; it is the plate read-back
         // ("type it from the paper"), with that rule's `over`, count and shown words.
-        let i = if RULES[i].1 == Kind::Brought && b[..end].contains("Scan its ms1 or CompactSeedQR")
-        {
+        let i = if RULES[i].1 == Kind::Brought && plate_readback(&b[..end]) {
             RULES
                 .iter()
                 .position(|r| r.0 == "type it from the paper")
