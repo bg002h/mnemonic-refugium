@@ -1574,3 +1574,26 @@ fn absent_root_label_cannot_be_checked_as_blank() {
             .any(|l| l.contains("label plate cannot be made"))
     );
 }
+
+#[test]
+fn finalized_inventory_excludes_optional_descriptor() {
+    let mut ui = say(&[]);
+    let mut s = session(&mut ui, &[("Bob", "cosigner")]);
+    let inv = inventory(vec![item("Bob", "descriptor", "md1abc")]);
+    assert!(s.backups_r2(inv).is_err());
+    assert_eq!(s.ended, Some(mr_cli::exit_codes::INVALID));
+}
+
+#[test]
+fn a_single_inventory_record_cannot_match_two_scans() {
+    for record in ["md1abc", "mk1abc"] {
+        assert!(backups::record_matches(
+            record,
+            &record.to_ascii_uppercase()
+        ));
+        assert!(!backups::record_matches(
+            record,
+            &format!("{record} {record}")
+        ));
+    }
+}
