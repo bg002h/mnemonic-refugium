@@ -455,6 +455,10 @@ fn every_test_file_is_listed() {
         "not listed in tests/all.rs: {missing:?}"
     );
 }
+#[path = "upgrade_fp_checks.rs"]
+mod upgrade_fp_checks;
+#[path = "upgrade_random.rs"]
+mod upgrade_random;
 #[path = "upgrade_witness_fp.rs"]
 mod upgrade_witness_fp;
 #[path = "versioning.rs"]

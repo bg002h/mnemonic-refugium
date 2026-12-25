@@ -3223,7 +3223,16 @@ impl<'c, 'i> Seater<'c, 'i> {
                 let live: Vec<usize> = self.live_seeds().filter(|si| !would.contains(si)).collect();
                 for si in live {
                     let fp = self.fp(si);
-                    if declared.is_none_or(|d| d == fp || d == Fingerprint::from([0u8; 4])) {
+                    let zero = declared == Some(Fingerprint::from([0u8; 4]));
+                    // A declared `00000000` seats no seed (§9 Q38). Once a
+                    // plate or record has supplied the seat's key, a seed of
+                    // the seat's letter that derives it agrees with it, as
+                    // at a seat the card does not key (errata E-UFP-2); one
+                    // of another letter is `extra_seeds`'s.
+                    if zero && !(supplier.is_some() && self.seeds[si].letter() == l) {
+                        continue;
+                    }
+                    if declared.is_none_or(|d| d == fp) {
                         continue;
                     }
                     let x = self.xpub(self.seeds[si], iu)?;
@@ -3231,6 +3240,11 @@ impl<'c, 'i> Seater<'c, 'i> {
                         continue;
                     }
                     let n = self.pos(si);
+                    if zero {
+                        self.used.insert(si);
+                        self.seed_seat(n, iu, Some("the card's xpub".into()), false);
+                        continue;
+                    }
                     self.declared_fp_check(iu, &format!("seed {n}"), fp, declared, None)?;
                     self.used.insert(si);
                     self.seed_seat(n, iu, Some("the card's xpub".into()), false);
@@ -6194,13 +6208,19 @@ pub fn create_letters(seats: &[CreateSeat], inputs: &LetterInputs) -> Result<Cre
         if let Some(c) = seats[i].fingerprint.filter(|c| {
             inputs.fingerprints
                 && *c != zero
-                && u8::try_from(i).is_ok_and(|i| {
-                    inputs.md1_keyed.contains(&i) && inputs.md1_declared.contains(&i)
-                })
+                && u8::try_from(i).is_ok_and(|i| inputs.md1_keyed.contains(&i))
         }) {
-            prints.push(format!(
-                "seat {i}: the md1 declares fingerprint {c} here and nothing in this run checks its key: its holder's check below is the only check"
-            ));
+            prints.push(if inputs.md1_declared.contains(&(i as u8)) {
+                format!(
+                    "seat {i}: the md1 declares fingerprint {c} here and nothing in this run checks its key: its holder's check below is the only check"
+                )
+            } else {
+                // The card takes the fingerprint of the key given beside the
+                // md1's own (errata E-UFP-1).
+                format!(
+                    "seat {i}: the md1 declares no fingerprint here, the key given for it says {c}, and nothing in this run checks that: its holder's check below is the only check"
+                )
+            });
         }
         if !seat_lines {
             unverified.push((prints.len(), i as u8, command));

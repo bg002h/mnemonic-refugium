@@ -15843,7 +15843,11 @@ the header cleaner than a must-be-0 flag would. With it goes
   ruling 2026-11-22, b14-pr71-m1 option C: an md1 whose fingerprint at a
   keyed seat was set by hand to another holder's, upgraded with no seed and
   no `@<i>=` record for that seat, issues a card that only that holder's
-  check refuses; errata E98).
+  check refuses; errata E98). Where the md1 keys the seat and declares no
+  fingerprint for it, and the card takes <c> from the key given there, the
+  line in its place is "seat <i>: the md1 declares no fingerprint here, the
+  key given for it says <c>, and nothing in this run checks that: its
+  holder's check below is the only check" (errata E-UFP-1).
 - **Kits by role** (owner, 2026-09-28, closing §9 Q26; replaces the
   bundle review's seeds-only default, B1 F2, and r9 I4's per-template
   mk1 rule). **Only the creator holds every seed; the heir never does.**
@@ -30221,6 +30225,18 @@ register the `-tr` members
   is <C>, as this card declares: the wallet that gave the witness holds a
   wrong one, and a signer finds its key by it; correct it there" (errata
   E125).
+  A master fingerprint that the seats' own keys and paths disprove is
+  refused, exit 2, after the seating rule's check and before any card or
+  kit line (errata E-UFP-1). The fingerprint of the seat's own xpub, at a
+  path below the master key: "seat @<i>: this card would declare master
+  fingerprint <C>, but that is the fingerprint of the seat's own xpub,
+  which is not the master key: its path is <m/path>. A signer finds its key
+  by the master fingerprint; <the seat-key pointer>". One fingerprint for
+  two seats at one path whose keys differ: "seats @<a> and @<b>: this card
+  would declare master fingerprint <C> for both, at one path, <m/path>, but
+  their keys differ, and one seed has one key at one path: the fingerprint
+  is wrong for at least one of them; <the seat-key pointer>". `00000000`
+  and a card without fingerprints are not tested.
   A typo is not an ambiguity, so the refusal names the flag where the
   witness shows one, and the fix of a new md1 card or `create` on a new
   account (below) stays where it is the fix (*default*, E51 item 16,
@@ -30944,7 +30960,10 @@ register the `-tr` members
   build's text, which this quote had given in an older wording), or
   that a given seed of another letter derives the key of (§5c: "seed
   <n> (letter <L>, fp <F>) derives seat <i>'s key, but the card gives
-  seat <i> letter <M>: …"). It fails
+  seat <i> letter <M>: …"). At a seat that the card keys and declares
+  `00000000` for, a seed of the seat's letter that derives the key of the
+  plate or record given there agrees with it, as at a seat the card does
+  not key (errata E-UFP-2). It fails
   when a seed does not derive the plate's or record's xpub for a seat it
   fills, or for a seat of its letter that a plate or record fills when
   its fingerprint is no seat's: this is the check that the seeds are the

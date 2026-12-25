@@ -15876,3 +15876,16 @@ line: `jf7_i_5_against_with_fingerprints_on_both_sides_keeps_the_bare_pass`
 | §7 `verify` | L30987 | "At another card's seat a key or seed is compared only where it has the" | the replaced card first, its successor with letter F at a new round: a seed F whose xpub, or fingerprint where no xpub is carried, is not that card's is named there; its own passes; a card with neither names every seat | O | FIX | verify_chain_seed_that_fits_a_later_seat_by_letter_only_is_not_compared | GREEN |
 | §7 `verify` | L30984 | "same seat only where both give it one letter and path and declare the" | a successor with another xpub at the first card's seat @1: "@1 of card 2" is named, by seeds and by records | O | FIX | verify_chain_later_card_with_another_key_at_the_same_seat_is_named | GREEN |
 | §7 `verify` | L30987 | "of the fingerprint it declares there" | a later hot seat: the parent's right child passes; another E's child, or no fingerprint, is named | O | FIX | verify_chain_later_hot_seat_is_compared_by_its_child | GREEN |
+
+## FIX upgrade fingerprints that the keys disprove (errata E-UFP-1, E-UFP-2)
+
+Rows in `crates/mr-cli/tests/upgrade_fp_checks.rs` and `upgrade_random.rs` (synthetic seeds; testnet).
+
+| Spec | Line | Quote | Row | Kind | Phase | Test | Status |
+|---|---|---|---|---|---|---|---|
+| §7 `upgrade` | L30228 | "that is the fingerprint of the seat's own xpub" | a seat's own xpub's fingerprint in the md1 at a keyed seat, then in the md1 and the record at an unkeyed one: exit 2, no card or kit line; a card without fingerprints mints | P | FIX | ufp_xpubs_own_fingerprint_refused | GREEN |
+| §7 `upgrade` | L30234 | "their keys differ, and one seed has one key at one path" | seat @1's fingerprint at seat @0, one path, letters B,B: exit 2; the honest md1 mints, and so does one seed at two paths | P | FIX | ufp_one_fingerprint_two_keys_refused | GREEN |
+| §5c | L15847 | "key given for it says <c>, and nothing in this run checks that" | an md1 that keys the seats and declares no fingerprints, `deadbeef` in seat @0's record: exit 0 with the line; with the seat's seed the card takes the seed's and the line is gone | O | FIX | ufp_unchecked_record_at_keyed_seat_is_said | GREEN |
+| §7 `verify` | L30974 | "a seed of the seat's letter that derives the key of the plate or record given there agrees with it" | a keyed `00000000` seat: the seeds alone exit 2 and ask for the plate; with its record exit 0; a card with another letter there exit 1 | P | FIX | ufp_zero_keyed_seat_takes_its_seed_beside_its_plate | GREEN |
+| §5c | L15811 | "on this card a wrong letter cannot be corrected at recovery" | `create --help` and `upgrade --help`: `--accept-typed-letter` names both cases and their cost | O | FIX | ufp_accept_typed_letter_help_says_the_risk | GREEN |
+| §7 `upgrade` | — | (random cases, judged by `verify --seeds`) | 120 cases of a fixed seed, right and wrong fingerprints, letters and bindings, with and without seeds: every right card issued passes; every wrong one is refused by `verify` and its seat was named as unchecked | P | FIX | upgrade_random_judged_by_verify | GREEN |
