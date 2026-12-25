@@ -29494,7 +29494,7 @@ register the `-tr` members
   consent bits, so another digest, or be refused; `--accept-tip` does not
   override the mainnet anchor refusal, §7 "refuse a tip whose height is
   below the anchor's", `tip.rs` `check_tip`); the consent flags the run
-  was given, of `--open-slot` (whose consent bits the card carries),
+  was given, of `--epochs` (anchor-only epochs), `--open-slot` (whose consent bits the card carries),
   `--accept-deadline`, `--small-delta`, `--accept-tip`, `--same-seed`,
   `--lockup-slot`, `--lockup-no-window`, `--reorder-slot`, `--far-slot`,
   `--accept-set-end`, `--accept-anchor`, `--accept-typed-letter`,
