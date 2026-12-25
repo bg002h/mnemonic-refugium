@@ -959,6 +959,10 @@ fn m13a_fold_r5_single_writer_source_scan() {
     // `dup_fd(` is its definition, its non-Linux stub, `heir_check`,
     // `write_heir` and two unit-test calls.
     assert_eq!(uses("dup_fd("), ["export.rs:6"], "dup_fd call sites");
+    assert_eq!(uses("try_clone_to_owned("), ["common.rs:2"]);
+    assert_eq!(uses(".as_fd()"), ["common.rs:1"]);
+    assert_eq!(uses(".as_handle()"), ["common.rs:1"]);
+    assert_eq!(uses("stdin_metadata("), ["common.rs:2"]);
     assert_eq!(
         uses("PROC_SELF_FD"),
         // 10 before FIX stdio contract D8; its one added use is
