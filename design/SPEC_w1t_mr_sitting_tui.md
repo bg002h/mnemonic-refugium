@@ -535,13 +535,13 @@ and `End` is its own.
 
 ### T9.1 Start (and ST-HARD-01 in the TUI, `w1-walk-hard-tui`)
 
-In the TUI, the texts of base §3.3 step 4 (each ST-HARD-01) are not printed to stderr when printed: they are
+In the TUI, the texts of base §3.3 step 4 (ST-HARD-10 and each ST-HARD-01) are not printed to stderr when printed: they are
 kept, in order, and shown on the `Start` screen. Base §3.3 decides the TUI at step 7, after step 4; the
 build decides it at step 4 by the same test (stdin and stderr both terminals; base §3.7), so a run that will
 open the TUI keeps them, and a run in line mode prints them as the base says. Texts of steps 5 and 6 (ST-NET-…,
 ST-LOG-01 and their ST-UI-01 answers) print before the TUI starts, as the base says. ST-HARD-05 and ST-HARD-09 (base §3.3 step 4, E-SIT-71) are never kept: they print on stderr, and ST-HARD-05 reads its line, before the TUI starts; after `continue` the lock form of ST-HARD-01 is kept as above. ST-HARD-06 is a line of the current screen, as the mid-session ST-HARD-01 it replaces on a test network.
 
-The `Start` screen, unnamed: ST-RAM-01 when base §3.5 prints it; then each kept ST-HARD-01, each followed by an
+The `Start` screen, unnamed: ST-RAM-01 when base §3.5 prints it; then ST-HARD-10 if kept (the stick ignores `--best-effort-memory`), then each kept ST-HARD-01, each followed by an
 empty line; then, in practice mode, ST-PR-08; then ST-START-06 with its ST-NAME lines; then, iff the plan has a
 `record-seed` block (§T19.7), an empty line and ST-START-12; then ST-START-06's ST-UI-01 (the bring-your-own-seed ruling,
 Brian 2026-11-18; BYO's Deliverable 2). With a
