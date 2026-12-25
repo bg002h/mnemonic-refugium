@@ -29,7 +29,8 @@ fn one_path() -> Up {
         .roles(&["alice=creator:A", "bob=cosigner:B"])
         .fully_keyed();
     u.paths = Paths::Shared;
-    u
+    // Letters typed at one path (errata E-LTR-1).
+    u.accept_letters()
 }
 
 /// `u` with seat `i`'s record written with fingerprint `f`.
@@ -163,6 +164,8 @@ fn ufp_zero_records_on_one_path_seat_by_their_keys() {
         .roles(&["alice=creator:A", "bob=cosigner:B"])
         .fully_keyed();
     u.paths = Paths::Shared;
+    // Letters typed at one path (errata E-LTR-1).
+    u = u.accept_letters();
     u.fp_over.insert(0, Some(ZERO));
     u.fp_over.insert(1, Some(ZERO));
     let seeds = seeds_arg(&[&u.owners[0], &u.owners[1]]);
@@ -220,6 +223,10 @@ fn zero_keyed_beside_unkeyed() -> (std::process::Output, [String; 3], Up) {
     u.extra.extend(
         [
             "--same-seed",
+            "--accept-typed-letter",
+            "@0",
+            "--accept-typed-letter",
+            "@1",
             "--accept-typed-letter",
             "@2",
             "--keys",

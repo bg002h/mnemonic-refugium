@@ -76,6 +76,7 @@ const REFUSED: &[&str] = &[
     "HeirHotPath",
     "HotColdSeed",
     "LetterTypedUnconfirmed",
+    "LettersTypedOnePath",
     "LettersTypedUnconfirmed",
     "Md1ConventionOtherNetwork",
     "NoReceivableEpoch",

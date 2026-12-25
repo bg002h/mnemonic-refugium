@@ -4431,12 +4431,15 @@ fn run_numbered(
     let needs_consent = |i: u8| {
         !fps_on || (card_fps[usize::from(i)] == Some(zero) && !up.is_some_and(|u| u.keyed(i)))
     };
+    kc.remint.seed_letters = letters
+        .by_seed
+        .iter()
+        .enumerate()
+        .filter(|(_, s)| s.is_some())
+        .map(|(i, _)| i as u8)
+        .collect();
     if letters.checked.iter().any(|&i| needs_consent(i)) {
-        let named: BTreeSet<u32> = a
-            .accept_typed_letter
-            .iter()
-            .filter_map(|v| typed_j(v))
-            .collect();
+        let named = kc.remint.named_letters.clone();
         kc.remint.checked_letters = letters
             .checked
             .iter()
@@ -5784,6 +5787,12 @@ fn remint_inputs(
         },
         consents,
         checked_letters: Vec::new(),
+        seed_letters: BTreeSet::new(),
+        named_letters: a
+            .accept_typed_letter
+            .iter()
+            .filter_map(|v| typed_j(v))
+            .collect(),
         check_all_epochs: a.check_all_epochs,
         // On a `create` run, the template or its preset as the run took it
         // (journeys r5 R5-8(a)); `upgrade` re-mints from its md1.

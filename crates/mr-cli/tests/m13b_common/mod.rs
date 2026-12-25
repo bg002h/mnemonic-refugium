@@ -239,6 +239,17 @@ impl Up {
         self
     }
 
+    /// `--accept-typed-letter` for every seat: the consent `upgrade` asks for
+    /// where seats share an origin path and no given seed checks their typed
+    /// letters (errata E-LTR-1; its own rows: `upgrade_letter_consent.rs`).
+    pub fn accept_letters(mut self) -> Up {
+        for i in 0..self.n() {
+            self.extra
+                .extend(["--accept-typed-letter".to_owned(), format!("@{i}")]);
+        }
+        self
+    }
+
     /// Every seat keyed by the md1's Pubkeys TLV.
     pub fn fully_keyed(mut self) -> Up {
         self.keyed = (0..self.owners.len() as u8).collect();

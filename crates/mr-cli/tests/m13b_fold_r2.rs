@@ -69,7 +69,9 @@ fn i1_control(t: u32) -> Up {
     u.hot.as_mut().unwrap().flags = false;
     u.no_key.retain(|i| *i != 0);
     let child = u.letter(0);
+    // Letters typed at one path (errata E-LTR-1).
     u.roles(&[&format!("alice=creator:{child}"), "bob=heir:B"])
+        .accept_letters()
 }
 
 #[test]

@@ -2,6 +2,12 @@
 
 ## mr [Unreleased]
 
+- **`mr upgrade` now asks for a consent where seats share one origin path** (as in a BIP 48 multisig whose signers all
+  use the same account) and you type their letters without giving a seed: exit status 8 until you give the seeds of all
+  but one of them, or `--accept-typed-letter @i` for each. It made the card with only a line that says that the letters
+  were not checked; two letters typed the wrong way round gave kits that ask for the wrong person's seed at recovery.
+  With the consent the card is the same as before. The re-mint line in the kit notes names the flags that it needs. A
+  re-mint line that an earlier release printed for such a card may lack them: the refusal says which to add.
 - `mr upgrade` refuses two kinds of wrong master fingerprint that it can see without a seed, exit status 2: the
   fingerprint of a seat's own xpub, which is not the master key's, and one fingerprint for two seats that have one path
   and two keys. It made a card with them. Where the md1 card gives a seat's xpub but no fingerprint, and the new card

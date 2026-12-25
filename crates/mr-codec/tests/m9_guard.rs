@@ -4705,6 +4705,11 @@ fn every_error() -> Vec<Error> {
             flags: "--accept-typed-letter @0 --accept-typed-letter @1".into(),
             word1: true,
         },
+        Error::LettersTypedOnePath {
+            what: s("seats @0 (letter A) and @1 (letter B): letters typed"),
+            seeds: "the seed of one of the two",
+            flags: "--accept-typed-letter @0 --accept-typed-letter @1".into(),
+        },
         Error::SeedCount(Q),
         Error::SeedFlagPosition {
             flag: "--passphrase",
