@@ -1605,9 +1605,8 @@ fn unscanned_lines(
             // A seed of the parent's letter was given and did not seat the
             // hot child: giving it again does not help (errata E52 R2-18).
             let parent_given = seeds.and_then(|s| {
-                s.with_letter(h.parent)
-                    .first()
-                    .map(|sd| sd.has_passphrase())
+                let parents = s.with_letter(h.parent);
+                (!parents.is_empty()).then(|| parents.iter().any(|sd| sd.has_passphrase()))
             });
             if let Some(pp) = parent_given {
                 line.push_str(&format!(
@@ -3051,8 +3050,13 @@ fn entry_sources(
                         })
                 };
                 if let Some(why) = why {
+                    let remedy = if p.has_passphrase() {
+                        format!("check the passphrase given for seed {}", p.position())
+                    } else {
+                        format!("give it with `--passphrase-stdin {}`", p.position())
+                    };
                     not_child.push(format!(
-                        "seed {n} has letter {l} but its child {}/{index} {why}: it is not this entry's child, so its wallet is not printed; seed {n} is not this card's parent, or its passphrase is wrong (a BIP-85 child depends on its parent's passphrase: give it with `--passphrase-stdin {n}`): give the child's own words with `--seeds` and `--child N={l}/{}/{index}`",
+                        "seed {n} has letter {l} but its child {}/{index} {why}: it is not this entry's child, so its wallet is not printed; seed {n} is not this card's parent, or its passphrase is wrong (a BIP-85 child depends on its parent's passphrase: {remedy}): give the child's own words with `--seeds` and `--child N={l}/{}/{index}`",
                         c.length.words(),
                         c.length.words(),
                         n = p.position()

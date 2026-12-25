@@ -39325,7 +39325,10 @@ other text is unchanged.
   "(a BIP-85 child depends on its parent's passphrase, which `export`
   does not take)" becomes "(a BIP-85 child depends on its parent's
   passphrase: give it with `--passphrase-stdin <n>`)", <n> the seed's
-  position, the same <n> as its "seed <n>".
+  position, the same <n> as its "seed <n>". For multiple parents of one
+  letter the seat text says "a passphrase was given" if any received one.
+  For an entry whose seed already received a passphrase, replace "give it
+  with `--passphrase-stdin <n>`" with "check the passphrase given for seed <n>".
 
 **8. The API** (`SPEC_mr_codec_api.md` §3.6). `ExportRequest`,
 `AddressRequest` and `MemberRequest` gain `passphrase:
