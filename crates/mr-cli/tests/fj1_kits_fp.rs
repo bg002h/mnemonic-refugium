@@ -130,6 +130,7 @@ fn sw1122_addendum_cosigner_hot_parent_warning() {
     let hs = hs();
     let o = ahs_output_with(&hs, "alice=creator:B,D,E", &["carol=cosigner:E"]);
     exit(&o, 0);
+    lacks(&err(&o), "is a single-sig cold key");
     holds(
         &err(&o),
         "co-signer carol holds seed E, the hot child's parent, and so the hot path and the cheap hot wallet",
