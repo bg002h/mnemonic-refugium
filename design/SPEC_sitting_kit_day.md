@@ -579,7 +579,7 @@ plates, each `"<TITLE>"`, in steel order, joined by `, `.
 | ST-SH-07 | T | `the SeedHammer was not written (picotool exit <code>: <last>): check that it is the only board plugged into this computer and that it is in BOOTSEL` |
 | ST-SH-08 | T | `steel plate <k> of <m>, <PLATE>: once the SeedHammer has cut it, type its ms1 string from the steel (spaces and capitals do not matter), then an empty line. If it was not cut, type skip` |
 | ST-SH-09 | T | `those are words: the steel plate holds the ms1 string, not the words; type the ms1 string` |
-| ST-SH-10 | T | `<PLATE> on steel does not match: <reason>. Type it again from the steel; if it fails again, cut it again (on the SeedHammer: open the payload again and skip to it), then type it` (`<reason>`: (a) `the ms1 string does not read as a seed: a character is mistyped or mis-cut`; (b) `a character of the ms1 string is mistyped or mis-cut`) |
+| ST-SH-10 | T | `<PLATE> on steel does not match: <reason>. Type it again from the steel; if it fails again, cut it again (on the SeedHammer: open the payload again and skip to it), then type it` (`<reason>`: (a) `the ms1 string does not read as a seed: a character is mistyped or mis-cut`; (b) `this reads as a different seed. Check the plate label and the record`) |
 | ST-SH-11 | T | `<PLATE> on steel is checked: it matches` |
 | ST-SH-12 | T | `this is <OTHER>, not <PLATE>: type <PLATE>` (`<OTHER>` in `<PLATE>`'s form) |
 | ST-SH-13 | T | `leave <PLATE> without a steel copy from this sitting? It keeps only its paper copy; you can type its words on the SeedHammer later. (y/n)` |

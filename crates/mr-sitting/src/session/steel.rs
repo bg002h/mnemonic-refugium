@@ -658,7 +658,7 @@ impl Session<'_, '_> {
                             self.say(&format!("this is {other}, not {label}: type {label}"));
                         } else {
                             self.say(&format!(
-                                "{label} on steel does not match: a character of the ms1 string is mistyped or mis-cut. Type it again from the steel; if it fails again, cut it again (on the SeedHammer: open the payload again and skip to it), then type it"
+                                "{label} on steel does not match: this reads as a different seed. Check the plate label and the record. Type it again from the steel; if it fails again, cut it again (on the SeedHammer: open the payload again and skip to it), then type it"
                             ));
                         }
                     }
