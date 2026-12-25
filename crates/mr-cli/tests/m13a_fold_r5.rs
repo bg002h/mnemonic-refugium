@@ -1120,6 +1120,11 @@ fn m13a_fold_r5_single_writer_scan_bites() {
             scan_hits(&file("winacl.rs", t)).is_empty(),
             "winacl.rs's own use flagged: {t}"
         );
+        for &b in MUST_FLAG {
+            if !matches!(b, "windows_sys" | "RawHandle") {
+                flagged("winacl.rs", &format!("fn f() {{ let _ = {b}; }}"), b);
+            }
+        }
     }
     for (text, b) in [
         ("print!(\"x\");", "print!"),
