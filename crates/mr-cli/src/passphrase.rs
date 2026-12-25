@@ -127,13 +127,9 @@ impl Plan {
                 raw.push((key.clone(), FILE, line));
                 continue;
             }
-            use std::io::Read;
-            let unreadable = |e| Failure::io(format!("`{FILE} {key}`: cannot read the file: {e}"));
-            let mut file = std::fs::File::open(path).map_err(unreadable)?;
-            warn_file_access(&file, key);
-            let mut bytes = Zeroizing::new(Vec::new());
-            file.read_to_end(&mut bytes).map_err(unreadable)?;
-            raw.push((key.clone(), FILE, bytes));
+            let bytes = std::fs::read(path)
+                .map_err(|e| Failure::io(format!("`{FILE} {key}`: cannot read the file: {e}")))?;
+            raw.push((key.clone(), FILE, Zeroizing::new(bytes)));
         }
         for (key, flag, bytes) in raw {
             let pass = byte_rule(&bytes, flag, &key)?;
@@ -146,61 +142,6 @@ impl Plan {
         }
         Ok(())
     }
-}
-
-/// Check the opened file, without putting the path or its contents in the diagnostic.
-fn warn_file_access(file: &std::fs::File, key: &str) {
-    let warn = |reason: &str| {
-        Sink::stderr().line(format_args!(
-            "warning: `{FILE} {key}` {reason}. Use a private file you own or `--passphrase-stdin {key}`."
-        ));
-    };
-    #[cfg(unix)]
-    {
-        use posix::fs::MetadataExt;
-        use std::os::unix as posix;
-        let Ok(meta) = file.metadata() else {
-            return warn("could not be checked for ownership and permissions");
-        };
-        if !meta.is_file() {
-            return;
-        }
-        if let Some(reason) =
-            access_warning(meta.uid(), crate::export::effective_user(), meta.mode())
-        {
-            warn(&reason);
-        }
-    }
-    #[cfg(not(unix))]
-    {
-        let _ = file;
-        warn("was not checked for ownership and permissions on this platform");
-    }
-}
-
-#[cfg(unix)]
-fn access_warning(owner: u32, user: u32, mode: u32) -> Option<String> {
-    if owner != user {
-        Some("belongs to another user".into())
-    } else if mode & 0o077 != 0 {
-        Some(format!(
-            "has group or other permissions (mode {:03o})",
-            mode & 0o777
-        ))
-    } else {
-        None
-    }
-}
-
-#[cfg(unix)]
-#[test]
-fn passphrase_permissions_consider_owner_even_for_private_modes() {
-    assert_eq!(access_warning(1, 1, 0o600), None);
-    assert_eq!(
-        access_warning(2, 1, 0o600).as_deref(),
-        Some("belongs to another user")
-    );
-    assert!(access_warning(1, 1, 0o604).is_some());
 }
 
 /// Item 2 step 6: UTF-8, one trailing line end dropped, no control character or
