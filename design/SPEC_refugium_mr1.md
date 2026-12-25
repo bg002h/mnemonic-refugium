@@ -38951,6 +38951,8 @@ item 8's `mr-wait-range-bi-7`, closed by its GREEN commit):
 
 ## 18. The read verbs take a passphrase; `export` refuses an unchecked seed (P3, pp-mr-read-verbs)
 
+If a card verification cannot read the seed input, suppress the preliminary card report on stdout.
+
 **Status.** Spec PR (branch `spec/pp-mr-read-verbs`, from master
 `725d131d8`). `mr` (CLI): `export`, `verify`, `member` and `address`
 gain `--passphrase-stdin <n>` and `--passphrase-file <n>=<path>`;

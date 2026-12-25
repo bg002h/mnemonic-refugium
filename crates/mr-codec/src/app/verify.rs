@@ -715,7 +715,10 @@ pub fn run(
         &a.passphrase,
         &a.passphrase_flag,
     )?;
-    let mut seeds = a.seeds.read_with(r, base, Failure::from)?;
+    let mut seeds = a
+        .seeds
+        .read_with(r, base, Failure::from)
+        .inspect_err(|_| r.out.clear())?;
     seat::language_fold(&mut seeds, &[&card], network, &keys, SeatVerb::Verify, r)?;
     // Spec §5d *`--seat-check` in a chain run*: a value without a set id
     // names the positional card; the other cards' values are checked after

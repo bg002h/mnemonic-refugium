@@ -757,3 +757,11 @@ fn m11_verify_plates_for_mainnet_network_main() {
     code(&o, 0);
     lacks(&o, "these plates are for");
 }
+
+#[test]
+fn invalid_seed_does_not_publish_partial_verification() {
+    let fx = Fx::new(MULTI);
+    let o = verify(&fx, &["--seeds", "ms1invalid"]);
+    assert!(!o.status.success());
+    assert!(out(&o).is_empty(), "{}", out(&o));
+}
