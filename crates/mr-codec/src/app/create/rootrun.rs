@@ -1243,7 +1243,7 @@ pub fn root_plate_lines(roots: &[RootRun]) -> Result<Zeroizing<Vec<String>>, Fai
 /// A hand-back read for a `--root-record` run: its path as given, the
 /// parsed file and the line numbers of §14.2's refusals.
 pub struct RecordFile {
-    /// The path as the user gave it (printed in the texts).
+    /// The supplied path. Diagnostics identify named files without printing it.
     pub path: String,
     /// The parsed I2 file.
     pub hb: HandBack,
@@ -1541,6 +1541,13 @@ mod tests {
     use super::*;
     use mr_codec::eval::EpochAxis;
     use mr_codec::template::{Keys, parse_template};
+
+    #[test]
+    fn both_plate_line_builders_return_wiping_owners() {
+        let _root: fn(&[RootRun]) -> Result<Zeroizing<Vec<String>>, Failure> = root_plate_lines;
+        let _kit: fn(&[RootRun], &Kits, Option<&Seed>) -> Result<Zeroizing<Vec<String>>, Failure> =
+            plate_lines;
+    }
 
     #[test]
     fn seats_lines_skip_hot_seat() {
