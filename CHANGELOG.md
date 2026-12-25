@@ -63,7 +63,8 @@
 - **`mr verify` says at which seats no key was compared.** A run given only a digest, or the key of one seat, ended
   "verify: passed", which reads as if every key plate had been checked. It now ends "verify: passed, but no plate, record
   or seed was compared at seats @1, @2: ...", exit status 0. The bare "verify: passed" means that a plate, record or seed
-  was compared at every seat.
+  was compared at every seat. For a seat of another card it says to run again with that card first. Seats of two
+  cards that give neither a key nor a fingerprint are never taken for one seat.
 - `mr create --addendum-to` asks for `--hot-cold-seed`, exit status 8, when a seed spends alone on one card of the set
   and sits in a quorum on another. Before, only the shapes of one card were tested together.
 - The command that `mr verify`, `mr member` and `mr address` print for a sealed heir's seat names the network off

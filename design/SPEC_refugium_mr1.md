@@ -22272,8 +22272,8 @@ J-B5, J-C5).
   kit keeps for that seat, never a new export; it must end with "verify:
   passed", or with "verify: passed, but not everything you gave was
   compared" or a line that begins "verify: passed, but seat" or "verify:
-  passed, but no plate, record or seed was compared" (a seat none
-  of these seeds fills: before you register, check its key as that line
+  passed, but no plate, record or seed was compared" (a seat whose
+  key that run did not compare: before you register, check its key as that line
   says), where no line above says "in no shape of this card" of a seat
   you added a record for (add none for such a seat; a seed and a record
   that give different keys are refused); then add `--seat-check SEAT=sc:X` to this command for each such seat,
@@ -31091,10 +31091,17 @@ register the `-tr` members
   with --keys, or its seed with --seeds" ("at seats @<i>, @<j>: … To check
   those seats too, add their mk1 plates or device records with --keys, or
   their seeds with --seeds"), a seat of another card named "@<i> of card
-  <n>", <n> its place in the run, and exits 0. A digest, a set id, an md1
+  <n>", <n> its place in the run, and exits 0. For such a seat the advice
+  is instead, once per card, "To check the seats of card <n>, run `mr
+  verify` again with card <n> first and the others with --card, and give
+  the seeds, or the mk1 plates or device records, of card <n>'s seats,
+  and its `--seat-check` values where its kit notes give them; each run
+  checks the seats of its first card"; beside it the first card's seats
+  are named: "To check seat @<i>, add …". A digest, a set id, an md1
   card and a `--seat-check` value compare no plate. Two cards use the
   same seat only where both give it one letter and path and declare the
-  same key there (xpub, fingerprint and hot child, or none of them). At
+  same key there (xpub, fingerprint and hot child); seats that declare
+  neither xpub nor fingerprint are never taken for one. At
   another card's seat a key or seed is compared only where it has the
   xpub that card carries there; where the card carries none, only a seed
   of the fingerprint it declares there, or a key or seed that a matching

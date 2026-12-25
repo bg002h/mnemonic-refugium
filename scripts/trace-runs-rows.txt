@@ -1100,6 +1100,8 @@
 ["verify_chain_plate_in_another_word_list_refused_as_alone", "not printed"]
 ["verify_chain_key_no_given_card_keys_compares_nothing", "not printed"]
 ["verify_chain_only_another_card_compared_names_the_first", "not printed"]
+["verify_chain_advice_for_another_cards_seat_works_as_printed", "not printed"]
+["verify_chain_seats_that_declare_nothing_are_not_one_seat", "not printed"]
 ["verify_wrong_key_at_a_keyed_seat_refused_with_a_seat_missing", "not printed"]
 ["verify_unbound_record_on_a_shared_path_refused_as_a_plate", "not printed"]
 ["pr_remint_hot_seat_is_given_by_its_typed_number", "not printed"]

@@ -1102,7 +1102,8 @@ pub fn run(
 /// "@1" (`met_here` holds its others), another card's, where the first card
 /// does not use the same seat, as "@3 of card 2", its place in the run. A
 /// seat of two cards is the same only where both have its letter and path and
-/// declare the same key there. Another card's seat is compared where a given
+/// declare the same key there; seats that declare nothing are never the same.
+/// Another card's seat is compared where a given
 /// key or seed has the xpub the card carries for it or, where it carries
 /// none, a seed has the fingerprint it declares; `by_value` holds the seats a
 /// matching `--seat-check` value of that card covers. Such a value alone, a
@@ -1125,7 +1126,11 @@ fn seats_without_a_key(
             (sc.keyed_xpub(i as u8), sc.fingerprint(i as u8))
         };
         let ((x, x_fp), (y, y_fp)) = (at(c, i), at(d, j));
+        // Two seats that declare nothing cannot be shown to be one: a digest or
+        // `--seat-check` value of one card says nothing of the other's key.
+        let declares = x.is_some() || x_fp.is_some_and(|fp| fp.to_bytes() != [0u8; 4]);
         i == j
+            && declares
             && f.cards[c].seat_letters[i] == f.cards[d].seat_letters[j]
             && f.paths[c][i] == f.paths[d][j]
             && hot(c, i) == hot(d, j)
@@ -1191,16 +1196,48 @@ fn seats_named(seats: &[String]) -> String {
 }
 
 /// `verify`'s pass when every value given was compared, but no plate, record
-/// or seed at the seats `unmet`.
+/// or seed at the seats `unmet`. A plate counts at another card's seat only
+/// where that card carries its xpub, and one of a letter or path the first
+/// card uses is read as the first card's: so such a seat is checked with its
+/// own card first.
 fn unmet_pass(unmet: &[String]) -> String {
-    let advice = if unmet.len() == 1 {
-        "To check that seat too, add its mk1 plate or device record with --keys, or its seed with --seeds"
-    } else {
-        "To check those seats too, add their mk1 plates or device records with --keys, or their seeds with --seeds"
-    };
+    let (others, own): (Vec<&str>, Vec<&str>) = unmet
+        .iter()
+        .map(String::as_str)
+        .partition(|s| s.contains(" of card "));
+    let mut advice = Vec::new();
+    if !own.is_empty() {
+        let (seats, their) = match (own.len(), others.is_empty()) {
+            (1, true) => (
+                "that seat too".to_owned(),
+                "its mk1 plate or device record with --keys, or its seed",
+            ),
+            (1, false) => (
+                format!("seat {}", own[0]),
+                "its mk1 plate or device record with --keys, or its seed",
+            ),
+            (_, true) => (
+                "those seats too".to_owned(),
+                "their mk1 plates or device records with --keys, or their seeds",
+            ),
+            (_, false) => (
+                format!("seats {}", own.join(", ")),
+                "their mk1 plates or device records with --keys, or their seeds",
+            ),
+        };
+        advice.push(format!("To check {seats}, add {their} with --seeds"));
+    }
+    let mut cards: Vec<&str> = others.iter().filter_map(|s| s.rsplit(' ').next()).collect();
+    cards.dedup();
+    for c in cards {
+        advice.push(format!(
+            "To check the seats of card {c}, run `mr verify` again with card {c} first and the others with --card, and give the seeds, or the mk1 plates or device records, of card {c}'s seats, and its `--seat-check` values where its kit notes give them; each run checks the seats of its first card"
+        ));
+    }
     format!(
-        "verify: passed, but no plate, record or seed was compared at {}: a wrong or missing key plate there would not show here. {advice}",
-        seats_named(unmet)
+        "verify: passed, but no plate, record or seed was compared at {}: a wrong or missing key plate there would not show here. {}",
+        seats_named(unmet),
+        advice.join(". ")
     )
 }
 

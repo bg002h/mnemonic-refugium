@@ -4,9 +4,9 @@
 //! some seat: its last line names those seats.
 
 use crate::fj1_common::{
-    Cmd, DEVICE, Made, NET, NO_SEAT, a, a_args, child, create, fp, hand, has_line, key, lacks,
-    made_from, ms1, n, path, plate_of, rec, record_of, roles, s, seed, shapes, sheet_value,
-    stubs_of, swap, tip, uk, word1, words, x, xpub_bytes, xpub_of,
+    Cmd, DEVICE, Made, N_ROLES, NET, NO_SEAT, a, a_args, child, create, fp, hand, has_line, key,
+    lacks, made_from, ms1, n, np, path, plate_of, rec, record_at, record_of, roles, s, seed,
+    shapes, sheet_value, stubs_of, swap, tip, uk, word1, words, x, xpub_bytes, xpub_of,
 };
 use crate::m11_common::{Fx, all, args, code, err, mr, out, scratch};
 use crate::m12_common::MULTI;
@@ -66,15 +66,44 @@ fn verify_card_only_digest_or_set_id_given_passes() {
 
 /// The ending of a run that compared no plate, record or seed at `seats`.
 fn uncompared(seats: &[&str]) -> String {
-    match seats {
-        [one] => format!(
-            "verify: passed, but no plate, record or seed was compared at seat {one}: a wrong or missing key plate there would not show here. To check that seat too, add its mk1 plate or device record with --keys, or its seed with --seeds"
-        ),
-        _ => format!(
-            "verify: passed, but no plate, record or seed was compared at seats {}: a wrong or missing key plate there would not show here. To check those seats too, add their mk1 plates or device records with --keys, or their seeds with --seeds",
-            seats.join(", ")
-        ),
+    let own: Vec<&str> = seats
+        .iter()
+        .copied()
+        .filter(|s| !s.contains(" of card "))
+        .collect();
+    let mut cards: Vec<&str> = seats
+        .iter()
+        .filter_map(|s| s.split(" of card ").nth(1))
+        .collect();
+    cards.dedup();
+    let mut advice = match own.as_slice() {
+        [] => vec![],
+        [one] => vec![format!(
+            "To check {}, add its mk1 plate or device record with --keys, or its seed with --seeds",
+            if cards.is_empty() {
+                "that seat too".to_owned()
+            } else {
+                format!("seat {one}")
+            }
+        )],
+        all => vec![format!(
+            "To check {}, add their mk1 plates or device records with --keys, or their seeds with --seeds",
+            if cards.is_empty() {
+                "those seats too".to_owned()
+            } else {
+                format!("seats {}", all.join(", "))
+            }
+        )],
+    };
+    for c in cards {
+        advice.push(format!("To check the seats of card {c}, run `mr verify` again with card {c} first and the others with --card, and give the seeds, or the mk1 plates or device records, of card {c}'s seats, and its `--seat-check` values where its kit notes give them; each run checks the seats of its first card"));
     }
+    format!(
+        "verify: passed, but no plate, record or seed was compared at seat{} {}: a wrong or missing key plate there would not show here. {}",
+        if seats.len() == 1 { "" } else { "s" },
+        seats.join(", "),
+        advice.join(". ")
+    )
 }
 
 /// The line above another ending that names the same seats.
@@ -111,6 +140,82 @@ fn verify_names_the_seats_nothing_was_compared_at() {
         &verify(&fx, &["--seeds", &ms1, "--keys", &r0, &p1]),
         "verify: passed",
     );
+}
+
+/// The advice for another card's seat, followed word for word: its card first,
+/// the seeds of its seats. A plate or record with the first card first is not
+/// compared there where that card carries no key.
+#[test]
+fn verify_chain_advice_for_another_cards_seat_works_as_printed() {
+    let n = n();
+    let a = a(&n);
+    let mine = [words('B', 0), words('C', 1), words('F', 2)];
+    let o = chain(&[&n, &a]).seeds(&mine).go();
+    ends(&o, &uncompared(&["@3 of card 2"]));
+    let mut four = mine.to_vec();
+    four.push(words('G', 3));
+    code(&chain(&[&a, &n]).seeds(&four).go(), 0);
+    four[3] = words('G', 9);
+    let o = chain(&[&a, &n]).seeds(&four).go();
+    code(&o, 1);
+    lacks(&out(&o), "verify: passed");
+}
+
+/// Seats that declare nothing (`--no-fingerprints`) are not taken for one: an
+/// addendum made with another key at the parent's @1 is named, and its own
+/// check, given as the advice says, shows the other key.
+#[test]
+fn verify_chain_seats_that_declare_nothing_are_not_one_seat() {
+    let np = np();
+    let make = |c: String| {
+        let mut v = s(&["--addendum-to", &np.value(), "--no-other-addenda"]);
+        v.push("--no-fingerprints".to_owned());
+        for at in ["@0", "@1", "@2"] {
+            v.extend(s(&["--accept-typed-letter", at]));
+        }
+        v.extend(s(&[
+            "--shapes",
+            &shapes(&["wsh(multi(3,@0,@1,@2))"]),
+            "--keys",
+        ]));
+        v.extend([key('B', 0, 0), format!("@1={c}"), key('F', 2, 0)]);
+        v.extend(roles(&N_ROLES));
+        create(&v)
+    };
+    let mine = [words('B', 0), words('C', 1), words('F', 2)];
+    let first = sheet_value(&np, 0);
+    let cards = ["@0 of card 2", "@1 of card 2", "@2 of card 2"];
+    for (c, right) in [
+        (rec('C', 1, 0), true),
+        (record_at(&seed('C', 9), 1, 0), false),
+    ] {
+        let an = make(c);
+        let o = chain(&[&np, &an])
+            .seeds(&mine)
+            .with(&["--seat-check", &first])
+            .go();
+        ends(&o, &uncompared(&cards));
+        // As told: card 2 first, with its own value.
+        let own = sheet_value(&an, 1);
+        let o = chain(&[&an, &np])
+            .seeds(&mine)
+            .with(&["--seat-check", &own])
+            .go();
+        code(&o, if right { 0 } else { 1 });
+        if !right {
+            lacks(&out(&o), "verify: passed");
+        }
+        // Both cards' values in one run: every seat is compared.
+        let o = chain(&[&np, &an])
+            .seeds(&mine)
+            .with(&["--seat-check", &first, "--seat-check", &own])
+            .go();
+        if right {
+            ends(&o, "verify: passed");
+        } else {
+            code(&o, 1);
+        }
+    }
 }
 
 /// With another ending the seats are named on a line of their own above it.
