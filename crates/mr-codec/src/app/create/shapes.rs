@@ -27,7 +27,7 @@ use crate::app::io::Io;
 use mr_codec::Network;
 use mr_codec::eval::Row;
 use mr_codec::template::{self, Keys as TemplateKeys};
-use mr_codec::walk::{Walk, leaf_units, unit_walk};
+use mr_codec::walk::{UnitKind, Walk, leaf_units, unit_walk};
 
 /// The most shapes a card holds (spec §3 *Shapes*: K = 1 … 8).
 pub const MAX_SHAPES: usize = 8;
@@ -476,8 +476,11 @@ impl Turn {
             starts.push(at);
             at += c;
         }
-        // The leaves of the text and of the parsed tree are the same ones.
-        if counts.len() != leaves.len() || at != typed.units.len() {
+        // The leaves of the text and of the parsed tree are the same ones. The
+        // root unit, the locks outside every branch, is no leaf's: it is last
+        // and stays last.
+        let root = matches!(typed.units.last(), Some(u) if u.kind == UnitKind::RootLocks);
+        if counts.len() != leaves.len() || at + usize::from(root) != typed.units.len() {
             return Err(Failure::from(mr_codec::Error::Md(
                 "the units of a turned tap tree do not match its leaves (a bug in `mr`; no card is made)"
                     .to_owned(),
@@ -486,6 +489,7 @@ impl Turn {
         let from = leaves
             .iter()
             .flat_map(|&l| starts[l]..starts[l] + counts[l])
+            .chain(root.then_some(at))
             .collect();
         Ok(Some(Turn { typed, from }))
     }

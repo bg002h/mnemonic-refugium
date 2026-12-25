@@ -152,7 +152,14 @@ fn member(m: &Made, more: &[&Made], k: usize, slot: usize) -> String {
 }
 
 /// Template, row, and the member the row makes of it, spelled by hand.
-const CASES: [(&str, &str, &str); 6] = [
+const CASES: [(&str, &str, &str); 7] = [
+    // The lock beside the split belongs to no leaf: it is the last unit, and
+    // stays the last one when the leaves turn.
+    (
+        "tr(UNSPENDABLE(liana),{and_v(or_c(pk(@2),v:older(4320)),and_v(v:pk(@1),after(1260000))),pk(@0)})",
+        "keep keep off shift:+1",
+        "tr(U,and_v(or_c(pk(F),v:older(4320)),and_v(v:pk(C),after(1312560))))",
+    ),
     // F's leaf stays, B's goes.
     (T, "keep off", "tr(U,pk(F))"),
     (T, "off keep", "tr(U,pk(B))"),

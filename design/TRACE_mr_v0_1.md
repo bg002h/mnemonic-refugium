@@ -15800,9 +15800,9 @@ Rows in `crates/mr-cli/tests/hmr_rows_turned.rs`, `hmr_member_rows.rs` and `hmr_
 
 | Spec § | Line | Quote | Rule (short) | Kind | Phase | Test-row prefix | Gate |
 |---|---|---|---|---|---|---|---|
-| §3 *Shapes* | L11271 | "A rows file is written in the units that `mr units` gives for the template **as typed**" | six blocks and rows, five of them turned, as shape 1 of a first card: member (0, 1) is the one spelled by hand | D | FIX | hmr_turned_rows_on_a_later_shape | GREEN |
-| §3 *Shapes* | L11275 | "each block of an addendum or of a room successor" | the same six as the only shape of an addendum | D | FIX | hmr_turned_rows_on_an_addendum | GREEN |
-| §3 *Shapes* | L11275 | "each block of an addendum or of a room successor" | the same six as shape 1 of a room successor, and a turned shape 0 | D | FIX | hmr_turned_rows_on_a_room_successor | GREEN |
+| §3 *Shapes* | L11271 | "A rows file is written in the units that `mr units` gives for the template **as typed**" | seven blocks and rows, six of them turned, one with a root unit, as shape 1 of a first card: member (0, 1) is the one spelled by hand | D | FIX | hmr_turned_rows_on_a_later_shape | GREEN |
+| §3 *Shapes* | L11275 | "each block of an addendum or of a room successor" | the same seven as the only shape of an addendum | D | FIX | hmr_turned_rows_on_an_addendum | GREEN |
+| §3 *Shapes* | L11275 | "each block of an addendum or of a room successor" | the same seven as shape 1 of a room successor, and a turned shape 0 | D | FIX | hmr_turned_rows_on_a_room_successor | GREEN |
 | §3 *Shapes* | L11273 | "a row does to a unit what it says of the typed template" | five templates by four rows: the member as shape 1 is the one as shape 0 of a first card, whose order is the typed one, but for the order of the leaves | D | FIX | hmr_a_row_gives_the_same_script_on_shape_1_as_on_shape_0 | GREEN |
 | §3 *Shapes* | L11273 | "a row does to a unit what it says of the typed template" | the library's plan analysis (`w14s2_plan.rs`): the rows of a turned later refuge are the stored ones, a refused row names its typed unit | D | FIX | hmr_plan_rows_go_with_the_turned_leaves | GREEN |
 | §7 `create` *Re-mint lines on a shapes or root-mode card* | L29563 | "a block the card stores otherwise than typed with its stored template" | the line prints once and no typed template after it; the sheet's shapes file and rows, typed in again, give the same digest and no such line | P | FIX | hmr_turned_shape_says_so_and_prints_the_stored_one | GREEN |
