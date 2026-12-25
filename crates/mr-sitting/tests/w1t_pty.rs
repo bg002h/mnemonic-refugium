@@ -531,7 +531,7 @@ fn ms_handback_written_once_to_workspace_until_delivery() {
 const SI6_PASS: &str = "Wallet check passed: the seeds made and typed in tonight rebuild this wallet. Next, every backup is made and read back against them.";
 const SI6_SKIP: &str = "Wallet check passed on tonight's seeds. No backup is made: this test wallet cannot be recovered.";
 const SI6_FAIL_A: &str = "Offline wallet verification failed. No verified kits are available.";
-const SI6_FAIL_B: &str = "Nothing is delivered from this sitting. If this happens again, stop and report the finalizer error. Do not send secrets.";
+const SI6_FAIL_B: &str = "Nothing is delivered from this sitting. Stop it, and run the sitting again from the same approval.";
 const SI6_CARD_DIFFERS: &str =
     "The finalized wallet card does not match the card supplied for its check.";
 const SI_STOP_B: &str = "mr-sitting: the sitting stopped before every backup was checked: the wallet it finalized is not delivered and is never used. The seeds and passphrases are wiped from mr-sitting's memory. Destroy every plate and paper of the seeds made in this sitting. A plate or paper made here for a seed you brought is still a backup of that seed: keep it unless you still hold that seed's own backup. Destroy the recovery sheet if one was made, and delete every photo of it. Then run the sitting again from the same approval (new draws make new seeds)";
