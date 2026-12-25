@@ -930,13 +930,21 @@ fn after_whole_text() -> Result<(), Failure> {
 /// The line reader a host program sets (mr-sitting `root`, `child`: a read
 /// that a stop signal ends, E-SIT-70). `mr` sets none, so its reads stay
 /// std's `read_line` and nothing in `mr` changes.
-static LINE_READER: std::sync::OnceLock<fn() -> Option<Zeroizing<String>>> =
-    std::sync::OnceLock::new();
+enum LineReader {
+    Plain(fn() -> Option<Zeroizing<String>>),
+    Checked(fn() -> std::io::Result<Option<Zeroizing<String>>>),
+}
+static LINE_READER: std::sync::OnceLock<LineReader> = std::sync::OnceLock::new();
+
+/// Like set_line_reader, preserving input errors from the host.
+pub fn set_checked_line_reader(reader: fn() -> std::io::Result<Option<Zeroizing<String>>>) {
+    let _ = LINE_READER.set(LineReader::Checked(reader));
+}
 
 /// Sets the line reader of [`read_stdin_line`] (the first call wins). The
 /// reader returns one line without its line end, `None` at end of input.
 pub fn set_line_reader(reader: fn() -> Option<Zeroizing<String>>) {
-    let _ = LINE_READER.set(reader);
+    let _ = LINE_READER.set(LineReader::Plain(reader));
 }
 
 /// One line of stdin without its line end (`\n`, `\r\n`); `None` at end of
@@ -944,7 +952,12 @@ pub fn set_line_reader(reader: fn() -> Option<Zeroizing<String>>) {
 pub fn read_stdin_line() -> Result<Option<Zeroizing<String>>, Failure> {
     use std::io::BufRead;
     if let Some(reader) = LINE_READER.get() {
-        return Ok(reader());
+        return match reader {
+            LineReader::Plain(read) => Ok(read()),
+            LineReader::Checked(read) => {
+                read().map_err(|e| Failure::io(format!("reading stdin: {e}")))
+            }
+        };
     }
     let mut line = Zeroizing::new(String::new());
     let n = std::io::stdin()

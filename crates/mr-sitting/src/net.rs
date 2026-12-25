@@ -634,6 +634,11 @@ pub fn restore_echo() {
 /// is dropped; end of input before any byte, an error or bytes that are not
 /// UTF-8 give `None`, as `read_line` gave.
 pub fn read_line_z(fd: i32) -> Option<zeroize::Zeroizing<String>> {
+    checked_line(fd).ok().flatten()
+}
+
+/// Root and child must distinguish a malformed line from an absent answer.
+pub fn checked_line(fd: i32) -> std::io::Result<Option<zeroize::Zeroizing<String>>> {
     use zeroize::Zeroizing;
     let mut buf: Zeroizing<Vec<u8>> = Zeroizing::new(Vec::with_capacity(1024));
     loop {
@@ -641,7 +646,7 @@ pub fn read_line_z(fd: i32) -> Option<zeroize::Zeroizing<String>> {
         // buffer drops wiped). The stop pipe makes `poll` return; a negative
         // fd (no signals installed) is ignored by `poll`.
         if crate::wipe::stop_requested() {
-            return None;
+            return Ok(None);
         }
         let mut p = [
             libc::pollfd {
@@ -661,7 +666,7 @@ pub fn read_line_z(fd: i32) -> Option<zeroize::Zeroizing<String>> {
             if std::io::Error::last_os_error().kind() == std::io::ErrorKind::Interrupted {
                 continue;
             }
-            return None;
+            return Ok(None);
         }
         if p[0].revents == 0 {
             // Only the stop pipe is ready: the flag is checked again.
@@ -674,11 +679,11 @@ pub fn read_line_z(fd: i32) -> Option<zeroize::Zeroizing<String>> {
             if std::io::Error::last_os_error().kind() == std::io::ErrorKind::Interrupted {
                 continue;
             }
-            return None;
+            return Ok(None);
         }
         if n == 0 {
             if buf.is_empty() {
-                return None;
+                return Ok(None);
             }
             break;
         }
@@ -697,10 +702,12 @@ pub fn read_line_z(fd: i32) -> Option<zeroize::Zeroizing<String>> {
         .rposition(|c| *c != b'\n' && *c != b'\r')
         .map_or(0, |i| i + 1);
     buf.truncate(end);
-    let text = std::str::from_utf8(&buf).ok()?;
+    let text = std::str::from_utf8(&buf).map_err(|_| {
+        std::io::Error::new(std::io::ErrorKind::InvalidData, "input is not UTF-8 text")
+    })?;
     let mut line = Zeroizing::new(String::with_capacity(text.len()));
     line.push_str(text);
-    Some(line)
+    Ok(Some(line))
 }
 
 /// The holder did not give the mainnet answers (ST-NET-06; exit 130 since errata E105: a stop the holder typed).
@@ -955,4 +962,16 @@ mod tests {
         // The new set is accepted: the next test of it is quiet.
         assert_eq!(r.check(&names(&["eth0", "wg0"])), None);
     }
+}
+
+#[test]
+fn invalid_answer_is_distinct_from_eof() {
+    use std::io::Write;
+    use std::os::fd::AsRawFd;
+    let (input, mut output) = std::os::unix::net::UnixStream::pair().unwrap();
+    output.write_all(b"\xff\n").unwrap();
+    drop(output);
+    let fd = input.as_raw_fd();
+    assert!(matches!(checked_line(fd), Err(e) if e.kind() == std::io::ErrorKind::InvalidData));
+    assert!(matches!(checked_line(fd), Ok(None)));
 }
