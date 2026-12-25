@@ -31,7 +31,8 @@ fn shared(fps: bool) -> Up {
     let mut u = Up::new(OH);
     u.paths = Paths::Shared;
     u.md1_fps = fps;
-    u
+    // The runs type both letters at that path (errata E-LTR-1).
+    u.accept_letters()
 }
 
 /// Another keyless wallet on `u`'s template and paths: its @0 is `u`'s

@@ -355,6 +355,8 @@ fn m13b_fold_r6_zero_declared_md1_collision_tested() {
         let mut u0 = Up::new(OH);
         if shared {
             u0.paths = Paths::Shared;
+            // Letters typed at one path (errata E-LTR-1).
+            u0 = u0.accept_letters();
         }
         let path = format!("m/{}", u0.path(0));
         let (other, s) = zero_declared_other(&u0);
@@ -565,6 +567,8 @@ fn m13b_fold_r6_partial_tlv_fill_open_seats() {
     // seat @2 is decided by its fingerprint. Nothing collides.
     let mut u0 = Up::new(MULTI);
     u0.paths = Paths::Shared;
+    // Letters typed at one path (errata E-LTR-1).
+    u0 = u0.accept_letters();
     let (other, s) = partial_tlv(&u0);
     let o = run_with(
         &u0,

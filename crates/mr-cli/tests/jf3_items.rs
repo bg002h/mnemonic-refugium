@@ -894,6 +894,8 @@ fn keyed_upgrade(shared: bool) -> (m13b_common::Up, Vec<String>, Vec<String>) {
     let mut u = m13b_common::Up::new(m13b_common::OH).fully_keyed();
     if shared {
         u.paths = m13b_common::Paths::Shared;
+        // Letters typed at one path (errata E-LTR-1).
+        u = u.accept_letters();
     }
     let o = u.run();
     code(&o, 0);

@@ -3066,6 +3066,21 @@ pub enum Error {
         /// a `00000000` seat of a card with the TLV, never a mix).
         word1: bool,
     },
+
+    /// `upgrade`: typed letters that no given seed checks, at two or more
+    /// seats that share an origin path (spec §5c, errata E-LTR-1), with the
+    /// `00000000` seats of the same run that need the consent too, in one
+    /// refusal ([`crate::seating::create_letters`]).
+    #[error("{what}; give {seeds}, or pass `{flags}`")]
+    LettersTypedOnePath {
+        /// The seats with their letters, the path they share, and what goes
+        /// wrong.
+        what: String,
+        /// The seeds that lift the refusal ("the seed of one of the two").
+        seeds: &'static str,
+        /// The flags still missing, in one command fragment.
+        flags: String,
+    },
     // ---- Kits by role (spec §5c "Kits by role"; plan M10a) ----
     //
     // The texts the spec quotes are kept; the rest are *defaults* (errata
@@ -5368,6 +5383,7 @@ impl Error {
             | E::SeatNoFingerprintKnown(..)
             | E::LetterTypedUnconfirmed { .. }
             | E::LettersTypedUnconfirmed { .. }
+            | E::LettersTypedOnePath { .. }
             | E::SeatLineNetwork { .. }
             | E::HeirHotPath { .. }
             | E::Guardrail { .. }

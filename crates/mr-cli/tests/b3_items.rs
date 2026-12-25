@@ -857,6 +857,10 @@ fn u5(paths: Paths, md1_fps: bool, own_fp: bool) -> Up {
         rec = format!("[{own}/{rest}");
     }
     u.record_over.insert(3, rec);
+    // Seven letters typed at one path (errata E-LTR-1).
+    if u.paths == Paths::Shared {
+        u = u.accept_letters();
+    }
     u
 }
 
@@ -948,6 +952,8 @@ fn b3_upgrade_funded_unsearched_md1_keys_text() {
     };
     let mut shared = keyed.clone();
     shared.paths = Paths::Shared;
+    // Letters typed at one path (errata E-LTR-1).
+    let shared = shared.accept_letters();
     let want = format!(
         "{}check `--funded-address` and `--index`; if they are right, `upgrade` works only when the funded seating is the one the rule gives: the fix is a new md1 card or `create` on a new account (§4)",
         witness_lead(5, "md1")

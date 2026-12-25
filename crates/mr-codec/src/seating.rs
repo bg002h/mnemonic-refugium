@@ -6150,11 +6150,29 @@ pub fn create_letters(seats: &[CreateSeat], inputs: &LetterInputs) -> Result<Cre
     let zero_unkeyed = |i: usize| {
         declares_zero(i) && !u8::try_from(i).is_ok_and(|i| inputs.md1_keyed.contains(&i))
     };
+    // The hot seat of a record run is checked by the closing sitting's
+    // parentage check (§9 Q43), not by a holder's seat check.
+    let typed = |i: usize| {
+        by_seed[i].is_none() && !skip(i) && !by_record[i] && !inputs.chain_kept.contains(&(i as u8))
+    };
+    // `upgrade`, on a card with the Fingerprints TLV: the seats whose letters
+    // are typed and that share their origin path with such a seat. A path
+    // tells them apart no more than the letters do, so letters typed the
+    // wrong way round show nowhere, and the consent is asked for (errata
+    // E-LTR-1). Neither a key bound to a seat nor `--word1` proves a letter:
+    // who types the letters types them too.
+    let one_path = |i: usize| -> Vec<usize> {
+        if !inputs.upgrade || !inputs.fingerprints || !typed(i) {
+            return Vec::new();
+        }
+        let at: Vec<usize> = (0..n)
+            .filter(|&k| typed(k) && seats[k].path == seats[i].path)
+            .collect();
+        if at.len() < 2 { Vec::new() } else { at }
+    };
+    let mut path_unconfirmed: Vec<usize> = Vec::new();
     for i in 0..n {
-        // The hot seat of a record run is checked by the closing sitting's
-        // parentage check (§9 Q43), not by a holder's seat check.
-        if by_seed[i].is_some() || skip(i) || by_record[i] || inputs.chain_kept.contains(&(i as u8))
-        {
+        if !typed(i) {
             continue;
         }
         let (first, last) = crate::seeds::block_bounds(letters[i]);
@@ -6214,6 +6232,12 @@ pub fn create_letters(seats: &[CreateSeat], inputs: &LetterInputs) -> Result<Cre
                 typed_taken.insert(i as u8);
             }
             line.push_str("; on this card a wrong letter cannot be corrected at recovery");
+        } else if !one_path(i).is_empty() {
+            if !inputs.accept_typed.contains(&(i as u8)) {
+                path_unconfirmed.push(i);
+                continue;
+            }
+            typed_taken.insert(i as u8);
         }
         if let Some(c) = seats[i].fingerprint.filter(|c| {
             inputs.fingerprints
@@ -6245,7 +6269,7 @@ pub fn create_letters(seats: &[CreateSeat], inputs: &LetterInputs) -> Result<Cre
     // `--word1`'s or a device record's (review r1 M-4).
     for &i in &inputs.accept_typed {
         let u = usize::from(i);
-        if u >= n {
+        if u >= n || typed_taken.contains(&i) {
             continue;
         }
         let j = seats[u].typed;
@@ -6288,6 +6312,29 @@ pub fn create_letters(seats: &[CreateSeat], inputs: &LetterInputs) -> Result<Cre
     }
     // Every typed letter nothing confirms is named in one refusal (errata
     // E51 "fix-list Minors and Nits", journey J4 F9).
+    if !path_unconfirmed.is_empty() {
+        let mut groups: Vec<Vec<usize>> = Vec::new();
+        for &i in &path_unconfirmed {
+            let g = one_path(i);
+            if !groups.contains(&g) {
+                groups.push(g);
+            }
+        }
+        let zeros: Vec<usize> = unconfirmed
+            .iter()
+            .filter_map(|e| match e {
+                Error::LetterTypedUnconfirmed { seat, .. } => Some(usize::from(*seat)),
+                _ => None,
+            })
+            .collect();
+        return Err(one_path_refusal(
+            seats,
+            &letters,
+            &groups,
+            &path_unconfirmed,
+            &zeros,
+        ));
+    }
     if unconfirmed.len() == 1 {
         return Err(unconfirmed.remove(0));
     }
@@ -6337,6 +6384,79 @@ pub fn create_letters(seats: &[CreateSeat], inputs: &LetterInputs) -> Result<Cre
             })
             .collect(),
     })
+}
+
+/// `upgrade`'s refusal of typed letters at seats that share an origin path
+/// (spec §5c, errata E-LTR-1). `groups`: every such path's seats, all named;
+/// `asked`: the seats among them that lack the consent; `zeros`: the seats
+/// that lack the consent a seat declared `00000000` needs, named in a clause
+/// of their own where they are in no group. The seeds it asks for lift the
+/// whole refusal: at a shared path all but one, since the seat left stands
+/// alone and recovery corrects its letter by its fingerprint; every one where
+/// a `00000000` seat is asked for, which only its own seed checks.
+fn one_path_refusal(
+    seats: &[CreateSeat],
+    letters: &[u8],
+    groups: &[Vec<usize>],
+    asked: &[usize],
+    zeros: &[usize],
+) -> Error {
+    let named = |v: &[usize]| {
+        crate::seeds::and_list(
+            &v.iter()
+                .map(|&i| format!("@{i} (letter {})", letter_char(letters[i])))
+                .collect::<Vec<_>>(),
+        )
+    };
+    let mut all: Vec<usize> = groups.concat();
+    all.sort_unstable();
+    let share = match groups {
+        [one] => format!("these seats share the origin path m/{}", seats[one[0]].path),
+        more => more
+            .iter()
+            .map(|g| {
+                let at: Vec<String> = g.iter().map(|i| format!("@{i}")).collect();
+                format!(
+                    "seats {} share the origin path m/{}",
+                    crate::seeds::and_list(&at),
+                    seats[g[0]].path
+                )
+            })
+            .collect::<Vec<_>>()
+            .join(", "),
+    };
+    let mut what = format!(
+        "seats {}: letters typed, not checked against a seed, and {share}, so nothing in this run shows which seed each key is from: if a letter is wrong or two are swapped, at recovery a seat asks for the wrong person's seed",
+        named(&all)
+    );
+    let apart: Vec<usize> = zeros.iter().copied().filter(|i| !all.contains(i)).collect();
+    if !apart.is_empty() {
+        let (seat, letter) = if apart.len() == 1 {
+            ("seat", "letter")
+        } else {
+            ("seats", "letters")
+        };
+        what.push_str(&format!(
+            "; {seat} {}: {letter} typed, not checked against a seed: on this card a wrong letter cannot be corrected at recovery",
+            named(&apart)
+        ));
+    }
+    let seeds = match groups {
+        _ if !zeros.is_empty() => "their seeds",
+        [one] if one.len() == 2 => "the seed of one of the two",
+        [_] => "the seeds of all but one of them",
+        _ => "the seeds of all but one seat at each path",
+    };
+    let flags: BTreeSet<usize> = asked.iter().chain(zeros).copied().collect();
+    Error::LettersTypedOnePath {
+        what,
+        seeds,
+        flags: flags
+            .iter()
+            .map(|&i| format!("--accept-typed-letter @{}", seats[i].typed))
+            .collect::<Vec<_>>()
+            .join(" "),
+    }
 }
 
 /// [`Error::SeatMapDisagreesSeed`]'s text (spec §4, the tie refusals; spec
