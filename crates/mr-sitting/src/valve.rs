@@ -107,10 +107,9 @@ fn again<F: Fn() -> *mut u8>(f: F) -> *mut u8 {
     if !p.is_null() {
         return p;
     }
-    let e = std::io::Error::last_os_error()
-        .raw_os_error()
-        .unwrap_or(libc::ENOMEM)
-        .max(1);
+    // System can use posix_memalign, which leaves errno unchanged. A null
+    // allocation for a valid layout means memory was unavailable.
+    let e = libc::ENOMEM;
     if !best_effort() {
         // Default mode (E-OS-1.3): nothing is unlocked. The first failure under the lock frees the
         // locked reserve, marks the run stopping and retries; a second failure, or one with no
@@ -503,6 +502,7 @@ mod tests {
         let q = super::again(|| {
             tries.set(tries.get() + 1);
             if tries.get() == 1 {
+                let _ = std::fs::metadata(""); // unrelated ENOENT before a null allocation
                 std::ptr::null_mut()
             } else {
                 // SAFETY: non-zero size; the block is freed below.
@@ -514,6 +514,7 @@ mod tests {
         unsafe { std::alloc::GlobalAlloc::dealloc(&std::alloc::System, q, l) };
         assert!(!super::fired(), "default mode fired the valve");
         assert!(super::stopping(), "the run is not marked stopping");
+        assert_eq!(super::stop_error().raw_os_error(), Some(libc::ENOMEM));
         assert!(
             vmlck() >= 16,
             "default mode unlocked memory: VmLck {} kB",
