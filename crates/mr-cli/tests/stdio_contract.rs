@@ -553,3 +553,15 @@ fn keys_file_stdin_aliases_obey_single_reader_rules() {
         }
     }
 }
+
+#[test]
+fn network_help_explains_unmarked_paths() {
+    let out = run_cmd("mr --help");
+    assert!(
+        out.stdout
+            .split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ")
+            .contains("A Pubkeys TLV does not identify the network")
+    );
+}

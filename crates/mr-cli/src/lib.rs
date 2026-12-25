@@ -157,7 +157,8 @@ pub fn clap_exit_code(e: &clap::Error) -> u8 {
 )]
 pub struct Cli {
     /// Network: main (default; `mainnet` is accepted too), signet, testnet or
-    /// regtest.
+    /// regtest. A Pubkeys TLV does not identify the network. Check it against your
+    /// wallet before using the printed key origin paths.
     #[arg(long, global = true, default_value = "main", value_parser = parse_network)]
     pub network: Network,
 
