@@ -68,7 +68,7 @@ const ST_SH_19_LEFT: &str =
     "the SeedHammer was not erased: run mr-sitting erase-sealed before it leaves your custody";
 
 /// ST-SH-19's `<left>` part in practice (K11).
-const ST_SH_19_LEFT_PRACTICE: &str = "the emulator file was not erased";
+const ST_SH_19_LEFT_PRACTICE: &str = "the emulator file was not erased at this step. mr-sitting will try to wipe it when practice ends";
 
 /// ST-END-02's `<left>` (K11).
 fn end_02_left() -> String {
@@ -274,7 +274,14 @@ impl Session<'_, '_> {
         };
         let records = self.steel_records(plates);
         let key = drawn.map(|()| self.pw_key.as_ref().expect("the key was just made"));
-        sealed_io::steel_write(self.ram.as_ref(), &records, key, self.pw_form(), iv_rng)
+        sealed_io::steel_write(
+            self.ram.as_ref(),
+            &records,
+            key,
+            self.pw_form(),
+            iv_rng,
+            self.is_practice(),
+        )
     }
 
     pub(super) fn device_set(&mut self, d: Device) {

@@ -323,7 +323,7 @@ mod g6 {
         pos(
             l,
             |x| {
-                x == "steel plates: checked on steel: \"SEED C: DEVICE\"; the emulator file was not erased"
+                x == "steel plates: checked on steel: \"SEED C: DEVICE\"; the emulator file was not erased at this step. mr-sitting will try to wipe it when practice ends"
             },
             i_36,
         );

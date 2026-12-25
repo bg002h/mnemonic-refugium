@@ -942,6 +942,7 @@ impl<'a> Run<'a> {
                     .map_err(|e| std::io::Error::new(e.kind(), e.to_string())),
                 6,
                 self.env.rng,
+                false,
             );
             pw.key = key.ok();
             let links = match written {
