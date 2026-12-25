@@ -452,6 +452,49 @@ fn version() -> &'static str {
 type Body = Box<dyn FnOnce(&mut mr_cli::common::Report) -> Result<u8, mr_cli::common::Failure>>;
 
 #[cfg(target_os = "linux")]
+fn requests_best_effort(command: &cli::Command) -> bool {
+    match command {
+        cli::Command::Sit(a) => a.best_effort_memory,
+        cli::Command::Verify(a) => a.best_effort_memory,
+        cli::Command::Root(a) => a.best_effort_memory,
+        cli::Command::Child(a) => a.best_effort_memory,
+        cli::Command::Practice(a) => a.best_effort_memory,
+        cli::Command::RestoreSheet {
+            best_effort_memory, ..
+        }
+        | cli::Command::KitSeed {
+            best_effort_memory, ..
+        } => *best_effort_memory,
+        cli::Command::Glossary(_)
+        | cli::Command::KitWrite(_)
+        | cli::Command::KitView { .. }
+        | cli::Command::KitWipe
+        | cli::Command::EraseSealed => false,
+    }
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn kit_seed_memory_mode_is_explicit() {
+    use clap::Parser;
+    let mut args = vec![
+        "mr-sitting",
+        "kit-seed",
+        "--request",
+        "req",
+        "--check",
+        "out",
+    ];
+    assert!(!requests_best_effort(
+        &cli::Cli::try_parse_from(&args).unwrap().command
+    ));
+    args.push("--best-effort-memory");
+    assert!(requests_best_effort(
+        &cli::Cli::try_parse_from(args).unwrap().command
+    ));
+}
+
+#[cfg(target_os = "linux")]
 fn run_main() -> u8 {
     use clap::{CommandFactory, FromArgMatches};
     use mr_cli::common::Report;
@@ -502,20 +545,7 @@ fn run_main() -> u8 {
         }
     };
     // §3.3 step 4 (E-SIT-71): the run's memory mode, set before anything reads a secret.
-    let best_effort = match &cli.command {
-        cli::Command::Sit(a) => a.best_effort_memory,
-        cli::Command::Verify(a) => a.best_effort_memory,
-        cli::Command::Root(a) => a.best_effort_memory,
-        cli::Command::Child(a) => a.best_effort_memory,
-        cli::Command::Practice(a) => a.best_effort_memory,
-        cli::Command::RestoreSheet {
-            best_effort_memory, ..
-        }
-        | cli::Command::KitSeed {
-            best_effort_memory, ..
-        } => *best_effort_memory,
-        _ => false,
-    };
+    let best_effort = requests_best_effort(&cli.command);
     if best_effort {
         hardening::request_best_effort();
     }
