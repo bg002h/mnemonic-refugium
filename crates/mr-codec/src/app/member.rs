@@ -405,7 +405,7 @@ pub fn run(
                     .map(|(i, c)| format!("@{i} {c}"))
                     .collect();
                 r.note(format!(
-                    "the descriptor's xpub text is the card's form (depth and parent fingerprint of no device's key): it will not match a device's or an mk1 plate's xpub text. For signer registration use `mr member --as policy` with the original signer records; compare seat checks: {}",
+                    "the descriptor's xpub text is the card's form (depth and parent fingerprint of no device's key): it will not match a device's or an mk1 plate's xpub text; compare seat checks: {}",
                     checks.join(", ")
                 ));
             }

@@ -5805,7 +5805,7 @@ library rows in `crates/mr-codec/tests/jf_items.rs`.
 - *Parent-fingerprint-0 xpubs* (J1, J4 F7): kept (the descriptor's
   xpub is the card's, depth and parent fingerprint of no device, spec
   L10159-10160); plain `member --as descriptor` adds "the descriptor's
-  xpub text is the card's form … For signer registration use `mr member --as policy` with the original signer records; compare seat checks: @0 sc:…". Row
+  xpub text is the card's form …: compare seat checks: @0 sc:…". Row
   `jfm_export_member_xpub_text_note`. **Owner choice** (rendering each
   seat's device xpub instead would change every descriptor and its
   checksum).
