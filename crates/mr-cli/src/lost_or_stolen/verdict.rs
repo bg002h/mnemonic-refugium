@@ -148,7 +148,7 @@ pub(crate) fn verdict(run: &Run, out: &mut Out) {
             out.push(lost_text::at38_later(&what, &name, &opening, &t));
         } else {
             out.push(format!(
-                "EMERGENCY. Whoever holds {what} can spend {name} {opening} without anyone else: {t}. Their path may open first. Check the sweep instructions for {name} below."
+                "EMERGENCY. Whoever holds {what} can spend {name} {opening} without anyone else: {t}. You cannot sweep all of {name} now with the seeds you hold: follow the sweep instructions for {name} below and move it as soon as they allow, before it opens to them if possible."
             ));
         }
         out.push(lost_text::at38_journal());

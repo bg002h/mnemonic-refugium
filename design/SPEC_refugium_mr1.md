@@ -24611,7 +24611,9 @@ AT46's destroyed form, AT51) the same words. <ids> are display ids, as
      however far away the opening is: no wait is long enough to leave the
      coins where they are. When the holder cannot sweep the whole
      shape now (AT48), replace the immediate sweep instruction with
-     "Their path may open first. Check the sweep instructions for <shape> below."
+     "You cannot sweep all of <shape> now with the seeds you hold: follow the sweep
+     instructions for <shape> below and move it as soon as they allow, before it opens
+     to them if possible."
    - Otherwise, when `T_c` has no opening on any shape (**AT39**): "Not
      an emergency today. Whoever holds <what> cannot spend any shape
      alone."

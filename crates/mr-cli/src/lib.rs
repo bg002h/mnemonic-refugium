@@ -239,7 +239,7 @@ pub enum Command {
     #[command(after_help = format!("{PRESIGNED_MOVES}\n\nExit bits: 1 mismatch, 2 invalid, 8 refused, 32 I/O"))]
     Address(address::AddressArgs),
     /// Find the nearest epoch whose locks are at least a lead away.
-    #[command(after_help = "Exit bits: 2 invalid, 8 refused, 32 I/O")]
+    #[command(after_help = "Exit bits: 1 mismatch, 2 invalid, 8 refused, 32 I/O")]
     Current(current::CurrentArgs),
     /// List the units of a template or card.
     #[command(after_help = "Exit bits: 2 invalid, 8 refused, 32 I/O")]
