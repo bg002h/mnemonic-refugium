@@ -146,3 +146,16 @@ fn teu_verdict_no_thief_path_stays_calm() {
     assert_eq!(h_count(&o, JOURNAL), 0, "{}", out(&o));
     assert_eq!(h_count(&o, "Shape 0 opens to them"), 0, "{}", out(&o));
 }
+
+#[test]
+fn delayed_holder_gets_an_actionable_urgent_verdict() {
+    let block = "template wsh(or_i(and_v(v:pk(@0),after(1600000)),and_v(v:pk(@1),after(1500000))))\nslots none\ndelta-blocks 52560";
+    let c = card(&[block], &[]);
+    let o = run(&c, "signer@1 --held @0", H, T);
+    exit(&o, 0);
+    let text = out(&o);
+    assert!(text.contains("you cannot sweep shape 0 now"), "{text}");
+    assert!(text.contains("Their path may open first"), "{text}");
+    assert!(!text.contains("Sweep shape 0 now"), "{text}");
+    assert!(text.contains(JOURNAL), "{text}");
+}

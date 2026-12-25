@@ -128,6 +128,18 @@ fn es_pieces(run: &Run, c: usize, k: usize) -> Vec<Piece> {
         .collect()
 }
 
+fn first_opening(pieces: &[Piece]) -> Option<&Opening> {
+    pieces
+        .iter()
+        .filter_map(|p| p.opening.as_ref())
+        .min_by_key(|o| (o.wait, o.has_relative(), o.slot, o.path_index))
+}
+
+/// Use the same opening as the detailed sweep instructions.
+pub(super) fn can_sweep_now(run: &Run, c: usize, k: usize) -> bool {
+    first_opening(&es_pieces(run, c, k)).is_some_and(|o| o.form == Form::Now)
+}
+
 /// An AT48 line and whether it printed the `mr member` command.
 struct Line {
     text: String,
@@ -141,10 +153,7 @@ struct Line {
 /// the one needing the fewest seats (ties: the lower slot).
 fn at48_line(run: &Run, c: usize, k: usize, pieces: &[Piece]) -> Option<Line> {
     let card = &run.cards[c];
-    let opening = pieces
-        .iter()
-        .filter_map(|p| p.opening.as_ref())
-        .min_by_key(|o| (o.wait, o.has_relative(), o.slot, o.path_index));
+    let opening = first_opening(pieces);
     if opening.is_some_and(|o| o.form == Form::Now) {
         return None;
     }

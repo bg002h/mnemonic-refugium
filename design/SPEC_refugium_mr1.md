@@ -24586,7 +24586,9 @@ AT46's destroyed form, AT51) the same words. <ids> are display ids, as
      then, for each other compromised shape on which `T_c` has an opening, in the sweep
      order, "<Shape> opens to them <opening>." as above. This form prints
      however far away the opening is: no wait is long enough to leave the
-     coins where they are.
+     coins where they are. When the holder cannot sweep the whole
+     shape now (AT48), replace the immediate sweep instruction with
+     "Their path may open first. Check the sweep instructions for <shape> below."
    - Otherwise, when `T_c` has no opening on any shape (**AT39**): "Not
      an emergency today. Whoever holds <what> cannot spend any shape
      alone."
