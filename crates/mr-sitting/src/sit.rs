@@ -783,6 +783,34 @@ fn residue_hold() {
 #[cfg(not(feature = "residue-row"))]
 fn residue_hold() {}
 
+fn finish_verification(r: Result<(u8, String), crate::verify::Stop>) -> Result<u8, Refusal> {
+    match r {
+        // The run is marked stopping (E-OS-1.3): no result, ST-HARD-11, exit 32.
+        _ if crate::valve::stopping() => Err(Refusal(
+            crate::valve::st_hard_11_now(false),
+            mr_cli::exit_codes::IO,
+        )),
+        // A signal is the stop (E-SIT-70): ST-V-09, no result.
+        Ok(_) if wipe::stop_requested() => {
+            Err(Refusal(crate::verify::ST_V_09.into(), wipe::stop_code()))
+        }
+        Ok((code, out)) => Ok(crate::stdout_text(&out, code)),
+        Err(s) => Err(Refusal(s.0, s.1)),
+    }
+}
+
+#[test]
+fn verification_stop_overrides_a_ready_result() {
+    wipe::signal_for_test(libc::SIGTERM);
+    let result = finish_verification(Ok((0, String::new())));
+    wipe::clear_stop_for_test();
+    assert!(matches!(result, Err(Refusal(t,143)) if t == crate::verify::ST_V_09));
+    crate::valve::mark_stopping_for_test(libc::ENOMEM);
+    let result = finish_verification(Ok((0, String::new())));
+    crate::valve::clear_stopping_for_test();
+    assert!(matches!(result, Err(Refusal(_, 32))));
+}
+
 /// `verify`'s start: I1, then I2, the pairing (§12.1), the selector, the
 /// network test and the logger check, then the plate (§12).
 pub fn verify(a: &VerifyArgs) -> u8 {
@@ -842,30 +870,17 @@ pub fn verify(a: &VerifyArgs) -> u8 {
         }
         // Step 7: the mode (§3.7, E-SIT-38): the TUI's results and refusals
         // print after it is left.
-        let finish = |r: Result<(u8, String), crate::verify::Stop>| match r {
-            // The run is marked stopping (E-OS-1.3): no result, ST-HARD-11, exit 32.
-            _ if crate::valve::stopping() => Err(Refusal(
-                crate::valve::st_hard_11_now(false),
-                mr_cli::exit_codes::IO,
-            )),
-            // A signal is the stop (E-SIT-70): ST-V-09, no result.
-            Ok(_) if wipe::stop_requested() => {
-                Err(Refusal(crate::verify::ST_V_09.into(), wipe::stop_code()))
-            }
-            Ok((code, out)) => Ok(crate::stdout_text(&out, code)),
-            Err(s) => Err(Refusal(s.0, s.1)),
-        };
         if terminal {
             let mut tui = crate::tui::Tui::start(true);
             net::Ui::screen(&mut tui);
             let r = crate::verify::run(&p, &h, sel, &mut tui);
             drop(tui);
-            return finish(r);
+            return finish_verification(r);
         }
         if std::io::stdin().is_terminal() {
             say(mr_codec::error::HISTORY_OFF_LINE);
         }
-        finish(crate::verify::run(&p, &h, sel, &mut ui))
+        finish_verification(crate::verify::run(&p, &h, sel, &mut ui))
     };
     match run() {
         Ok(c) => c,
