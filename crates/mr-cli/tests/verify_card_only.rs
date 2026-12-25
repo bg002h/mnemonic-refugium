@@ -1986,3 +1986,42 @@ fn address_addendum_does_not_use_parent_only_record() {
         assert_eq!(receive(&supplied), lines);
     }
 }
+
+#[test]
+fn parent_only_key_warning_identifies_position_without_echo() {
+    let (parent, addendum, _) = three();
+    for verb in ["address", "member"] {
+        let mut c = Cmd::new(verb)
+            .card(&addendum)
+            .net()
+            .flag_card(&parent)
+            .seeds(&[words('B', 0), words('G', 3)])
+            .with(&[
+                "--kits-updated",
+                &addendum.digest,
+                "--epoch",
+                "0",
+                "--slot",
+                "0",
+            ])
+            .tip();
+        if verb == "address" {
+            c = c.with(&["--index", "0"]);
+        }
+        let base = c.go();
+        code(&base, 0);
+        assert!(!err(&base).contains("was not checked"));
+        let bad = wrong('C', 1, 0);
+        let supplied = c.keys(std::slice::from_ref(&bad)).go();
+        code(&supplied, 0);
+        if verb == "address" {
+            assert_eq!(out(&base), out(&supplied));
+        }
+        let message = err(&supplied);
+        let expected = format!(
+            "record 1: no seat used by this {verb} takes this key, so it was not checked. Run `mr verify` with the card that uses it and this key."
+        );
+        assert_eq!(message.matches(&expected).count(), 1, "{verb}");
+        assert!(!message.contains(&bad));
+    }
+}

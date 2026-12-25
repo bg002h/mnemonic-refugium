@@ -21225,6 +21225,11 @@ O7; review r1 C1):
   verb, and each card `export` reads), with or without the Fingerprints
   TLV, such a seat is in every verb neither required nor confirmed nor
   tied:
+  - In `address` and `member`, a supplied key whose path is used only by
+    another supplied card and which no other card's seat check compared
+    gets one warning on stderr. It names the record or plate by position
+    and directs the holder to run `mr verify` with the card using it.
+    The address, exit status and stdout stay unchanged.
   - `verify`'s "no seed and no plate given" check, and the need of
     `member` and `address` (without `--for-spend`) for every seat
     supplied, skip it, and `export` and `member --for-spend` report no

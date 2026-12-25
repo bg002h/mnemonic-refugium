@@ -1403,3 +1403,39 @@ pub fn seats_text(v: &[u8]) -> String {
 pub fn same_xpub(a: &bitcoin::bip32::Xpub, b: &bitcoin::bip32::Xpub) -> bool {
     a.public_key == b.public_key && a.chain_code == b.chain_code
 }
+
+/// Name an unchecked key by position only. A path shared with any active
+/// seat of the positional card stays under the normal seating diagnostics.
+pub(super) fn warn_other_card_keys(
+    cards: &[Card],
+    network: Network,
+    keys: &[KeyInput],
+    compared: &ComparedChecks,
+    verb: &str,
+    r: &mut Report,
+) {
+    if cards.len() < 2 || keys.is_empty() {
+        return;
+    }
+    let used_paths = |index| {
+        let sc = crate::app::common::chain_seating_card(cards, index, network);
+        let paths = sc.paths().ok()?;
+        Some(
+            paths
+                .into_iter()
+                .enumerate()
+                .filter_map(|(i, path)| (!sc.chain.unused.contains(&(i as u8))).then_some(path))
+                .collect::<BTreeSet<_>>(),
+        )
+    };
+    let Some(first) = used_paths(0) else { return };
+    let others: BTreeSet<_> = (1..cards.len()).filter_map(used_paths).flatten().collect();
+    for k in keys {
+        if !first.contains(&k.path)
+            && others.contains(&k.path)
+            && !compared.counted.keys.contains(&k.position)
+        {
+            r.warn(format!("{}: no seat used by this {verb} takes this key, so it was not checked. Run `mr verify` with the card that uses it and this key.", k.label()));
+        }
+    }
+}

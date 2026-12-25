@@ -318,7 +318,7 @@ pub fn run(
     // differs is refused by its half before the positional card's untied
     // refusal, and a seat one ties is tied for the run (item (1) (i)), in
     // every form.
-    let ties = if cards.len() > 1 {
+    let (ties, compared) = if cards.len() > 1 {
         seat::other_cards_checks(
             &cards,
             &all_checks,
@@ -328,9 +328,8 @@ pub fn run(
             seeds.as_ref().map(|s| &s.seeds[..]),
             r,
         )?
-        .0
     } else {
-        Vec::new()
+        Default::default()
     };
     let (sc, seating) = seat::run(
         &SeatRun {
@@ -347,6 +346,7 @@ pub fn run(
         },
         r,
     )?;
+    seat::warn_other_card_keys(&cards, network, &keys.inputs, &compared, "member", r);
     for l in &seating.set_aside {
         r.warn(l.clone());
     }
