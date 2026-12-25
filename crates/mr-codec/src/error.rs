@@ -4990,6 +4990,40 @@ pub enum Error {
         fix: &'static str,
     },
 
+    /// `upgrade`: a seat's fingerprint is its own xpub's, although its path
+    /// is below the master key (errata E-UFP-1;
+    /// [`crate::upgrade::check_card_fingerprints`]).
+    #[error(
+        "seat @{seat}: this card would declare master fingerprint {fingerprint}, but that is the fingerprint of the seat's own xpub, which is not the master key: its path is {path}. A signer finds its key by the master fingerprint; {pointer}",
+        pointer = SEAT_KEY_POINTER
+    )]
+    UpgradeFingerprintOfXpub {
+        /// The stored seat.
+        seat: u8,
+        /// The fingerprint.
+        fingerprint: String,
+        /// The seat's origin path, written with its `m/`.
+        path: String,
+    },
+
+    /// `upgrade`: two seats at one origin path with one master fingerprint
+    /// and two keys, which no seed gives (errata E-UFP-1;
+    /// [`crate::upgrade::check_card_fingerprints`]).
+    #[error(
+        "seats @{a} and @{b}: this card would declare master fingerprint {fingerprint} for both, at one path, {path}, but their keys differ, and one seed has one key at one path: the fingerprint is wrong for at least one of them; {pointer}",
+        pointer = SEAT_KEY_POINTER
+    )]
+    UpgradeOneFingerprintTwoKeys {
+        /// The lower stored seat.
+        a: u8,
+        /// The other.
+        b: u8,
+        /// The fingerprint.
+        fingerprint: String,
+        /// The origin path, written with its `m/`.
+        path: String,
+    },
+
     /// `export`: one scan or import object whose call alone is longer than
     /// [`crate::export::MAX_CALL_JSON_BYTES`], Core's request cap less room
     /// for the request (errata E51 item 4, review r1-N-1). With at most 32
@@ -5335,6 +5369,8 @@ impl Error {
             | E::FirstHotChildContradicted { .. }
             | E::SeedKeyOtherPath { .. }
             | E::SeedDisprovesMd1Fingerprint { .. }
+            | E::UpgradeFingerprintOfXpub { .. }
+            | E::UpgradeOneFingerprintTwoKeys { .. }
             | E::Upgrade00Mismatch(..) => X::INVALID,
             E::TlvHandoutNetworkNotGiven { .. }
             | E::SeedLanguageConsent { .. }

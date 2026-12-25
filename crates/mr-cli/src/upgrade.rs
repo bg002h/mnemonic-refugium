@@ -120,8 +120,9 @@ pub struct UpgradeArgs {
     /// One seat's letter from its seed's first word (`@i=<word>`).
     #[arg(long, value_name = "@i=word")]
     pub word1: Vec<String>,
-    /// Admit a typed letter nothing confirms on a card without fingerprints
-    /// (`@i`).
+    /// Admit a typed letter nothing confirms where a wrong one cannot be
+    /// corrected at recovery: on a card without fingerprints, or at a seat
+    /// the card declares `00000000` for and does not key (`@i`).
     #[arg(long, value_name = "@i")]
     pub accept_typed_letter: Vec<String>,
     /// Accept two seats of the template filled by one seed.

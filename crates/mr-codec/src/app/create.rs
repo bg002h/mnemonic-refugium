@@ -3428,6 +3428,14 @@ fn run_numbered(
         .collect();
     if let Some(u) = up {
         uprun::rule_on_card(u, &inputs, &card_fps, hot_seat, a.no_fingerprints, network)?;
+        // A fingerprint the seats' own keys and paths disprove (errata
+        // E-UFP-1).
+        let own: Vec<_> = seats
+            .iter()
+            .zip(&card_fps)
+            .map(|(s, f)| (s.path.clone(), s.xpub, *f))
+            .collect();
+        mr_codec::upgrade::check_card_fingerprints(&own)?;
     }
     // The fingerprint each seat's printed lines carry (the role table, its
     // `--keys` records and the `mk encode` lines): the one the card declares,

@@ -5849,6 +5849,17 @@ fn every_error() -> Vec<Error> {
             seats: s("seat @0: deadbeef on the card, 472e815c in the witness"),
             fix: "rerun without the witness: this md1 card carries every key",
         },
+        Error::UpgradeFingerprintOfXpub {
+            seat: 0,
+            fingerprint: s("deadbeef"),
+            path: s("m/48'/1'/0'/2'"),
+        },
+        Error::UpgradeOneFingerprintTwoKeys {
+            a: 0,
+            b: 1,
+            fingerprint: s("deadbeef"),
+            path: s("m/48'/1'/0'/2'"),
+        },
         Error::CallObjectTooLarge { bytes: 100_001 },
         Error::CallNotShellSafe,
         Error::ShapeIndex { k: 3, shapes: 2 },

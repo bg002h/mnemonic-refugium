@@ -1,5 +1,22 @@
 # Changelog
 
+## mr [Unreleased]
+
+- `mr upgrade` refuses two kinds of wrong master fingerprint that it can see without a seed, exit status 2: the
+  fingerprint of a seat's own xpub, which is not the master key's, and one fingerprint for two seats that have one path
+  and two keys. It made a card with them. Where the md1 card gives a seat's xpub but no fingerprint, and the new card
+  takes the fingerprint of the key you give for that seat, one line now says that nothing in the run checked it.
+- `mr verify` told the holder of a right card to engrave it again, "the card's seat map is wrong for this seat", when the
+  card carries a seat's xpub, declares `00000000` as its fingerprint, and the seat's plate and seed were both given. It
+  now passes.
+- `mr verify` refused the very `--keys` records that `mr upgrade` prints for it, "bind it `@1=`" of a record bound `@1=`,
+  when the card carries the xpubs of two seats that have one path and declares `00000000` for both. It now passes.
+- The help text of `--accept-typed-letter` says what the consent costs: where it is asked for, a wrong letter cannot be
+  corrected at recovery.
+- Library: `mr_codec::api::input_weights` counts the 1 weight unit that Bitcoin Core counts for an input without a
+  witness, so the figure of a `pkh` or `sh(multi)` member is no longer 1 below the signed input's weight. A test compares
+  the figures with random inputs that a regtest node accepted.
+
 ## mr [0.1.0-alpha.7] — 2026-12-24
 
 Pre-release; not v0.1.0. This is unfinished alpha software and not for use: never give it a real seed phrase, private
