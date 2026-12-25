@@ -280,7 +280,7 @@ fn echoes(shown: &str, strings: &[&str]) -> bool {
     })
 }
 
-fn judge(row: &Row, read: Reader, good: &Good) -> Result<(), String> {
+fn judge(row: &Row, name: &str, read: Reader, good: &Good) -> Result<(), String> {
     let owned = |s: &[&str]| s.iter().map(|s| s.to_string()).collect::<Vec<_>>();
     let one = |strings: &[&str], want: Option<&str>| -> Result<(), String> {
         let got = read(&owned(strings), good);
@@ -297,6 +297,15 @@ fn judge(row: &Row, read: Reader, good: &Good) -> Result<(), String> {
                 Err(e) => Err(format!("says `{e}`")),
             },
             None if says_version(&shown) => Err(format!("says `{shown}`")),
+            // A valid version does not imply the same wallet, or even seed
+            // entropy. Require success where the fixture suffices on its own.
+            None if got.is_err()
+                && (name == "kit viewer"
+                    || (matches!(name, "typed seed" | "typed plate")
+                        && row.id == "ms1-ok-entropy")) =>
+            {
+                Err("valid standalone input refused".into())
+            }
             None => Ok(()),
         }
     };
@@ -333,7 +342,7 @@ fn versioning_sitting_readers() {
     for (format, name, read) in READERS {
         for row in rows.iter().filter(|r| r.format == format) {
             *ran.entry((format, name)).or_insert(0) += 1;
-            if let Err(e) = judge(row, read, &good) {
+            if let Err(e) = judge(row, name, read, &good) {
                 wrong.push(format!("{name} {}: {e}", row.id));
             }
         }
