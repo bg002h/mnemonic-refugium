@@ -146,8 +146,9 @@ pub(crate) enum Prompt {
 pub(crate) struct Recovered {
     pub records: Vec<String>,
     pub public_only: Vec<u8>,
-    /// The key plates name no wallet: said beside the result.
-    pub warning: Option<&'static str>,
+    /// The key plates name no wallet, or the one they name was not compared:
+    /// said beside the result.
+    pub warning: Option<String>,
 }
 
 impl Recovered {
@@ -286,14 +287,15 @@ const NAME_NO_WALLET: &str =
 
 /// The verdict on the key plates `keys` of `card`, whose seats have the keys
 /// `held`: refused with `wrong` when some shape's keys make a wallet that no
-/// plate names, though one names another; the warning when they name none.
+/// plate names, though one names another; the warning when they name none, or
+/// when the wallet they name could not be worked out.
 pub(crate) fn plates_say(
     card: &mr_codec::card::Card,
     network: Network,
     held: &[mr_codec::app::ties::Held],
     keys: &[KeyInput],
     wrong: &str,
-) -> Result<Option<&'static str>, String> {
+) -> Result<Option<String>, String> {
     use mr_codec::ties::Said;
     let given = mr_codec::app::ties::Given {
         keys,
@@ -304,7 +306,8 @@ pub(crate) fn plates_say(
         .map_err(|_| "The key plates cannot be compared with the wallet card.")?;
     match judged.map(|j| j.said()) {
         Some(Said::Wrong) => Err(wrong.to_owned()),
-        Some(Said::Untied) => Ok(Some(NAME_NO_WALLET)),
+        Some(Said::Untied) => Ok(Some(NAME_NO_WALLET.to_owned())),
+        Some(Said::NotCompared { note }) => Ok(note),
         Some(Said::Fine) | None => Ok(None),
     }
 }
@@ -769,7 +772,7 @@ pub(crate) mod tests {
         let untied = plates_naming(&m, |_, _| Vec::new());
         let none =
             "These key plates name no wallet. Compare the first two addresses with ones you know.";
-        assert_eq!(read(&untied, None), Ok(Some(none)));
+        assert_eq!(read(&untied, None), Ok(Some(none.to_owned())));
         let odd = plates_naming(&m, |_, _| vec![ODD]);
         let wrong = "These key plates are not of one Refugium. A plate of another wallet may be among them.";
         assert_eq!(read(&odd, None), Err(wrong.to_owned()));
@@ -782,7 +785,53 @@ pub(crate) mod tests {
         // The seed at seat @0 fills its key: the plate at seat @1 is judged by
         // the wallet that both make.
         assert_eq!(read(&own[1..], Some(&seeds[1])), Ok(None));
-        assert_eq!(read(&untied[1..], Some(&seeds[1])), Ok(Some(none)));
+        assert_eq!(
+            read(&untied[1..], Some(&seeds[1])),
+            Ok(Some(none.to_owned()))
+        );
         assert_eq!(read(&odd[1..], Some(&seeds[1])), Err(wrong.to_owned()));
+    }
+
+    /// A shape with a key missing gets no verdict, and that may not read as a
+    /// good one: where a plate there names a wallet, the run says that it was
+    /// not compared.
+    #[test]
+    fn restore_says_when_the_plates_wallet_was_not_compared() {
+        let (m, _) = crate::creator_verify::tests::fixture();
+        let public: Vec<String> = serde_json::from_value(m["public_records"].clone()).unwrap();
+        let strings: Vec<String> = public
+            .iter()
+            .filter(|s| s.starts_with("mr1"))
+            .cloned()
+            .collect();
+        let card = mr_codec::chunked::decode_strings(&strings, Network::Signet).unwrap();
+        let say = |plates: &[String], with: usize| {
+            let keys: Vec<KeyInput> = plates
+                .iter()
+                .enumerate()
+                .map(|(i, p)| {
+                    let parts: Vec<&str> = p.split_once('=').unwrap().1.split(' ').collect();
+                    mr_codec::plates::read_key(i + 1, &parts).unwrap()
+                })
+                .collect();
+            let held: Vec<_> = keys
+                .iter()
+                .enumerate()
+                .map(|(i, k)| mr_codec::app::ties::Held {
+                    seat: i as u8,
+                    path: k.path.clone(),
+                    xpub: k.xpub,
+                })
+                .take(with)
+                .collect();
+            plates_say(&card, Network::Signet, &held, &keys[..with], "wrong")
+        };
+        let own = plates_naming(&m, |t, _| t);
+        assert_eq!(say(&own, 2), Ok(None));
+        let note = "note: the wallet that the key plates name was not compared: the key of seat @1 is missing";
+        assert_eq!(say(&own, 1), Ok(Some(note.to_owned())));
+        // Plates that name nothing leave nothing to compare.
+        let untied = plates_naming(&m, |_, _| Vec::new());
+        assert_eq!(say(&untied, 1), Ok(None));
     }
 }

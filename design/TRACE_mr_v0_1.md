@@ -15929,7 +15929,7 @@ Rows in `crates/mr-cli/tests/upgrade_letter_consent.rs` (synthetic seeds; testne
 
 ## An mk1 plate names its wallet, or none (errata E153)
 
-Rows in `crates/mr-cli/tests/tie_plates.rs` (synthetic seeds; testnet). `<T>` a wallet tie.
+Rows in `crates/mr-cli/tests/tie_plates.rs` and `tie_random.rs` (synthetic seeds; testnet).
 
 | Spec | Line | Quote | Row | Kind | Phase | Test | Status |
 |---|---|---|---|---|---|---|---|
@@ -15946,3 +15946,4 @@ Rows in `crates/mr-cli/tests/tie_plates.rs` (synthetic seeds; testnet). `<T>` a 
 | §5d | - | "a shape all whose keys lie in one group is right too, since its plates were cut before it existed" | an addendum with the base card's plates and the base card: exit 0; without the base card: AT10, exit 2; untied plates without it: the line that they name no wallet | P | TIE | mr_addendum_with_base_plates | GREEN |
 | §2 | - | "No text of `mr` calls an untied plate checked" | every line on untied plates: none of checked, confirmed, matches, verified, belongs to this, or a tick | O | TIE | no_checked_word_for_untied | GREEN |
 | §2 | - | "It depends on every key and on the script" | `member --as md1` of epoch 0 and of epoch 1, with tied and untied plates: the printed `md descriptor` line, run as printed, exits 0; it carries md's consent for epoch 1 with tied plates only | O | TIE | mr_member_md1_command_runs_with_tied_plates | GREEN |
+| §2 | - | "It depends on every key and on the script" | random cards of 1 to 3 shapes over 2 to 5 seats, their successors and addenda, and cards of `upgrade`: every printed `mk encode` line run, its ties and each shape's first two receive and change addresses against md, which gets the typed template and the keys; `verify` with plates right, missing, swapped, doubled, untied, of another Refugium of the same shapes, naming another, and of the card before in the chain, against the rules worked out again from md's ties. 24 cards; `MR_TIE_CASES=3000` for the large run, `MR_TIE_CORE` for Bitcoin Core | A | TIE | mr_ties_on_random_refugiums | GREEN |

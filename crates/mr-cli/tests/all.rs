@@ -388,6 +388,8 @@ mod sw1122c_items;
 mod teu_verdict;
 #[path = "tie_plates.rs"]
 mod tie_plates;
+#[path = "tie_random.rs"]
+mod tie_random;
 #[path = "triage_ver.rs"]
 mod triage_ver;
 #[path = "upgrade_key_kind.rs"]

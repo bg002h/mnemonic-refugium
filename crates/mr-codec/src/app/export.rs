@@ -2101,6 +2101,7 @@ fn seat(
 /// for its parent card. With several seatings each one's line follows its
 /// number, and the warning that no plate names the wallet comes only when
 /// it holds in every seating.
+#[allow(clippy::too_many_arguments)]
 fn judge_plates(
     cards: &[Card],
     ci: usize,

@@ -1870,3 +1870,41 @@ fn sitting_inventory_takes_untied_plate() {
         assert!(!rt.0.join("hb").exists());
     }
 }
+
+/// A kit holds the whole tied card of a key or the whole untied one. Strings of
+/// both, or a card with a string left out, are no plate that reads.
+#[test]
+fn sitting_inventory_refuses_a_plate_of_both_cards() {
+    for mixed in [true, false] {
+        let m: common::finalize::Mutate = Box::new(move |v| {
+            let s = v["core"]["inventory"]
+                .as_str()
+                .expect("an inventory string");
+            let mut inv: Inv = serde_json::from_str(s).expect("inventory");
+            let tied = inv.1.clone();
+            let part = |i: &(String, String, String)| i.1.starts_with("Key plate (mk1) seat ");
+            let first = tied.iter().position(part).expect("a key plate");
+            if mixed {
+                plate_again(&mut inv, |c| c.wallet_ties = Vec::new());
+                assert_ne!(inv.1[first].2, tied[first].2);
+                inv.1[first].2 = tied[first].2.clone();
+            } else {
+                inv.1.remove(first);
+            }
+            inv.2 = Vec::new();
+            v["core"]["inventory"] = serde_json::json!(serde_json::to_string(&inv).expect("json"));
+        });
+        let (rt, mut p) = to_check(m);
+        p.wait_body("SI-6 pass", |r| has(r, SI6_PASS));
+        p.send("\r");
+        let code = p.finish();
+        let t = text(&p);
+        let flat = t.split_whitespace().collect::<Vec<_>>().join(" ");
+        assert!(
+            flat.contains("This kit inventory could not be matched to the wallet."),
+            "mixed {mixed}: {t}"
+        );
+        assert_eq!(code, 2, "{t}");
+        assert!(!rt.0.join("hb").exists());
+    }
+}

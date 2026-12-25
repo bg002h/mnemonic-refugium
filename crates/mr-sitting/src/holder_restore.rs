@@ -106,8 +106,9 @@ struct Recovered {
     signers: BTreeMap<char, Seed>,
     roots_unchecked: usize,
     links_unchecked: usize,
-    /// The key plates name no wallet: said beside the result.
-    plates_warning: Option<&'static str>,
+    /// The key plates name no wallet, or the one they name was not compared:
+    /// said beside the result.
+    plates_warning: Option<String>,
 }
 
 /// Read only the passphrases that this packet can actually check. A root
@@ -616,7 +617,7 @@ pub(crate) fn verify(
         .push_str(" Complete wallet recovery and custody of other kits require separate evidence.");
     if let Some(w) = recovered.plates_warning {
         status.push(' ');
-        status.push_str(w);
+        status.push_str(&w);
     }
     Ok((text, status))
 }

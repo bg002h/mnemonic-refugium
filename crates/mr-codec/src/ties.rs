@@ -426,6 +426,26 @@ impl Judged {
             .collect()
     }
 
+    /// The note on a shape whose wallet could not be worked out where a plate
+    /// stands that names one: it may be that wallet, or another.
+    fn not_compared(&self, s: &JudgedShape) -> Option<String> {
+        let why = match s.tie {
+            ShapeTie::Known(_) => return None,
+            ShapeTie::KeyMissing(seat) => {
+                let of = match &s.of_card {
+                    Some(d) => format!(" of card {d}"),
+                    None => String::new(),
+                };
+                format!("the key of seat @{seat}{of} is missing")
+            }
+            ShapeTie::NoAddress => "its addresses cannot be worked out from public keys".to_owned(),
+        };
+        self.stray()
+            .iter()
+            .any(|p| s.plates.contains(&p.position))
+            .then(|| format!("note: the wallet that the key plates name was not compared: {why}"))
+    }
+
     /// AT10: the first addendum given without its parent card of which no
     /// plate names a shape, where a plate at one of its seats names a wallet,
     /// or a plate anywhere names one that no card given makes (the parent's
@@ -517,23 +537,9 @@ impl Judged {
         let judged = || self.shapes.iter().zip(&verdicts);
         let mut out = TieReport::default();
         let strays = self.stray();
-        // A key is missing where such a plate stands: the wallet it names may
-        // be the one that was not worked out.
         for s in self.shapes.iter().filter(|s| focus(s.card)) {
-            let ShapeTie::KeyMissing(seat) = s.tie else {
-                continue;
-            };
-            if strays.iter().any(|p| s.plates.contains(&p.position)) {
-                let of = match &s.of_card {
-                    Some(d) => format!(" of card {d}"),
-                    None => String::new(),
-                };
-                push(
-                    &mut out.notes,
-                    format!(
-                        "note: the wallet that the key plates name was not compared: the key of seat @{seat}{of} is missing"
-                    ),
-                );
+            if let Some(note) = self.not_compared(s) {
+                push(&mut out.notes, note);
             }
         }
         if let Some(card) = self.parent_wanted().filter(|c| focus(*c)) {
@@ -644,10 +650,18 @@ fn accept_advice(verb: SeatVerb) -> String {
 
 /// What the key plates of one card say, all shapes taken together: a
 /// restore's verdict (`mr-sitting`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Said {
-    /// Nothing against the wallet that the keys make.
+    /// Every shape that has a plate was compared, and nothing stands against
+    /// the wallet that the keys make.
     Fine,
+    /// Some shape that has a plate was not compared: a key of it is missing,
+    /// or its wallet has no address to work a tie out from. No verdict, and
+    /// not a good one.
+    NotCompared {
+        /// What to say of it, where a plate there names a wallet.
+        note: Option<String>,
+    },
     /// The plates of some shape, whose keys are all there, name no wallet.
     Untied,
     /// Some shape's keys make a wallet that none of its plates names, though
@@ -656,8 +670,7 @@ pub enum Said {
 }
 
 impl Judged {
-    /// [`Said`] over every shape. A shape with a key missing gives no
-    /// verdict.
+    /// [`Said`] over every shape: the worst of them.
     pub fn said(&self) -> Said {
         let verdicts = self.judge();
         let known = |s: &JudgedShape| s.tie.known().is_some();
@@ -670,6 +683,14 @@ impl Judged {
             .any(|(s, v)| known(s) && *v == Verdict::Untied)
         {
             Said::Untied
+        } else if self
+            .shapes
+            .iter()
+            .any(|s| !known(s) && !s.plates.is_empty())
+        {
+            Said::NotCompared {
+                note: self.shapes.iter().find_map(|s| self.not_compared(s)),
+            }
         } else {
             Said::Fine
         }

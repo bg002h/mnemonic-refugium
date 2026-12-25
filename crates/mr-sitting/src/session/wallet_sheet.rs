@@ -293,11 +293,19 @@ impl Session<'_, '_> {
         )
         .map_err(|_| INVALID)?;
         let mut allowed: std::collections::BTreeSet<_> = creator.into_iter().collect();
-        for plate in plates {
-            let (binding, chunks) = plate.split_once('=').ok_or(INVALID)?;
-            for c in chunks.split_whitespace() {
-                allowed.insert(format!("{binding}={c}"));
-            }
+        for plate in &plates {
+            let seat = plate.seat.ok_or(INVALID)?;
+            allowed.extend(plate.strings().map(|c| format!("@{seat}={c}")));
+        }
+        // The kit's key plates are whole, each the tied or the untied one.
+        let held: Vec<&str> = values
+            .iter()
+            .filter_map(|v| v.strip_prefix('@')?.split_once('='))
+            .map(|(_, s)| s)
+            .filter(|s| s.starts_with("mk1"))
+            .collect();
+        if !super::backups::whole_plates(&plates, &held) {
+            return Err(MISSING.into());
         }
         let id = mr_codec::chunked::decode_strings(
             &wallet.cards,

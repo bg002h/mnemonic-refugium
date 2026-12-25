@@ -1134,3 +1134,4 @@
 ["mr_line_without_all_keys_is_untied", "printed"]
 ["mr_addendum_with_base_plates", "not printed"]
 ["mr_member_md1_command_runs_with_tied_plates", "printed"]
+["mr_ties_on_random_refugiums", "printed"]

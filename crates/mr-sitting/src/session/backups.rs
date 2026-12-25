@@ -24,33 +24,82 @@ pub(super) fn record_matches(expected: &str, supplied: &str) -> bool {
             .map(|b| b.to_ascii_lowercase()))
 }
 
-/// The key plates of `keys` on `cards`, the tied ones and then the untied
-/// ones: a key's plate of either kind is the wallet's own.
+/// One key's plate on the wallet's cards: the strings of the tied one and of
+/// the untied one (the same where a key of the wallet is not known). Either is
+/// the wallet's own, whole; strings of both make no plate.
+pub(super) struct OwnPlate {
+    /// The seat it is bound to.
+    pub seat: Option<u8>,
+    pub tied: Vec<String>,
+    pub untied: Vec<String>,
+}
+
+impl OwnPlate {
+    /// Whether `held`, the strings of one kit, has nothing of this plate, or
+    /// every string of one of the two and none of the other.
+    fn whole_in(&self, held: &[&str]) -> bool {
+        let has = |s: &String| held.iter().any(|h| record_matches(s, h));
+        let all = |own: &[String], other: &[String]| {
+            own.iter().all(has) && !other.iter().any(|s| !own.contains(s) && has(s))
+        };
+        !self.strings().any(has) || all(&self.tied, &self.untied) || all(&self.untied, &self.tied)
+    }
+
+    /// The strings of both.
+    pub fn strings(&self) -> impl Iterator<Item = &String> {
+        self.tied.iter().chain(&self.untied)
+    }
+}
+
+/// Whether the key plate strings `held` of one kit are whole plates of `own`,
+/// and nothing else.
+pub(super) fn whole_plates(own: &[OwnPlate], held: &[&str]) -> bool {
+    held.iter().all(|h| {
+        own.iter()
+            .any(|p| p.strings().any(|s| record_matches(s, h)))
+    }) && own.iter().all(|p| p.whole_in(held))
+}
+
+/// The key plates of `keys` on `cards`, each in both kinds.
 pub(super) fn both_plates(
     cards: &[String],
     keys: &[String],
     network: Network,
-) -> std::result::Result<Vec<String>, mr_codec::api::Failure> {
+) -> std::result::Result<Vec<OwnPlate>, mr_codec::api::Failure> {
     use mr_codec::api::{PlateUse, record_plates};
-    let mut plates = record_plates(cards.to_vec(), keys.to_vec(), network, PlateUse::Cut)?;
-    plates.extend(record_plates(
-        cards.to_vec(),
-        keys.to_vec(),
-        network,
-        PlateUse::Read,
-    )?);
-    Ok(plates)
+    let of = |purpose| record_plates(cards.to_vec(), keys.to_vec(), network, purpose);
+    let strings = |s: &str| s.split_whitespace().map(str::to_owned).collect();
+    let bound = |plate: &str| {
+        plate
+            .split_once('=')
+            .and_then(|(b, s)| Some((b.strip_prefix('@')?.parse().ok()?, strings(s))))
+    };
+    Ok(of(PlateUse::Cut)?
+        .iter()
+        .zip(&of(PlateUse::Read)?)
+        .map(|(tied, untied)| match (bound(tied), bound(untied)) {
+            (Some((seat, tied)), Some((_, untied))) => OwnPlate {
+                seat: Some(seat),
+                tied,
+                untied,
+            },
+            _ => OwnPlate {
+                seat: None,
+                tied: strings(tied),
+                untied: strings(untied),
+            },
+        })
+        .collect())
 }
 
 impl Session<'_, '_> {
-    /// Every `mk1` string the wallet's own key plates can be, tied and untied
-    /// (`mr create` offers both of a key): each string of
-    /// `api::record_plates` of the passed I8's cards and the keys the desktop
+    /// The wallet's own key plates, tied and untied (`mr create` offers both
+    /// of a key): what `api::record_plates` makes of the passed I8's cards and the keys the desktop
     /// minted from (the I8's records, and this sitting's seat records); `None`
     /// when `record_plates` refuses them. It runs on the sitting's own thread
     /// (its 1 MiB stack, spec §2.1), as the closing check's `verify` does: a
     /// 64 MiB `par::STACK_BYTES` spawn fails under the memory lock.
-    fn key_plate_strings(&self, i8: &mr_codec::sitting::closing::ClosingIn) -> Option<Vec<String>> {
+    fn key_plates(&self, i8: &mr_codec::sitting::closing::ClosingIn) -> Option<Vec<OwnPlate>> {
         let network: Network = self.inp.network.parse().ok()?;
         let mut keys = i8.records.clone();
         for m in &self.made {
@@ -61,21 +110,7 @@ impl Session<'_, '_> {
                 ));
             }
         }
-        let plates = both_plates(&i8.cards, &keys, network).ok()?;
-        Some(
-            plates
-                .iter()
-                .flat_map(|plate| {
-                    plate
-                        .split_once('=')
-                        .filter(|(binding, _)| binding.starts_with('@'))
-                        .map_or(plate.as_str(), |(_, strings)| strings)
-                        .split_whitespace()
-                        .map(str::to_owned)
-                        .collect::<Vec<_>>()
-                })
-                .collect(),
-        )
+        both_plates(&i8.cards, &keys, network).ok()
     }
 
     /// Every string of the wallet's (0, 0) md1 card, rebuilt from the passed
@@ -89,8 +124,9 @@ impl Session<'_, '_> {
         Some(card.md1_00().ok()?.strings)
     }
 
-    /// The public values of the inventory are the wallet's own: every `mk1`
-    /// item is a string of a key plate `record_plates` makes for this wallet
+    /// The public values of the inventory are the wallet's own: the `mk1`
+    /// items of each kit are whole key plates that `record_plates` makes for
+    /// this wallet, each the tied or the untied one, never strings of both,
     /// and every `md1` item is a string of the wallet's (0, 0) md1 card (the
     /// `mr1` items are checked against the I8's cards by the caller). A
     /// string that is not among them, as a damaged or another wallet's
@@ -116,7 +152,19 @@ impl Session<'_, '_> {
                 })
         };
         among(&of("md1"), &|| self.md1_card_strings(i8))
-            && among(&of("mk1"), &|| self.key_plate_strings(i8))
+            && (of("mk1").is_empty()
+                || self.key_plates(i8).is_some_and(|own| {
+                    let kits: std::collections::BTreeSet<&str> =
+                        items.iter().map(|(kit, _, _)| kit.as_str()).collect();
+                    kits.iter().all(|kit| {
+                        let held: Vec<&str> = items
+                            .iter()
+                            .filter(|(k, _, v)| k == kit && v.starts_with("mk1"))
+                            .map(|(_, _, v)| v.as_str())
+                            .collect();
+                        whole_plates(&own, &held)
+                    })
+                }))
     }
 
     pub(super) fn kit_inventory(&mut self) -> Option<Inventory> {

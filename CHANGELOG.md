@@ -1,5 +1,42 @@
 # Changelog
 
+## mr [Unreleased, after 0.1.0-alpha.8]
+
+**Key plates (`mk1`) made by earlier releases do not read any more, and earlier releases do not read the new ones.** The
+key card format has a new version. Cut the plates of a test wallet again with the lines of a new `mr create`.
+
+What guards money:
+
+- **A key plate now names the wallet that it was made for, or no wallet.** Before, it carried four bytes of the template,
+  which every wallet of that template has: the plates of another Refugium with the same template, at the same seat paths,
+  passed `mr verify` with no word about it. The name is worked out from every key of the wallet. It is a name and no
+  proof: a seat that needed its `--seat-check` value still needs it.
+- `mr verify`, `mr member`, `mr address`, `mr create` and `mr upgrade` refuse key plates that name other wallets when none
+  of them names the one that their keys make, exit status 1. `mr export` warns and goes on, so that an heir can still
+  try. If you know that the keys belong together, pass `--accept-tie-mismatch` (not in `mr verify`) and compare the first
+  two addresses with ones you know.
+- `mr` no longer tells you to make a plate again when it names another wallet: the name of whatever the keys make, right
+  or wrong, would then stand on it.
+- On a pass one line says how many of the plates name this wallet, or that they name none.
+
+What is new or has another name:
+
+- The `mk encode` lines of `mr create`, `mr upgrade` and the kit sheets end with `--tie` and the wallet's name, once for
+  each shape that uses the seat, or with `--untied` where the run lacks a key of such a shape. A line below them says how
+  to make a shorter plate that names no Refugium.
+- `mr create`, `mr upgrade` and `mr decode` print "wallet tie" in place of "(0, 0) stub".
+- `--accept-stub-mismatch` is now `--accept-tie-mismatch`. The old name is refused.
+- After a successor, or an addendum with a new key, the plates of the seats that were kept name the older card's wallet.
+  Give the older card with `--card`, and the new seat's own plate, which names the new wallet. A run with the new seat's
+  seed or record in place of its plate is refused.
+- An addendum given without its parent card, whose plates name other wallets only, exits 2, not 1, and asks for the
+  parent card.
+- `mr member --as md1` prints an `md descriptor` line that `md` takes for every epoch and slot.
+- `mr-sitting` takes a plate that names no wallet where the plan has one that names it: both hold the same key. It refuses
+  a kit whose plate has strings of both, or lacks one: such a plate does not read.
+- Library: `mr_codec::ties` is new; `api::record_plates` takes what the plates are for (`PlateUse`); `PlateCheck.stub`,
+  `StubVerdict` and `PlateProblem::StubMismatch` are gone.
+
 ## mr [Unreleased]
 
 **A card that 0.1.0-alpha.7 made can be wrong although the run succeeded. Check yours before a deposit.**

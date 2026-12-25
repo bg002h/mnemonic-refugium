@@ -669,7 +669,7 @@ fn versioning_mr_readers() {
     // Every row of each format, to every reader of it.
     let rows = |format: &str| match format {
         "md1" => 122,
-        "mk1" => 109,
+        "mk1" => 120,
         "ms1" => 57,
         _ => 114,
     };

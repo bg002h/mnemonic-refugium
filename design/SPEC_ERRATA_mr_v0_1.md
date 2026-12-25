@@ -16407,7 +16407,7 @@ cli-5; no shipped verb holds two, so no holder reaches it); neither changes othe
 - On a card that carries every seat's key the comparison of the keys decides, and a plate that names another wallet draws a warning only.
 - Across a chain the ties of every shape of every card given count, retired cards included, and AT10 has a new text, exit 2.
 - *Default*, not in the ruling that this follows: a `--seat-check` value that differs, and in `verify` an `--against` md1 that does, is refused before the plates' names are judged, as before, since that refusal names the seat; the `md descriptor` line that `member --as md1` prints ends with `--accept-tie-mismatch` where the plates name wallets and not the one of the member it prints, because a plate names member (0, 0) and md compares the md1 it is given.
-- The library: `mr_codec::ties`; `api::record_plates` takes a `PlateUse`; `PlateCheck.stub`, `StubVerdict` and `PlateProblem::StubMismatch` are gone, since one plate alone does not show whose wallet it names. `mr-sitting` takes untied plates in its inventory and judges the ties once it holds every key.
+- The library: `mr_codec::ties`; `api::record_plates` takes a `PlateUse`; `PlateCheck.stub`, `StubVerdict` and `PlateProblem::StubMismatch` are gone, since one plate alone does not show whose wallet it names. `mr-sitting` takes, for each kit and key, the whole tied plate or the whole untied one, never strings of both, and judges the ties once it holds every key of a shape; where a key is missing it says that the wallet that the plates name was not compared, and `ties::Said` never gives that as a good verdict.
 - mk1 strings of content version 0 do not read. No Refugium was in use.
 
 ## E154 (erratum): a damaged mk1 string names no index

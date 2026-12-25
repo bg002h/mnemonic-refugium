@@ -158,6 +158,12 @@ fn mr_create_prints_tie_and_untied_hint() {
         SHORTER_PLATE,
         "For a shorter plate that names no Refugium: in a line that has --tie, leave out every --tie and the value after it, and add --untied once. A line that already has --untied stays as it is."
     );
+    let first = two
+        .stdout
+        .lines()
+        .find(|l| l.starts_with("kit mk1 plate for seat @0: "))
+        .expect("seat @0's line");
+    assert_eq!(follow(&c::mk_cmd_of(first)), two.plate(0));
     // The tie line: one tie, and one per shape.
     let t = tie_hex(&tie_line(&one));
     assert!(kit_commands(&out(&one))[0].ends_with(&format!(" --tie {t}")));

@@ -343,7 +343,7 @@ pub fn run(
             given: crate::app::ties::Given {
                 keys: &keys.inputs,
                 seeds: seeds.as_ref().map(|s| &s.seeds[..]),
-                verb: verb,
+                verb,
             },
             accept_unconfirmed: a.accept_unconfirmed_seeds,
             seat_checks: Some(&checks),
