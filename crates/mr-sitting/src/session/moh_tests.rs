@@ -419,6 +419,10 @@ fn moh_passphrase_switch_on_grown_seed_asked() {
 /// instruction counts them; a grown seed B adds "one more to load seed B later".
 #[test]
 fn moh_b2_backup_list() {
+    let single = moh_plan(MOH_PLAN.split_once("\nkey C").unwrap().0);
+    let lines = crate::sit::moh_b2(single, &str::to_owned);
+    assert_eq!(lines[0], "This sitting makes 1 seed backup:");
+    assert!(lines.last().unwrap().contains("1 backup ready,"));
     let name = |t: &str| {
         match t {
             "alice" => "Alice",

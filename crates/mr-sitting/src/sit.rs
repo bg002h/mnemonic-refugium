@@ -69,7 +69,7 @@ fn rf_m2(path: &Path, format: &serde_json::Value) -> Refusal {
         },
         // No `format` string at all: the text of before.
         None => format!(
-            "mr-sitting: {path} was approved by an older Refugium Wallet. Approve the Refugium again in this version and start the sitting from there."
+            "mr-sitting: {path} uses an unsupported Refugium Wallet approval format. Approve the Refugium again in this version and start the sitting from there."
         ),
     };
     Refusal(text, X::REFUSED)
@@ -241,7 +241,8 @@ pub(crate) fn moh_b2(p: &Plan, name: &dyn Fn(&str) -> String) -> Vec<String> {
     }
     let k = items.len();
     let last = items.len().saturating_sub(1);
-    let mut lines = vec![format!("This sitting makes {k} seed backups:")];
+    let noun = if k == 1 { "backup" } else { "backups" };
+    let mut lines = vec![format!("This sitting makes {k} seed {noun}:")];
     for (i, it) in items.into_iter().enumerate() {
         lines.push(format!("{it}{}", if i == last { "." } else { ";" }));
     }
@@ -252,9 +253,9 @@ pub(crate) fn moh_b2(p: &Plan, name: &dyn Fn(&str) -> String) -> Vec<String> {
         .and_then(|k| k.letter);
     lines.push(match later {
         Some(l) => format!(
-            "Have paper or plates for {k} backups ready, one more to load seed {l} later, then press Enter."
+            "Have paper or plates for {k} {noun} ready, one more to load seed {l} later, then press Enter."
         ),
-        None => format!("Have paper or plates for {k} backups ready, then press Enter to start."),
+        None => format!("Have paper or plates for {k} {noun} ready, then press Enter to start."),
     });
     lines
 }
