@@ -20515,7 +20515,7 @@ the header cleaner than a must-be-0 flag would. With it goes
   - **A signer that exports no fingerprint.** Write in place of `00000000`
     the fingerprint `create` printed for that seat ("seat @I: the key's
     fingerprint 00000000 is replaced by … FP"), as `[FP/PATH]XPUB`, or the
-    seat's fingerprint `mr decode MR1_CARD` lists. A record left at
+    seat's fingerprint `mr decode MR1_CARD --network NETWORK` lists. A record left at
     `00000000` always fails; a wrong signer still fails with the right
     fingerprint, since its key differs (case (c)).
 
@@ -20906,7 +20906,7 @@ the header cleaner than a must-be-0 flag would. With it goes
 
   | Your kit | Reference |
   |---|---|
-  | holds its card loose (the creator, a co-signer, an open heir) | the fingerprint `mr decode MR1_CARD` lists for the seat; a hot child's parent that fills no seat: the one the notes give for it |
+  | holds its card loose (the creator, a co-signer, an open heir) | the fingerprint `mr decode MR1_CARD --network NETWORK` lists for the seat; a hot child's parent that fills no seat: the one the notes give for it |
   | a sealed or executor-mode heir's kit | the fingerprint this kit's seat-key line for the seat gives; never the card in the bag (or with the executor) |
   | a card without fingerprints, a sealed or executor-mode heir's kit | the xpub the signer shows at each of this kit's seat-key lines' origin path, matched against that line |
   | a card without fingerprints, a kit holding its card loose | export the record at the seat's origin path (the kit's "seat @I (letter L): origin path" line) with the passphrase entered; give it to `mr verify MR1_CARD --network NET --keys …` beside the kit's mk1 plates and the `--seat-check` values the notes give: it passes when it prints a line beginning `record K → seat @I` |

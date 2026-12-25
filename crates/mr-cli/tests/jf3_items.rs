@@ -3801,3 +3801,9 @@ fn mixed_template_precedes_policy_overrides() {
         err(&o)
     );
 }
+
+#[test]
+fn procedure_decode_network_is_explicit() {
+    let help = out(&mr(&["--help"]));
+    assert!(help.matches("mr decode MR1_CARD --network NETWORK").count() >= 2);
+}
