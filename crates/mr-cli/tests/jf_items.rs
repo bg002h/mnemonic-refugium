@@ -3775,9 +3775,9 @@ fn jfm_repair_indel_hint() {
 #[test]
 fn jfm_repair_single_card_in_chunk_set() {
     // J7 F4: a single-string card given among a chunk set's strings is
-    // named as such, not as a chunk format version (the chunk flag says
+    // named as such, not as a chunked flag (the chunk flag says
     // which it is; the first symbol is the version for both), in
-    // `repair` (exit 2) and in `decode` (exit 1).
+    // `repair` (exit 2) and in `decode` (exit 2).
     let big = Fx::new("wsh(multi(2,@0,@1,@2,@3,@4))").fully_keyed();
     let mut set = big.strings();
     assert!(set.len() >= 2);
@@ -3791,11 +3791,11 @@ fn jfm_repair_single_card_in_chunk_set() {
     // Inside `mr repair` the numbering note does not name the verb (errata
     // E56 "Nits batch B").
     has(&o, &want.replace(", as in `mr repair`)", ")"));
-    lacks(&o, "chunk format version");
+    lacks(&o, "chunked flag");
     let o = mr(&args("decode", &set, &["--network", "testnet"]));
     code(&o, 2);
     has(&o, want);
-    lacks(&o, "chunk format version");
+    lacks(&o, "chunked flag");
 }
 
 #[test]
