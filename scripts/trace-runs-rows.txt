@@ -428,6 +428,7 @@
 ["jf6_s50_1_untied_refusal_prints_seed_lines_and_note", "printed"]
 ["jf6_s50_1_vec_r21_i1", "printed"]
 ["jf6_s50_1_vec_stranger_seed", "printed"]
+["jf6_s50_1_upgrade_sweep_print_carries_the_values", "printed"]
 ["jf6_s50_1_verify_foreign_plate_is_filled_and_passes_but", "printed"]
 ["jf6_s50_1_verify_foreign_record_line_and_note", "printed"]
 ["jf6_s50_1_verify_one_untied_seat_closing_singular", "printed"]
