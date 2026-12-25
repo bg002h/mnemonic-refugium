@@ -1413,3 +1413,44 @@ fn public_print_failure_uses_hand_copy_prompts() {
     assert!(!said.contains(PUB_AFTER));
     assert_eq!(said.matches("type or scan the strings of").count(), 4);
 }
+
+#[test]
+fn legacy_plate_check_requests_the_seed_form() {
+    let mut ui = t(true, &s(&["y"]), &[SeedChoice::Continue], None);
+    {
+        let mut x = Session::new(inputs(plan_c(), None), &mut ui);
+        x.made = vec![seed(&x, 'C', 0x22)];
+        x.plates = vec![PlateRec {
+            title: "Seed C".into(),
+            plate: Plate::Key('C'),
+            key: 0,
+            state: State::Pending,
+            show_only: false,
+            shown: false,
+            steel: Steel::Owed,
+        }];
+        assert!(x.plate_checked(0).is_err());
+    }
+    assert!(
+        ui.forms
+            .iter()
+            .any(|f| f.0 == "Check seed C from its backup")
+    );
+}
+
+#[test]
+fn readback_reports_the_first_different_word() {
+    let mut answers = s(&["", "y"]);
+    answers.extend([words(0x33), String::new()]);
+    let mut ui = t(true, &answers, &[SeedChoice::Continue], None);
+    {
+        let mut x = r2(&mut ui, None);
+        x.made = vec![seed(&x, 'C', 0x22)];
+        let _ = x.backups_r2(inv(vec![item("Bob", "Seed C", "seed C")]));
+    }
+    assert!(
+        ui.said
+            .iter()
+            .any(|l| l.contains("word 1 is not this seed's word 1 (the first that differs)"))
+    );
+}
