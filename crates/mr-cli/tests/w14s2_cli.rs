@@ -3146,7 +3146,9 @@ fn w14s2_shapes_fixed() {
         b[1].insert(1, line.to_owned());
         shapes_refused(
             &b,
-            &format!("mr: `--shapes` line 7 (block 1): the line does not begin with a block key: {BLOCK_KEYS}"),
+            &format!(
+                "mr: `--shapes` line 7 (block 1): the line does not begin with a block key: {BLOCK_KEYS}"
+            ),
         );
     }
 }
