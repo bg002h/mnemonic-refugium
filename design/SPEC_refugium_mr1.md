@@ -39979,7 +39979,7 @@ Errata E109. Every point is decided below (item 3's STOP-1 is folded:
 the coordinator's ruling of 2026-12-02, option C).
 
 **What binds it.** mnemonic-gui `design/SPEC_gui_mr_mt_me_tabs.md` at
-`2bb52764` (the tabs spec): §3.3 (`mr` step 1: its verbs, `CLI_ONLY_FLAGS`,
+`15318b3` (the tabs spec, including gui#87): §3.3 (`mr` step 1: its verbs, `CLI_ONLY_FLAGS`,
 `SECRET_FILE_FLAGS`, the file rows and the seed-language rows), §5 item 3,
 §6 (the shape every CLI's `gui-schema` shares) and §7 (the GUI's widget
 kinds). Brian, 2026-12-02 (tabs spec §11): ruling E, the verb is hidden,
@@ -40087,9 +40087,8 @@ table in the builder, is exactly `root` and `child`; the builder leaves
 them out entirely, as it leaves out a hidden verb, so the schema has no
 secret source and no `stdin_secret`. Why: the GUI never shows either
 verb (tabs spec §3.3, "Never"), so an entry for them could only be
-unused or misleading. The tabs spec §6 test "every visible verb appears"
-reads, for `mr`, "every visible verb except those of the excluded table
-appears, and none of the excluded verbs does" (a GUI erratum, same day).
+unused or misleading. The tabs spec §6 says "every visible verb appears and `gui-schema` does not (for `mr`, `root` and
+`child` are also left out: they are never in the GUI, §3.3)."
 
 **4. `CLI_ONLY_FLAGS`.** A table in the builder, of (verb, flag) pairs
 left out of the schema, exactly these 25:
