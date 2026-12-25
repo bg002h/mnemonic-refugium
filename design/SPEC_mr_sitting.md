@@ -730,7 +730,7 @@ These strings are the test fixtures (§18); none is in `PUBLISHED_TEST_TAILS` (r
 - Asked for every seed made or read in the session, but the seeds the second bullet exempts, twice (ST-PP-01 or, for a brought seed,
   ST-PP-02; then ST-PP-03), never shown; empty = none; two that differ: ST-PP-04 and both again.
 - A first entry that begins or ends with a space, a tab or a byte-order mark, or holds nothing else (`mr1` spec errata E120): ST-PP-10
-  and the prompt again, unless `sit --passphrase-exact` was given. `root` and `child` refuse it as `mr` does (exit 8), with the same flag.
+  and another read (the prompt sentence is repeated except for a brought seed), unless `sit --passphrase-exact` was given. `root` and `child` refuse it as `mr` does (exit 8), with the same flag.
 - A grown seed whose role is `creator` and whose person is its root's `person`: ST-PP-05 first (B29). The root holder's grown emergency key (§8.4): the same (E-W2-9).
   Every other grown seed and the phone wallet seed: no passphrase is asked (none) (B51).
 - After the two that match (E-SIT-52): ST-PP-07 for an empty one, ST-PP-08 for a non-empty one, on every seed's passphrase
