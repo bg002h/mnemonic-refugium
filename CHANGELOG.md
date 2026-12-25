@@ -2,12 +2,13 @@
 
 ## mr [Unreleased]
 
-- **`mr upgrade` now asks for a consent where seats share one origin path** (as in a BIP 48 multisig whose signers all
-  use the same account) and you type their letters without giving a seed: exit status 8 until you give the seeds of all
-  but one of them, or `--accept-typed-letter @i` for each. It made the card with only a line that says that the letters
-  were not checked; two letters typed the wrong way round gave kits that ask for the wrong person's seed at recovery.
-  With the consent the card is the same as before. The re-mint line in the kit notes names the flags that it needs. A
-  re-mint line that an earlier release printed for such a card may lack them: the refusal says which to add.
+- **`mr upgrade` now asks for a consent where you type the letters of two or more seats** and give no seed that checks
+  them: exit status 8 until you give the seeds of all but one of those seats, or `--accept-typed-letter @i` for each. It
+  made the card with only a line that says that the letters were not checked; two letters typed the wrong way round gave
+  kits that ask for the wrong person's seed at recovery. One such seat alone needs nothing: recovery finds its wrong
+  letter. With the consent the card is the same as before. On a card without fingerprints, `--word1` for two or more
+  seats no longer replaces the consent. The re-mint line in the kit notes names the flags that it needs. A re-mint line
+  that an earlier release printed may lack them: the refusal says which to add.
 - `mr upgrade` refuses two kinds of wrong master fingerprint that it can see without a seed, exit status 2: the
   fingerprint of a seat's own xpub, which is not the master key's, and one fingerprint for two seats that have one path
   and two keys. It made a card with them. Where the md1 card gives a seat's xpub but no fingerprint, and the new card
@@ -17,7 +18,8 @@
   fingerprint its key gives; the line below it names the check its holder must run.
 - `mr verify` told the holder of a right card to engrave it again, "the card's seat map is wrong for this seat", when the
   card carries a seat's xpub, declares `00000000` as its fingerprint, and the seat's plate and seed were both given. It
-  now passes.
+  now passes. `mr export` and `mr member --for-spend` gave the same false text as a warning, with the seed alone; they no
+  longer do.
 - `mr verify` refused the very `--keys` records that `mr upgrade` prints for it, "bind it `@1=`" of a record bound `@1=`,
   when the card carries the xpubs of two seats that have one path and declares `00000000` for both. It now passes. So do
   those records when the card carries the xpub of only one of the two, where it said "the card is wrong: deposit nothing

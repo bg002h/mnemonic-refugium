@@ -366,7 +366,7 @@ fn try_mint(
         u = u.with(&["--no-fingerprints"]);
     }
     // No seed of a cold seat is given: a card without fingerprints needs the
-    // consent, and so do letters typed at one path (errata E-LTR-1).
+    // consent, and so do letters typed at one path (errata E139).
     for k in 0..u.n() {
         if hot.as_ref().is_some_and(|(s, _)| *s == k) {
             continue;

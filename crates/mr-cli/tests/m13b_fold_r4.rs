@@ -30,7 +30,7 @@ fn shared(fps: bool) -> Up {
     let mut u = Up::new(OH);
     u.paths = Paths::Shared;
     u.md1_fps = fps;
-    // The runs type both letters at that path (errata E-LTR-1).
+    // The runs type both letters at that path (errata E139).
     u.accept_letters()
 }
 

@@ -67,12 +67,10 @@ impl Case {
         self.seeded.contains(&self.holder[usize::from(i)])
     }
 
-    /// Whether seat `i`'s letter is typed, no seed proves it, and another
-    /// such seat has its origin path (errata E-LTR-1).
-    fn one_path(&self, i: u8) -> bool {
-        !self.proved(i)
-            && (0..self.up.n())
-                .any(|k| k != i && !self.proved(k) && self.up.path(k) == self.up.path(i))
+    /// Whether seat `i`'s letter is typed, no seed proves it, and there is
+    /// another such seat, at its path or not (errata E139).
+    fn unchecked(&self, i: u8) -> bool {
+        !self.proved(i) && (0..self.up.n()).any(|k| k != i && !self.proved(k))
     }
 }
 
@@ -100,7 +98,7 @@ fn wrong_fp(r: &mut Rng, up: &Up, i: u8) -> ([u8; 4], &'static str) {
 /// A case. `r2` draws what was added later, so that `r`'s cases stay.
 fn case(r: &mut Rng, r2: &mut Rng) -> Case {
     let t = TEMPLATES[r.below(TEMPLATES.len())];
-    let mut up = Up::new(t);
+    let mut up = Up::new(t).no_consent();
     let n = up.n();
     let mut what = vec![t.to_owned()];
     if r.pct(60) {
@@ -349,9 +347,13 @@ fn mended(c: &Case, o: &Output, wrong: &[u8]) -> bool {
     let v = mr(&a);
     let t = text(&v);
     v.status.success()
-        && wrong
-            .iter()
-            .all(|i| t.contains("card letter ") && t.contains(&format!(" for seat {i}, seed ")))
+        && wrong.iter().all(|i| {
+            t.contains("card letter ") && t.contains(&format!(" for seat {i}, seed "))
+                    // A keyed seat that declares `00000000`.
+                    || t.contains(&format!(
+                        "derives seat {i}'s key, but the card gives seat {i} letter "
+                    ))
+        })
 }
 
 /// One case's outcome.
@@ -361,8 +363,8 @@ struct Outcome {
     issued: bool,
     /// Why it is wrong, for a wrong card issued.
     classes: Vec<String>,
-    /// A card issued though letters at one path had neither a proof nor the
-    /// consent.
+    /// A card issued though the letters of two or more seats had neither a
+    /// proof nor the consent.
     no_consent: bool,
     judged: Option<i32>,
     report: String,
@@ -372,8 +374,7 @@ fn run_case(k: usize, seed: u64) -> Outcome {
     let mut r = Rng(seed ^ (k as u64).wrapping_mul(0xa076_1d64_78bd_642f));
     let mut r2 = Rng(!r.0);
     let c = case(&mut r, &mut r2);
-    let fps_on = !c.up.extra.iter().any(|a| a == "--no-fingerprints");
-    let pairs: Vec<u8> = (0..c.up.n()).filter(|i| c.one_path(*i)).collect();
+    let pairs: Vec<u8> = (0..c.up.n()).filter(|i| c.unchecked(*i)).collect();
     let o = c.up.run();
     let t = text(&o);
     let exit = o.status.code().unwrap_or(-1);
@@ -399,13 +400,6 @@ fn run_case(k: usize, seed: u64) -> Outcome {
                 if said { "said" } else { "NOT SAID" }
             ));
         }
-        let zero = card
-            .descriptor()
-            .tlv
-            .fingerprints
-            .iter()
-            .flatten()
-            .any(|(_, f)| *f == [0; 4]);
         for i in &w.letter {
             let line = t
                 .lines()
@@ -423,20 +417,20 @@ fn run_case(k: usize, seed: u64) -> Outcome {
                     }
                     Some(_) if pairs.contains(i) => {
                         if c.accepted {
-                            "one path, accepted by flag"
+                            "one of two or more, accepted by flag"
                         } else {
-                            "one path, NO CONSENT"
+                            "one of two or more, NO CONSENT"
                         }
                     }
-                    // A wrong fingerprint or a `00000000` elsewhere on the
-                    // card stops the recovery run for a reason of its own.
-                    Some(_) if zero || !w.fingerprint.is_empty() => "alone at its path, said",
-                    Some(_) if mended(&c, &o, &w.letter) => "alone at its path, said and mended",
-                    Some(_) => "alone at its path, NOT MENDED",
+                    // A wrong fingerprint on the card stops the recovery run
+                    // for a reason of its own.
+                    Some(_) if !w.fingerprint.is_empty() => "the only one, said",
+                    Some(_) if mended(&c, &o, &w.letter) => "the only one, said and mended",
+                    Some(_) => "the only one, NOT MENDED",
                 }
             ));
         }
-        no_consent = fps_on && !pairs.is_empty() && !c.accepted;
+        no_consent = !pairs.is_empty() && !c.accepted;
         let v = judge(&c, &o, &card);
         judged = v.status.code();
         report.push_str(&format!(
@@ -448,11 +442,11 @@ fn run_case(k: usize, seed: u64) -> Outcome {
         report.push_str(&format!("exit {exit}: {t}\n"));
         // The consent is asked for only where it is needed: never of a run
         // that gave it, nor where a seed proves every letter but one.
-        if t.contains("share the origin path") {
-            classes.push(if c.accepted || pairs.is_empty() || !fps_on {
+        if t.contains("which seed each key is from") {
+            classes.push(if c.accepted || pairs.is_empty() {
                 "CONSENT ASKED FOR NOTHING".into()
             } else {
-                "letters at one path".into()
+                "letters of two or more seats".into()
             });
         } else if exit == 8 && t.contains("typed, not checked against a seed") {
             classes.push("a letter that recovery cannot correct".into());
@@ -507,15 +501,15 @@ fn upgrade_random_judged_by_verify() {
             ),
         };
         let key = if o.no_consent {
-            format!("{key}; letters at one path, NO CONSENT")
+            format!("{key}; letters of two or more seats, NO CONSENT")
         } else {
             key
         };
         *tally.entry(key.clone()).or_default() += 1;
         // A wrong letter or fingerprint that nothing in the run can check is
         // issued with a line that says so (errata E98, E125; the consent of
-        // `--accept-typed-letter`, which seats that share an origin path need
-        // too: errata E-LTR-1); any other wrong card, any card on which the
+        // `--accept-typed-letter`, which two or more such seats need too:
+        // errata E139); any other wrong card, any card on which the
         // judges disagree, and a consent asked for nothing fail.
         if ["NOT SAID", "NO CONSENT", "NOT MENDED", "FOR NOTHING"]
             .iter()

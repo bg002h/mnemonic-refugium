@@ -203,7 +203,7 @@ fn pr34_remint_note_upgrade_variant() {
         "a card of slot 0 alone (`upgrade` takes `--preset none`; it has no default slot table)",
         "the roles (`--role alice=creator:A`, `--role bob=heir:B`)",
         "the seat map (`--seat-map A,B`)",
-        "the consent flags (`--accept-tip`)",
+        "the consent flags (`--accept-tip`, `--accept-typed-letter @0`, `--accept-typed-letter @1`)",
     ] {
         assert!(note.contains(want), "{want:?} not in {note}");
     }

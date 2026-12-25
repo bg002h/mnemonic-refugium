@@ -41,7 +41,7 @@ fn shared() -> Up {
         format!("alice=creator:A,C#{}", fp(1)),
         format!("bob=cosigner:C#{}", fp(2)),
     ]);
-    // No seed is given: the three letters are typed (errata E-LTR-1).
+    // No seed is given: the three letters are typed (errata E139).
     u.accept_letters()
 }
 
@@ -127,9 +127,10 @@ fn m13b_upgrade_vec_shared_letter_bip48() {
     let u = shared();
     let o = u.run();
     ok(&o);
-    // No seed is given: without the three consents exit 8 (errata E-LTR-1).
+    // No seed is given: without the three consents exit 8 (errata E139).
     let mut bare = u.clone();
     bare.extra.clear();
+    bare.consent = false;
     code(&bare.run(), 8);
     let card = card_strings(&o);
     let c = minted_card(&o, Network::Testnet);
@@ -289,6 +290,7 @@ fn m13b_upgrade_flag_word1() {
             "--word1",
             &format!("@1={w1}"),
         ])
+        .accept_letters()
         .run();
     ok(&o);
     assert_eq!(minted_card(&o, Network::Testnet).seat_letters, vec![0, 1]);
@@ -314,7 +316,7 @@ fn m13b_upgrade_flag_accept_typed_letter() {
     code(&o, 8);
     has(
         &o,
-        "seats @0 (letter A) and @1 (letter B): letters typed, not checked against a seed: on this card a wrong letter cannot be corrected at recovery; give their seeds or `--word1`, or pass `--accept-typed-letter @0 --accept-typed-letter @1`",
+        "seats @0 (letter A) and @1 (letter B): letters typed, not checked against a seed: on this card a wrong letter cannot be corrected at recovery; give their seeds, or pass `--accept-typed-letter @0 --accept-typed-letter @1`",
     );
     let o = u
         .with(&[
@@ -597,7 +599,7 @@ fn m13b_upgrade_capacity_lever_withheld_where_rule_refusal_follows() {
         &o,
         "the heir's seating rule seats record 10 at @0, not record 1",
     );
-    // Sixteen letters typed at one path (errata E-LTR-1).
+    // Sixteen letters typed at one path (errata E139).
     let o = u.accept_letters().run();
     code(&o, 2);
     has(

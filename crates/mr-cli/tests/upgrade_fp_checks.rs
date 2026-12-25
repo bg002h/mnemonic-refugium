@@ -29,7 +29,7 @@ fn one_path() -> Up {
         .roles(&["alice=creator:A", "bob=cosigner:B"])
         .fully_keyed();
     u.paths = Paths::Shared;
-    // Letters typed at one path (errata E-LTR-1).
+    // Letters typed at one path (errata E139).
     u.accept_letters()
 }
 
@@ -159,12 +159,55 @@ fn ufp_zero_keyed_seat_takes_its_seed_beside_its_plate() {
 }
 
 #[test]
+fn ufp_zero_keyed_seat_takes_its_seed_in_recovery() {
+    // The recovery verbs refuse no seed here (`verify` asks for the plate):
+    // the seed whose letter the card gives the seat agrees with the card's
+    // xpub, and the card is right.
+    let mut u = full();
+    u.fp_over.insert(0, Some(ZERO));
+    let run = |o: &std::process::Output, verb: &str, seeds: &str| {
+        let mut a = vec![verb.to_owned()];
+        a.extend(m13b_common::card_of(o));
+        a.extend(["--network", "testnet", "--seeds", seeds].map(str::to_owned));
+        if verb == "member" {
+            a.extend(["--epoch", "0", "--slot", "0", "--for-spend"].map(str::to_owned));
+        }
+        a.extend(crate::m11_common::tip_args());
+        mr(&a)
+    };
+    let (a, both) = (
+        seeds_arg(&[&u.owners[0]]),
+        seeds_arg(&[&u.owners[0], &u.owners[1]]),
+    );
+    let o = u.run();
+    code(&o, 0);
+    for (verb, s) in [("member", &a), ("member", &both), ("export", &both)] {
+        let v = run(&o, verb, s);
+        code(&v, 0);
+        lacks(&v, "the card's seat map is wrong");
+    }
+    // The control: another letter there is said, and the seat still filled.
+    let mut w = u.roles(&["alice=creator:C", "bob=cosigner:B"]);
+    w.seat_map_off = true;
+    let o = w.with(&["--seat-map", "C,B"]).run();
+    code(&o, 0);
+    for (verb, s) in [("member", &a), ("member", &both), ("export", &both)] {
+        let v = run(&o, verb, s);
+        code(&v, 0);
+        has(
+            &v,
+            "derives seat 0's key, but the card gives seat 0 letter C: the card's seat map is wrong for this seat",
+        );
+    }
+}
+
+#[test]
 fn ufp_zero_records_on_one_path_seat_by_their_keys() {
     let mut u = Up::new("wsh(or_d(pk(@0),and_v(v:pk(@1),older(1000))))")
         .roles(&["alice=creator:A", "bob=cosigner:B"])
         .fully_keyed();
     u.paths = Paths::Shared;
-    // Letters typed at one path (errata E-LTR-1).
+    // Letters typed at one path (errata E139).
     u = u.accept_letters();
     u.fp_over.insert(0, Some(ZERO));
     u.fp_over.insert(1, Some(ZERO));

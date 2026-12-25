@@ -166,7 +166,7 @@ fn m13b_fold_r10_cold_seats_shared_unbound_refused() {
     // seats swapped, so refused. Bound, it is the md1: set aside.
     let mut u = Up::new(MULTI);
     u.paths = Paths::Shared;
-    // Letters typed at one path (errata E-LTR-1).
+    // Letters typed at one path (errata E139).
     u = u.accept_letters();
     u.md1_fps = false;
     let name = format!("md1 {}", prefix(&u.descriptor()));
@@ -196,7 +196,7 @@ fn m13b_fold_r10_partial_keys_same_payload_refused() {
         .collect();
     let mut u = Up::new(MULTI);
     u.paths = Paths::Divergent(p);
-    // Letters typed at one path (errata E-LTR-1).
+    // Letters typed at one path (errata E139).
     u = u.accept_letters();
     u.md1_fps = false;
     let name = format!("md1 {}", prefix(&u.descriptor()));
@@ -284,7 +284,7 @@ fn m13b_fold_r10_declared_fingerprints_equal_refused() {
     // guardrail of the run reads it.
     let mut u = Up::new(MULTI);
     u.paths = Paths::Shared;
-    // Letters typed at one path (errata E-LTR-1).
+    // Letters typed at one path (errata E139).
     u = u.accept_letters();
     u.owners[1] = SeedSpec::tag(0, "m13b-r10-other");
     u.fp_over = [(0u8, Some([0u8; 4])), (1, Some([0u8; 4]))]

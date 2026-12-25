@@ -120,8 +120,8 @@ pub struct CreateRequest {
     pub word1: Vec<String>,
     /// Admit a typed letter nothing confirms on a card without fingerprints,
     /// at a seat the card declares `00000000` for and does not key, or, in
-    /// `upgrade`, at seats that share an origin path (errata E-LTR-1) (`@j`,
-    /// typed numbering).
+    /// `upgrade`, at two or more seats whose letters no given seed checks
+    /// (errata E139) (`@j`, typed numbering).
     pub accept_typed_letter: Vec<String>,
     /// Accept two seats of the template filled by one seed.
     pub same_seed: bool,

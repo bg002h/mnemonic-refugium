@@ -158,6 +158,9 @@ pub struct Up {
     pub seed_over: BTreeMap<u8, Recipe>,
     /// The hot seat: its key is a BIP-85 child of a parent seed.
     pub hot: Option<Hot>,
+    /// Pass the consent that two or more typed letters need (errata E139),
+    /// as the default run gives no cold seat's seed ([`Up::letter_consents`]).
+    pub consent: bool,
 }
 
 /// A hot seat: stored seat `seat` holds child 24/`index` of `parent`.
@@ -206,6 +209,7 @@ impl Up {
             extra: Vec::new(),
             seed_over: BTreeMap::new(),
             hot: None,
+            consent: true,
         }
     }
 
@@ -239,9 +243,9 @@ impl Up {
         self
     }
 
-    /// `--accept-typed-letter` for every seat: the consent `upgrade` asks for
-    /// where seats share an origin path and no given seed checks their typed
-    /// letters (errata E-LTR-1; its own rows: `upgrade_letter_consent.rs`).
+    /// `--accept-typed-letter` for every seat, written out: for a run whose
+    /// further arguments keep the default from adding it
+    /// ([`Up::letter_consents`]).
     pub fn accept_letters(mut self) -> Up {
         for i in 0..self.n() {
             self.extra
@@ -593,6 +597,50 @@ impl Up {
         }
     }
 
+    /// The run without the default consent: `upgrade` asks for it (errata
+    /// E139; its own rows: `upgrade_letter_consent.rs`).
+    pub fn no_consent(mut self) -> Up {
+        self.consent = false;
+        self
+    }
+
+    /// The consents the default run needs: `--accept-typed-letter` for every
+    /// seat but the hot one, where they are two or more. None where the
+    /// further arguments name what decides about letters themselves: a seed,
+    /// a first word, a consent, or a card without fingerprints.
+    fn letter_consents(&self) -> Vec<String> {
+        const OWN: [&str; 5] = [
+            "--seeds",
+            "--seeds-file",
+            "--word1",
+            "--accept-typed-letter",
+            "--no-fingerprints",
+        ];
+        if !self.consent || self.extra.iter().any(|a| OWN.contains(&a.as_str())) {
+            return Vec::new();
+        }
+        let given = self
+            .extra
+            .windows(2)
+            .find(|w| w[0] == "--hot")
+            .map(|w| w[1].clone());
+        let hot = given.or(self
+            .hot
+            .as_ref()
+            .filter(|h| h.flags)
+            .map(|h| format!("@{}", h.seat)));
+        let cold: Vec<String> = (0..self.n())
+            .map(|i| format!("@{i}"))
+            .filter(|j| Some(j) != hot.as_ref())
+            .collect();
+        if cold.len() < 2 {
+            return Vec::new();
+        }
+        cold.into_iter()
+            .flat_map(|j| ["--accept-typed-letter".to_owned(), j])
+            .collect()
+    }
+
     /// The argument list.
     pub fn args(&self) -> Vec<String> {
         let mut a = vec!["upgrade".to_owned()];
@@ -644,6 +692,7 @@ impl Up {
                 seeds_arg(&[&h.parent]),
             ]);
         }
+        a.extend(self.letter_consents());
         a.extend(self.extra.iter().cloned());
         a
     }

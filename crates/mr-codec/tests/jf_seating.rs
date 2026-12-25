@@ -248,9 +248,11 @@ fn jf_create_letters_seed_fills_no_seat_refused() {
             ..case.clone()
         };
         assert!(ok.run().is_ok(), "upgrade {upgrade}");
-        // A seed whose letter no seat takes is not refused.
+        // A seed whose letter no seat takes is not refused (it checks no
+        // letter, so `upgrade` needs the consents, errata E139).
         let lightning = LettersCase {
             seeds: vec![d()],
+            accept_typed: vec![0, 1],
             ..case
         };
         assert!(lightning.run().is_ok(), "upgrade {upgrade}");

@@ -172,6 +172,12 @@ fn jf8_e_pr67_10_full_and_tlv_free_md1_issued() {
     code(&v.run(), 0);
 }
 
+/// `u` with seat @0's seed given: seat @1's letter is the only one typed.
+fn seat0_seeded(u: Up) -> Up {
+    let s = seeds_arg(&[&u.owners[0]]);
+    u.with(&["--seeds", &s])
+}
+
 /// Z1: the md1 keys seat @0 only, declares `00000000` for seat @1, whose
 /// record is written with `00000000`.
 fn z1() -> Up {
@@ -190,15 +196,19 @@ fn jf8_e_pr67_10_zero_seat_typed_letter_refused_with_or_without_word1() {
     // typed letter no given seed checks is refused without
     // `--accept-typed-letter`, `--word1 @1` given or not.
     let tail = "): on this card a wrong letter cannot be corrected at recovery; give its seed, or pass `--accept-typed-letter @1`";
-    let o = z1().run();
+    let o = seat0_seeded(z1()).run();
     code(&o, 8);
     assert!(text(&o).contains(tail), "{}", text(&o));
     let w = mr_codec::seeds::block_bounds(1).0;
-    let o = z1().with(&["--word1", &format!("@1={w}")]).run();
+    let o = seat0_seeded(z1())
+        .with(&["--word1", &format!("@1={w}")])
+        .run();
     code(&o, 8);
     assert!(text(&o).contains(tail), "{}", text(&o));
     // Followed: the consent issues, the line saying why it is needed.
-    let o = z1().with(&["--accept-typed-letter", "@1"]).run();
+    let o = seat0_seeded(z1())
+        .with(&["--accept-typed-letter", "@1"])
+        .run();
     code(&o, 0);
     has(
         &o,
@@ -208,7 +218,7 @@ fn jf8_e_pr67_10_zero_seat_typed_letter_refused_with_or_without_word1() {
     let mut f = z1();
     f.fp_over.clear();
     f.record_over.clear();
-    code(&f.run(), 0);
+    code(&seat0_seeded(f).run(), 0);
 }
 
 #[test]
@@ -225,14 +235,15 @@ fn jf8_e_pr67_10_zero_seat_checked_by_its_seed_remint_note_names_the_consent() {
         &o,
         "`--accept-typed-letter @1` (this run checked seat @1's letter against its seed; a re-mint without that seed takes it as typed, and the digest the re-mint must give checks it again)",
     );
-    let again = z1().with(&["--accept-typed-letter", "@1"]).run();
+    // Seat @0's letter is typed there too (errata E139).
+    let again = z1().accept_letters().run();
     code(&again, 0);
     assert_eq!(
         c13::line_starting(&again, "card digest: "),
         c13::line_starting(&o, "card digest: ")
     );
     // Without it, refused.
-    code(&z1().run(), 8);
+    code(&z1().no_consent().run(), 8);
 }
 
 #[test]
@@ -240,7 +251,9 @@ fn jf8_e_pr67_10_zero_seat_consent_is_not_said_to_change_nothing() {
     // Spec §7 `create` (review r258 M-5): "this card carries fingerprints,
     // …" is not printed at a seat declaring `00000000`: there the consent
     // is needed, and taken.
-    let o = z1().with(&["--accept-typed-letter", "@1"]).run();
+    let o = seat0_seeded(z1())
+        .with(&["--accept-typed-letter", "@1"])
+        .run();
     code(&o, 0);
     lacks(
         &o,
@@ -258,7 +271,7 @@ fn jf8_e_pr67_10_keyed_zero_seat_consent_says_the_card_carries_its_xpub() {
         .roles(&["alice=creator:A", "bob=cosigner:B"])
         .fully_keyed();
     u.fp_over.insert(1, Some([0; 4]));
-    let o = u.with(&["--accept-typed-letter", "@1"]).run();
+    let o = seat0_seeded(u).with(&["--accept-typed-letter", "@1"]).run();
     code(&o, 0);
     has(
         &o,

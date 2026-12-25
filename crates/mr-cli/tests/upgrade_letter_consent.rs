@@ -1,6 +1,6 @@
-//! `mr upgrade` at seats that share an origin path and whose typed letters no
-//! seed checked: it asks for `--accept-typed-letter` (errata E-LTR-1). Every
-//! printed command and flag is followed. Public test seeds, testnet only.
+//! `mr upgrade` at two or more seats whose typed letters no seed checked,
+//! whatever their paths: it asks for `--accept-typed-letter` (errata E139).
+//! Every printed command and flag is followed. Public test seeds, testnet only.
 
 use std::process::Output;
 
@@ -10,7 +10,7 @@ use mr_codec::corpus_m10a::SeedSpec;
 use crate::jf8_e_pr69::text;
 use crate::jf8_f_pr70::ZERO;
 use crate::m11_common::{code, has, lacks, mr, seeds_arg, tip_args};
-use crate::m13b_common::{self, Paths, Up};
+use crate::m13b_common::{self, Paths, TAG, Up};
 
 /// The shared origin path of [`Paths::Shared`].
 const P: &str = "m/48'/1'/0'/2'";
@@ -20,10 +20,22 @@ const Q: &str = "m/48'/1'/7'/2'";
 /// Both consents, as arguments.
 const BOTH: [&str; 4] = ["--accept-typed-letter", "@0", "--accept-typed-letter", "@1"];
 
+/// An `upgrade` of `template` that passes no consent of its own.
+fn up(template: &str) -> Up {
+    Up::new(template).no_consent()
+}
+
 /// `wsh(sortedmulti(2,@0,@1))` at one path, no seat keyed.
 fn pair() -> Up {
-    let mut u = Up::new("wsh(sortedmulti(2,@0,@1))").roles(&["alice=creator:A", "bob=cosigner:B"]);
+    let mut u = up("wsh(sortedmulti(2,@0,@1))").roles(&["alice=creator:A", "bob=cosigner:B"]);
     u.paths = Paths::Shared;
+    u
+}
+
+/// The same with a path for each seat.
+fn apart() -> Up {
+    let mut u = pair();
+    u.paths = Paths::PerSeat;
     u
 }
 
@@ -39,6 +51,11 @@ fn pair_text(a: char, b: char, flags: &str) -> String {
     format!(
         "mr: seats @0 (letter {a}) and @1 (letter {b}): letters typed, not checked against a seed, and these seats share the origin path {P}, so nothing in this run shows which seed each key is from: if a letter is wrong or two are swapped, at recovery a seat asks for the wrong person's seed; give the seed of one of the two, or pass `{flags}`"
     )
+}
+
+/// The refusal at a pair of seats with a path each: no word on a path.
+fn apart_text(a: char, b: char, flags: &str) -> String {
+    pair_text(a, b, flags).replace(&format!(", and these seats share the origin path {P}"), "")
 }
 
 /// Asserts the refusal `want`, exit 8, before any card or kit line.
@@ -157,6 +174,120 @@ fn ltr_swapped_letters_at_one_path_need_consent() {
 }
 
 #[test]
+fn ltr_swapped_letters_at_paths_of_their_own_need_consent() {
+    // The same harm at seats that each have a path: the same answer, and the
+    // text says nothing of a shared path. Keyed by the md1 or not.
+    for keyed in [vec![], vec![0], vec![0, 1]] {
+        let mut u = apart();
+        u.keyed = keyed;
+        let w = typed(&u, "B,A");
+        let o = w.run();
+        asks(&o, &apart_text('B', 'A', &BOTH.join(" ")));
+        assert!(!text(&o).contains("origin path"));
+        let one = w.clone().with(&["--accept-typed-letter", "@1"]).run();
+        asks(&one, &apart_text('B', 'A', "--accept-typed-letter @0"));
+        let o = plus(&w, &printed_flags(&o)).run();
+        code(&o, 0);
+        assert_eq!(letters(&o), "BA");
+        has(&o, "seat 0: letter B typed, not checked against a seed");
+        has(&o, "seat 1: letter A typed, not checked against a seed");
+        lacks(&o, "the flag changes nothing");
+        let all = seeds(&[&u.owners[0], &u.owners[1]]);
+        code(&on_card("verify", &o, &all), 1);
+        // The better way: one seed finds the swap, and lifts the refusal of
+        // the right letters.
+        for i in [0, 1] {
+            let s = seeds(&[&u.owners[i]]);
+            let o = plus(&w, &s).run();
+            code(&o, 2);
+            has(&o, "`--seat-map` says letter");
+            // A consent does not outweigh the seed.
+            let mut c = s.clone();
+            c.extend(BOTH.map(str::to_owned));
+            let o = plus(&w, &c).run();
+            code(&o, 2);
+            lacks(&o, "card:");
+            code(&plus(&u, &s).run(), 0);
+        }
+        asks(&u.run(), &apart_text('A', 'B', &BOTH.join(" ")));
+    }
+}
+
+#[test]
+fn ltr_shared_path_and_paths_of_their_own_in_one_text() {
+    let mut u = up("wsh(sortedmulti(2,@0,@1,@2))").roles(&["alice=creator:A,B,C"]);
+    let all = "--accept-typed-letter @0 --accept-typed-letter @1 --accept-typed-letter @2";
+    let want = |share: &str| {
+        format!(
+            "mr: seats @0 (letter A), @1 (letter B) and @2 (letter C): letters typed, not checked against a seed{share}, so nothing in this run shows which seed each key is from: if a letter is wrong or two are swapped, at recovery a seat asks for the wrong person's seed; give the seeds of all but one of them, or pass `{all}`"
+        )
+    };
+    // A path each.
+    asks(&u.run(), &want(""));
+    // Two at one path, the third at a path of its own.
+    u.paths = Paths::Divergent([P, Q, P].map(|p| p.parse().unwrap()).to_vec());
+    let o = u.run();
+    asks(
+        &o,
+        &want(&format!(", and seats @0 and @2 share the origin path {P}")),
+    );
+    code(&plus(&u, &printed_flags(&o)).run(), 0);
+    // The seeds of all but one, whichever is left; one seed is not enough.
+    for (a, b) in [(0, 1), (1, 2), (0, 2)] {
+        let s = seeds(&[&u.owners[a], &u.owners[b]]);
+        code(&plus(&u, &s).run(), 0);
+    }
+    let o = plus(&u, &seeds(&[&u.owners[0]])).run();
+    let left = apart_text(
+        'B',
+        'C',
+        "--accept-typed-letter @1 --accept-typed-letter @2",
+    )
+    .replace("seats @0", "seats @1")
+    .replace(") and @1", ") and @2");
+    asks(&o, &left);
+}
+
+#[test]
+fn ltr_word1_without_fingerprints_proves_no_letter() {
+    // On a card without fingerprints too: `--word1` at two seats is typed by
+    // the person who types the letters. The refusal of before, which names
+    // `--word1` only where it lifts it: at one seat alone.
+    let first = |u: &Up, i: usize| {
+        let w = u.owners[i].words().unwrap();
+        w.split(' ').next().unwrap().to_owned()
+    };
+    let mut u = apart().with(&["--no-fingerprints"]);
+    u.md1_fps = false;
+    let want = format!(
+        "mr: seats @0 (letter A) and @1 (letter B): letters typed, not checked against a seed: on this card a wrong letter cannot be corrected at recovery; give their seeds, or pass `{}`",
+        BOTH.join(" ")
+    );
+    let o = u.run();
+    asks(&o, &want);
+    let w = [0, 1].map(|i| format!("@{i}={}", first(&u, i)));
+    let mut no_map = u.clone();
+    no_map.seat_map_off = true;
+    let both = no_map.with(&["--word1", &w[0], "--word1", &w[1]]);
+    asks(&both.run(), &want);
+    code(&plus(&both, &printed_flags(&o)).run(), 0);
+    code(&plus(&u, &seeds(&[&u.owners[0], &u.owners[1]])).run(), 0);
+    // One consent given: the seat left is asked for, with no `--word1`.
+    let o = u.clone().with(&["--accept-typed-letter", "@0"]).run();
+    code(&o, 8);
+    has(&o, "give its seed, or pass `--accept-typed-letter @1`");
+    // One seat alone: as before.
+    let u = plus(&u, &seeds(&[&u.owners[0]]));
+    let o = u.run();
+    code(&o, 8);
+    has(
+        &o,
+        "give its seed or `--word1`, or pass `--accept-typed-letter @1`",
+    );
+    code(&u.with(&["--word1", &w[1]]).run(), 0);
+}
+
+#[test]
 fn ltr_md1_fingerprints_swapped_and_rebound() {
     // The md1 declares the two fingerprints the wrong way round, and the
     // records are bound to fit it (the way the bug was found).
@@ -205,26 +336,20 @@ fn ltr_one_seed_is_the_better_way() {
 }
 
 #[test]
-fn ltr_seat_alone_at_its_path_needs_none() {
-    // A path each: no consent, and the letter typed wrong at one seat is
-    // found and mended at recovery.
-    let mut u = pair().roles(&["alice=creator:D", "bob=cosigner:B"]);
-    u.paths = Paths::PerSeat;
-    let o = typed(&u, "D,B").run();
-    code(&o, 0);
-    has(&o, "seat 0: letter D typed, not checked against a seed");
-    let s = seeds(&[&u.owners[0], &u.owners[1]]);
-    let v = for_spend(&o, &s);
-    code(&v, 0);
-    has(&v, "card letter D for seat 0, seed 1 has letter A");
-    // The same where the other seat of the path is proved.
-    let u = pair().roles(&["alice=creator:D", "bob=cosigner:B"]);
-    let o = plus(&typed(&u, "D,B"), &seeds(&[&u.owners[1]])).run();
-    code(&o, 0);
-    has(&o, "seat 0: letter D typed, not checked against a seed");
-    let v = for_spend(&o, &s);
-    code(&v, 0);
-    has(&v, "card letter D for seat 0, seed 1 has letter A");
+fn ltr_seat_alone_needs_none() {
+    // One typed letter is left, the other seat's seed given, with a path each
+    // or one path, keyed or not: no consent, and the letter typed wrong
+    // there is found and mended at recovery.
+    for mut u in [pair(), apart(), pair().fully_keyed(), apart().fully_keyed()] {
+        u = u.roles(&["alice=creator:D", "bob=cosigner:B"]);
+        let s = seeds(&[&u.owners[0], &u.owners[1]]);
+        let o = plus(&typed(&u, "D,B"), &seeds(&[&u.owners[1]])).run();
+        code(&o, 0);
+        has(&o, "seat 0: letter D typed, not checked against a seed");
+        let v = for_spend(&o, &s);
+        code(&v, 0);
+        has(&v, "card letter D for seat 0, seed 1 has letter A");
+    }
 }
 
 #[test]
@@ -249,7 +374,7 @@ fn ltr_binding_record_and_word1_prove_no_letter() {
 #[test]
 fn ltr_three_seats_and_two_paths() {
     let three = || {
-        let mut u = Up::new("wsh(sortedmulti(2,@0,@1,@2))").roles(&[
+        let mut u = up("wsh(sortedmulti(2,@0,@1,@2))").roles(&[
             "alice=creator:A",
             "bob=cosigner:B",
             "carol=cosigner:C",
@@ -280,17 +405,26 @@ fn ltr_three_seats_and_two_paths() {
         .replace(") and @1", ") and @2"),
     );
     // Two paths, two seats at each.
-    let mut u = Up::new("wsh(sortedmulti(2,@0,@1,@2,@3))").roles(&["alice=creator:A,B,C,D"]);
+    let mut u = up("wsh(sortedmulti(2,@0,@1,@2,@3))").roles(&["alice=creator:A,B,C,D"]);
     u.paths = Paths::Divergent([P, Q, P, Q].map(|p| p.parse().unwrap()).to_vec());
     let o = u.run();
     asks(
         &o,
         &format!(
-            "mr: seats @0 (letter A), @1 (letter B), @2 (letter C) and @3 (letter D): letters typed, not checked against a seed, and seats @0 and @2 share the origin path {P}, seats @1 and @3 share the origin path {Q}, so nothing in this run shows which seed each key is from: if a letter is wrong or two are swapped, at recovery a seat asks for the wrong person's seed; give the seeds of all but one seat at each path, or pass `{all} --accept-typed-letter @3`"
+            "mr: seats @0 (letter A), @1 (letter B), @2 (letter C) and @3 (letter D): letters typed, not checked against a seed, and seats @0 and @2 share the origin path {P}, seats @1 and @3 share the origin path {Q}, so nothing in this run shows which seed each key is from: if a letter is wrong or two are swapped, at recovery a seat asks for the wrong person's seed; give the seeds of all but one of them, or pass `{all} --accept-typed-letter @3`"
         ),
     );
     code(&plus(&u, &printed_flags(&o)).run(), 0);
-    code(&plus(&u, &seeds(&[&u.owners[0], &u.owners[3]])).run(), 0);
+    let s = seeds(&[&u.owners[0], &u.owners[1], &u.owners[3]]);
+    code(&plus(&u, &s).run(), 0);
+    // One seat left at each path: the two are asked for, with no word on a
+    // path.
+    let o = plus(&u, &seeds(&[&u.owners[0], &u.owners[3]])).run();
+    code(&o, 8);
+    has(
+        &o,
+        "seats @1 (letter B) and @2 (letter C): letters typed, not checked against a seed, so nothing in this run",
+    );
 }
 
 #[test]
@@ -327,7 +461,7 @@ fn ltr_zero_seats_beside_it() {
         "seat 0: letter A typed, not checked against a seed (block `abandon` … `avocado`): on this card a wrong letter cannot be corrected at recovery; give its seed, or pass `--accept-typed-letter @0`",
     );
     // Two keyed `00000000` seats at one path.
-    let mut u = Up::new("wsh(or_d(pk(@0),and_v(v:pk(@1),older(1000))))")
+    let mut u = up("wsh(or_d(pk(@0),and_v(v:pk(@1),older(1000))))")
         .roles(&["alice=creator:A", "bob=cosigner:B"])
         .fully_keyed();
     u.paths = Paths::Shared;
@@ -338,7 +472,7 @@ fn ltr_zero_seats_beside_it() {
     code(&o, 0);
     lacks(&o, "the flag changes nothing");
     // A `00000000` seat at a path of its own beside such a pair.
-    let mut u = Up::new("wsh(sortedmulti(2,@0,@1,@2))").roles(&["alice=creator:A,B,C"]);
+    let mut u = up("wsh(sortedmulti(2,@0,@1,@2))").roles(&["alice=creator:A,B,C"]);
     u.paths = Paths::Divergent([P, P, Q].map(|p| p.parse().unwrap()).to_vec());
     u.fp_over = [(2, Some(ZERO))].into();
     let r = u.record(2);
@@ -356,6 +490,41 @@ fn ltr_zero_seats_beside_it() {
     );
     asks(&o, &want);
     code(&plus(&u, &printed_flags(&o)).run(), 0);
+    let s = seeds(&[&u.owners[0], &u.owners[1], &u.owners[2]]);
+    code(&plus(&u, &s).run(), 0);
+    // Its consent given: it is one of the three all the same.
+    let o = u.clone().with(&["--accept-typed-letter", "@2"]).run();
+    code(&o, 8);
+    has(
+        &o,
+        &format!(
+            "seats @0 (letter A), @1 (letter B) and @2 (letter C): letters typed, not checked against a seed, and seats @0 and @1 share the origin path {P}, so"
+        ),
+    );
+    has(
+        &o,
+        &format!(
+            "give the seeds of all but one of them, or pass `{}`",
+            BOTH.join(" ")
+        ),
+    );
+    // A `00000000` seat and another, a path each: both are asked for, and
+    // what holds of the `00000000` seat alone stays said.
+    let mut u = apart();
+    u.fp_over = [(1, Some(ZERO))].into();
+    let r = u.record(1);
+    u.record_over
+        .insert(1, format!("[00000000{}", &r[r.find('/').unwrap()..]));
+    let o = u.run();
+    let want = apart_text('A', 'B', &BOTH.join(" ")).replace(
+        "; give the seed of one of the two",
+        "; seat @1 (letter B): letter typed, not checked against a seed: on this card a wrong letter cannot be corrected at recovery; give their seeds",
+    );
+    asks(&o, &want);
+    code(&plus(&u, &printed_flags(&o)).run(), 0);
+    code(&plus(&u, &seeds(&[&u.owners[0], &u.owners[1]])).run(), 0);
+    // Seat @1's seed proves it; seat @0 is alone.
+    code(&plus(&u, &seeds(&[&u.owners[1]])).run(), 0);
 }
 
 #[test]
@@ -386,12 +555,32 @@ fn ltr_remint_note_runs_without_the_seeds() {
     assert_eq!(note_consents(&n), BOTH);
     assert_eq!(digest(&plus(&u, &note_consents(&n)).run()), digest(&o));
     asks(&u.run(), &pair_text('A', 'B', &BOTH.join(" ")));
-    // A path each: no such line.
-    let mut u = pair();
-    u.paths = Paths::PerSeat;
+    // A path each: the same, and no word on a shared path.
+    let u = apart();
     let o = plus(&u, &seeds(&[&u.owners[0]])).run();
     code(&o, 0);
-    lacks(&o, "--accept-typed-letter");
+    lacks(&o, "shares its origin path");
+    for kit in ["alice", "bob"] {
+        let n = note(&o, kit);
+        assert!(
+            n.contains("`--accept-typed-letter @1` (a re-mint without the seeds this run was given takes seat @1's letter and another's as typed, and the digest the re-mint must give checks them))"),
+            "{n}"
+        );
+        let c = note_consents(&n);
+        assert_eq!(c, BOTH);
+        let again = plus(&u, &c).run();
+        code(&again, 0);
+        assert_eq!(digest(&again), digest(&o));
+    }
+    // The paths of the convention, which the card does not write out.
+    let mut u = apart();
+    u.paths = Paths::Convention(Default::default());
+    let o = plus(&u, &seeds(&[&u.owners[0]])).run();
+    code(&o, 0);
+    let c = note_consents(&note(&o, "bob"));
+    assert_eq!(c, BOTH);
+    code(&u.run(), 8);
+    assert_eq!(digest(&plus(&u, &c).run()), digest(&o));
 }
 
 #[test]
@@ -400,7 +589,7 @@ fn ltr_hot_seat_at_the_path() {
     // is proved, so the cold seat stands alone. A kit without that seed
     // makes a card with no hot child, where both letters are typed: its note
     // names both consents, and followed it makes that card.
-    let u = Up::new("wsh(or_d(pk(@0),and_v(v:pkh(@1),after(1260000))))");
+    let u = up("wsh(or_d(pk(@0),and_v(v:pkh(@1),after(1260000))))");
     let mut u = u.hot(0, SeedSpec::tag(7, "ltr-parent"));
     u.paths = Paths::Shared;
     let u = u.roles(&["alice=creator:H", "carol=heir:B"]);
@@ -433,13 +622,61 @@ fn ltr_hot_seat_at_the_path() {
 }
 
 #[test]
-fn ltr_help_names_the_shared_path() {
+fn ltr_hot_child_beside_two_cold_seats() {
+    // The hot child, derived from the parent's seed or given by its record,
+    // proves its own letter and no other: two cold seats are asked for,
+    // before any line of the card, and one alone is not.
+    let two = "wsh(or_d(pk(@0),and_v(v:multi(2,@1,@2),after(1260000))))";
+    let one = "wsh(or_d(pk(@0),and_v(v:pkh(@1),after(1260000))))";
+    for t in [two, one] {
+        for paths in [Paths::Shared, Paths::PerSeat] {
+            for by_record in [false, true] {
+                let mut u = up(t);
+                u.paths = paths.clone();
+                let parent = if by_record { TAG } else { "ltr-parent" };
+                let letter = if by_record { 0 } else { 7 };
+                if t == two {
+                    // Seat @2's letter is no letter of the hot child.
+                    u.owners[2] = SeedSpec::tag(3, TAG);
+                }
+                let mut u = u.hot(0, SeedSpec::tag(letter, parent));
+                let cold: Vec<String> = (1..u.n()).map(|i| u.letter(i).to_string()).collect();
+                let role = format!(
+                    "alice=creator:{},{}",
+                    if by_record { "A" } else { "H" },
+                    cold.join(",")
+                );
+                if by_record {
+                    let i = u.hot.as_ref().unwrap().index;
+                    u.hot.as_mut().unwrap().flags = false;
+                    u = plus(&u, &crate::jf8_f_pr70::record_flags(&u, i, None));
+                }
+                let u = u.roles(&[&role]);
+                let o = u.run_in("phone\n");
+                if t == one {
+                    code(&o, 0);
+                    continue;
+                }
+                code(&o, 8);
+                let e = text(&o);
+                assert!(e.contains("seats @1 (letter "), "{e}");
+                assert!(!e.contains("@0 (letter"), "the hot seat is proved: {e}");
+                assert!(!e.contains("card:") && !e.contains("kit "), "no card: {e}");
+                let flags = ["--accept-typed-letter", "@1", "--accept-typed-letter", "@2"];
+                code(&u.with(&flags).run_in("phone\n"), 0);
+            }
+        }
+    }
+}
+
+#[test]
+fn ltr_help_names_two_or_more_letters() {
     let help = |verb: &str| {
         let o = mr(&[verb.to_owned(), "--help".to_owned()]);
         code(&o, 0);
         text(&o).split_whitespace().collect::<Vec<_>>().join(" ")
     };
-    let more = "or at seats that share an origin path, where no seed given checks the letters of two or more: if a letter is wrong or two are swapped there, a seat asks for the wrong person's seed at recovery";
+    let more = "or where no seed given checks the letters of two or more seats: if a letter is wrong or two are swapped there, a seat asks for the wrong person's seed at recovery";
     assert!(help("upgrade").contains(more));
     assert!(!help("create").contains(more));
 }
