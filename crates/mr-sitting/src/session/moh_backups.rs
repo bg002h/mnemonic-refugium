@@ -910,24 +910,8 @@ impl Session<'_, '_> {
                     return self.hold();
                 }
             };
-            let title = "Creator recovery sheet | ALL HOLDERS' SECRETS";
-            {
-                let tiles = self.sheet_tiles(&sheet);
-                loop {
-                    let action = self.ui.recovery_sheet(
-                        title,
-                        &tiles,
-                        crate::tui::recovery_sheet::SheetMode::CreatorRequired,
-                        false,
-                    );
-                    match self.out(action)? {
-                        crate::tui::recovery_sheet::Action::Print => {
-                            self.moh_print_sheet(&tiles)?;
-                        }
-                        _ => break,
-                    }
-                }
-            }
+            let tiles = self.sheet_tiles(&sheet);
+            self.moh_show_tiles(&tiles)?;
             drop(sheet);
             self.moh_purge(None);
             self.verify_creator_capture(false)?;
@@ -945,6 +929,31 @@ impl Session<'_, '_> {
         }
     }
 
+    pub(super) fn moh_show_tiles(
+        &mut self,
+        tiles: &[crate::tui::recovery_sheet::Tile<'_>],
+    ) -> R<()> {
+        let title = B12_SHOWS;
+        {
+            loop {
+                let action = self.ui.recovery_sheet(
+                    title,
+                    tiles,
+                    crate::tui::recovery_sheet::SheetMode::OwnerHeir {
+                        printer: self.moh_b.printer,
+                    },
+                    false,
+                );
+                match self.out(action)? {
+                    crate::tui::recovery_sheet::Action::Print => {
+                        self.moh_print_sheet(tiles)?;
+                    }
+                    _ => break,
+                }
+            }
+        }
+        Ok(())
+    }
     /// `P` on the sheet: every tile as its own PDF page through `lp`; a failure is said.
     pub(super) fn moh_print_sheet(
         &mut self,
@@ -954,9 +963,14 @@ impl Session<'_, '_> {
             return Ok(());
         }
         let mut untracked = false;
+        let mut failed = false;
         for (n, t) in tiles.iter().enumerate() {
             let Some(pdf) = crate::moh_page::tile_pdf(&t.label, t.text) else {
-                continue;
+                self.say(
+                    "Printing failed: could not prepare a page. Check the complete sheet again.",
+                );
+                failed = true;
+                break;
             };
             match self.moh_tool("lp", &["-t", "Refugium page"], Some(&pdf)) {
                 Some((true, out, _)) => match job_id(&out) {
@@ -976,12 +990,18 @@ impl Session<'_, '_> {
                         .filter(|e| !e.is_empty())
                         .unwrap_or_else(|| "lp could not run".to_owned());
                     self.say(&format!("Printing failed: {why}."));
+                    failed = true;
                     break;
                 }
             }
         }
+        if !failed {
+            self.say(PRINTING);
+        }
         if untracked {
             self.moh_untracked()?;
+        } else {
+            self.hold()?;
         }
         Ok(())
     }
@@ -1093,7 +1113,7 @@ impl Session<'_, '_> {
     }
 
     /// B9m: the mismatch menu.
-    fn moh_b9m(&mut self, offer_f: Option<&str>) -> R<char> {
+    pub(super) fn moh_b9m(&mut self, offer_f: Option<&str>) -> R<char> {
         let line = match offer_f {
             Some(o) => {
                 format!("No match. Type a: type again, e: make again, f: make on {o}, q: stop.")

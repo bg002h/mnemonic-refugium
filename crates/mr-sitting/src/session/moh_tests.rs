@@ -3084,3 +3084,50 @@ fn owner_heir_page_and_signer_help() {
     assert!(shown.contains("Anyone who sees the page, a photo or a print can restore this seed."));
     assert!(shown.contains("Seed B grows from root 1, so root 1's backup restores it"));
 }
+
+#[test]
+fn moh_b12_local_failure_visible() {
+    let (mut tui, frames, _) = win(vec![], (120, 60), None);
+    let mut s = moh_after_b6(&mut tui, false, false, None);
+    s.moh_b.tools = Some(PathBuf::from("missing-print-tools"));
+    s.moh_b.printer = true;
+    let tiles = [crate::tui::recovery_sheet::Tile {
+        label: "ROOT".into(),
+        text: "ms1 test tile",
+    }];
+    assert!(
+        s.moh_print_sheet(&tiles).is_err(),
+        "must wait for acknowledgment"
+    );
+    drop(s);
+    assert!(fold(&plain(&frames)).contains("Printing failed"));
+}
+
+#[test]
+fn moh_b12_local_no_printer() {
+    let keys = vec![Key::Byte(b'p'), Key::Byte(b't'), Key::Enter];
+    let (mut tui, frames, _) = win(keys, (160, 80), None);
+    let mut s = moh_after_b6(&mut tui, false, false, None);
+    s.moh_b.printer = false;
+    let tiles = [crate::tui::recovery_sheet::Tile {
+        label: "ROOT".into(),
+        text: "ms1 test tile",
+    }];
+    let _ = s.moh_show_tiles(&tiles);
+    drop(s);
+    let all = fold(&plain(&frames));
+    assert!(all.contains("This sheet holds every seed"));
+    assert!(all.contains("T text"));
+    assert!(!all.contains("P print"));
+}
+
+#[test]
+fn moh_b12_local_steel_menu() {
+    let mut ui = Mh::new(&["f"]);
+    let mut s = moh_after_b6(&mut ui, false, false, None);
+    assert_eq!(s.r2_menu(Some("paper")).ok(), Some('f'));
+    drop(s);
+    assert!(ui.said.iter().any(|l| {
+        l.contains("No match. Type a: type again, e: make again, f: make on paper, q: stop.")
+    }));
+}

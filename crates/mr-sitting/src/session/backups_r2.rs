@@ -448,6 +448,9 @@ impl Session<'_, '_> {
     /// SI-MM: the menu after a mismatch. `other` is the other form (`f` is offered with it).
     /// `Ok(Some(c))` ends the copy with `c`; `Ok(None)` is `a`; `Err` is a typed stop.
     pub(super) fn r2_menu(&mut self, other: Option<&str>) -> R<char> {
+        if self.moh() && other == Some("paper") {
+            return self.moh_b9m(other);
+        }
         let menu = match other {
             Some(o) => format!(
                 "type it again (a), make it again (e), make it on {o} instead (f), or stop the sitting (q)?"
