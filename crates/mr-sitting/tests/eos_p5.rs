@@ -784,6 +784,25 @@ fn start_edge(bin: &str) -> u32 {
     hi
 }
 
+fn drive_panic_note(payload: &(dyn std::any::Any + Send)) -> String {
+    let text = payload
+        .downcast_ref::<String>()
+        .map(String::as_str)
+        .or_else(|| payload.downcast_ref::<&str>().copied())
+        .unwrap_or("non-text panic");
+    format!(" drive panic: {text:?}")
+}
+
+#[test]
+fn drive_panic_note_keeps_the_step_on_one_line() {
+    assert_eq!(
+        drive_panic_note(&"lost\nstep"),
+        r#" drive panic: "lost\nstep""#
+    );
+    assert!(drive_panic_note(&String::from("timeout")).contains("timeout"));
+    assert!(drive_panic_note(&1u8).contains("non-text"));
+}
+
 /// Ruling 1, best-effort (architect-mr295-abort-band-1208), the approval route on a pty: `sit
 /// --best-effort-memory` under an address-space limit (`prlimit --as`, which unlocking cannot
 /// lift) stepped by 1000000 from 1000000 to 12000000 above the binary's start edge, found at run
@@ -820,19 +839,23 @@ fn ms_eos_best_effort_oom_wipes() {
             &Opts::wrapped(&rt.0),
         );
         let mut bodies = Vec::new();
+        let mut note = String::new();
         if p.wait_tui_or_end() {
             let d = common::drive::approval_drive("plan-c.txt").bounded(60);
             bodies = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
                 common::drive::drive(&mut p, &d)
             }))
-            .unwrap_or_default();
+            .unwrap_or_else(|payload| {
+                note = drive_panic_note(payload.as_ref());
+                Vec::new()
+            });
         }
         let code = p.finish();
         let r = common::drive::run_of(&p, code, &bodies, &[]);
         let kind = best_effort_kind(&r);
         let left = rt.0.join("refugium-sitting").exists();
         log.push(format!(
-            "{lim} {kind} code={} sig={:?} left={left}",
+            "{lim} {kind} code={} sig={:?} left={left}{note}",
             r.code, r.signal
         ));
         if kind == "emergency" {
