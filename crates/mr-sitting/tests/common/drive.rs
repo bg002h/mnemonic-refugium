@@ -435,7 +435,8 @@ pub fn drive(p: &mut Pty, d: &Drive) -> Vec<Vec<String>> {
         if p.ended() {
             return bodies;
         }
-        let b = p.term_last().body().join(" ");
+        let screen = p.term_last();
+        let b = screen.body().join(" ");
         if d.until.as_ref().is_some_and(|u| b.contains(u.as_str())) {
             return bodies;
         }
@@ -447,10 +448,8 @@ pub fn drive(p: &mut Pty, d: &Drive) -> Vec<Vec<String>> {
             p.send("\r");
             return bodies;
         }
-        // The KIT BACKUP viewer a public hand copy opens before its "make backup ... now" line
-        // (restored; the seed viewer opens only on Q): Esc returns to the screen. The pty body shows
-        // only the QR, recognised by its finder pattern.
-        let viewer = b.contains("█▀▀▀▀▀█");
+        // Only the public hand-copy viewer opens without a user request.
+        let viewer = kit_viewer(&screen);
         if viewer {
             if !esc_sent {
                 p.send("\x1b");
@@ -753,4 +752,16 @@ pub fn owner_heir_drive(p: &mut Pty) -> OwnerHeirScreens {
         b11,
         b13: p.term().body().join("\n"),
     }
+}
+
+fn kit_viewer(screen: &super::Term) -> bool {
+    screen.lines()[0].trim() == "REFUGIUM  /  KIT BACKUP"
+}
+
+#[test]
+fn harness_kit_viewer_uses_the_heading() {
+    let screen = |name| super::Term::render(format!(" REFUGIUM  /  {name}\r\n█▀▀▀▀▀█").as_bytes());
+    assert!(kit_viewer(&screen("KIT BACKUP")));
+    assert!(!kit_viewer(&screen("SEED BACKUP")));
+    assert!(!kit_viewer(&screen("SCAN")));
 }
