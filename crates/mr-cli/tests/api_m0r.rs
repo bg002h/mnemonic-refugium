@@ -1013,6 +1013,7 @@ fn m0r_handout_address_parity() {
 fn m0r_handout_texts_in_failure_order() {
     for (name, a) in refusing_addresses() {
         let (run, seen) = a.receive();
+        same_as_mr(&run.outcome, &seen.said, &a.mr());
         let message = failure_of(&run.outcome);
         texts_in_order(name, &run.refusals, &message);
         let without = flags_as_named(name, &run.refusals);
