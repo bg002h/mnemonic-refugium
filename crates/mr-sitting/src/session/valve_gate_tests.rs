@@ -362,7 +362,10 @@ fn sheet_image(payloads: &[&[u8]]) -> image::GrayImage {
 /// A PNG of one QR per payload, written under the build's temp folder.
 pub(super) fn sheet_png(name: &str, payloads: &[&[u8]]) -> String {
     let img = sheet_image(payloads);
-    let path = std::env::temp_dir().join(format!("mr274-{}-{name}.png", std::process::id()));
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    static NEXT: AtomicUsize = AtomicUsize::new(0);
+    let id = NEXT.fetch_add(1, Ordering::Relaxed);
+    let path = std::env::temp_dir().join(format!("mr274-{}-{name}-{id}.png", std::process::id()));
     img.save(&path).unwrap();
     path.to_str().unwrap().to_owned()
 }
