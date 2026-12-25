@@ -227,6 +227,11 @@ itself), or 32 if the wipe failed. Rows E105 changed say so in their own cells.
 | ms_hard_valve_gate_not_fired_silent | §3.3 step 4 | unit: `main`, the valve not fired | nothing asked |
 | ms_hard_valve_gate_verify_refused | §3.3 step 4, §12.1 | unit: `verify::run`, `main`, valve fired, answer `no` | ST-V-09's stop with 130; ST-V-01 not shown |
 | ms_hard_valve_gate_verify_given | §3.3 step 4, §12.1 | unit: the same with the phrase | ST-HARD-13, then ST-V-01 |
+| ms_hard_valve_gate_verify_passphrase | §3.3 step 4, §12.1 | unit: memory lock lost after the plate, refusal | ST-HARD-13, ST-V-09, exit 130, passphrase neither prompted nor read |
+| ms_hard_valve_gate_verify_plate_line | §3.3 step 4, §12.1 | unit: memory lock lost between plate lines, refusal | ST-HARD-13, ST-V-09, exit 130, second line unread |
+| ms_hard_valve_gate_dice_site_pw | §3.3 step 4 | unit: mainnet, password dice source 1, consent refused | one ST-HARD-13, no dice screen, exit 130 |
+| ms_hard_valve_gate_dice_site_root | §3.3 step 4 | unit: mainnet, root dice by hand, consent refused | one ST-HARD-13, no dice screen, exit 130 |
+| ms_hard_valve_gate_dice_site_drawn | §3.3 step 4 | unit: mainnet, drawn seed dice by hand, consent refused | one ST-HARD-13, no dice screen, exit 130 |
 | ms_hard_valve_gate_pending_probe_reports_first | §3.3 step 4, E-SIT-63, E-SIT-67 | unit: `valve::probe` of a size the kernel refuses (a pending refusal, nothing unlocked), then `take_report` | `fired()` is true and ST-HARD-01 (`lock its memory in RAM`) is reported, so it shows above ST-HARD-13 |
 | ms_hard_valve_gate_raw_retry | §3.3 step 4, E-SIT-63 | unit (src/session/valve_gate_tests.rs): `main`, the TUI's `seed_scan_line` with `raw12`; the binary scan fails and the valve fires during it; then the phrase and a line | ST-HARD-13 is shown before the retry read; the line after the phrase is the one taken |
 | ms_hard_valve_gate_raw_first_scan | §3.3 step 4, E-SIT-63 | unit: `main`, the valve fired before `seed_scan_line` gets the line `raw12`; the answer `no` | ST-HARD-13 is shown; the `Ready for binary CompactSeedQR` scan is not started |

@@ -1773,6 +1773,11 @@ under `/dev/shm` (tmpfs).
 | ms_hard_valve_gate_not_fired_silent | §3.3 step 4 | unit: `main`, the valve not fired | nothing asked |
 | ms_hard_valve_gate_verify_refused | §3.3 step 4, §12.1 | unit: `verify::run`, `main`, valve fired, answer `no` | ST-V-09's stop with 130; ST-V-01 not shown |
 | ms_hard_valve_gate_verify_given | §3.3 step 4, §12.1 | unit: the same with the phrase | ST-HARD-13, then ST-V-01 |
+| ms_hard_valve_gate_verify_passphrase | §3.3 step 4, §12.1 | unit: memory lock lost after the plate, refusal | ST-HARD-13, ST-V-09, exit 130, passphrase neither prompted nor read |
+| ms_hard_valve_gate_verify_plate_line | §3.3 step 4, §12.1 | unit: memory lock lost between plate lines, refusal | ST-HARD-13, ST-V-09, exit 130, second line unread |
+| ms_hard_valve_gate_dice_site_pw | §3.3 step 4 | unit: mainnet, password dice source 1, consent refused | one ST-HARD-13, no dice screen, exit 130 |
+| ms_hard_valve_gate_dice_site_root | §3.3 step 4 | unit: mainnet, root dice by hand, consent refused | one ST-HARD-13, no dice screen, exit 130 |
+| ms_hard_valve_gate_dice_site_drawn | §3.3 step 4 | unit: mainnet, drawn seed dice by hand, consent refused | one ST-HARD-13, no dice screen, exit 130 |
 | ms_hard_valve_gate_pending_probe_reports_first | §3.3 step 4, E-SIT-63, E-SIT-67 | unit: `valve::probe` of a size the kernel refuses (a pending refusal, nothing unlocked), then `take_report` | `fired()` is true and ST-HARD-01 (`lock its memory in RAM`) is reported, so it shows above ST-HARD-13 |
 | ms_hard_valve_gate_root_refused | §3.3 step 4, §13.1, E-SIT-69 | unit: `main`, the valve fired (test seam); `root --from coins --letters B`; stdin `no`, the §9.6 coins, three empty lines | stop: ST-HARD-15, code 130; stdin still holds the coins and the empty lines (nothing read) |
 | ms_hard_valve_gate_root_end_of_input | §3.3 step 4, E-SIT-69 | unit: the same, empty stdin | stop: ST-HARD-15, code 2 |
