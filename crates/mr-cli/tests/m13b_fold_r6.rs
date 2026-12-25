@@ -355,6 +355,8 @@ fn m13b_fold_r6_zero_declared_md1_collision_tested() {
         let mut u0 = Up::new(OH);
         if shared {
             u0.paths = Paths::Shared;
+            // Letters typed at one path (errata E139).
+            u0 = u0.accept_letters();
         }
         let path = format!("m/{}", u0.path(0));
         let (other, s) = zero_declared_other(&u0);
@@ -400,9 +402,9 @@ fn m13b_fold_r6_zero_declared_mr1_same_letter_collides() {
     u0.record_over.insert(0, with_fp(&u0.record(0), "00000000"));
     // Re-pinned by JF8 Part E (spec PR 67 (10)'s kept changes): a typed
     // letter at a seat the card declares `00000000` for and does not key
-    // needs `--accept-typed-letter`.
-    u0.extra
-        .extend(["--accept-typed-letter".to_owned(), "@0".to_owned()]);
+    // needs `--accept-typed-letter`; so do two typed letters (errata
+    // E139).
+    u0 = u0.accept_letters();
     let (card, _) = mint(&u0);
     let mut u1 = Up::new(OH);
     u1.owners[1] = SeedSpec::tag(1, "m13b-r6-other");
@@ -428,15 +430,14 @@ fn m13b_fold_r6_zero_pair_not_same_fingerprint() {
     s.record_over.insert(0, with_fp(&s.record(0), "00000000"));
     // Re-pinned by JF8 Part E (spec PR 67 (10)'s kept changes): a typed
     // letter at a seat the card declares `00000000` for and does not key
-    // needs `--accept-typed-letter`.
-    s.extra
-        .extend(["--accept-typed-letter".to_owned(), "@0".to_owned()]);
+    // needs `--accept-typed-letter`; so do two typed letters (errata
+    // E139).
+    s = s.accept_letters();
     let (card, _) = mint(&s);
     let mut u = Up::new(OH);
     u.md1_fps = false;
     u.record_over.insert(0, with_fp(&u.record(0), "00000000"));
-    u.extra
-        .extend(["--accept-typed-letter".to_owned(), "@0".to_owned()]);
+    u = u.accept_letters();
     let o = run_with(&u, given("--sibling", &card, &[]));
     ok(&o);
     lacks(&o, "the same master fingerprint");
@@ -454,9 +455,9 @@ fn m13a_create_letter_reuse_zero_fingerprint() {
     s.record_over.insert(1, with_fp(&s.record(1), "00000000"));
     // Re-pinned by JF8 Part E (spec PR 67 (10)'s kept changes): a typed
     // letter at a seat the card declares `00000000` for and does not key
-    // needs `--accept-typed-letter`.
-    s.extra
-        .extend(["--accept-typed-letter".to_owned(), "@1".to_owned()]);
+    // needs `--accept-typed-letter`; so do two typed letters (errata
+    // E139).
+    s = s.accept_letters();
     let (card, id) = mint(&s);
     let c = Cr::new(m13a_common::OH).with(&["--delta-blocks", "52560"]);
     let o = create_with(&c, given("--sibling", &card, &[]), "");
@@ -487,9 +488,9 @@ fn m13a_create_hot_child_zero_fingerprint_seat() {
     s.record_over.insert(2, with_fp(&s.record(2), "00000000"));
     // Re-pinned by JF8 Part E (spec PR 67 (10)'s kept changes): a typed
     // letter at a seat the card declares `00000000` for and does not key
-    // needs `--accept-typed-letter`.
-    s.extra
-        .extend(["--accept-typed-letter".to_owned(), "@2".to_owned()]);
+    // needs `--accept-typed-letter`; so do two typed letters (errata
+    // E139).
+    s = s.accept_letters();
     let (card, id) = mint(&s);
     let o = create_with(&oh_hot_first(), given("--sibling", &card, &[]), DEV);
     ok(&o);
@@ -565,6 +566,8 @@ fn m13b_fold_r6_partial_tlv_fill_open_seats() {
     // seat @2 is decided by its fingerprint. Nothing collides.
     let mut u0 = Up::new(MULTI);
     u0.paths = Paths::Shared;
+    // Letters typed at one path (errata E139).
+    u0 = u0.accept_letters();
     let (other, s) = partial_tlv(&u0);
     let o = run_with(
         &u0,

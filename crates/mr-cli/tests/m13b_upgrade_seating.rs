@@ -150,8 +150,9 @@ fn m13b_upgrade_bindings_differ_refused() {
     swapped.record_over.insert(0, straight.record(1));
     swapped.record_over.insert(1, straight.record(0));
     swapped.witness_perm = vec![1, 0];
-    ok(&straight.run());
-    ok(&swapped.run());
+    // The letters are typed at one path (errata E139).
+    ok(&straight.accept_letters().run());
+    ok(&swapped.accept_letters().run());
     let base = || {
         base().with(&[
             "--no-fingerprints",
@@ -391,6 +392,8 @@ fn m13b_upgrade_shared_origin_warn() {
     // 50 item (11), journeys r6 J5 N4; it warned before).
     let mut u = oh();
     u.paths = Paths::Shared;
+    // Letters typed at one path (errata E139).
+    u = u.accept_letters();
     let o = u.run();
     ok(&o);
     lacks(

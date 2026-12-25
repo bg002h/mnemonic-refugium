@@ -163,7 +163,8 @@ fn two_c_card() -> Vec<String> {
         format!("alice=creator:A,C#{}", fp(1)),
         format!("bob=cosigner:C#{}", fp(2)),
     ]);
-    let o = u.run();
+    // Letters typed at one path (errata E139).
+    let o = u.accept_letters().run();
     exit(&o, 0);
     crate::m13a_common::card_strings(&o)
 }

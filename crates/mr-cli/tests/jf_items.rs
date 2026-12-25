@@ -2386,6 +2386,8 @@ fn jf16_upgrade_swapped_bindings_remedy() {
     // account only if the rule refuses the rebinding (review r1-M-2).
     let mut u = m13b_common::Up::new(m13b_common::OH);
     u.paths = m13b_common::Paths::Shared;
+    // Letters typed at one path (errata E139).
+    u = u.accept_letters();
     u.md1_fps = false;
     u.witness_perm = vec![1, 0];
     u.witness = m13b_common::W::Funded {
@@ -2412,6 +2414,8 @@ fn jf16_upgrade_genuine_seating_new_account() {
         let mut u = m13b_common::Up::new(m13b_common::OH);
         if shared {
             u.paths = m13b_common::Paths::Shared;
+            // Letters typed at one path (errata E139).
+            u = u.accept_letters();
         }
         u.witness_perm = vec![1, 0];
         for w in [
@@ -2597,6 +2601,8 @@ fn jf16_upgrade_unsearched_bindings_hint_gated() {
     // md1 fingerprints here.
     let mut u = m13b_common::Up::new(THREE_OF_FIVE_HEIRS);
     u.paths = m13b_common::Paths::Shared;
+    // Letters typed at one path (errata E139).
+    u = u.accept_letters();
     u.md1_fps = false;
     u.witness_perm = (0..7).rev().collect();
     u.witness = m13b_common::W::Funded {
@@ -2630,6 +2636,8 @@ fn jf16_upgrade_md1_keyed_seat_not_rebindable() {
     for k in [0u8, 1] {
         let mut u = m13b_common::Up::new(m13b_common::OH);
         u.paths = m13b_common::Paths::Shared;
+        // Letters typed at one path (errata E139).
+        u = u.accept_letters();
         u.md1_fps = false;
         u.keyed = vec![k];
         u.keys_for_keyed = vec![k];
@@ -2892,7 +2900,8 @@ fn jf10_upgraded_signet_card_reads_on_signet() {
     // coin type and the network, never a refusal.
     let p: bitcoin::bip32::DerivationPath = "m/48'/0'/0'/2'".parse().unwrap();
     let u = up_signet(m13b_common::Paths::SharedAt(p));
-    let o = u.run();
+    // Letters typed at one path (errata E139).
+    let o = u.clone().accept_letters().run();
     code(&o, 0);
     has(
         &o,
@@ -2958,7 +2967,10 @@ fn jf10_check_card_network_cases() {
     assert!(matches!(check(&conv, Network::Main, false), Ok(None)));
     assert!(matches!(check(&conv, Network::Testnet, true), Ok(None)));
     let p0: bitcoin::bip32::DerivationPath = "m/48'/0'/0'/2'".parse().unwrap();
-    let o = up_signet(m13b_common::Paths::SharedAt(p0)).run();
+    // Letters typed at one path (errata E139).
+    let o = up_signet(m13b_common::Paths::SharedAt(p0))
+        .accept_letters()
+        .run();
     code(&o, 0);
     let strings = m13b_common::card_of(&o);
     let card = mr_codec::chunked::decode_strings(&strings, Network::Signet).unwrap();

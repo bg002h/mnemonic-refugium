@@ -1207,6 +1207,7 @@ fn upgrade_leg() {
         req.delta_blocks = Some(65_536);
         req.role = strs(&["alice=creator:B,D"]);
         req.seat_map = Some("B,D".into());
+        req.accept_typed_letter = strs(&["@0", "@1"]);
         for (i, l) in [(0u8, 'B'), (1, 'D')] {
             let path = format!("m/48'/1'/{i}'/2'");
             let seed = child_of(l);

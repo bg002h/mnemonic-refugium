@@ -15720,7 +15720,10 @@ the header cleaner than a must-be-0 flag would. With it goes
   seeds C1 and C2 share letter C, upgraded with `--role
   alice=creator:A,C#<C1> --role bob=cosigner:C#<C2>`, with no
   `--same-seed` (the same-seed guardrail tells C1 and C2 apart by
-  fingerprint, r22 M4): the card decodes;
+  fingerprint, r22 M4), and, no seed being given, with
+  `--accept-typed-letter @0
+  --accept-typed-letter @1 --accept-typed-letter @2` (below, errata
+  E139; without them exit 8): the card decodes;
   Alice's kit holds ms1 A and C1 and the mk1 plate of C2's seat; Bob's
   holds ms1 C2 and the mk1 plates of A's and C1's seats; each kit's
   `verify` passes, and `export` from either kit seats both C seats by
@@ -15815,7 +15818,47 @@ the header cleaner than a must-be-0 flag would. With it goes
   `seating.rs` L5225 to L5262, all three go by the card's TLV, so such a
   seat takes the fingerprint form, no consent and no line; on a
   `--no-fingerprints` card `--word1 @j` still lifts the refusal, as built,
-  FOLLOWUPS `mr-word1-lifts-typed-letter-consent`). Either way, the
+  FOLLOWUPS `mr-word1-lifts-typed-letter-consent`).
+  **Two or more typed letters, in `upgrade`** (owner ruling 2026-12-25;
+  errata E139). `upgrade` also refuses, exit 8, two or more seats whose
+  letters are typed and checked by no given seed, whatever their origin
+  paths, unless `--accept-typed-letter @i` is given for each of them:
+  nothing in such a run shows which seed each key is from, so letters typed
+  the wrong way round give a card and kits on which a seat asks for the
+  wrong person's seed at recovery, and where the card keys neither of two
+  swapped seats the kit of either person alone lacks the other seat's
+  plate. A seat that the md1 keys, or that declares `00000000`, counts like
+  any other. A key bound with `--keys`, a record that is the md1's own key
+  and `--word1` prove no letter, since who types the letters types them too
+  (so on a card without fingerprints too, where `--word1 @j` lifts the
+  refusal above at one seat alone, and the refusal of two or more names no
+  `--word1`); a given seed does, and so does a hot child, derived or given
+  by its record. One seat so typed alone needs no consent: recovery seats
+  its seed by the fingerprint and names the wrong letter (step (e)), except
+  on a card without fingerprints and at a `00000000` seat that the card
+  does not key (above). So the seeds of all but one of the seats lift the
+  refusal. On a card with the Fingerprints TLV it is one refusal, made
+  before any card or kit line, and names every such seat, also one whose
+  consent is given, and the flags still missing: "seats @<i> (letter <A>)
+  and @<k> (letter <B>): letters typed, not checked against a seed, and
+  these seats share the origin path <m/path>, so nothing in this run shows
+  which seed each key is from: if a letter is wrong or two are swapped, at
+  recovery a seat asks for the wrong person's seed; give the seed of one
+  of the two, or pass `--accept-typed-letter @<i> --accept-typed-letter
+  @<k>`"; of three or more seats "the seeds of all but one of them". Where
+  only some of the seats share a path, or they share several, the words are
+  "seats @<i> and @<k> share the origin path <m/path>, seats …"; where each
+  seat has a path of its own, nothing is said of paths: "letters typed, not
+  checked against a seed, so nothing in this run shows …". A `00000000`
+  seat that needs the consent for the reason above and shares its path with
+  no other such seat is named in the same refusal, before "; give": "; seat
+  @<l> (letter <C>): letter typed, not checked against a seed: on this card
+  a wrong letter cannot be corrected at recovery" (and also in the first
+  list where one other seat alone would be left there); with any
+  `00000000` seat among the seats asked for, the seeds are "their seeds".
+  Where every seat asked for is such a `00000000` seat, the refusal above
+  stands. With the consents the card and its lines are as without this
+  rule. Either way, the
   "unrecoverable until" line (§6) names `mr verify MR1_CARD --network
   <net> --set-id <id> --seeds SEEDS_YOU_HOLD --keys "KEY_1" "KEY_2"`
   (KEY_1, KEY_2 and so on the record or plate of each seat, one quoted
@@ -28810,7 +28853,10 @@ register the `-tr` members
   (*default*, as built, errata E56 choice 48, journeys r6 J6, journeys
   round 6 fix-list items, item 8: the hot family names a seed by its
   letter, in `--hot-child <L>:WORDS`, and never by a `--seeds` position,
-  so a bare number there has no other reading to warn of). A consent that
+  so a bare number there has no other reading to warn of). In `upgrade`
+  the consent is also needed at two or more seats whose letters no given
+  seed checks (§5c, errata E139), and no text below is
+  printed for a seat where it is needed. A consent that
   nothing in the run needs is warned of, never taken in silence, and
   changes nothing: "`--accept-typed-letter @j`: seat @j's letter is
   checked by given seed <n>; the flag changes nothing", or, when no given
@@ -29485,7 +29531,18 @@ register the `-tr` members
   "Nits": a re-mint from the note, which gives no seed, was refused on
   such a card; `--word1` in the note would put 11 bits of each seed in
   every kit; the seat map is on the card, so a wrong letter gives another
-  digest, §3); `--epochs` when given (errata E128); `--check-all-epochs` when given, not a consent but it
+  digest, §3); on an `upgrade` card with the Fingerprints TLV, also
+  `--accept-typed-letter @<j>` for each seat, where they are two or more
+  (the hot seat counted only where the note gives no
+  `--hot-child`), that no such flag of the run names, glossed as above
+  where a given seed checked its letter, else "(seat @<j> shares its origin
+  path with another seat: a re-mint without the seeds this run was given
+  takes their letters as typed, and the digest the re-mint must give checks
+  them)", or, at a seat with a path of its own, "(a re-mint without the
+  seeds this run was given takes seat @<j>'s letter and another's as typed,
+  and the digest the re-mint must give checks them)"; in the note of a card of the same wallet with no hot child, whose
+  digest is another, always one of the last two glosses, without its last
+  clause (errata E139); `--epochs` when given (errata E128); `--check-all-epochs` when given, not a consent but it
   changes the kit notes' checked-to lines; and "`--sibling` with the cards
   on these paths (with `--sibling-keys` for a keyless md1), or
   `--no-other-cards-on-these-paths`")
@@ -30957,7 +31014,10 @@ register the `-tr` members
   build's text, which this quote had given in an older wording), or
   that a given seed of another letter derives the key of (§5c: "seed
   <n> (letter <L>, fp <F>) derives seat <i>'s key, but the card gives
-  seat <i> letter <M>: …"). At a seat that the card keys and declares
+  seat <i> letter <M>: …"). `export` and `member --for-spend` only warn of
+  these two, and say neither of a seed of the seat's own letter: at a seat
+  that the card keys and declares `00000000` for, it agrees with the
+  card's xpub, no plate given. At a seat that the card keys and declares
   `00000000` for, a seed of the seat's letter that derives the key of the
   plate or record given there agrees with it, as at a seat the card does
   not key (errata E136). It fails

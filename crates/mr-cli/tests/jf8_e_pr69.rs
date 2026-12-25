@@ -311,7 +311,7 @@ fn jf8_e_pr69_2_zero_seat_line_followed_at_a_kit_with_no_values_passes() {
     // seat @0 and the record written with `00000000`, passes.
     let mut u = z1();
     u.record_over.insert(1, zero_record(&u, 1));
-    let u = u.with(&["--accept-typed-letter", "@1"]);
+    let u = u.accept_letters();
     let o = u.run();
     code(&o, 0);
     assert!(kit_values(&o, "bob").is_empty(), "{}", text(&o));
@@ -505,7 +505,7 @@ fn jf8_e_pr69_3_has_no_key_names_the_zero_record_and_followed_issues() {
     // `[00000000/<path>]XPUB`; the record the remedy names, followed, issues
     // with no `00000000` warning. Re-pinned by mr-batch-2 item (7): the
     // plate minted with `--origin-fingerprint 00000000` named first.
-    let mut u = z1().with(&["--accept-typed-letter", "@1"]);
+    let mut u = z1().accept_letters();
     u.no_key.push(1);
     let o = u.run();
     code(&o, 2);
@@ -528,7 +528,7 @@ fn jf8_e_pr69_3_has_no_key_names_the_zero_record_and_followed_issues() {
 fn jf8_e_pr69_3_real_record_at_a_zero_seat_names_the_remedy_and_followed_issues() {
     // The binding refusal "… (the card declares fingerprint 00000000 for
     // it)" names the record that passes; followed, it issues.
-    let u = z1().with(&["--accept-typed-letter", "@1"]);
+    let u = z1().accept_letters();
     let o = u.run();
     code(&o, 2);
     has(

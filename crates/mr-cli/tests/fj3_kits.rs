@@ -610,8 +610,8 @@ fn fj3_kit_outputs_gain_only_j3_lines() {
     // Spec §18 item 10: its kit and checklist texts are put back to the
     // base's before that (`g_unstage_rv10`). Errata E108: the re-mint note's
     // `--scheme NAME` is put back to `--template-preset NAME` before all of
-    // them (`g_unstage_e108`), and errata E132's consent before that
-    // (`g_unstage_chain_consent`).
+    // them (`g_unstage_e108`), and errata E132's and E139's consents before
+    // that (`g_unstage_chain_consent`).
     let text = std::fs::read_to_string(k_base_file())
         .expect("tests/fj3_base/kits.json (the RED step captures it)");
     let base: serde_json::Value = serde_json::from_str(&text).expect("json");
@@ -775,12 +775,18 @@ const G_E102_VECTOR: &str = "vector/m10a_kit_vec_heir_older2400_passes.json";
 const G_E102_TEXT: &str = "from 2026-08-17 (time lock), and ";
 
 /// Errata E132: AH is made with `--hot-cold-seed` (@0 spends alone on HN),
-/// which each of its re-mint notes lists.
+/// which each of its re-mint notes lists. Errata E139: UK and U are
+/// made with the consents for their three and two typed letters, listed
+/// there too.
 fn g_unstage_chain_consent(name: &str, text: &str) -> String {
-    if name != "run/ah" {
-        return text.to_owned();
-    }
-    let listed = ", the consent flags (`--hot-cold-seed`)";
+    let listed = match name {
+        "run/ah" => ", the consent flags (`--hot-cold-seed`)",
+        "run/uk" => {
+            ", the consent flags (`--accept-typed-letter @0`, `--accept-typed-letter @1`, `--accept-typed-letter @2`)"
+        }
+        "run/u" => ", the consent flags (`--accept-typed-letter @0`, `--accept-typed-letter @1`)",
+        _ => return text.to_owned(),
+    };
     assert_ne!(
         text.matches(listed).count(),
         0,

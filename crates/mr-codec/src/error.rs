@@ -3053,10 +3053,26 @@ pub enum Error {
         seats: String,
         /// The flags, in the typed numbering, in one command fragment.
         flags: String,
-        /// Whether `--word1` would lift the refusal: a card without
-        /// fingerprints (every seat it names is such a card's, or every one
-        /// a `00000000` seat of a card with the TLV, never a mix).
+        /// Whether `--word1` would lift the refusal: in `create`, a card
+        /// without fingerprints (every seat it names is such a card's, or
+        /// every one a `00000000` seat of a card with the TLV, never a mix);
+        /// never in `upgrade` (errata E139).
         word1: bool,
+    },
+
+    /// `upgrade`: typed letters that no given seed checks, at two or more
+    /// seats, whatever their paths (spec §5c, errata E139), with the
+    /// `00000000` seats of the same run that need the consent too, in one
+    /// refusal ([`crate::seating::create_letters`]).
+    #[error("{what}; give {seeds}, or pass `{flags}`")]
+    LettersTypedTwoSeats {
+        /// The seats with their letters, the path that seats share (nothing
+        /// where none do), and what goes wrong.
+        what: String,
+        /// The seeds that lift the refusal ("the seed of one of the two").
+        seeds: &'static str,
+        /// The flags still missing, in one command fragment.
+        flags: String,
     },
     // ---- Kits by role (spec §5c "Kits by role"; plan M10a) ----
     //
@@ -5365,6 +5381,7 @@ impl Error {
             | E::SeatNoFingerprintKnown(..)
             | E::LetterTypedUnconfirmed { .. }
             | E::LettersTypedUnconfirmed { .. }
+            | E::LettersTypedTwoSeats { .. }
             | E::SeatLineNetwork { .. }
             | E::HeirHotPath { .. }
             | E::Guardrail { .. }

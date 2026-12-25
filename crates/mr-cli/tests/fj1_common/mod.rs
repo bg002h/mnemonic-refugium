@@ -1446,6 +1446,12 @@ pub fn uk() -> Made {
         "--no-other-cards-on-these-paths",
         "--seat-map",
         "B,C,F",
+        "--accept-typed-letter",
+        "@0",
+        "--accept-typed-letter",
+        "@1",
+        "--accept-typed-letter",
+        "@2",
     ]));
     a.extend(roles(&N_ROLES));
     a.extend(tip());

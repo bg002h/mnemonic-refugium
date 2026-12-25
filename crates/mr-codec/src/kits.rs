@@ -1114,6 +1114,13 @@ pub struct RemintInputs {
     /// declares `00000000` for and does not key (spec PR 67 (10)'s kept
     /// changes).
     pub checked_letters: Vec<u32>,
+    /// The stored seats whose letter a given seed checked, and the seats that
+    /// an `--accept-typed-letter` value of the run names, in its numbering:
+    /// for the consents that a re-mint by `upgrade` without the seeds needs
+    /// where two or more letters are typed (errata E139).
+    pub seed_letters: BTreeSet<u8>,
+    /// See [`Self::seed_letters`].
+    pub named_letters: BTreeSet<u32>,
     /// `--check-all-epochs` was given (not a consent, but it changes the
     /// kit notes' checked-to lines).
     pub check_all_epochs: bool,
@@ -4996,6 +5003,37 @@ fn remint_note(
     {
         consents.push(format!("`--accept-typed-letter @{j}`"));
     }
+    // `upgrade`, on a card with fingerprints: each seat of two or more, which
+    // this run's seeds spared the consent and a re-mint without them does not
+    // (errata E139).
+    for (i, shares) in remint_typed_seats(card, plain) {
+        let j = u32::from(i);
+        if inputs.named_letters.contains(&j) || inputs.checked_letters.contains(&j) {
+            continue;
+        }
+        if plain.is_none() && inputs.seed_letters.contains(&i) {
+            consents.push(format!(
+                "`--accept-typed-letter @{j}` (this run checked seat @{j}'s letter against its seed; a re-mint without that seed takes it as typed, and the digest the re-mint must give checks it again)"
+            ));
+            continue;
+        }
+        let why = if shares {
+            format!(
+                "seat @{j} shares its origin path with another seat: a re-mint without the seeds this run was given takes their letters as typed"
+            )
+        } else {
+            format!(
+                "a re-mint without the seeds this run was given takes seat @{j}'s letter and another's as typed"
+            )
+        };
+        // The card without the hot child has another digest.
+        let check = if plain.is_some() {
+            ""
+        } else {
+            ", and the digest the re-mint must give checks them"
+        };
+        consents.push(format!("`--accept-typed-letter @{j}` ({why}{check})"));
+    }
     if !consents.is_empty() {
         have.push(format!("the consent flags ({})", consents.join(", ")));
     }
@@ -5026,6 +5064,36 @@ fn remint_note(
         have.join(", "),
         d = card.digest,
     )
+}
+
+/// The seats whose typed letters an `upgrade` re-mint of `card` from its note,
+/// which gives no seed of a cold seat, asks `--accept-typed-letter` for on a
+/// card with fingerprints: every one where they are two or more (spec §5c,
+/// errata E139), each with whether it shares its origin path with another
+/// of them (never on the path convention, whose paths all differ). The hot
+/// seat is among them only in a re-mint with no hot child (`plain`); else its
+/// letter is its child's.
+fn remint_typed_seats(card: &KitCard, plain: Option<&KitHot>) -> Vec<(u8, bool)> {
+    if card.ctx.verb != Verb::Upgrade || !card.fingerprints {
+        return Vec::new();
+    }
+    let hot = card
+        .hot
+        .as_ref()
+        .and_then(|h| h.seat)
+        .filter(|_| plain.is_none());
+    let typed: Vec<u8> = (0..card.n()).filter(|i| hot != Some(*i)).collect();
+    if typed.len() < 2 {
+        return Vec::new();
+    }
+    let shares = |i: u8| {
+        card.explicit_paths.as_ref().is_some_and(|p| {
+            typed
+                .iter()
+                .any(|&k| k != i && p.get(usize::from(k)) == p.get(usize::from(i)))
+        })
+    };
+    typed.iter().map(|&i| (i, shares(i))).collect()
 }
 
 /// Stored seat `i` as the run's own command reads it: its typed number on

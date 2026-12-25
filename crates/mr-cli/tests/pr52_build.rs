@@ -383,22 +383,20 @@ fn pr52_typed_letter_fingerprint_text_with_word1() {
 fn pr52_typed_letter_unneeded_by_word1_warned_upgrade() {
     // §7 `create` (item 6): in `upgrade`, a no-fingerprint card whose seat
     // `--word1` alone confirms, the flag given, warned with the `--word1`
-    // text, exit 0.
+    // text, exit 0. The other seats' seeds are given: of two or more typed
+    // letters `--word1` confirms none (errata E139).
     let mut u = Up::new(m13b_common::MULTI);
     u.md1_fps = false;
     u.seat_map_off = true;
-    let w: Vec<String> = (0..3)
-        .map(|i| format!("@{i}={}", u.seed(i).word1()))
-        .collect();
+    let w = format!("@0={}", u.seed(0).word1());
+    let s = crate::m11_common::seeds_arg(&[&u.owners[1], &u.owners[2]]);
     let o = u
         .with(&[
             "--no-fingerprints",
             "--word1",
-            &w[0],
-            "--word1",
-            &w[1],
-            "--word1",
-            &w[2],
+            &w,
+            "--seeds",
+            &s,
             "--accept-typed-letter",
             "@0",
         ])

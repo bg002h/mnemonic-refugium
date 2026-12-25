@@ -240,6 +240,8 @@ fn m13b_fold_kit_origin_path_bip48() {
     // Both seats at one BIP 48 path.
     let mut u = Up::new(OH);
     u.paths = Paths::Shared;
+    // Letters typed at one path (errata E139).
+    u = u.accept_letters();
     let o = u.run();
     ok(&o);
     has(&o, "seat @1 (letter B): origin path m/48'/1'/0'/2'");
@@ -275,6 +277,8 @@ fn m13b_fold_paths_agree_everywhere() {
     // a hot seat (its note with the child's letter).
     let mut shared = Up::new(MULTI);
     shared.paths = Paths::Shared;
+    // Letters typed at one path (errata E139).
+    shared = shared.accept_letters();
     let mut keyed = Up::new(MULTI);
     keyed.keyed = vec![1];
     for u in [Up::new(MULTI), shared, keyed] {
@@ -440,6 +444,10 @@ fn fixture_twin(template: &str, keyed: &[u8], shared: bool) -> Up {
     u.keyed = keyed.to_vec();
     if template.contains("after(") {
         u.axis = vec!["--delta-blocks".into(), "52560".into()];
+    }
+    if shared {
+        // Letters typed at one path (errata E139).
+        u = u.accept_letters();
     }
     u
 }
