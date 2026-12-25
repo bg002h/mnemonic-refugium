@@ -26718,7 +26718,7 @@ Every refusal below names its override flag and prints why it exists.
   verify MR1_CARD --network <net> --digest KIT_DIGEST`, KIT_DIGEST the
   card digest your kit notes give, never <digest>, the one this run
   prints, and if that check fails, engrave nothing, record nothing and
-  correct the input that differs; otherwise, read the role table this run
+  correct the input that differs. On every run, read the role table this run
   prints against your own plan: each seat's letter, and each holder's
   seeds, as you planned them", <digest> the run's own card digest; a
   `--root` run, which is never a re-mint (§7 re-mint lines), prints "`mr`

@@ -1093,7 +1093,11 @@ fn fj1_first_card_outputs_gain_only_j1_lines() {
     let head: BTreeMap<String, Run> = all_runs()
         .into_iter()
         .map(|(k, mut r)| {
-            r.stdout = g_unstage_e88(&r.stdout);
+            // Keep the frozen baseline's earlier card-check wording.
+            r.stdout = g_unstage_e88(&r.stdout).replace(
+                "correct the input that differs. On every run, read the role table",
+                "correct the input that differs; otherwise, read the role table",
+            );
             r.stderr = g_unstage_e88(&r.stderr);
             (k, r)
         })

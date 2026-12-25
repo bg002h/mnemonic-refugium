@@ -3245,7 +3245,7 @@ pub fn card_check_line(network: crate::Network, digest: &str, root: bool) -> Str
         format!("{CARD_CHECK_HEAD}, {CARD_CHECK_PLAN}")
     } else {
         format!(
-            "{CARD_CHECK_HEAD}: if this run re-mints a lost card, check it with `mr verify {CARD_PLACEHOLDER} --network {network} --digest KIT_DIGEST`, KIT_DIGEST the card digest your kit notes give, never {digest}, the one this run prints, and if that check fails, engrave nothing, record nothing and correct the input that differs; otherwise, {CARD_CHECK_PLAN}"
+            "{CARD_CHECK_HEAD}: if this run re-mints a lost card, check it with `mr verify {CARD_PLACEHOLDER} --network {network} --digest KIT_DIGEST`, KIT_DIGEST the card digest your kit notes give, never {digest}, the one this run prints, and if that check fails, engrave nothing, record nothing and correct the input that differs. On every run, {CARD_CHECK_PLAN}"
         )
     }
 }

@@ -16,7 +16,7 @@ const PLAN: &str = "read the role table this run prints against your own plan: e
 /// own card digest.
 fn item(net: &str, d: &str) -> String {
     format!(
-        "  - {HEAD}: if this run re-mints a lost card, check it with `mr verify MR1_CARD --network {net} --digest KIT_DIGEST`, KIT_DIGEST the card digest your kit notes give, never {d}, the one this run prints, and if that check fails, engrave nothing, record nothing and correct the input that differs; otherwise, {PLAN}"
+        "  - {HEAD}: if this run re-mints a lost card, check it with `mr verify MR1_CARD --network {net} --digest KIT_DIGEST`, KIT_DIGEST the card digest your kit notes give, never {d}, the one this run prints, and if that check fails, engrave nothing, record nothing and correct the input that differs. On every run, {PLAN}"
     )
 }
 
