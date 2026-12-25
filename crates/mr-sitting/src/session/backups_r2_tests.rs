@@ -1073,18 +1073,21 @@ fn ms_r2_public_steel_without_plans_makes_paper_copy() {
 /// no plan is not made a second time.
 #[test]
 fn ms_r2_public_both_unplanned_item_made_once() {
-    let mut ui = say(&["", "both", "", MR1, "", MK1, "", MR1, "", MK1]);
+    // Published md1-ok-pkh vector. No payload plan covers this optional item.
+    const MD1: &str = "md1pqqgqpssfl2l33x0yhyr7";
+    let mut ui = say(&["", "both", "", MR1, "", MK1, "", MD1]);
     let mut s = session(&mut ui, &[("Bob", "creator")]);
     let r = s.backups_r2(inventory(vec![
         item("Bob", "Refugium card (mr1) part 1 of 1", MR1),
         item("Bob", "Key plate (mk1) seat 1 part 1 of 1", MK1),
+        item("Bob", "Wallet card (md1) (0, 0)", MD1),
     ]));
     let copies: Vec<Vec<&'static str>> = s.r2_items.iter().map(|i| i.copies.clone()).collect();
     drop(s);
     assert!(r.is_ok(), "{:#?}", ui.0);
-    assert_eq!(copies, vec![vec!["paper"], vec!["paper"]], "{:#?}", ui.0);
+    assert_eq!(copies, vec![vec!["paper"]; 3], "{:#?}", ui.0);
     let shows = ui.0.iter().filter(|l| l.contains("make backup")).count();
-    assert_eq!(shows, 2, "{:#?}", ui.0);
+    assert_eq!(shows, 3, "{:#?}", ui.0);
 }
 
 /// W0 follow-up: a payload that WRITES (the kit program exits 0) is read back on steel only;
