@@ -161,6 +161,9 @@ pub fn reference(approval: &Value, handback: &str) -> Value {
     if h.roots.is_empty() && h.keys.iter().any(|k| k.records.len() > 1) {
         a.push("--same-seed".into());
     }
+    if owner_heir {
+        a.extend(["--delta-blocks".to_owned(), "52560".to_owned()]);
+    }
     a.push("--keys".into());
     for (j, (_, r)) in seats.iter().enumerate() {
         a.push(format!("@{j}={r}"));
