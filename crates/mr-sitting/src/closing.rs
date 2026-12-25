@@ -64,6 +64,19 @@ pub struct Written<'a> {
 }
 
 impl I8Error {
+    pub(crate) fn offline_text(&self, path: &Path, letter: char, hb: &Path) -> String {
+        let why = match self {
+            Self::OtherHandBack => {
+                "was made from another hand-back than the one this sitting wrote last".to_owned()
+            }
+            Self::ArgNoHot => "includes a phone wallet check for a sitting without one".to_owned(),
+            Self::HotNoArg => "omits the phone wallet check".to_owned(),
+            Self::FillsSeat(j, name) => format!("fills seat @{j} already assigned to {name}"),
+            _ => return self.text(path, letter, hb, false),
+        };
+        format!("The finalizer's closing file {} {why}.", path.display())
+    }
+
     /// The row's text for the closing file at `path` and seed `letter`;
     /// `hb` is the hand-back's path, `tui` whether the TUI is drawing it
     /// (ST-CI-06's last clause is the TUI's).
@@ -436,6 +449,25 @@ mod tests {
     fn ms_closing_i8_parse() {
         assert!(argv(&i8("signet"), "signet").is_ok());
         assert_eq!(argv(&i8("main"), "signet").err(), Some(Refusal::Network));
+    }
+}
+
+#[test]
+fn offline_refusal_guidance() {
+    let path = Path::new("closing");
+    let hb = Path::new("handback");
+    for err in [
+        I8Error::OtherHandBack,
+        I8Error::ArgNoHot,
+        I8Error::HotNoArg,
+        I8Error::FillsSeat(4, "Bob".into()),
+    ] {
+        let text = err.offline_text(path, 'B', hb);
+        assert!(
+            text.contains("finalizer") && !text.contains("read the hand-back"),
+            "{text}"
+        );
+        assert!(err.text(path, 'B', hb, true).contains("read the hand-back"));
     }
 }
 

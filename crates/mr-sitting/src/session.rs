@@ -1971,7 +1971,7 @@ impl Session<'_, '_> {
         self.ui.task_heading("Check the finalized wallet");
         if !(self.run_closing(cin, cout)? && self.i9 == Some(true)) {
             self.say("Offline wallet verification failed. No verified kits are available.");
-            self.say("Nothing is delivered from this sitting. Stop it, and run the sitting again from the same approval.");
+            self.say(WALLET_CHECK_FAILED);
             self.hold()?;
             self.report = Some(Report::R2Stop(wipe::Stage::B, wipe::device_end04()));
             self.ended = Some(mr_cli::exit_codes::INVALID);
@@ -2474,7 +2474,13 @@ impl Session<'_, '_> {
             &self.inp.network,
             &written,
         )
-        .map_err(|e| e.text(cin, letter, self.inp.hand_back, self.ui.is_tui()))
+        .map_err(|e| {
+            if self.r2() {
+                e.offline_text(cin, letter, self.inp.hand_back)
+            } else {
+                e.text(cin, letter, self.inp.hand_back, self.ui.is_tui())
+            }
+        })
     }
 
     /// ST-W-10 waits for Enter (TUI: ST-T-15, every other key dropped, no
@@ -5139,4 +5145,11 @@ mod edge_line_tests {
             "{may}"
         );
     }
+}
+
+const WALLET_CHECK_FAILED: &str = "Nothing is delivered from this sitting. If this happens again, stop and report the finalizer error. Do not send secrets.";
+
+#[test]
+fn repeat_finalization_guidance() {
+    assert!(WALLET_CHECK_FAILED.contains("report") && WALLET_CHECK_FAILED.contains("finalizer"));
 }
