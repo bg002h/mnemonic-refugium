@@ -1866,7 +1866,7 @@ standard signature gives: a Schnorr signature 65 bytes, its sighash byte include
 `mr member` prints; an ECDSA signature 72 bytes (low S); for a `thresh` the largest set of signatures. An input without a
 witness (`pkh`, `sh(multi)`, `sh(sortedmulti)`) has 1 WU for the empty witness's item count, which a transaction with a
 witness at another input carries (BIP 144) and Core counts always (`GetTransactionInputWeight`), so its figure is 1 more
-than `mr member`'s (errata E-APW-1). The caller picks the path it signs by, or the largest entry.
+than `mr member`'s (errata E138). The caller picks the path it signs by, or the largest entry.
 
 **The judge.** `m14_regtest_input_weights` (`scripts/regtest-spend/run.sh`) draws random members and paths, signs an
 input of each with Bitcoin Core or rust-bitcoin, has Core accept the spend, and compares: the figure is never below the

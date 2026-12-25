@@ -1,8 +1,8 @@
 //! `mr upgrade` refuses a master fingerprint that the seats' own keys and
-//! paths disprove, and says the one it could not check (errata E-UFP-1);
+//! paths disprove, and says the one it could not check (errata E135);
 //! `mr verify` takes a right seed beside the plate of a keyed seat that the
-//! card declares `00000000` for (errata E-UFP-2), and the records of two such
-//! seats at one path (E-UFP-3). Public test seeds, testnet only.
+//! card declares `00000000` for (errata E136), and the records of two such
+//! seats at one path (E137). Public test seeds, testnet only.
 
 use crate::jf8_e_pr69::{card_fp, full, text};
 use crate::jf8_f_pr70::{DEAD, ZERO, fp_a, fp_b};

@@ -3429,7 +3429,7 @@ fn run_numbered(
     if let Some(u) = up {
         uprun::rule_on_card(u, &inputs, &card_fps, hot_seat, a.no_fingerprints, network)?;
         // A fingerprint the seats' own keys and paths disprove (errata
-        // E-UFP-1).
+        // E135).
         let own: Vec<_> = seats
             .iter()
             .zip(&card_fps)

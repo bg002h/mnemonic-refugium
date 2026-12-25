@@ -4991,7 +4991,7 @@ pub enum Error {
     },
 
     /// `upgrade`: a seat's fingerprint is its own xpub's, although its path
-    /// is below the master key (errata E-UFP-1;
+    /// is below the master key (errata E135;
     /// [`crate::upgrade::check_card_fingerprints`]).
     #[error(
         "seat @{seat}: this card would declare master fingerprint {fingerprint}, but that is the fingerprint of the seat's own xpub, which is not the master key: its path is {path}. A signer finds its key by the master fingerprint; {pointer}",
@@ -5007,7 +5007,7 @@ pub enum Error {
     },
 
     /// `upgrade`: two seats at one origin path with one master fingerprint
-    /// and two keys, which no seed gives (errata E-UFP-1;
+    /// and two keys, which no seed gives (errata E135;
     /// [`crate::upgrade::check_card_fingerprints`]).
     #[error(
         "seats @{a} and @{b}: this card would declare master fingerprint {fingerprint} for both, at one path, {path}, but their keys differ, and one seed has one key at one path: the fingerprint is wrong for at least one of them; {pointer}",

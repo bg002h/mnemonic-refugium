@@ -14945,7 +14945,7 @@ Rows in `crates/mr-codec/tests/api_input_weights.rs`.
 | API §3.13 | — | (API input weights: bare sh) | a bare `sh()` body Core does not parse: code 2 by that cause, also where the member is invalid | A | FIX | api_input_weights_bare_sh | GREEN |
 | API §3.13 | — | (API input weights: invalid member) | a slot past its last valid epoch on a card another slot outlives it on: code 2, no figure | A | FIX | api_input_weights_invalid_member | GREEN |
 | API §3.13 | — | (API input weights: row check) | a valid member whose row mixes timelocks: code 2, no figure | A | FIX | api_input_weights_row_check | GREEN |
-| API §3.13 | — | (API input weights: legacy, errata E-APW-1) | `pkh` 593 and `sh(multi(2,…3))` 1,189: the empty witness's item count is in the figure | A | FIX | api_input_weights_legacy | GREEN |
+| API §3.13 | — | (API input weights: legacy, errata E138) | `pkh` 593 and `sh(multi(2,…3))` 1,189: the empty witness's item count is in the figure | A | FIX | api_input_weights_legacy | GREEN |
 | API §3.13 | — | (API input weights: judged by Core) | 330 random members and paths, each input signed by Core or rust-bitcoin and accepted by a regtest node: no figure is below the input's weight (in `m14_regtest.rs`, run by `scripts/regtest-spend/run.sh`) | A | FIX | m14_regtest_input_weights | GREEN |
 
 ## FIX sec-timelock-mtp-strict (errata E102)
@@ -15879,7 +15879,7 @@ line: `jf7_i_5_against_with_fingerprints_on_both_sides_keeps_the_bare_pass`
 | §7 `verify` | L30984 | "same seat only where both give it one letter and path and declare the" | a successor with another xpub at the first card's seat @1: "@1 of card 2" is named, by seeds and by records | O | FIX | verify_chain_later_card_with_another_key_at_the_same_seat_is_named | GREEN |
 | §7 `verify` | L30987 | "of the fingerprint it declares there" | a later hot seat: the parent's right child passes; another E's child, or no fingerprint, is named | O | FIX | verify_chain_later_hot_seat_is_compared_by_its_child | GREEN |
 
-## FIX upgrade fingerprints that the keys disprove (errata E-UFP-1 to E-UFP-3)
+## FIX upgrade fingerprints that the keys disprove (errata E135 to E137)
 
 Rows in `crates/mr-cli/tests/upgrade_fp_checks.rs` and `upgrade_random.rs` (synthetic seeds; testnet).
 

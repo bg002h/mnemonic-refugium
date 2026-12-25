@@ -15859,7 +15859,7 @@ the header cleaner than a must-be-0 flag would. With it goes
   fingerprint for it, and the card takes <c> from the key given there, the
   line in its place is "seat <i>: the md1 declares no fingerprint here, the
   key given for it says <c>, and nothing in this run checks that: its
-  holder's check below is the only check" (errata E-UFP-1).
+  holder's check below is the only check" (errata E135).
 - **Kits by role** (owner, 2026-09-28, closing §9 Q26; replaces the
   bundle review's seeds-only default, B1 F2, and r9 I4's per-template
   mk1 rule). **Only the creator holds every seed; the heir never does.**
@@ -17288,7 +17288,7 @@ the header cleaner than a must-be-0 flag would. With it goes
   origin path the keyed seat shares with other seats, the plates placed
   at it are the one carrying the card's key (by (a0)) and the one §4
   step (1) places by the seat's declared fingerprint, r43 M-9; each is compared,
-  and the others are left to (a); `00000000` places there no key that is exactly another keyed seat's at that path, errata E-UFP-3; *default*, E29), and a
+  and the others are left to (a); `00000000` places there no key that is exactly another keyed seat's at that path, errata E137; *default*, E29), and a
   given seed that (b), (c), (d) or (e) would seat there must derive it
   at the seat's origin path (r34 N-8); either is then that seat's key,
   used once and confirmed by the card. **Same key** (r34 M-2) means the same
@@ -30258,7 +30258,7 @@ register the `-tr` members
   E125).
   A master fingerprint that the seats' own keys and paths disprove is
   refused, exit 2, after the seating rule's check and before any card or
-  kit line (errata E-UFP-1). The fingerprint of the seat's own xpub, at a
+  kit line (errata E135). The fingerprint of the seat's own xpub, at a
   path below the master key: "seat @<i>: this card would declare master
   fingerprint <C>, but that is the fingerprint of the seat's own xpub,
   which is not the master key: its path is <m/path>. A signer finds its key
@@ -30994,7 +30994,7 @@ register the `-tr` members
   seat <i> letter <M>: …"). At a seat that the card keys and declares
   `00000000` for, a seed of the seat's letter that derives the key of the
   plate or record given there agrees with it, as at a seat the card does
-  not key (errata E-UFP-2). It fails
+  not key (errata E136). It fails
   when a seed does not derive the plate's or record's xpub for a seat it
   fills, or for a seat of its letter that a plate or record fills when
   its fingerprint is no seat's: this is the check that the seeds are the

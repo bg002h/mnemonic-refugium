@@ -3050,7 +3050,7 @@ impl<'c, 'i> Seater<'c, 'i> {
     /// Whether `key`, at the path of keyed seat `i`, is placed there by its
     /// fingerprint (spec §4 step (1)). Several seats can declare `00000000`,
     /// so that value places no key that is exactly another keyed seat's at
-    /// the same path: that seat takes it (§5c (a0); errata E-UFP-3).
+    /// the same path: that seat takes it (§5c (a0); errata E137).
     fn placed_by_fp(&self, i: usize, key: &KeyInput) -> bool {
         key.fingerprint.is_some()
             && key.fingerprint == self.seat_fp[i]
@@ -3237,7 +3237,7 @@ impl<'c, 'i> Seater<'c, 'i> {
                     // A declared `00000000` seats no seed (§9 Q38). Once a
                     // plate or record has supplied the seat's key, a seed of
                     // the seat's letter that derives it agrees with it, as
-                    // at a seat the card does not key (errata E-UFP-2); one
+                    // at a seat the card does not key (errata E136); one
                     // of another letter is `extra_seeds`'s.
                     if zero && !(supplier.is_some() && self.seeds[si].letter() == l) {
                         continue;
@@ -6226,7 +6226,7 @@ pub fn create_letters(seats: &[CreateSeat], inputs: &LetterInputs) -> Result<Cre
                 )
             } else {
                 // The card takes the fingerprint of the key given beside the
-                // md1's own (errata E-UFP-1).
+                // md1's own (errata E135).
                 format!(
                     "seat {i}: the md1 declares no fingerprint here, the key given for it says {c}, and nothing in this run checks that: its holder's check below is the only check"
                 )

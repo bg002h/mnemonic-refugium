@@ -92,7 +92,7 @@ pub fn tree_costs(tree: &Node) -> Result<Vec<PathCost>, Error> {
 /// [`tree_costs`]' figure with a sighash byte on every Schnorr signature
 /// (65 bytes, BIP 341), which a signer that names its sighash type writes, and
 /// with the 1 WU that an input without a witness weighs beside one with a
-/// witness (errata E-APW-1). An ECDSA signature is 72 bytes in both, the largest
+/// witness (errata E138). An ECDSA signature is 72 bytes in both, the largest
 /// with a low S.
 pub fn tree_max_weights(tree: &Node) -> Result<Vec<PathCost>, Error> {
     Ok(tree_weights(tree)?

@@ -1002,7 +1002,7 @@ pub fn check_witness(
 }
 
 /// Refuses a master fingerprint that the seats' own keys and paths disprove
-/// (errata E-UFP-1): no seed is needed to see it. `seats` holds each seat's
+/// (errata E135): no seed is needed to see it. `seats` holds each seat's
 /// origin path, its key and the fingerprint the new card would declare for
 /// it (`None` on a card without fingerprints). In order, by seat:
 ///
