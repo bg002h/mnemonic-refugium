@@ -135,7 +135,7 @@ fn a24(i: u32) -> Seed {
 
 /// A record run on the owner-heir preset, hot `@0` (seed A fills no
 /// seat), child A/24/`i`, `--first-hot-child A`.
-fn oh_record(i: u32) -> Cr {
+pub(super) fn oh_record(i: u32) -> Cr {
     rec(
         oh_hot_seeds(&[1]).with(&["--first-hot-child", "A"]),
         &value_a(ChildLength::Words24, i),
