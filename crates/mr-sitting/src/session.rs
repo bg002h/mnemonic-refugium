@@ -109,14 +109,12 @@ fn finalized_card_requires_every_part_in_order() {
 
 /// The line that refuses `pass` for a space at an end (ST-PP-10), unless
 /// [`PASSPHRASE_EXACT`]; `may_be_empty` as the question allows none.
-fn edge_line(pass: &str, may_be_empty: bool) -> Option<String> {
+fn edge_line(pass: &str, may_be_empty: bool, practice: bool) -> Option<String> {
     if PASSPHRASE_EXACT.load(std::sync::atomic::Ordering::Relaxed) {
         return None;
     }
     mr_codec::app::root::passphrase_edge_line(pass, None)?;
-    let only = pass
-        .trim_matches(|c: char| c.is_whitespace() || c == '\u{feff}')
-        .is_empty();
+    let only = mr_codec::app::root::passphrase_edge_interior(pass).is_empty();
     let (what, again) = match (only, may_be_empty) {
         (false, _) => (
             "begins or ends with",
@@ -128,8 +126,13 @@ fn edge_line(pass: &str, may_be_empty: bool) -> Option<String> {
             "Type your passphrase here, or press Enter alone for none.",
         ),
     };
+    if practice {
+        return Some(format!(
+            "the passphrase {what} spaces, tabs or a byte-order mark, so it was not used. For practice, choose a passphrase without them."
+        ));
+    }
     Some(format!(
-        "the passphrase {what} spaces, tabs or a byte-order mark, so it was not used. {again} If they are part of the passphrase, this sitting cannot take it: stop the sitting (Ctrl-C) and run the same command again with --passphrase-exact added after `mr-sitting sit`. The stop wipes the seeds made so far."
+        "the passphrase {what} spaces, tabs or a byte-order mark, so it was not used. {again} If they are part of the passphrase, this sitting cannot take it: stop the sitting (Ctrl-C) and run the same command again with --passphrase-exact added after `mr-sitting sit`. Stopping loses the rolls and wipes the seeds made so far. The flag takes every passphrase in the new sitting exactly as typed."
     ))
 }
 
@@ -2179,7 +2182,7 @@ impl Session<'_, '_> {
                 ));
                 continue;
             }
-            if let Some(line) = edge_line(&a, false) {
+            if let Some(line) = edge_line(&a, false, self.is_practice()) {
                 self.say(&line);
                 continue;
             }
@@ -4145,7 +4148,7 @@ impl Session<'_, '_> {
                     }
                     let a = loop {
                         let secret = self.ask_hidden()?;
-                        if let Some(line) = edge_line(&secret, !explicit) {
+                        if let Some(line) = edge_line(&secret, !explicit, self.is_practice()) {
                             self.say(&line);
                             continue;
                         }
@@ -5134,10 +5137,28 @@ fn and_list(letters: &[char]) -> String {
 #[cfg(test)]
 mod edge_line_tests {
     #[test]
+    fn st_pp_10_practice_does_not_suggest_an_unavailable_flag() {
+        let line = super::edge_line(" x", false, true).unwrap();
+        assert!(!line.contains("--passphrase-exact"));
+    }
+
+    #[test]
+    fn st_pp_10_exact_scope() {
+        let line = super::edge_line(" x", false, false).unwrap();
+        assert!(line.contains("every passphrase") && line.contains("rolls"));
+    }
+
+    #[test]
+    fn st_pp_10_line_separator_is_not_an_edge_space() {
+        let line = super::edge_line(" \u{2028}", false, false).unwrap();
+        assert!(line.contains("begins or ends with"));
+    }
+
+    #[test]
     fn st_pp_10_of_spaces_only() {
-        let no = super::edge_line("  ", false).unwrap();
+        let no = super::edge_line("  ", false, false).unwrap();
         assert!(no.starts_with("the passphrase held only spaces, tabs or a byte-order mark, so it was not used. Type your passphrase here. If they are part"), "{no}");
-        let may = super::edge_line("  ", true).unwrap();
+        let may = super::edge_line("  ", true, false).unwrap();
         assert!(
             may.contains(
                 "Type your passphrase here, or press Enter alone for none. If they are part"

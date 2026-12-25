@@ -350,7 +350,7 @@ fn ms_sit_passphrase_edge_space() {
     );
 }
 
-const ST_PP_10: &str = "the passphrase begins or ends with spaces, tabs or a byte-order mark, so it was not used. If they are only a slip, type it again without them. If they are part of the passphrase, this sitting cannot take it: stop the sitting (Ctrl-C) and run the same command again with --passphrase-exact added after `mr-sitting sit`. The stop wipes the seeds made so far.";
+const ST_PP_10: &str = "the passphrase begins or ends with spaces, tabs or a byte-order mark, so it was not used. If they are only a slip, type it again without them. If they are part of the passphrase, this sitting cannot take it: stop the sitting (Ctrl-C) and run the same command again with --passphrase-exact added after `mr-sitting sit`. Stopping loses the rolls and wipes the seeds made so far. The flag takes every passphrase in the new sitting exactly as typed.";
 
 /// The whole road ST-PP-10 names for a passphrase that does end in a space:
 /// refused, Ctrl-C, the same plan and hand-back again with
