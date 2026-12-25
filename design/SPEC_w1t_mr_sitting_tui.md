@@ -2332,7 +2332,7 @@ network is not in the plan file: a mainnet kit shown without `--network main` is
    text; anything else is ST-QV-09 r-unknown.
 4. Consecutive card records of one kind and one seat binding (or none) form one card; a kit line ends the card before it;
    an `mk1` run also splits where the record's string-layer chunk-set id changes (a record with no chunk-set id has none to
-   change). Cards are numbered 1, 2, … in file order.
+   change). An unreadable header has no known id, so it splits from a known id. Part counts describe display groups only and do not establish completeness. Cards are numbered 1, 2, … in file order.
 5. A public kit with no entry is ST-QV-10. A public kit holds no digest line, so there is no digest check; checksum faults
    show under D as for a plan (`Cannot decode key: …`, `Cannot decode wallet for <network>: …`).
 6. The QR and `T` show the entry's exact text (a seat's key record without `@<s>=`). D shows a card as for a plan (on its
