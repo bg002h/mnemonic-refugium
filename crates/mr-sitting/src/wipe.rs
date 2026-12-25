@@ -1827,6 +1827,41 @@ mod emergency_tests {
     }
 
     #[test]
+    fn emergency_helpers_have_no_direct_blocking_locks() {
+        let source = include_str!("wipe.rs");
+        for name in [
+            "emergency_body",
+            "em_write",
+            "em_wipe",
+            "em_slot",
+            "em_digits",
+            "em_hard_02",
+            "em_errno",
+        ] {
+            let prefix = format!("\nfn {name}(");
+            let body = source
+                .split_once(&prefix)
+                .unwrap()
+                .1
+                .split_once("\n}")
+                .unwrap()
+                .0;
+            let compact: String = body.split_whitespace().collect();
+            for call in [
+                ".lock(",
+                ".read(",
+                ".write(",
+                ".wait(",
+                "Mutex::lock(",
+                "RwLock::read(",
+                "RwLock::write(",
+            ] {
+                assert!(!compact.contains(call), "{name} calls {call}");
+            }
+        }
+    }
+
+    #[test]
     fn ms_eos_emergency_allocates_nothing() {
         let rt = std::path::PathBuf::from(format!("/dev/shm/ms-em-{}", std::process::id()));
         let dir = rt.join("refugium-sitting");
