@@ -759,6 +759,11 @@ pub(crate) fn describe_card(records: &[String], network: mr_codec::Network) -> S
             Err(e) => format!("Cannot decode key: {e}"),
         };
     }
+    if records[0].starts_with("md1") {
+        if let Some(Some(sentence)) = card_fault(records) {
+            return sentence;
+        }
+    }
     if !records[0].starts_with("mr1") {
         return "Descriptor card. T shows the exact backup record.".into();
     }
@@ -1118,6 +1123,22 @@ mod public_kit_tests {
 
     /// CRLF, surrounding spaces, `@0=`, comments with any UTF-8, and the split of an `mk1` run
     /// where the chunk-set id changes.
+    #[test]
+    fn kit_view_reports_unread_descriptor_versions() {
+        let mut count = 0;
+        for row in include_str!("../../../testdata/version-rule.tsv").lines() {
+            let fields: Vec<_> = row.split('\t').collect();
+            if let [_, "md1", "version", strings, sentence, ..] = fields[..] {
+                let records = strings.split(',').map(str::to_owned).collect::<Vec<_>>();
+                let text =
+                    on_codec_stack(|| describe_card(&records, mr_codec::Network::Signet)).unwrap();
+                assert!(text.contains(sentence), "{text}");
+                count += 1;
+            }
+        }
+        assert!(count > 0);
+    }
+
     #[test]
     fn ms_kit_view_public_kit_reader_edges() {
         let kit = format!(
