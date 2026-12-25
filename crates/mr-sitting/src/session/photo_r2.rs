@@ -15,7 +15,7 @@ impl Session<'_, '_> {
     /// SI-PHOTO. Enter is no; `sheet` makes the page and reads a photo of it back. The kept sheet is
     /// the printed page only (R-10); `creator_sheet_verified` is true only after a read-back passed.
     pub(super) fn photo_r2(&mut self) -> R<()> {
-        // W9 (SI-PHOTO erratum, ST-HARD-18): no offer the photo check could not keep locked.
+        // W9 (SI-PHOTO erratum, ST-HARD-18): offer the photo check only if it fits in locked memory.
         // W7 skip: the "every backup" sentences name the exception.
         let except = if self.r2_unread().is_empty() {
             ""

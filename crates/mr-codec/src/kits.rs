@@ -719,7 +719,7 @@ pub struct KitRoot {
 /// shape's own slot 0; fold I final review, WA-C1).
 #[derive(Debug, Clone)]
 pub struct KitShape<'a> {
-    /// The shape's number, from 1.
+    /// The shape's number, from 1 for the kit list. In chain_shapes each card numbers from 0.
     pub k: usize,
     /// The shape's evaluator, in the shape's own `@j`.
     pub ev: &'a Evaluator,

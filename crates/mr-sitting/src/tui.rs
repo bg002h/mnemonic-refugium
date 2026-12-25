@@ -51,11 +51,10 @@ const ST_T_09: &str = "y: yes  n or Esc: no";
 const ST_BK_06B_KEYS: &str = "n or Esc: no";
 const ST_T_05: &str = "  PgUp/PgDn: scroll";
 const ST_T_10: &str = "Up/Down, PgUp/PgDn: scroll  Esc: close";
-/// ST-G-03.
-/// What starts the TUI (§3.7).
 /// The refusal of a TUI answer that holds a byte that is not UTF-8 text (pp-s1-1).
 const NON_UTF8_ANSWER: &str = "this answer holds a character that is not UTF-8 text (set the terminal to UTF-8): type it again";
 
+/// What starts the TUI (§3.7).
 const ENTER_SEQ: &str = "\x1b[?1049h\x1b[?1000h\x1b[?1006h\x1b[2J";
 /// What every exit path writes before restoring termios (§3.7).
 const LEAVE_SEQ: &str = "\x1b[2J\x1b[3J\x1b[?1000l\x1b[?1006l\x1b[?1049l";

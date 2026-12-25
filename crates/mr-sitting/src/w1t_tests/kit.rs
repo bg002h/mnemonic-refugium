@@ -694,6 +694,7 @@ mod g6 {
 
     /// No TCP socket of this process listens (K7.8's not-served form serves nothing): the
     /// LISTEN rows of `/proc/net/tcp` whose inode is one of this process's sockets.
+    /// Run with nextest only. A concurrent test in this process could own a listener.
     fn no_listener() {
         let mine: Vec<String> = std::fs::read_dir("/proc/self/fd")
             .expect("fds")

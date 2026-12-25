@@ -352,7 +352,7 @@ struct Session<'a, 'u> {
     r2_delivered: bool,
     /// W5: the record screen being shown is an r2 paper copy's (SI-7d), so `P` may be offered.
     r2_paper_show: bool,
-    /// W5: a one-seed page was written to the RAM folder (ST-W-01e).
+    /// W5: a one-seed page was written to the RAM folder (SI-10's printer line).
     seed_page_printed: bool,
     inp: Inputs<'a>,
     ui: &'u mut dyn Ui,

@@ -314,8 +314,9 @@ pub trait Ui {
     fn hold(&mut self) -> Option<()> {
         Some(())
     }
-    /// A multi-line answer begins (`true`) or its input ends (`false`).
+    /// The layout for the seed entry screen.
     fn seed_form(&mut self, _form: crate::tui::seed_form::SeedForm) {}
+    /// A multi-line answer begins (`true`) or its input ends (`false`).
     fn block(&mut self, _on: bool) {}
     /// ST-PL-17's lines on the words screen, `b` toggling them (the TUI only).
     fn set_toggle(&mut self, _lines: Vec<String>) {}
@@ -344,8 +345,9 @@ pub trait Ui {
     fn forget_screen(&mut self) {}
     /// ST-T-01, the banner (the TUI only).
     fn banner(&mut self, _text: &str) {}
-    /// The step list's rows with their marks (the TUI only, §T5.1).
+    /// The participant labels for this sitting.
     fn people(&mut self, _people: Vec<String>) {}
+    /// The step list's rows with their marks (the TUI only, §T5.1).
     fn steps(&mut self, _rows: Vec<crate::tui::StepRow>) {}
     /// The step the holder chose in the list (the TUI only, §T6): the
     /// answer that was being read returned `None` for it.

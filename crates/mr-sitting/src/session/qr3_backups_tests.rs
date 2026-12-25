@@ -1150,6 +1150,7 @@ fn ms_r2_public_skip_receipt_state_and_end_texts() {
     );
 }
 
+/// Skipping a printed copy names the exception when the recovery sheet is withheld.
 #[test]
 fn ms_r2_public_skip_withheld_sheet_names_exception() {
     let d = ramdir("w9skip");
