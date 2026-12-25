@@ -3027,3 +3027,26 @@ fn moh_w_b11_1_checks_the_fingerprint_like_b10() {
         "{flat}"
     );
 }
+
+#[test]
+fn heir_hand_copy_identifies_the_holder_and_device_step() {
+    for here in [false, true] {
+        let mut ui = Mh::new(&[""]);
+        let mut s = moh_after_b6(&mut ui, false, false, None);
+        s.moh_b.heir_here = Some(here);
+        assert!(s.moh_b8_hand(2, true).is_ok());
+        drop(s);
+        assert_eq!(
+            ui.count("Seed C gets its own backup because Carol does not hold root 1."),
+            1
+        );
+        assert_eq!(
+            ui.count("Carol loads seed C later from this page."),
+            usize::from(!here)
+        );
+        assert_eq!(
+            ui.count("Make seed C's backup, then load seed C on Carol's signing device."),
+            usize::from(here)
+        );
+    }
+}

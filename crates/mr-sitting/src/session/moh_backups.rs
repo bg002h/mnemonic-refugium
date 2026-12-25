@@ -472,7 +472,7 @@ impl Session<'_, '_> {
     }
 
     /// B8 by hand: the title, only the form chosen, and for root 1 its fingerprint.
-    fn moh_b8_hand(&mut self, i: usize, ms1: bool) -> R<()> {
+    pub(super) fn moh_b8_hand(&mut self, i: usize, ms1: bool) -> R<()> {
         let m = &self.made[self.plates[i].key];
         let title = self.plates[i].title.clone();
         let words = Seed::from_entropy(SeedLanguage::English, &m.entropy, "")
