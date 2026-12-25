@@ -282,11 +282,7 @@ mod tests {
             std::fs::write(&path, &file).expect("write the golden");
         }
         let golden = std::fs::read(&path).expect("tests/fixtures/receipt-v1.golden.json");
-        assert_eq!(
-            String::from_utf8_lossy(&file),
-            String::from_utf8_lossy(&golden),
-            "the result file of the fixed inputs"
-        );
+        assert_eq!(file, golden, "the result file of the fixed inputs");
     }
 
     /// Pm28 (4.4): a `main` receipt never has `test_network_skip` true.
