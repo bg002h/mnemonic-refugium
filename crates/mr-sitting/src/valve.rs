@@ -404,6 +404,19 @@ mod tests {
         assert_eq!(left, 0, "freed block keeps {left} marker bytes");
     }
 
+    #[test]
+    fn aligned_free_zeroes_marker_bytes() {
+        let mem = File::open("/proc/self/mem").unwrap();
+        let block = black_box(vec![u64::from_ne_bytes([MARK; 8]); N / 8]);
+        let guard = black_box(vec![1u8; 64]);
+        let addr = block.as_ptr() as usize;
+        assert!(std::mem::align_of_val(&block[..]) > 1);
+        drop(block);
+        let left = residue(&mem, addr);
+        drop(guard);
+        assert_eq!(left, 0);
+    }
+
     /// A grown block moves, keeps its bytes, and its old block reads zero.
     #[test]
     fn ms_valve_realloc_grow_zeroes_old() {
