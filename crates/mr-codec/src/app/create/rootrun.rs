@@ -1544,9 +1544,9 @@ mod tests {
 
     #[test]
     fn both_plate_line_builders_return_wiping_owners() {
-        let _root: fn(&[RootRun]) -> Result<Zeroizing<Vec<String>>, Failure> = root_plate_lines;
-        let _kit: fn(&[RootRun], &Kits, Option<&Seed>) -> Result<Zeroizing<Vec<String>>, Failure> =
-            plate_lines;
+        type Lines = Result<Zeroizing<Vec<String>>, Failure>;
+        let _root: fn(&[RootRun]) -> Lines = root_plate_lines;
+        let _kit: fn(&[RootRun], &Kits, Option<&Seed>) -> Lines = plate_lines;
     }
 
     #[test]
