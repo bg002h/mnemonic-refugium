@@ -1893,6 +1893,19 @@ mod plain_frame_tests {
         );
     }
 
+    #[test]
+    fn readback_labels_compact_scans() {
+        let mut t = Tui::with_port(Null, true);
+        t.seed_form(seed_form::SeedForm {
+            title: "Read back".into(),
+            instruction: "Scan CompactSeedQR or type words".into(),
+            notice: String::new(),
+        });
+        t.seed_editing = true;
+        t.block_at = Some(0);
+        assert!(t.frame_now().contains("Seed words or ms1 or CompactSeedQR"));
+    }
+
     /// Standalone verification uses the shared layout and masks hidden input.
     #[test]
     fn ms_w1t_verify_shared_frame() {

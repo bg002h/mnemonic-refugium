@@ -38,7 +38,12 @@ impl SeedForm {
             row += 1;
         }
         row += 1;
-        put(row, x, "Seed words or ms1", width, true);
+        let label = if self.instruction.contains("CompactSeedQR") {
+            "Seed words or ms1 or CompactSeedQR"
+        } else {
+            "Seed words or ms1"
+        };
+        put(row, x, label, width, true);
         row += 1;
         let edge = |a, b| format!("{a}{}{b}", rule.to_string().repeat(width - 2));
         let corners = if unicode {

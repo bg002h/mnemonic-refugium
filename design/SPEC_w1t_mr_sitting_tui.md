@@ -1279,7 +1279,7 @@ Each id occurs once in this table; an id also in base §15 is a rewrite ("replac
 | ST-T-24 | T | the rail's title (row 4, column 2): `SITTING`, or `PLATE CHECK` in `verify` (§T19.9 item L) |
 | ST-T-25 | T | the task title (§T19.9 item L), by the current step: `Prepare for the sitting` (Start); `Collect randomness` (random bits); `Set the passphrase` (a passphrase sub-step); `Create the root seed` (Root); `Prepare the wallet seed` (a key seed); `Enter a seed` (a brought seed or its words); `Prepare the phone wallet`; `Check the backup plate` (a plate); `Check the seed words` (the words of a key seed or the phone wallet seed); `Hand back to the wallet`; `Check the wallet`; `Protect the plate bundle`; `Prepare the steel plates`; `Finish the sitting` (End); in `verify` `Verify a backup plate`; any other `Sitting`; two screens set their own: `Enter dice rolls` (the live dice screen) and `Record the seed backup` (ST-SW-01's screen) |
 | ST-T-26 | T | `Enter: continue  PgUp/PgDn: scroll  Ctrl-C: quit` (`verify`'s key line outside its plate form; §T19.9 item L) |
-| ST-SF-01 | T | `Seed words or ms1` (the seed form's field label; §T19.9 item S) |
+| ST-SF-01 | T | `Seed words or ms1`, or `Seed words or ms1 or CompactSeedQR` when the instructions offer CompactSeedQR (the seed form's field label; §T19.9 item S) |
 | ST-SF-02 | T | `Finish with an empty line. If the scanner sends Enter, press Enter once more.` (the seed form's help line) |
 | ST-SF-03 | T | `Enter accepts the practice input.` (the help line instead of ST-SF-02 in a practice sitting) |
 | ST-SF-04 | T | `Esc  All steps      Ctrl-G  Glossary      Ctrl-Q  Quit` (the seed form's key line, six spaces between the pairs; in `verify` `Enter  Submit line      Ctrl-C  Quit`) |
