@@ -17782,6 +17782,7 @@ the header cleaner than a must-be-0 flag would. With it goes
     passphrase to whoever holds the card and that seed's plate (§1a: the
     kit exception); every mk1 plate must then carry its origin
     fingerprint (§4)". `--no-fingerprints` prints its consequences:
+    When the creator has no seed seats, say so instead of listing seats. Keep the device-record, plate and heir warnings, and describe the offline check as requiring a matching seed. Otherwise:
     "nothing on the card confirms seats <list>: keep the device record
     of every seat with the creator's kit, and bring it to every `mr
     address` and `mr verify`, or pass `--accept-unconfirmed-seeds`;
