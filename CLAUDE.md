@@ -85,8 +85,11 @@ Linux only; spec `design/SPEC_mr_sitting.md`).
   nextest: `cargo test --locked -p <crate> --test <cli_tests|codec_tests|sitting_tests> --
   --exact <file>::<row>` (each test's name is `<file>::<row>`, see below).
 - Integration tests build as ONE binary per crate: `tests/all.rs` lists every
-  `tests/*.rs` file by `#[path]` (`cli_tests`, `codec_tests`, `sitting_tests`; `m14_regtest`
-  stays its own binary). A new test file goes in `tests/` as before AND gets a
+  `tests/*.rs` file by `#[path]` (`cli_tests`, `codec_tests`, `sitting_tests`; except
+  for the separate test binaries in each crate’s Cargo.toml). For example,
+  `scrub_residue` uses its own global allocator. Run it with
+  `cargo nextest run --locked -p mr-codec --test scrub_residue` or, without
+  nextest, `cargo test --locked -p mr-codec --test scrub_residue`. A new test file goes in `tests/` as before AND gets a
   `#[path] mod` line in `all.rs` (the `every_test_file_is_listed` test fails
   otherwise). A shared helper dir `<name>/mod.rs` is declared once in `all.rs`;
   test files reach it with `use crate::<name>;`, never `mod <name>;`. insta
