@@ -783,9 +783,10 @@ impl Session<'_, '_> {
             (t.label.clone(), t.kit.clone(), t.value.clone())
         };
         let (x, y) = (p + 1, plans.len());
+        let digest = plan_digest(&plans[p]);
         loop {
             self.say(&format!(
-                "engrave backup \"{label}\" for {kit} again: {value}. Payload {x} of {y} should still be on the SeedHammer: choose this card there, cut it again, then press Enter. If the payload is not there, connect the SeedHammer in BOOTSEL, then type write to write it again:"
+                "engrave backup \"{label}\" for {kit} again: {value}. Payload {x} of {y} should still be on the SeedHammer: compare digest {digest}, choose this card, cut it again, press Back on the SeedHammer, then press Enter here. If the payload is not there, connect the SeedHammer in BOOTSEL, then type write to write it again:"
             ));
             match trim_eol(&self.ask()?).to_ascii_lowercase().as_str() {
                 "" => return Ok(true),
@@ -797,7 +798,7 @@ impl Session<'_, '_> {
                 return Ok(false);
             }
             self.say(&format!(
-                "Payload {x} of {y} is on the SeedHammer again. Compare this digest on the engraver before cutting: {}. Cut this card again, then press Enter.",
+                "Payload {x} of {y} is on the SeedHammer again. Compare this digest on the engraver before cutting: {}. Cut this card again, press Back on the SeedHammer, then press Enter here.",
                 plan_digest(&plans[p])
             ));
             self.ask()?;
@@ -916,7 +917,10 @@ impl Session<'_, '_> {
                 continue;
             }
             let digest = plan_digest(plan);
-            self.ui.named("Engrave the public cards",&format!("Payload {} of {}. Connect one SeedHammer in BOOTSEL. Compare this digest on the engraver before cutting: {digest}", p+1, plans.len()));
+            self.ui.named("Engrave the public cards",&format!("Payload {} of {}. Connect one SeedHammer in BOOTSEL, then press Enter to write. Compare this digest on the engraver before cutting: {digest}", p+1, plans.len()));
+            while !trim_eol(&self.ask()?).is_empty() {
+                self.say("Press Enter when the SeedHammer is in BOOTSEL.");
+            }
             loop {
                 if self.r2_kit_write(plan)? {
                     self.say("Compare the digest, cut this payload’s cards, then press Enter.");

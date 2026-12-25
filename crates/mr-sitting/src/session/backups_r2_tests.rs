@@ -987,6 +987,7 @@ fn ms_r2_public_steel_label_plate_made_on_paper() {
         "y",
         "",
         "steel",
+        "",
         "f",
         "",
         MR1,
@@ -1093,7 +1094,7 @@ fn ms_r2_public_steel_planned_item_written_not_made_on_paper() {
     let dir = PathBuf::from(format!("/dev/shm/mr-w0-ok-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).expect("runtime");
-    let mut ui = say(&["", "steel", "", MR1, "y"]);
+    let mut ui = say(&["", "steel", "", "", MR1, "y"]);
     let mut s = session(&mut ui, &[("Bob", "creator")]);
     s.ram = Ram::create(&dir).ok();
     s.kit_program = Some(PathBuf::from("/bin/true"));
@@ -1278,7 +1279,7 @@ fn kit_steps(said: &[String]) -> Vec<&'static str> {
 
 const KIT_MENU: &str =
     "type it again (a), make it again (e), make it on paper instead (f), or stop the sitting (q)?";
-const CUT_AGAIN: &str = "engrave backup \"Key plate (mk1) seat 1 part 1 of 1\" for Bob again: mk1qqqqqqqqqqqqqq. Payload 1 of 2 should still be on the SeedHammer: choose this card there, cut it again, then press Enter. If the payload is not there, connect the SeedHammer in BOOTSEL, then type write to write it again:";
+const CUT_AGAIN: &str = "engrave backup \"Key plate (mk1) seat 1 part 1 of 1\" for Bob again: mk1qqqqqqqqqqqqqq. Payload 1 of 2 should still be on the SeedHammer: compare digest 1111, choose this card, cut it again, press Back on the SeedHammer, then press Enter here. If the payload is not there, connect the SeedHammer in BOOTSEL, then type write to write it again:";
 
 fn times(said: &[String], line: &str) -> usize {
     said.iter().filter(|l| *l == line).count()
@@ -1296,8 +1297,10 @@ fn ms_r2_public_steel_read_back_before_next_write_and_wipe() {
             "",
             "steel",
             "",
+            "",
             MR1,
             MK1,
+            "",
             "",
             MR1,
             MK1_EXTRA,
@@ -1341,7 +1344,7 @@ fn ms_r2_public_steel_bad_plate_cut_again() {
     let r = kit_run(
         "again",
         &[
-            "", "steel", "", MR1, "mk1bad", "e", "huh", "", MK1, "", MR1, MK1_EXTRA, "y",
+            "", "steel", "", "", MR1, "mk1bad", "e", "huh", "", MK1, "", "", MR1, MK1_EXTRA, "y",
         ],
         &[],
         false,
@@ -1360,7 +1363,7 @@ fn ms_r2_public_steel_bad_plate_written_again() {
     let r = kit_run(
         "write",
         &[
-            "", "steel", "", MR1, MK1, "", MR1, "mk1bad", "e", "write", "", MK1_EXTRA, "y",
+            "", "steel", "", "", MR1, MK1, "", "", MR1, "mk1bad", "e", "write", "", MK1_EXTRA, "y",
         ],
         &[],
         false,
@@ -1368,7 +1371,7 @@ fn ms_r2_public_steel_bad_plate_written_again() {
     assert_eq!(
         times(
             &r.said,
-            "Payload 2 of 2 is on the SeedHammer again. Compare this digest on the engraver before cutting: 2222. Cut this card again, then press Enter."
+            "Payload 2 of 2 is on the SeedHammer again. Compare this digest on the engraver before cutting: 2222. Cut this card again, press Back on the SeedHammer, then press Enter here."
         ),
         1,
         "{:#?}",
@@ -1386,7 +1389,8 @@ fn ms_r2_public_steel_bad_plate_write_fails_then_paper() {
     let r = kit_run(
         "fail",
         &[
-            "", "steel", "", MR1, "mk1bad", "e", "write", "f", "", MK1, "", MR1, MK1_EXTRA, "y",
+            "", "steel", "", "", MR1, "mk1bad", "e", "write", "f", "", MK1, "", "", MR1, MK1_EXTRA,
+            "y",
         ],
         &[2],
         false,
@@ -1409,7 +1413,7 @@ fn ms_r2_public_steel_bad_plate_both_keeps_paper_copy() {
         "both",
         &[
             "", "both", "", MR1, "", MK1, "", MR1, "", MK1_EXTRA, // paper
-            "", MR1, "mk1bad", "f", "", MR1, MK1_EXTRA, "y",
+            "", "", MR1, "mk1bad", "f", "", "", MR1, MK1_EXTRA, "y",
         ],
         &[],
         false,
@@ -1440,7 +1444,7 @@ fn card_run(name: &str, answers: &[&str]) -> (bool, Vec<String>, Vec<Vec<&'stati
     let dir = PathBuf::from(format!("/dev/shm/mr-cardrun-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).expect("runtime");
-    let mut ui = say(&[&["", "steel", ""], answers].concat());
+    let mut ui = say(&[&["", "steel", "", ""], answers].concat());
     let mut s = session(&mut ui, &[("Bob", "creator")]);
     s.ram = Ram::create(&dir).ok();
     s.kit_program = Some(PathBuf::from("/bin/true"));
@@ -1512,7 +1516,7 @@ fn ms_r2_public_steel_cut_again_other_part_to_paper() {
 fn ms_r2_public_steel_read_back_names_the_kit() {
     let r = kit_run(
         "kit",
-        &["", "steel", "", MR1, MK1, "", MR1, MK1_EXTRA, "y"],
+        &["", "steel", "", "", MR1, MK1, "", "", MR1, MK1_EXTRA, "y"],
         &[],
         false,
     );
@@ -1531,7 +1535,9 @@ fn ms_r2_public_steel_read_back_names_the_kit() {
 fn ms_r2_public_steel_write_fails_paper_for_that_payload_only() {
     let r = kit_run(
         "sf",
-        &["", "steel", "f", "", MR1, "", MK1, "", MR1, MK1_EXTRA, "y"],
+        &[
+            "", "steel", "", "f", "", MR1, "", MK1, "", "", MR1, MK1_EXTRA, "y",
+        ],
         &[1],
         false,
     );
@@ -1551,7 +1557,7 @@ fn ms_r2_public_steel_write_fails_paper_for_that_payload_only() {
 fn ms_r2_public_steel_stop_half_way_writes_and_wipes_nothing_more() {
     let r = kit_run(
         "stop",
-        &["", "steel", "", MR1, "mk1bad", "q", "stop", "", ""],
+        &["", "steel", "", "", MR1, "mk1bad", "q", "stop", "", ""],
         &[],
         false,
     );
@@ -1652,5 +1658,50 @@ fn ms_two_root_labels_follow_the_root_numbers() {
             ("Root 1 label plate", "FIRST", &["paper"][..]),
             ("Root 2 label plate", "SECOND", &["paper"][..])
         ]
+    );
+}
+
+#[test]
+fn wait_for_bootsel_before_public_write() {
+    let mut ui = say(&["", "steel"]);
+    let mut s = session(&mut ui, &[("Bob", "creator")]);
+    assert!(
+        s.backups_r2((
+            "binding".into(),
+            vec![item("Bob", "Refugium card (mr1) part 1 of 1", MR1)],
+            vec![format!("digest 1111\nrecord {MR1}\nend\n")]
+        ))
+        .is_err()
+    );
+    assert!(!s.public_device_used);
+    drop(s);
+    assert!(
+        ui.0.iter()
+            .any(|l| l.contains("BOOTSEL, then press Enter to write"))
+    );
+}
+
+#[test]
+fn public_recut_names_digest_and_back_button() {
+    let mut ui = say(&["mr1bad", "e", "", MR1]);
+    let mut s = session(&mut ui, &[("Bob", "creator")]);
+    s.r2_items = vec![super::backups_r2::R2Item {
+        kit: "Bob".into(),
+        label: "Refugium card (mr1) part 1 of 1".into(),
+        value: MR1.into(),
+        kind: "mr1",
+        copies: Vec::new(),
+        plate: None,
+        unread: false,
+    }];
+    let plans = [format!("digest 1111\nrecord {MR1}\nend\n")];
+    assert!(matches!(
+        s.r2_copy_public(0, Some((0, &plans)), false),
+        Ok(true)
+    ));
+    drop(s);
+    assert!(
+        ui.0.iter()
+            .any(|l| l.contains("digest 1111") && l.contains("press Back"))
     );
 }
