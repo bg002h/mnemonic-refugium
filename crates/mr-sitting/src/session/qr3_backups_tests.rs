@@ -1395,3 +1395,21 @@ fn ms_r2_receipt_error_stops_before_delivery() {
         "The sitting receipt cannot be made: Missing finalized wallet. Nothing is delivered."
     )));
 }
+
+#[test]
+fn public_print_failure_uses_hand_copy_prompts() {
+    let parent = tempfile::tempdir_in("/dev/shm").unwrap();
+    let d = parent.path().to_path_buf();
+    let mut answers = s(&["", "", "print"]);
+    answers.extend(readbacks(&[MR1_A, MK1_A, MR1_B, MK1_B]));
+    let mut ui = t(true, &answers, &[], Some(&d));
+    {
+        let mut x = r2(&mut ui, Some(&d));
+        std::fs::create_dir(d.join("refugium-sitting").join("public-backups.html")).unwrap();
+        let _ = x.backups_r2(two_kits());
+    }
+    let said = ui.said.join("\n");
+    assert!(said.contains("[Printing unavailable]"));
+    assert!(!said.contains(PUB_AFTER));
+    assert_eq!(said.matches("type or scan the strings of").count(), 4);
+}
