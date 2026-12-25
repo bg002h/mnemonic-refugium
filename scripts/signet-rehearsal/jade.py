@@ -3,6 +3,7 @@
 Run with /scratch/venvs/jade-client/bin/python (jade_client 1.0.41, from the
 Blockstream/Jade tag 1.0.41, with the `requests` extra for the pinserver).
 
+  Set EXPECTED_JADE_FP to eight hex digits for register, address and sign.
   jade.py register NAME POLICY_FILE   # POLICY_FILE: `mr member --as policy` output
   jade.py list
   jade.py address NAME BRANCH INDEX   # BRANCH 0 receive, 1 change (the <M;N> index)
@@ -20,6 +21,8 @@ get_registered_descriptors, L1116 register_descriptor, L1147
 get_receive_address (descriptor_name, L1215), L1980 sign_psbt.
 """
 import base64
+import hashlib
+import os
 import json
 import re
 import sys
@@ -51,15 +54,38 @@ def policy(path):
     return tmpl, keys
 
 
+def master_fingerprint(jade):
+    """BIP32 master fingerprint from the unlocked testnet account."""
+    text = jade.get_xpub(NETWORK, [])
+    if not isinstance(text, str) or len(text) != 111 or not text.startswith('tpub'):
+        raise ValueError('expected a testnet master extended public key')
+    value = 0
+    for char in text:
+        value = value * 58 + '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz'.index(char)
+    raw = value.to_bytes(82, 'big')
+    digest = hashlib.sha256(raw[:78]).digest()
+    if (hashlib.sha256(digest).digest()[:4] != raw[78:] or
+            raw[:13] != bytes.fromhex('043587cf') + bytes(9) or raw[45] not in (2, 3)):
+        raise ValueError('invalid testnet master extended public key')
+    return hashlib.new('ripemd160', hashlib.sha256(raw[45:78]).digest()).hexdigest()[:8]
+
+
 def main(argv):
     global READY
     cmd, args = argv[1], argv[2:]
     if cmd not in ARGS or len(args) != ARGS[cmd]:   # before any PIN entry
         print(f'jade.py: bad command or arguments: {" ".join(argv[1:])}', file=sys.stderr)
         sys.exit(64)
+    expected = os.environ.get('EXPECTED_JADE_FP', '').lower()
+    if cmd != 'list' and not re.fullmatch('[0-9a-f]{8}', expected):
+        print('jade.py: set EXPECTED_JADE_FP to eight hex digits', file=sys.stderr)
+        sys.exit(64)
     with JadeAPI.create_serial() as jade:
         if not jade.auth_user(NETWORK):
             print('jade.py: Jade not unlocked for ' + NETWORK, file=sys.stderr)
+            sys.exit(2)
+        if cmd != 'list' and master_fingerprint(jade) != expected:
+            print('jade.py: fingerprint mismatch, check the connected Jade and active wallet', file=sys.stderr)
             sys.exit(2)
         READY = True
         if cmd == 'register':

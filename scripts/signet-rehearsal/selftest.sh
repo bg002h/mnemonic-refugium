@@ -120,6 +120,10 @@ class _Api:
         return self
     def __exit__(self, *a): return False
     def auth_user(self, net): return os.environ.get('STUB_MODE') != 'locked'
+    def get_xpub(self, net, path):
+        assert net == 'testnet' and path == []
+        # BIP32 test vector 1 master on testnet, fingerprint 3442193e.
+        return 'tpubD6NzVbkrYhZ4XgiXtGrdW5XDAPFCL9h7we1vwNCpn8tGbBcgfVYjXyhWo4E1xkh56hjod1RhGjxbaTLV3X4FyWuejifB9jusQ46QzG87VKp' if os.environ.get('STUB_MODE') != 'badkey' else 'invalid'
     def register_descriptor(self, *a): raise RuntimeError('refused: bad descriptor')
     def get_registered_descriptors(self): return {}
 class JadeAPI:
@@ -197,6 +201,14 @@ t_jade_py_exit_codes() {
     STUB_MODE=noport $py "$s" list 2>/dev/null; [ $? -eq 2 ] || { echo "noport rc"; return 1; }
     STUB_MODE=locked $py "$s" list 2>/dev/null; [ $? -eq 2 ] || { echo "locked rc"; return 1; }
     printf "policy template: wsh(pk(@0))\npolicy key @0: [a0000000/1h]tpubX\n" > "$T/pol"
+    export EXPECTED_JADE_FP=12345678
+    for args in "register n $T/pol" "address n 0 0" "sign $T/pol $T/unused"; do
+        $py "$s" $args 2>"$T/wrong-unit"; [ $? -eq 2 ] || { echo "wrong Jade reached $args"; return 1; }
+        grep -q 'fingerprint mismatch' "$T/wrong-unit" || return 1
+    done
+    EXPECTED_JADE_FP= $py "$s" register n "$T/pol" 2>/dev/null; [ $? -eq 64 ] || return 1
+    export EXPECTED_JADE_FP=3442193E
+    STUB_MODE=badkey $py "$s" register n "$T/pol" 2>/dev/null; [ $? -eq 2 ] || return 1
     $py "$s" register n "$T/pol" 2>/dev/null; [ $? -eq 1 ] || { echo "refusal rc"; return 1; }
     PYTHONPATH=$T/empty $py "$s" list 2>/dev/null; [ $? -eq 2 ] || { echo "import rc"; return 1; }
     $py "$s" bogus 2>/dev/null; [ $? -eq 64 ] || { echo "usage rc (unknown)"; return 1; }
