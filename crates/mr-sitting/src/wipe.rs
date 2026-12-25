@@ -939,7 +939,6 @@ pub fn typed_stop<T>() -> Option<T> {
     None
 }
 
-/// Clears this thread's noted typed stop (a session's start).
 /// B10 or B11 has shown a seed's QR: a device may hold that seed.
 static QR_SHOWN: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
@@ -955,6 +954,7 @@ pub fn qr_shown() -> bool {
     QR_SHOWN.load(std::sync::atomic::Ordering::SeqCst)
 }
 
+/// Clears this thread's noted typed stop (a session's start).
 pub fn reset_typed_stop() {
     set_qr_shown(false);
     TYPED.with(|t| t.set(false));
