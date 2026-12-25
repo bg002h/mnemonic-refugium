@@ -1609,7 +1609,18 @@ fn ms_r2_closing_hot_mismatch() {
 #[test]
 fn ms_r2_closing_i8_binding_refused() {
     type Edit = fn(&mut mr_codec::sitting::closing::ClosingIn);
-    let cases: [(&str, &str, Edit); 4] = [
+    let cases: [(&str, &str, Edit); 5] = [
+        (
+            "seat collision",
+            "fills seat @4 from a key record typed in mr-gui",
+            |c| {
+                let record = include_str!("fixtures/w2-hot-vectors.txt")
+                    .lines()
+                    .find_map(|l| l.strip_prefix("REC0 @0="))
+                    .unwrap();
+                c.records.push(format!("@4={record}"));
+            },
+        ),
         ("plan-id", "is not this plan's: its plan-id differs", |c| {
             c.plan_id = "ffffffff".to_owned()
         }),
