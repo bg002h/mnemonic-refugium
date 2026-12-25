@@ -67,7 +67,6 @@ struct St {
     hold: bool,
     /// A closing check's run is in flight (the port's `in_flight`).
     running: bool,
-    /// S-1 seam: a binary scan (`Port::raw_seed`) fires the valve while it waits, then fails.
 }
 
 struct Shared {
