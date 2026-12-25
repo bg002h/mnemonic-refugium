@@ -242,8 +242,8 @@ defects (see the caution in the README).
   in `common::ask_until_empty` and `common::ask_secret`, before the prompt; an `Err` is the ask's result. `mr` sets none.
 - `mr-codec` public API: `root::root_master` returns `RootMaster` (it derefs to `bitcoin::bip32::Xpriv`, so calls keep
   compiling) instead of a bare `Xpriv`; its drop zeroes the key and its chain code, and `seeds::erase` now zeroes the
-  chain code too. A caller that stored the `Xpriv` by value by moving it out of the result must now copy it (`*master`)
-  or keep the wrapper.
+  chain code too. Keep the wrapper and borrow the key. Copies made by dereferencing the wrapper
+  are outside its wipe on drop.
 - `mr create --shapes FILE` reads FILE once: the re-mint sheet prints the text the card was made from, even when the file changes or is removed while `create` runs (it was read a second time for the sheet).
 - A seed-print line that stderr does not take (closed, read-only, full, or a pipe whose reader has gone) now stops the report and adds 32 to the exit code (errata E112).
 - md-codec 0.50.0 (was 0.48.7). `create` checks each new card with md-codec's authoring check (Daybreak mr-A): a template over a script resource limit (a `wsh()` script of more than 201 opcodes, which no spend can satisfy) is refused, exit 2, where it was minted before. `--hot-cold-seed`'s help now says the check covers this card only (MR-05). rustix 1.1.6 (RUSTSEC-2026-0486).
