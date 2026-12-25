@@ -1532,12 +1532,7 @@ pub fn refresh_emergency() {
     };
     let head = match (best, session) {
         (true, _) => String::new(),
-        (false, true) => {
-            let next = crate::valve::sitting_next(written);
-            format!(
-                "mr-sitting: stopped: this sitting needs more memory than can be locked in RAM ({enomem}), and mr-sitting does not go on unlocked. It now wipes your secrets with its memory still locked; the lines below say what was wiped.{next}\n"
-            )
-        }
+        (false, true) => format!("{}\n", crate::valve::st_hard_07(written, &enomem)),
         (false, false) => format!("{}\n", crate::valve::st_hard_11(&enomem)),
     };
     leak_into(&EM_HEAD, head.into_bytes());

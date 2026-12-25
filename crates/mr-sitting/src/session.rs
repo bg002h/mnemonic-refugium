@@ -2847,11 +2847,7 @@ impl Session<'_, '_> {
 
     /// ST-HARD-07 (E-OS-1.8), by mode and whether the hand-back is written.
     fn st_hard_07(&self) -> String {
-        let next = crate::valve::sitting_next(self.written);
-        format!(
-            "mr-sitting: stopped: this sitting needs more memory than can be locked in RAM ({}), and mr-sitting does not go on unlocked. It now wipes your secrets with its memory still locked; the lines below say what was wiped.{next}",
-            crate::valve::stop_error()
-        )
+        crate::valve::st_hard_07(self.written, &crate::valve::stop_error())
     }
 
     /// The stop of §3.5: wipe, then ST-END-03 (no hand-back yet) or

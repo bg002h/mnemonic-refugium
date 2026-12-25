@@ -214,6 +214,15 @@ pub fn take_report() -> Option<String> {
     Some(String::from_utf8_lossy(&out).trim_end().to_owned())
 }
 
+/// Render before an emergency or during an orderly stop.
+pub fn st_hard_07(written: bool, e: &std::io::Error) -> String {
+    let next = sitting_next(written);
+    format!(
+        "mr-sitting: stopped: this sitting needs more memory than can be locked in RAM ({}), and mr-sitting does not go on unlocked. It now wipes your secrets with its memory still locked; the lines below say what was wiped.{next}",
+        e
+    )
+}
+
 /// ST-HARD-07 in both the normal and emergency paths.
 pub fn sitting_next(written: bool) -> &'static str {
     if crate::hardening::strict() {
