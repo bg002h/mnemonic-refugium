@@ -89,7 +89,7 @@ the heir needs the passphrase of every seed that has one, and nothing on the car
 card (2 chunks):
   mr1pjxecsgqy9gzz9u34gvvq74anyqyxpqqxpxrggs5pc5fc53c5ec4r9xd96uqqq0ll6v6tewpf5zzvnwruxp
   mr1pjxecsgxcqzvu7qrr63apzkk7zjmem955m22pw8hx2tvn0e32rq0g6rvah7vv75e04gsqu25szxyxgtgvx
-(0, 0) stub: 53b1d85b (the `--policy-id-stub 53b1d85b` of every `mk encode` line)
+wallet tie: af91743c (the --tie af91743c of every mk encode line)
 (0, 0) md1 card:
   md1pmeqwqsq9x874anyywql6hkvs3cel40veprj3l40veprjel40veprnsl6hkvs3eca5f54cjl9afqq
   md1pmeqwqsx0atmxggu7sqrqnp5yg2qu2yu2gu2vu23jnxjawqqq8llaxd9umqqfnncgfuueln8jq2ym
@@ -205,13 +205,14 @@ for seed D: run `mr verify MR1_CARD --network testnet --seeds - --keys "EXTRA_PL
 for seed E: run `mr verify MR1_CARD --network testnet --seeds - --keys "EXTRA_PLATE_1" "EXTRA_PLATE_2"` (at its seeds prompt, SEED_A,SEED_B,SEED_C,SEED_D,SEED_F,SEED_G) before storing them (EXTRA_PLATE_1, EXTRA_PLATE_2 and so on: one quoted value for each extra plate), and check each seat it prints against the plate's label
 for seed F: run `mr verify MR1_CARD --network testnet --seeds - --keys "EXTRA_PLATE_1" "EXTRA_PLATE_2"` (at its seeds prompt, SEED_A,SEED_B,SEED_C,SEED_D,SEED_E,SEED_G) before storing them (EXTRA_PLATE_1, EXTRA_PLATE_2 and so on: one quoted value for each extra plate), and check each seat it prints against the plate's label
 for seed G: run `mr verify MR1_CARD --network testnet --seeds - --keys "EXTRA_PLATE_1" "EXTRA_PLATE_2"` (at its seeds prompt, SEED_A,SEED_B,SEED_C,SEED_D,SEED_E,SEED_F) before storing them (EXTRA_PLATE_1, EXTRA_PLATE_2 and so on: one quoted value for each extra plate), and check each seat it prints against the plate's label
-extra plate for seat @0: `mk encode --xpub tpubDCDUUaCzmJGyctuK4uyBnXxisFq32rYLtwnuGFekBSQAzfBk5C8KtvjctpLTKWr4o8yGXRb5cbcdN6LGrH5eftHezZGjGB9bA3A45CpBgrm --origin-fingerprint f422b5bc --origin-path "m/270028'/1'/0'" --policy-id-stub 53b1d85b`
-extra plate for seat @1: `mk encode --xpub tpubDCMLKeDRw9ZHEdtWZU5LmBbqM3BeBcndjqrhbXkepvygEhjtsMBeTge65woiXGLVfLCkviFrB8sruz7puaUmNkSNzwA9fndwufx5L35kNo1 --origin-fingerprint 4b79d969 --origin-path "m/270028'/1'/1'" --policy-id-stub 53b1d85b`
-extra plate for seat @2: `mk encode --xpub tpubDC3DV4CeBBemMxvh11XVcsyZwh3euKLKcBpvaWUHcU3MWyEh8aDynMxXogvhUF6thutmR2eJjfjFdMaBysBfjpiyUARyLSY2mXPYvAM8Zqd --origin-fingerprint 6d4a0b8f --origin-path "m/270028'/1'/2'" --policy-id-stub 53b1d85b`
-extra plate for seat @3: `mk encode --xpub tpubDCrZ2L47LUxKfvSZBJEWZHjWczX4wSB6AcUrBGLeyzJ4M3fKZpmXMbAMLhpVLDFudSBrC8h4UEWDRx2xEj78uXhB5V73JmU6fmGC2zAk73V --origin-fingerprint 994b64df --origin-path "m/270028'/1'/3'" --policy-id-stub 53b1d85b`
-extra plate for seat @4: `mk encode --xpub tpubDDMjX4f7NeawBpby8wHuu347rGdfYMUf5C6dmiSMivCdMPyPbbXypPwbrtKVF1dJbwKUmh4hcwCLpDLakPNeEddFMZnhPF8c7YG6hqK4hTS --origin-fingerprint c54303d1 --origin-path "m/270028'/1'/4'" --policy-id-stub 53b1d85b`
-extra plate for seat @5: `mk encode --xpub tpubDCytpUXawMApTwnerJfUzQhNtZDwMmx3KKMEjuhscn2v54UQA3PxpfNNktGjHsWg92UWWHGDvYWf7mZgiKznWUxngX8HxGNLsAJi4DvAEiN --origin-fingerprint 0d9dbf98 --origin-path "m/270028'/1'/5'" --policy-id-stub 53b1d85b`
-extra plate for seat @6: `mk encode --xpub tpubDCAvgwvWQS5c7AFSpyHGfsPoFw63Zpa5xGxugEFWR18mtBLy8WhLy7sr4LqjauziJj91ZMhG3TZ4n6ydykRvWZL76ZT2AX48spbwW4JKhte --origin-fingerprint 7a997d51 --origin-path "m/270028'/1'/6'" --policy-id-stub 53b1d85b`
+extra plate for seat @0: `mk encode --xpub tpubDCDUUaCzmJGyctuK4uyBnXxisFq32rYLtwnuGFekBSQAzfBk5C8KtvjctpLTKWr4o8yGXRb5cbcdN6LGrH5eftHezZGjGB9bA3A45CpBgrm --origin-fingerprint f422b5bc --origin-path "m/270028'/1'/0'" --tie af91743c`
+extra plate for seat @1: `mk encode --xpub tpubDCMLKeDRw9ZHEdtWZU5LmBbqM3BeBcndjqrhbXkepvygEhjtsMBeTge65woiXGLVfLCkviFrB8sruz7puaUmNkSNzwA9fndwufx5L35kNo1 --origin-fingerprint 4b79d969 --origin-path "m/270028'/1'/1'" --tie af91743c`
+extra plate for seat @2: `mk encode --xpub tpubDC3DV4CeBBemMxvh11XVcsyZwh3euKLKcBpvaWUHcU3MWyEh8aDynMxXogvhUF6thutmR2eJjfjFdMaBysBfjpiyUARyLSY2mXPYvAM8Zqd --origin-fingerprint 6d4a0b8f --origin-path "m/270028'/1'/2'" --tie af91743c`
+extra plate for seat @3: `mk encode --xpub tpubDCrZ2L47LUxKfvSZBJEWZHjWczX4wSB6AcUrBGLeyzJ4M3fKZpmXMbAMLhpVLDFudSBrC8h4UEWDRx2xEj78uXhB5V73JmU6fmGC2zAk73V --origin-fingerprint 994b64df --origin-path "m/270028'/1'/3'" --tie af91743c`
+extra plate for seat @4: `mk encode --xpub tpubDDMjX4f7NeawBpby8wHuu347rGdfYMUf5C6dmiSMivCdMPyPbbXypPwbrtKVF1dJbwKUmh4hcwCLpDLakPNeEddFMZnhPF8c7YG6hqK4hTS --origin-fingerprint c54303d1 --origin-path "m/270028'/1'/4'" --tie af91743c`
+extra plate for seat @5: `mk encode --xpub tpubDCytpUXawMApTwnerJfUzQhNtZDwMmx3KKMEjuhscn2v54UQA3PxpfNNktGjHsWg92UWWHGDvYWf7mZgiKznWUxngX8HxGNLsAJi4DvAEiN --origin-fingerprint 0d9dbf98 --origin-path "m/270028'/1'/5'" --tie af91743c`
+extra plate for seat @6: `mk encode --xpub tpubDCAvgwvWQS5c7AFSpyHGfsPoFw63Zpa5xGxugEFWR18mtBLy8WhLy7sr4LqjauziJj91ZMhG3TZ4n6ydykRvWZL76ZT2AX48spbwW4JKhte --origin-fingerprint 7a997d51 --origin-path "m/270028'/1'/6'" --tie af91743c`
+For a shorter plate that names no Refugium: in a line that has --tie, leave out every --tie and the value after it, and add --untied once. A line that already has --untied stays as it is.
 if this set replaces another, keep the old set's extra plates, if it minted any, at their places until `mr export` on the old card finds nothing (§4); store this set's at the places printed for each, which may differ from the old set's
 spending cost of member (0, 0):
   the @0, @1, @2, @3, @4 path: 159.5 vB; fee at 5 / 20 / 100 sat/vB: 798 / 3,190 / 15,950 sat; sweep of 1 / 5 / 20 UTXOs: 213.0 / 851.0 / 3,243.5 vB

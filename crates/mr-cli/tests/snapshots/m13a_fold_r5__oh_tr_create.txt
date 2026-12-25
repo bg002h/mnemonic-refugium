@@ -65,7 +65,7 @@ this card declares fingerprints: mint every mk1 plate with its origin fingerprin
 the heir needs the passphrase of every seed that has one, and nothing on the card checks a passphrase except its fingerprints
 card:
   mr1pp2qs30yd2rzq840veqpqggqps83fgnxj4kqqn88sqhsn6z9ddu5k7wedy6mxg4xla95pfe
-(0, 0) stub: f9d50bbe (the `--policy-id-stub f9d50bbe` of every `mk encode` line)
+wallet tie: 369c144a (the --tie 369c144a of every mk encode line)
 (0, 0) md1 card:
   md1pgfl40veprs874anyyw8qqxq799zv62kcqzvu7qz7z0gg44hjjmem95su2ltgkjvv2hv2
 kit alice (creator):
@@ -137,8 +137,9 @@ never store an mk1 plate with its own seed's ms1 plate: they burn together, and 
 your kit gains no mk1 plate: engrave this card and put it in every kit before the first deposit
 for seed A: run `mr verify MR1_CARD --network testnet --seeds - --keys "EXTRA_PLATE_1" "EXTRA_PLATE_2"` (at its seeds prompt, SEED_B) before storing them (EXTRA_PLATE_1, EXTRA_PLATE_2 and so on: one quoted value for each extra plate), and check each seat it prints against the plate's label
 for seed B: run `mr verify MR1_CARD --network testnet --seeds - --keys "EXTRA_PLATE_1" "EXTRA_PLATE_2"` (at its seeds prompt, SEED_A) before storing them (EXTRA_PLATE_1, EXTRA_PLATE_2 and so on: one quoted value for each extra plate), and check each seat it prints against the plate's label
-extra plate for seat @0: `mk encode --xpub tpubDCDUUaCzmJGyctuK4uyBnXxisFq32rYLtwnuGFekBSQAzfBk5C8KtvjctpLTKWr4o8yGXRb5cbcdN6LGrH5eftHezZGjGB9bA3A45CpBgrm --origin-fingerprint f422b5bc --origin-path "m/270028'/1'/0'" --policy-id-stub f9d50bbe`
-extra plate for seat @1: `mk encode --xpub tpubDCMLKeDRw9ZHEdtWZU5LmBbqM3BeBcndjqrhbXkepvygEhjtsMBeTge65woiXGLVfLCkviFrB8sruz7puaUmNkSNzwA9fndwufx5L35kNo1 --origin-fingerprint 4b79d969 --origin-path "m/270028'/1'/1'" --policy-id-stub f9d50bbe`
+extra plate for seat @0: `mk encode --xpub tpubDCDUUaCzmJGyctuK4uyBnXxisFq32rYLtwnuGFekBSQAzfBk5C8KtvjctpLTKWr4o8yGXRb5cbcdN6LGrH5eftHezZGjGB9bA3A45CpBgrm --origin-fingerprint f422b5bc --origin-path "m/270028'/1'/0'" --tie 369c144a`
+extra plate for seat @1: `mk encode --xpub tpubDCMLKeDRw9ZHEdtWZU5LmBbqM3BeBcndjqrhbXkepvygEhjtsMBeTge65woiXGLVfLCkviFrB8sruz7puaUmNkSNzwA9fndwufx5L35kNo1 --origin-fingerprint 4b79d969 --origin-path "m/270028'/1'/1'" --tie 369c144a`
+For a shorter plate that names no Refugium: in a line that has --tie, leave out every --tie and the value after it, and add --untied once. A line that already has --untied stays as it is.
 if this set replaces another, keep the old set's extra plates, if it minted any, at their places until `mr export` on the old card finds nothing (§4); store this set's at the places printed for each, which may differ from the old set's
 spending cost of member (0, 0):
   the @0 path: 82.75 vB; fee at 5 / 20 / 100 sat/vB: 414 / 1,655 / 8,275 sat; sweep of 1 / 5 / 20 UTXOs: 136.25 / 467.25 / 1,708.5 vB

@@ -5,8 +5,8 @@ card digest: 84dba54d7cff73f6
 # Refugium card · part 1 of 1
 mr1ppgqsppqqyf027ejqpqggqpsfj2ye5hwqqqrx4q9uyg2p0x70yc72r9m2rd5p2w3uthf
 # Key C · seat @1 · part 1 of 2
-@1=mk1qpthuppqqsq3cl5g3hyc72r9lcpue0vssqygrqyqsqygrqyqsqyqgdv8el0600ka4x3ur4fqcc9jfq526pu6n3jr6wd3yaumh7nf526sep25
+@1=mk1ppj7gapqpnyc72r9lcpue0vssqygrqyqsqygrqyqsqyqgdv8el0600ka4x3ur4fqcc9jfq526pu6n3jr6wd3yw3rcuv2yl4nazdf6krt9v78
 # Key C · seat @1 · part 2 of 2
-@1=mk1qpthuppp8g3uwx9zgm7kc5frcmgewuszpt4fjqk48nee5q4ul2r6hfcumzht7kqhzqz0nr4p3mneessxtrw4m7q3psw08q4zavwskuurs
+@1=mk1ppj7gappgm7kc5frcmgewuszpt4fjqk48nee5q4ul2r6hfcumzht7kqhzqz0nr4p3mneessxtrwe0yw5pcq0cf95vjmsjysky
 # Mint-issued seat check @1
 --seat-check 96ca388197b15abc:@1=sc:1148-0bc6-b609-fb56-4e93-48f8-2258-a3a4

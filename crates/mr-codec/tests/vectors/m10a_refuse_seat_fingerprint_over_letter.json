@@ -10,21 +10,21 @@
         "owner": null,
         "record": false,
         "seat": 0,
-        "stub": null
+        "tie": null
       },
       {
         "fingerprint": true,
         "owner": null,
         "record": false,
         "seat": 1,
-        "stub": null
+        "tie": null
       },
       {
         "fingerprint": true,
         "owner": null,
         "record": false,
         "seat": 2,
-        "stub": null
+        "tie": null
       }
     ],
     "letters": [

@@ -15,7 +15,7 @@ set id: 70efd0331311d0bf
 card digest: 36f5f894310ca23d
 network: testnet, coin type 1
 heights are not dated on this network: test chains do not keep 10-minute blocks (give a tip to `member` or `address` for a rough date)
-(0, 0) stub: 0aeaa2ea (the `--policy-id-stub 0aeaa2ea` of every `mk encode` line)
+wallet tie: not known, it needs every seat's key
 (0, 0) md1 card:
   md1pgfl40veprs874anyyw8qqxpxpgnxjakqqn88sqhs3dap30j4n6k4xs59nknua4n8zkh
 seat map: seat = letter: A = `@0`, B = `@1`
