@@ -1392,12 +1392,12 @@ fn ms_r2_kit_inventory_refused() {
     ];
     for (name, edit) in cases {
         let m: common::finalize::Mutate = Box::new(move |v| {
-            if let Some(s) = v["core"]["inventory"].as_str() {
-                let mut inv: Inv = serde_json::from_str(s).expect("inventory");
-                edit(&mut inv);
-                v["core"]["inventory"] =
-                    serde_json::json!(serde_json::to_string(&inv).expect("json"));
-            }
+            let s = v["core"]["inventory"]
+                .as_str()
+                .expect("an inventory string");
+            let mut inv: Inv = serde_json::from_str(s).expect("inventory");
+            edit(&mut inv);
+            v["core"]["inventory"] = serde_json::json!(serde_json::to_string(&inv).expect("json"));
         });
         let (rt, mut p) = to_check(m);
         p.wait_body("SI-6 pass", |r| has(r, SI6_PASS));
@@ -1510,40 +1510,40 @@ fn public(i: &Inv) -> Vec<String> {
 fn ms_r2_kit_inventory_plan_digest() {
     for right in [false, true] {
         let m: common::finalize::Mutate = Box::new(move |v| {
-            if let Some(s) = v["core"]["inventory"].as_str() {
-                let mut inv: Inv = serde_json::from_str(s).expect("inventory");
-                let pubv = public(&inv);
-                let first = pubv
-                    .iter()
-                    .find(|v| v.starts_with("mr1"))
-                    .expect("a card")
-                    .clone();
-                let mut kept = false;
-                inv.1.retain(|(_, _, v)| {
-                    let public = ["mk1", "mr1", "md1"].iter().any(|p| v.starts_with(p));
-                    if !public {
-                        return true;
-                    }
-                    if *v == first && !kept {
-                        kept = true;
-                        return true;
-                    }
-                    false
-                });
-                let pubv = public(&inv);
-                assert_eq!(pubv.len(), 1, "{pubv:?}");
-                let card = pubv[0].clone();
-                let good = digest(&card);
-                let digest = if right {
-                    good
-                } else {
-                    let flip = if good.starts_with('0') { "1" } else { "0" };
-                    format!("{flip}{}", &good[1..])
-                };
-                inv.2 = vec![plan(&card, &digest)];
-                v["core"]["inventory"] =
-                    serde_json::json!(serde_json::to_string(&inv).expect("json"));
-            }
+            let s = v["core"]["inventory"]
+                .as_str()
+                .expect("an inventory string");
+            let mut inv: Inv = serde_json::from_str(s).expect("inventory");
+            let pubv = public(&inv);
+            let first = pubv
+                .iter()
+                .find(|v| v.starts_with("mr1"))
+                .expect("a card")
+                .clone();
+            let mut kept = false;
+            inv.1.retain(|(_, _, v)| {
+                let public = ["mk1", "mr1", "md1"].iter().any(|p| v.starts_with(p));
+                if !public {
+                    return true;
+                }
+                if *v == first && !kept {
+                    kept = true;
+                    return true;
+                }
+                false
+            });
+            let pubv = public(&inv);
+            assert_eq!(pubv.len(), 1, "{pubv:?}");
+            let card = pubv[0].clone();
+            let good = digest(&card);
+            let digest = if right {
+                good
+            } else {
+                let flip = if good.starts_with('0') { "1" } else { "0" };
+                format!("{flip}{}", &good[1..])
+            };
+            inv.2 = vec![plan(&card, &digest)];
+            v["core"]["inventory"] = serde_json::json!(serde_json::to_string(&inv).expect("json"));
         });
         let (rt, mut p) = to_check(m);
         p.wait_body("SI-6 pass", |r| has(r, SI6_PASS));
@@ -1692,12 +1692,10 @@ fn ms_r2_kit_inventory_md1() {
     const OTHER: &str = "mr1pq2qzz3cjppatmxgqpqsgqpsfxh9q62f2p0nr6z9ddu2t08vknx6jst3uqj3t3dtvvke9h";
     for own in [false, true] {
         let m: common::finalize::Mutate = Box::new(move |v| {
-            let (Some(s), Some(c)) = (
-                v["core"]["inventory"].as_str(),
-                v["core"]["closing"].as_str(),
-            ) else {
-                return;
-            };
+            let s = v["core"]["inventory"]
+                .as_str()
+                .expect("an inventory string");
+            let c = v["core"]["closing"].as_str().expect("a closing string");
             let i8 = mr_codec::sitting::closing::parse_i8(c.as_bytes()).expect("i8");
             let mut inv: Inv = serde_json::from_str(s).expect("inventory");
             let mine = if own {
