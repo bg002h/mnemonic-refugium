@@ -610,7 +610,7 @@ mod g6 {
                 let mut eight: Vec<TcpStream> = (0..8).map(|_| connect()).collect();
                 let give_up = late();
                 loop {
-                    let ninth = http_within(p, get, 30)
+                    let ninth = http_within(p, get, 3)
                         .expect("the ninth is closed or answered, not left waiting");
                     // The server accepts in order, so by now it has taken or refused each
                     // of the 8. All 8 still open means it holds them.
