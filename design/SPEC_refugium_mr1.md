@@ -12250,6 +12250,8 @@ with shapes, the card seat, §3 *Shapes*); and **r**
     `mr`'s own: md-codec never reads an `mr1` chunk (another HRP and
     residue). The chunk-set id is framing, neither the set id nor the
     card digest (below).
+    In a chunk header the chunked flag must be set. A clear bit is
+    refused (`ChunkFlagClear`, vector `m8_chunk_vec_flag_clear_refused`).
   - **Count and slices**: at most **45 bytes** per chunk (38 + 360 =
     398 bits, 80 data symbols with 2 pad bits); **count = max(2, ⌈len /
     45⌉)**, and any other count is refused at decode (`ChunkSizes`; r36
