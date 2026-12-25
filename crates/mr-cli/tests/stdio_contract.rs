@@ -540,3 +540,16 @@ fn stdio_r61_heir_stream_refused_kept() {
         "rc=8\nmr: the `--heir-file` path is the file this run's stdout or stderr goes to: give another path with `--heir-file`\n",
     );
 }
+
+#[test]
+fn keys_file_stdin_aliases_obey_single_reader_rules() {
+    for alias in ["/dev/stdin", "/proc/self/fd/0"] {
+        for id in ["R26", "R26b", "R28b"] {
+            let cmd = cmd_of(id);
+            assert!(cmd.contains("--keys-file -"));
+            let out = run_cmd(&cmd.replace("--keys-file -", &format!("--keys-file {alias}")));
+            assert_eq!(out.stdout, row(id).stdout, "{id}: {alias}");
+            assert!(out.stdout.starts_with("rc=64\n"));
+        }
+    }
+}
