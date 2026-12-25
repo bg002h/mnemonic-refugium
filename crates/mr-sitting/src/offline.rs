@@ -934,6 +934,8 @@ mod tests {
         let f = o.finalize(&hb).unwrap();
         let (core, labels) = (f.core, f.labels);
         assert_eq!(labels, json!([]));
+        assert!(!f.refuges.as_array().unwrap().is_empty());
+        assert_eq!(f.executors, json!([]));
         assert_eq!(core["format"], "refugium-offline-result-1");
         assert_eq!(core["approval"], o.id());
         assert_eq!(core["handback"], hb.as_str());
@@ -959,7 +961,10 @@ mod tests {
         let receipt = json!({"format":"refugium-sitting-receipt-1"});
         let file = Offline::result_file_v2(&core, &receipt);
         let v: Value = serde_json::from_slice(&file).unwrap();
-        assert!(v.get("labels").is_none() && !String::from_utf8(file).unwrap().contains("labels"));
+        let text = String::from_utf8(file).unwrap();
+        for field in ["labels", "refuges", "executors"] {
+            assert!(v.get(field).is_none() && !text.contains(field), "{field}");
+        }
         assert_eq!(
             v["core"], core,
             "the file's core is the finalizer's, unaltered"
