@@ -407,7 +407,7 @@ fn lock_writable() -> io::Result<()> {
 pub const PHRASE: &str = "ACCEPT MEMORY RISK";
 
 /// ST-HARD-12, asked at the end of step 4 on `main` when a step failed.
-pub const ST_HARD_12: &str = "this is a mainnet sitting and this computer could not apply all the memory protections warned of above, so a seed typed here may reach its disk or another program. For real funds, use the mr-sitting-stick on an offline computer. To go on here anyway, type this phrase: ACCEPT MEMORY RISK. Anything else stops before any secret is read:";
+pub const ST_HARD_12: &str = "this is a mainnet sitting and this computer could not apply all the memory protections warned of above, so a seed typed here may reach its disk or another program. For real funds, use the mr-sitting-stick on an offline computer. To go on here anyway, type this phrase without the quotes: \"ACCEPT MEMORY RISK\". Anything else stops before any secret is read:";
 
 /// ST-HARD-13, asked before the next secret read on `main` after the valve
 /// unlocked memory.
@@ -422,7 +422,7 @@ pub(crate) fn residue_row() -> bool {
     false
 }
 
-pub const ST_HARD_13: &str = "this is a mainnet sitting and this computer can no longer keep mr-sitting's memory locked in RAM (warned of above), so the seeds in it may now reach its disk (swap). For real funds, stop and use the mr-sitting-stick on an offline computer. To go on here anyway, type this phrase: ACCEPT MEMORY RISK. Anything else stops the sitting here:";
+pub const ST_HARD_13: &str = "this is a mainnet sitting and this computer can no longer keep mr-sitting's memory locked in RAM (warned of above), so the seeds in it may now reach its disk (swap). For real funds, stop and use the mr-sitting-stick on an offline computer. To go on here anyway, type this phrase without the quotes: \"ACCEPT MEMORY RISK\". Anything else stops the sitting here:";
 
 /// ST-HARD-14, the stop after a refused or unanswered ST-HARD-12.
 pub const ST_HARD_14: &str = "mr-sitting: stopped: this computer could not protect mr-sitting's memory, and the consent to enter mainnet secrets here was not given";
