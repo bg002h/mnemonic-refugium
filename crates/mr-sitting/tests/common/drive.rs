@@ -774,13 +774,32 @@ pub fn owner_heir_drive(p: &mut Pty) -> OwnerHeirScreens {
 }
 
 fn kit_viewer(screen: &super::Term) -> bool {
-    screen.lines()[0].trim() == "REFUGIUM  /  KIT BACKUP"
+    let title = " REFUGIUM  /  KIT BACKUP";
+    let version = format!("{} ({})", env!("CARGO_PKG_VERSION"), mr_cli::GIT_COMMIT);
+    // seed_form::header leaves one cell clear on the right.
+    let expected = if screen.cols >= title.len() + version.len() + 4 {
+        format!(
+            "{title}{version:>width$}",
+            width = screen.cols - title.len() - 1
+        )
+    } else {
+        title.to_owned()
+    };
+    screen.lines()[0] == expected
 }
 
 #[test]
 fn harness_kit_viewer_uses_the_heading() {
-    let screen = |name| super::Term::render(format!(" REFUGIUM  /  {name}\r\n█▀▀▀▀▀█").as_bytes());
-    assert!(kit_viewer(&screen("KIT BACKUP")));
+    let screen =
+        |name: &str| super::Term::render(format!(" REFUGIUM  /  {name}\r\n█▀▀▀▀▀█").as_bytes());
+    let version = format!("{} ({})", env!("CARGO_PKG_VERSION"), mr_cli::GIT_COMMIT);
+    let first = format!(
+        "KIT BACKUP{version:>width$}",
+        width = super::Term::COLS - " REFUGIUM  /  KIT BACKUP".len() - 1
+    );
+    assert!(kit_viewer(&screen(&first)));
+    assert!(!kit_viewer(&screen("KIT BACKUP")));
+    assert!(!kit_viewer(&screen("KIT BACKUP OTHER")));
     assert!(!kit_viewer(&screen("SEED BACKUP")));
     assert!(!kit_viewer(&screen("SCAN")));
 }
