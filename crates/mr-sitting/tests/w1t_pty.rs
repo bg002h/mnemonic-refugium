@@ -1238,12 +1238,18 @@ fn ms_finalizer_refuges_must_match_card() {
     let mutates: Vec<(&str, Mutate)> = vec![
         (
             "seats differ",
-            Box::new(|v| v["refuges"][0]["paths"][0]["seats"] = serde_json::json!([7, 8])),
+            Box::new(|v| {
+                *v.pointer_mut("/refuges/0/paths/0/seats")
+                    .expect("existing seats") = serde_json::json!([7, 8])
+            }),
         ),
         (
             "quorum differs",
             Box::new(|v| {
-                let n = v["refuges"][0]["paths"][0]["opens"].clone();
+                let n = v
+                    .pointer("/refuges/0/paths/0/opens")
+                    .expect("existing opens")
+                    .clone();
                 v["refuges"][0]["paths"][0]["opens"] = if n == serde_json::json!("never") {
                     serde_json::json!({"time_lock": 9})
                 } else {
@@ -1254,13 +1260,19 @@ fn ms_finalizer_refuges_must_match_card() {
         (
             "no executors",
             Box::new(|v| {
-                v.as_object_mut().expect("answer").remove("executors");
+                v.as_object_mut()
+                    .expect("answer")
+                    .remove("executors")
+                    .expect("existing executors");
             }),
         ),
         (
             "no refuges",
             Box::new(|v| {
-                v.as_object_mut().expect("answer").remove("refuges");
+                v.as_object_mut()
+                    .expect("answer")
+                    .remove("refuges")
+                    .expect("existing refuges");
             }),
         ),
     ];
