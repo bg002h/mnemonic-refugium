@@ -15912,7 +15912,10 @@ now also read every shape of each live card given (the `--addendum-to` or `--sup
 each live `--card` addendum), each through its own card's seat letters (a successor's replaced seat
 holds another seed's key on its predecessor): the hot token holds a predecessor's hot seat for the
 every-seat test when the new card's hot child has the same parent and at its own first receivable
-epoch for a deposit at the tip, with the texts unchanged, exit 1. The other-rows note still reads
+epoch for a deposit at the tip. A spend-today refusal on a given card ends with
+"(card <digest>)" and never advises changing that card's seats with `--seat-map`.
+On the new card this advice applies only to seats whose letters are not fixed
+by the chain. The other-rows note still reads
 the new card's own shapes.
 
 ## E97 (erratum): a successor refuses an heir that lists a seatless hot child's parent (owner ruling 2026-11-22)
@@ -16299,7 +16302,7 @@ cli-5; no shipped verb holds two, so no holder reaches it); neither changes othe
 
 ## E113 (erratum): `--first-hot-child` beside a card the parent disproves is refused unless `--accept-disproved-card` (owner ruling 2026-11-25)
 
-§5c *The history input is mandatory*, §7 `create` and `upgrade`, §7 kit notes. `--first-hot-child <L>` beside a given card whose child entry names a child of seed L that the given seed L does not derive exited 0 with a warning (E53 R3-5, note 4: "warns (no override flag added)"), minting a child of another seed than that card's. Owner ruling 2026-11-25 (R7, finding `b017-first-hot-child-warn-only`): such a run refuses, exit 8 (E105: a refusal a flag lifts), and issues nothing, unless the new repeatable `--accept-disproved-card <set-id>` names every such card; it is refused, exit 2, without `--first-hot-child`, for a card not given and for a given card the parent does not disprove. With the flag, the warning stays, without "stop". The re-mint note names the flag's values. `verify`'s parentage form is unchanged. Every other text and exit code is unchanged.
+§5c *The history input is mandatory*, §7 `create` and `upgrade`, §7 kit notes. `--first-hot-child <L>` beside a given card whose child entry names a child of seed L that the given seed L does not derive exited 0 with a warning (E53 R3-5, note 4: "warns (no override flag added)"), minting a child of another seed than that card's. Owner ruling 2026-11-25 (R7, finding `b017-first-hot-child-warn-only`): such a run refuses, exit 8 (E105: a refusal a flag lifts), and issues nothing, unless the new repeatable `--accept-disproved-card <set-id>` names every such card; it is refused, exit 2, without `--first-hot-child`, for a card not given and for a given card the parent does not disprove. With the flag, the warning stays, without "stop". The re-mint note names the flag's values. When checking for the first unaccepted disproving card, the successor run appends its own `--supersedes` card after the ordinary history inputs and before additional compromised chain cards. `verify`'s parentage form is unchanged. Every other text and exit code is unchanged.
 
 ## E114 (erratum): the heir file and `export` send the reader past an empty index window, and stop after two empty windows in a row (review mr298-export-window-1208 I1; ruling architect-heir-window-rule-1208)
 

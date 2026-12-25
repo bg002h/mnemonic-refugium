@@ -4263,6 +4263,9 @@ fn run_numbered(
         .as_deref()
         .filter(|_| !letters.by_map.is_empty())
         .map(|m| (m.trim().to_owned(), letters.by_map.clone()));
+    if let (Some(run), Some((_, seats))) = (&chain, &mut kc.seat_map_letters) {
+        seats.retain(|&i| !matches!(run.kept_letters.get(usize::from(i)), Some(Some(_))));
+    }
     kc.creator_lines = true;
     // Spec §5d *The room signal*, *Kit notes and pages* (fold J, slice J1,
     // Build impact (13)): AT1 or AT2, AT53 and AT54 in every kit of a card
@@ -4328,6 +4331,7 @@ fn run_numbered(
             for k in 0..cc.card.shape_count() {
                 let sh = cc.card.shape(k).map_err(Failure::from)?;
                 kc.chain_shapes.push(mr_codec::kits::ChainShape {
+                    digest: cc.card.digest().to_hex(),
                     shape: mr_codec::kits::KitShape {
                         k,
                         ev: sh.evaluator(),

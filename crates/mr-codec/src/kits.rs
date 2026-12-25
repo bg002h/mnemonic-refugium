@@ -735,6 +735,7 @@ pub struct KitShape<'a> {
 /// hot seat of the card it belongs to.
 #[derive(Debug, Clone)]
 pub(crate) struct ChainShape<'a> {
+    pub digest: String,
     /// The shape, in its own card's seats.
     pub shape: KitShape<'a>,
     /// Its card's seat letters (`Card::seat_letters`).
@@ -2975,12 +2976,11 @@ fn heir_tests(card: &KitCard, roles: &[RoleDecl]) -> Result<HeirNotes, Error> {
                 continue;
             };
             if spends_today(card, v, &held, first, 0)? {
-                let keys = spending_seats(card, v, &held, first, 0)?;
                 return Err(Error::HeirSpendsToday {
                     name: r.name.clone(),
                     epoch: first,
                     path: spending_keys(card, v, &held, first, 0)?,
-                    seat_map: seat_map_clause(card, &r.name, &keys),
+                    seat_map: format!(" (card {})", card.chain_shapes[e].digest),
                 });
             }
         }

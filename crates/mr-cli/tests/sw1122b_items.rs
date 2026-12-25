@@ -74,7 +74,11 @@ fn sw1122b_addendum_heir_spends_base_today() {
         )));
         dump(&format!("ADD hot={hot}"), &o);
         assert_eq!(o.status.code(), Some(2), "hot={hot}");
-        assert_eq!(last_err(&o), SPENDS0, "hot={hot}");
+        assert_eq!(
+            last_err(&o),
+            format!("{SPENDS0} (card {})", b.digest),
+            "hot={hot}"
+        );
         if !hot {
             let k = create_output(&sig(add_seats_args(
                 &b,
@@ -135,7 +139,7 @@ fn sw1122b_card_addendum_heir_spends_today() {
     )));
     dump("A2 heir F", &o);
     assert_eq!(o.status.code(), Some(2));
-    assert_eq!(last_err(&o), SPENDS2);
+    assert_eq!(last_err(&o), format!("{SPENDS2} (card {})", a1.digest));
     let k = create_output(&sig(add_seats_args(
         &b,
         &[&a1],
