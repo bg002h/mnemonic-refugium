@@ -375,6 +375,13 @@ fn versioning_mr_upgrade_chunk_header_38() {
     let set = row("md1-ok-seven-leaves").strings;
     assert_eq!(set.len(), 3);
     let (bytes, _) = md_codec::codex32::unwrap_string(set[0]).unwrap();
+    assert!(
+        md_codec::chunk::ChunkHeader::read(&mut md_codec::bitstream::BitReader::with_bit_limit(
+            &bytes, 37
+        ),)
+        .is_err(),
+        "a 38-bit header cannot fit in 37 bits"
+    );
     let id = md_codec::chunk::ChunkHeader::read(
         &mut md_codec::bitstream::BitReader::with_bit_limit(&bytes, 38),
     )
