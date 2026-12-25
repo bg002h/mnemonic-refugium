@@ -592,7 +592,7 @@ impl crate::tui::Port for Scan {
 /// `seed_scan_line("raw12")` on `main` with `lines` typed: what it returned, what was drawn,
 /// how many scans ran and whether any typed key was left unread.
 fn scan(lines: &[&str], fired_before: bool) -> (Option<String>, String, usize, usize) {
-    crate::hardening::note_network("main");
+    crate::hardening::test_mainnet();
     let keys = lines
         .iter()
         .flat_map(|l| {

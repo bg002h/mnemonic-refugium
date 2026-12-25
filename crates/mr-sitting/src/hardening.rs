@@ -352,8 +352,15 @@ fn memory_policy_on(
 static LOCK_ASKED_ON_MAIN: std::sync::atomic::AtomicBool =
     std::sync::atomic::AtomicBool::new(false);
 
+#[cfg(test)]
+std::thread_local! { static TEST_MAINNET: std::cell::Cell<bool> = const { std::cell::Cell::new(false) }; }
+
 /// Whether the network is `main`.
 pub fn is_mainnet() -> bool {
+    #[cfg(test)]
+    if TEST_MAINNET.with(|v| v.get()) {
+        return true;
+    }
     MAINNET.load(std::sync::atomic::Ordering::SeqCst)
 }
 
@@ -487,7 +494,7 @@ pub fn start_consent(protected: bool, network: &str, ui: &mut dyn crate::net::Ui
 /// True when a mainnet secret input must pause for memory protection consent.
 pub(crate) fn needs_valve_consent() -> bool {
     use std::sync::atomic::Ordering::SeqCst;
-    MAINNET.load(SeqCst) && crate::valve::fired() && !VALVE_CONSENTED.load(SeqCst)
+    is_mainnet() && crate::valve::fired() && !VALVE_CONSENTED.load(SeqCst)
 }
 
 /// The valve's consent (ST-HARD-13), before each secret read: on `main`,
@@ -719,4 +726,10 @@ mod tests {
         );
         assert!(err.is_empty());
     }
+}
+
+/// Select mainnet for a single test driver without affecting another test.
+#[cfg(test)]
+pub(crate) fn test_mainnet() {
+    TEST_MAINNET.with(|v| v.set(true));
 }
