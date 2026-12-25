@@ -641,7 +641,7 @@ fn m10a_seat_set_aside_print() {
         r.set_aside,
         vec![(
             1,
-            "plate at m/48'/1'/9'/2': no seat of this card".to_string()
+            "input 2: plate at m/48'/1'/9'/2': no seat of this card".to_string()
         )]
     );
     assert!(r.check(&[&k0, &k1], &[slot(0, &p, None)], &NO_KEYS).is_ok());

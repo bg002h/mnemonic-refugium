@@ -12869,7 +12869,7 @@ slots, then epoch-0 validity.
     E57 R7-1 (a): the fingerprint places the plate, but a plate carries it
     as a label beside any xpub, so it confirms no key).
     First, a key whose origin path equals no slot's is
-    **set aside** and printed ("plate at <path>:
+    **set aside** and printed ("input <position>: plate at <path>:
     no seat of this card"), as §2's stub set-aside is (r18 M3): an old
     set's plates at an earlier round, given together with the new set's,
     never make the rule fail. On a card every seat of which is at this

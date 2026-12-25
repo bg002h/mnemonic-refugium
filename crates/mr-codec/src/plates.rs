@@ -1669,7 +1669,11 @@ pub fn no_seat_line(
         .unwrap_or_default();
     format!(
         "{} at {}: no seat of this card{other}",
-        key.kind(),
+        if key.is_plate() {
+            format!("input {}: plate", key.position)
+        } else {
+            key.kind().to_owned()
+        },
         show_path(&key.path)
     )
 }
