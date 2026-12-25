@@ -361,7 +361,13 @@ fn ms_tip_check_runs_when_backups_skipped() {
 #[test]
 fn ms_brought_seed_always_gets_item() {
     let (_rt, _seam, mut p) = crate::sit_brought::r2_brought("plan-k.txt");
-    p.send(&format!("{}\r", common::k_words()));
+    let words = common::k_words();
+    let (first, rest) = words.split_once(' ').unwrap();
+    p.send(first);
+    p.wait_screen("brought word echoed before Enter", |rows| {
+        rows.iter().any(|line| line.split_whitespace().any(|w| w == first))
+    });
+    p.send(&format!(" {rest}\r"));
     p.send("\r");
     p.wait_body("the letter line", |r| has(r, "its letter is K"));
     p.send("\r");
