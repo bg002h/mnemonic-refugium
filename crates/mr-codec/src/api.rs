@@ -470,7 +470,7 @@ pub struct InputWeight {
 /// counts 65 bytes, its sighash byte included, and an ECDSA one 72, the
 /// largest standard one; with a hash lock its 32-byte preimage counts too.
 /// A signer that does not make low-S ECDSA signatures needs 1 weight unit
-/// more per signature.
+/// more per signature (4 at a `pkh` or `sh(multi)` member).
 /// The caller picks the path it signs by, or the largest entry when it does
 /// not know: a smaller one than the path used pays too little fee.
 ///

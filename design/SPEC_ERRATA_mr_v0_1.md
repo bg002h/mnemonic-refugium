@@ -16377,3 +16377,11 @@ cli-5; no shipped verb holds two, so no holder reaches it); neither changes othe
 ## E-UFP-2 (erratum): `verify` takes the right seed beside the plate of a keyed `00000000` seat
 
 §7 `verify`. At a seat that the card keys and declares `00000000` for, the seeds alone are refused with "give the seat's mk1 plate" (§9 Q38). Run again with the plate or its record beside the right seed, `verify` said "seed 1 (letter A, fp …) derives seat 0's key, but the card gives seat 0 letter A: the card's seat map is wrong for this seat; re-engrave the card before any deposit", exit 1, of a right card: that text is for a seed of another letter. The seed now agrees with the plate, as at a seat that the card does not key. A seed of another letter is refused as before.
+
+## E-UFP-3 (erratum): two keyed `00000000` seats at one path take their own records
+
+§5c (a0). A card that keys two seats at one path and declares `00000000` for both was refused by `verify` when both records were given: "seat 0: the card carries its xpub, and record 2 is not it: record 2 is exactly seat @1's key (the card's xpub there): bind it `@1=`", exit 1, also of a record bound `@1=`, as the `--keys` line that `upgrade` prints for `verify` binds it. Seat 0 took the record by its `00000000`, which both seats declare. A key that is exactly another keyed seat's at that path now goes to that seat. A record bound to the wrong seat, and a key that is no seat's, are refused as before.
+
+## E-APW-1 (erratum): the API's input weight of a member without a witness
+
+API §3.13. `api::input_weights` left out the 1 WU that an input without a witness weighs beside an input with one (BIP 144: its witness is written as an item count of 0), and that Bitcoin Core counts for every input. So the figure of a `pkh`, `sh(multi)` or `sh(sortedmulti)` member was 1 WU below the input's weight when its signatures had their full size. Found by comparing with 330 signed inputs on regtest; every other kind of member was right. What `mr` prints does not change.

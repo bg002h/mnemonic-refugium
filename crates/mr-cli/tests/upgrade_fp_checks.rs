@@ -1,8 +1,8 @@
 //! `mr upgrade` refuses a master fingerprint that the seats' own keys and
 //! paths disprove, and says the one it could not check (errata E-UFP-1);
 //! `mr verify` takes a right seed beside the plate of a keyed seat that the
-//! card declares `00000000` for (errata E-UFP-2). Public test seeds, testnet
-//! only.
+//! card declares `00000000` for (errata E-UFP-2), and the records of two such
+//! seats at one path (E-UFP-3). Public test seeds, testnet only.
 
 use crate::jf8_e_pr69::{card_fp, full, text};
 use crate::jf8_f_pr70::{DEAD, ZERO, fp_a, fp_b};
@@ -152,6 +152,54 @@ fn ufp_zero_keyed_seat_takes_its_seed_beside_its_plate() {
     has(
         &v,
         "derives seat 0's key, but the card gives seat 0 letter C: the card's seat map is wrong for this seat",
+    );
+}
+
+#[test]
+fn ufp_zero_records_on_one_path_seat_by_their_keys() {
+    let mut u = Up::new("wsh(or_d(pk(@0),and_v(v:pk(@1),older(1000))))")
+        .roles(&["alice=creator:A", "bob=cosigner:B"])
+        .fully_keyed();
+    u.paths = Paths::Shared;
+    u.fp_over.insert(0, Some(ZERO));
+    u.fp_over.insert(1, Some(ZERO));
+    let seeds = seeds_arg(&[&u.owners[0], &u.owners[1]]);
+    let r = |i: u8| format!("[00000000/{}]{}", u.path(i), u.xpub(i));
+    let at = |i: u8, k: u8| format!("@{i}={}", r(k));
+    let o = u.run();
+    code(&o, 0);
+    // The records `upgrade` prints for `mr verify`, run as printed.
+    let t = text(&o);
+    let line = t
+        .lines()
+        .find(|l| l.starts_with("from now on, in the stored numbering, for `mr verify`"))
+        .unwrap();
+    let mut printed = line.split_once("--keys ").unwrap().1.split('"');
+    let mut next = || printed.nth(1).unwrap().to_owned();
+    let printed = [next(), next()];
+    assert!(printed[1].starts_with("@1=[00000000/"), "{line}");
+    // Then the holders' own records, bound, in order and out of order.
+    for keys in [printed, [at(0, 0), at(1, 1)], [r(0), r(1)], [r(1), r(0)]] {
+        let v = verify(&o, &["--seeds", &seeds, "--keys", &keys[0], &keys[1]]);
+        code(&v, 0);
+        let v = verify(&o, &["--keys", &keys[0], &keys[1]]);
+        lacks(&v, "is not it");
+    }
+    // A record bound to the other seat is refused as before.
+    let v = verify(&o, &["--seeds", &seeds, "--keys", &at(0, 1), &at(1, 0)]);
+    code(&v, 1);
+    has(
+        &v,
+        "seat 0: the card carries its xpub, and record 1 is not it: record 1 is exactly seat @1's key",
+    );
+    // So is a key that is no seat's.
+    let other = Up::new("wsh(sortedmulti(2,@0,@1,@2))").xpub(2);
+    let wrong = format!("[00000000/{}]{other}", u.path(0));
+    let v = verify(&o, &["--seeds", &seeds, "--keys", &wrong, &r(1)]);
+    code(&v, 1);
+    has(
+        &v,
+        "seat 0: the card carries its xpub and record 1 derives another",
     );
 }
 

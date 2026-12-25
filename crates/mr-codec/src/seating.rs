@@ -3047,6 +3047,18 @@ impl<'c, 'i> Seater<'c, 'i> {
         self.finish()
     }
 
+    /// Whether `key`, at the path of keyed seat `i`, is placed there by its
+    /// fingerprint (spec §4 step (1)). Several seats can declare `00000000`,
+    /// so that value places no key that is exactly another keyed seat's at
+    /// the same path: that seat takes it (§5c (a0); errata E-UFP-3).
+    fn placed_by_fp(&self, i: usize, key: &KeyInput) -> bool {
+        key.fingerprint.is_some()
+            && key.fingerprint == self.seat_fp[i]
+            && !(key.fingerprint == Some(Fingerprint::from([0u8; 4]))
+                && other_keyed_seat(self.card, i, &key.xpub, self.n)
+                    .is_some_and(|j| self.paths[usize::from(j)] == self.paths[i]))
+    }
+
     /// (a0): each seat the Pubkeys TLV keys.
     fn a0(&mut self) -> Result<(), Error> {
         for i in self.card.keyed() {
@@ -3083,8 +3095,7 @@ impl<'c, 'i> Seater<'c, 'i> {
                     continue;
                 }
                 let same = same_key(&key.xpub, &tlv);
-                let by_fp = key.fingerprint.is_some() && key.fingerprint == self.seat_fp[iu];
-                if !(unique || same || by_fp) {
+                if !(unique || same || self.placed_by_fp(iu, key)) {
                     continue;
                 }
                 self.consumed.insert(k);
@@ -3133,8 +3144,7 @@ impl<'c, 'i> Seater<'c, 'i> {
                     continue;
                 }
                 let same = same_key(&r.xpub, &tlv);
-                let by_fp = r.fingerprint.is_some() && r.fingerprint == self.seat_fp[iu];
-                if !(unique || same || by_fp) {
+                if !(unique || same || self.placed_by_fp(iu, r)) {
                     self.skipped_records.insert(r.position);
                     continue;
                 }

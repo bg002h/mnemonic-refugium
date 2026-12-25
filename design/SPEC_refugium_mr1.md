@@ -17276,7 +17276,7 @@ the header cleaner than a must-be-0 flag would. With it goes
   origin path the keyed seat shares with other seats, the plates placed
   at it are the one carrying the card's key (by (a0)) and the one §4
   step (1) places by the seat's declared fingerprint, r43 M-9; each is compared,
-  and the others are left to (a); *default*, E29), and a
+  and the others are left to (a); `00000000` places there no key that is exactly another keyed seat's at that path, errata E-UFP-3; *default*, E29), and a
   given seed that (b), (c), (d) or (e) would seat there must derive it
   at the seat's origin path (r34 N-8); either is then that seat's key,
   used once and confirmed by the card. **Same key** (r34 M-2) means the same
