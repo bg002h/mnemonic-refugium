@@ -1560,6 +1560,17 @@ mod tests {
     }
 
     #[test]
+    fn short_camera_stride_is_rejected_even_with_a_full_buffer() {
+        let fmt = CameraFormat {
+            width: 2,
+            height: 2,
+            stride: 3,
+            ..Default::default()
+        };
+        assert!(fmt.image(&[0; 8]).is_err());
+    }
+
+    #[test]
     fn malformed_and_driver_flagged_frames_share_a_retry_limit_until_a_good_frame() {
         let mut jpeg = Cursor::new(Vec::new());
         GrayImage::new(2, 2)
