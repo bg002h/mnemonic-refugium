@@ -2669,7 +2669,7 @@ fn check_roles(card: &KitCard, roles: &[RoleDecl]) -> Result<(), Error> {
             }
         )
     });
-    for r in roles {
+    for (role_index, r) in roles.iter().enumerate() {
         for l in &r.listed {
             let s = match l {
                 Listed::Hot => {
@@ -2779,15 +2779,18 @@ fn check_roles(card: &KitCard, roles: &[RoleDecl]) -> Result<(), Error> {
         }
         // One seed listed twice in one role is refused, at the later item,
         // after this role's per-item refusals.
-        let mut earlier: Vec<&SeedRef> = Vec::new();
-        for s in r.seeds() {
-            if earlier.iter().any(|t| names_same_seed(&shared, t, s)) {
-                return Err(Error::RoleGrammar {
-                    token: r.text(),
-                    why: format!("`{s}` is listed twice"),
-                });
+        for (j, item) in r.listed.iter().enumerate() {
+            let Listed::Seed(seed) = item else { continue };
+            if let Some(i) = r.listed[..j].iter().position(
+                |prev| matches!(prev, Listed::Seed(first) if names_same_seed(&shared, first, seed)),
+            ) {
+                return Err(Error::RoleDuplicate(format!(
+                    "`--role` value {}: item {} of the letters names the same seed as item {}; write `--role NAME=ROLE[:LETTERS]`",
+                    role_index + 1,
+                    j + 1,
+                    i + 1
+                )));
             }
-            earlier.push(s);
         }
     }
     if let Some(h) = card.hot.or(card.chain_hot) {

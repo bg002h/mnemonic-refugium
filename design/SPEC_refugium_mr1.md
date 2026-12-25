@@ -17028,7 +17028,7 @@ the header cleaner than a must-be-0 flag would. With it goes
   fingerprint can confirm it: write `<L>`, the letter alone"; a letter
   none of these names, written `L#<8 hex>` too, is refused as a seed no
   seat uses. Also
-  refused: a letter listed twice in one role, a helper with letters
+  refused: a letter listed twice in one role (name the role value and both item numbers, counting hot), a helper with letters
   (`helper:` with a trailing colon included), a trailing colon with no
   letters after `creator` (*A refuge the creator holds no seat of*,
   above), after `heir` or `cosigner` (the letters-mandatory
