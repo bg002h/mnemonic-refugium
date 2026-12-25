@@ -62,7 +62,7 @@ impl SeedForm {
         for l in m.body.iter().skip(at) {
             content.extend(wrap(l, inner, false));
         }
-        if let Some(inp) = &m.input {
+        if let Some(inp) = m.input.as_ref().filter(|_| !m.hidden) {
             let t = Zeroizing::new(String::from_utf8_lossy(inp).into_owned());
             content.extend(wrap(&t, inner, false));
         }
@@ -288,4 +288,20 @@ pub(super) fn header(out: &mut String, look: super::Look, section: &str, width: 
     let title = format!("REFUGIUM  /  {section}");
     out.extend(title.chars().take(width.saturating_sub(2)));
     out.push_str("\x1b[0m");
+}
+
+#[test]
+fn seed_form_respects_hidden_input() {
+    let form = SeedForm {
+        title: "Check".into(),
+        instruction: "Test".into(),
+        notice: String::new(),
+    };
+    let mut model = Model {
+        input: Some(Zeroizing::new(b"fixture-marker".to_vec())),
+        ..Model::default()
+    };
+    assert!(form.frame(&model, 100, 30, 0).contains("fixture-marker"));
+    model.hidden = true;
+    assert!(!form.frame(&model, 100, 30, 0).contains("fixture-marker"));
 }
