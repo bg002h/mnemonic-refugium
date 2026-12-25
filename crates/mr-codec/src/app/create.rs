@@ -1439,12 +1439,12 @@ fn upgrade_other_network(
     refuse_other_network(&wrong, network, || {
         let (elsewhere, here) = if network == Network::Main {
             (
-                "on signet, testnet or regtest, change no key: rerun with `--network signet`, `--network testnet` or `--network regtest` and that network's tip in `--height` and `--time`",
+                "on signet, testnet or regtest, first check that every key and descriptor is for that network. If any is for another network, export it again on the correct network at the same paths. Then rerun with `--network signet`, `--network testnet` or `--network regtest` and that network's tip in `--height` and `--time`",
                 "mainnet".to_owned(),
             )
         } else {
             (
-                "on mainnet, change no key: rerun with `--network main` and a mainnet tip in `--height` and `--time`",
+                "on mainnet, first check that every key and descriptor is for that network. If any is for another network, export it again on the correct network at the same paths. Then rerun with `--network main` and a mainnet tip in `--height` and `--time`",
                 network.to_string(),
             )
         };

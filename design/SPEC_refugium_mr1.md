@@ -30184,12 +30184,12 @@ register the `-tr` members
   written); then ", but `--network` is <net>: " and one remedy. `upgrade`
   works on a wallet that exists and its default is mainnet, so the remedy
   is its own and names the rerun first: on main "if this wallet is on
-  signet, testnet or regtest, change no key: rerun with `--network
+  signet, testnet or regtest, first check that every key and descriptor is for that network. If any is for another network, export it again on the correct network at the same paths. Then rerun with `--network
   signet`, `--network testnet` or `--network regtest` and that network's
   tip in `--height` and `--time`. Only if the wallet is on mainnet: export
   each key named again with its signer set to mainnet (an xpub, at the
   same path), then rerun"; on another network "if this wallet is on
-  mainnet, change no key: rerun with `--network main` and a mainnet tip in
+  mainnet, first check that every key and descriptor is for that network. If any is for another network, export it again on the correct network at the same paths. Then rerun with `--network main` and a mainnet tip in
   `--height` and `--time`. Only if the wallet is on <net>: export each key
   named again with its signer set to a test network (a tpub, at the same
   path), then rerun"; ", and give this wallet's descriptor for <net>"
