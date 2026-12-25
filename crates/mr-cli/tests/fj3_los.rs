@@ -587,18 +587,21 @@ fn fj3_refuse_step2_order() {
     let ran = step2_no_card_followed(&n);
     v_refused(&ran, 2, &item("`ITEM` value 1"));
     assert!(!err(&ran).contains("stolen"), "{}", err(&ran));
-    // Not an item before AT35; plain values before `--destroyed` values
-    // (plan step V, decision V-D4).
-    v_refused(
-        &los_on(&[&n], "stolen --destroyed @1 --held @0"),
-        2,
-        &item("`ITEM` value 1"),
-    );
-    v_refused(
-        &los_on(&[&n], "--destroyed wrong1 wrong2 --held @0"),
-        2,
-        &item("`ITEM` value 1"),
-    );
+    lacks(&err(&ran), "give the card's strings");
+    // Plain values precede --destroyed values. Neither is echoed.
+    for (args, hidden) in [
+        ("stolen --destroyed @1 --held @0", &["stolen"][..]),
+        (
+            "--destroyed wrong1 wrong2 --held @0",
+            &["wrong1", "wrong2"][..],
+        ),
+    ] {
+        let out = los_on(&[&n], args);
+        v_refused(&out, 2, &item("`ITEM` value 1"));
+        for word in hidden {
+            lacks(&err(&out), word);
+        }
+    }
     // AT35 before the both-forms refusal.
     v_refused(
         &los_on(&[&n], "@1 --destroyed @1 --held @0"),
