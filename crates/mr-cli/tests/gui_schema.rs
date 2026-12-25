@@ -271,7 +271,7 @@ fn gs_root_child_excluded() {
 /// are the 21,185 bytes of `design/gui-schema-mr-expected.json` (20,799
 /// before errata E113 added `--accept-disproved-card` to `create` and
 /// `upgrade`, 20,961 before errata E120 added `--passphrase-exact` there,
-/// 21,119 before errata E-PRT-1 added `--next` to `member`).
+/// 21,119 before errata E128 added `--next` to `member`).
 #[test]
 fn gs_output_snapshot() {
     let out = raw();

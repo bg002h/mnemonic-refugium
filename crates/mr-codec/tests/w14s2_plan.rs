@@ -3521,7 +3521,7 @@ fn w14s2_plan_actual_parity() {
 
 #[test]
 fn hmr_plan_rows_go_with_the_turned_leaves() {
-    // Errata E-HMA-1: `create` stores @0's leaf first; the row takes @0's key
+    // Errata E122: `create` stores @0's leaf first; the row takes @0's key
     // out, as `mr units` numbers the text as typed.
     let mut req = request(custom("wsh(or_d(pk(@0),pk(@1)))", 800), 3);
     let mut later = refuge(1_001, custom("tr(UNSPENDABLE(liana),{pk(@2),pk(@0)})", 801));

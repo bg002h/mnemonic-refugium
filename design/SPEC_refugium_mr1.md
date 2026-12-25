@@ -11258,7 +11258,7 @@ their own seed and those plates.
   internal key is a seat's, since TapBranch hashes its children sorted
   (BIP-341 L75–76); but it renumbers the units, so the rows go with the
   leaves (below), and the chain code of `UNSPENDABLE(liana)` hashes the
-  keys in the stored order (errata E-HMA-1); 10 two shapes with equal B_k;
+  keys in the stored order (errata E122); 10 two shapes with equal B_k;
   11 for each TLV kind (Fingerprints, Pubkeys), a card seat's entry
   present in some shapes that use the seat and absent in others, or
   unequal between two shapes, compared as card seats, **text 30**
@@ -11282,7 +11282,7 @@ their own seed and those plates.
   of this shape printed from here on is the stored one" (where only the
   keys of a `sortedmulti` were sorted: "shape <k>: the card stores this
   template as <template>; every template of this shape printed from here on
-  is the stored one") (errata E-HMA-1).
+  is the stored one") (errata E122).
   **Identity** (*default*; it replaces the preimages of *Identity* and
   *Card digest* below). Set id `SHA-256("mr1/set" ‖ B)` cut to 64 bits,
   B = the header re-encoded with the horizon, bundle, seat-letter and
@@ -13873,7 +13873,7 @@ units` prints the same once per such template.
 
 **Rows must yield valid members (P).** `create` and `upgrade` build every
 row, slot 0 (the template as written) of every shape included (errata
-E-HMA-2), at epoch 0, at the first receivable epoch and at its slot's last
+E123), at epoch 0, at the first receivable epoch and at its slot's last
 valid epoch E_s (§5) and **refuse** the card
 unless each member is well-typed, non-malleable, has no same-type timelock
 mixing on a path (§4), stays within the script limits, has no
@@ -16486,7 +16486,7 @@ the header cleaner than a must-be-0 flag would. With it goes
     them refuses a foreign plate at once, so the label's `verify --digest`
     step stays one step; the extra plate's value, §5c *Extra plates*,
     ruled (owner, 2026-10-06 16:17 UTC, decision card "On the label")),
-    (since errata E-PRT-1, on a later card the label says after <m> mk1
+    (since errata E128, on a later card the label says after <m> mk1
     plates what the bag of a kit new to the set holds besides, " (if this
     kit is new to this set, also a copy of card <d> and <n> more mk1
     plates)"; on an addendum its `mr export`, and the ones in an open
@@ -18193,7 +18193,7 @@ the header cleaner than a must-be-0 flag would. With it goes
   origin fingerprint, or whose xpub at the seat's origin, belongs to a
   child ("seat <i> is child <len>/<i> of seed <L>: a BIP-85 child may
   fill only the hot seat"). On an addendum the hot seat is the live base
-  card's (errata E-HMA-6). Otherwise it prints "BIP-85 children cannot
+  card's (errata E127). Otherwise it prints "BIP-85 children cannot
   be detected: never put a BIP-85 child of a set's seed on a cold seat".
   Test vector: `--hot @3 --hot-child A:24 --first-hot-child A` (r42
   M-4) with A in a 2-of-3 passes
@@ -21203,7 +21203,7 @@ O7; review r1 C1):
   card".
 - **The seed of an unused parent seat** given to `create --addendum-to`
   fills that seat by the fingerprint the chain declares for it, and is
-  checked as any other; the run is not refused for it (errata E-HMA-6).
+  checked as any other; the run is not refused for it (errata E127).
 - **Its unused parent seats need no key** (the X-2 must-decide: owner
   ruling 2026-10-13, option (c), reversing review r3 I-2's ruling). The
   key at a parent seat that no shape of the addendum uses reaches no
@@ -26325,7 +26325,7 @@ Every refusal below names its override flag and prints why it exists.
   (§7a's spend recipe, stress-2 I7), so Core never hands out
   its addresses; other coordinators will, which is why §7a says never to
   derive a destination with it. Each entry's `"range"` is `[0, 999]`, and
-  with `--next <k>` (errata E-PRT-1; `export`'s window number, no target,
+  with `--next <k>` (errata E128; `export`'s window number, no target,
   usage without `--for-spend`) 0 to window k's last index, k·1000 + 999:
   a coin that `export --next <k>` finds is in the wallet the import makes,
   with those of the windows before it. A range holds at most 1,000,000
@@ -29434,10 +29434,10 @@ register the `-tr` members
   r5 R5-8(a)); the seat map (`--seat-map`); the `--own-wallet` slots; on a
   `create` run the seats' rounds (`--round`); `--no-fingerprints`; the
   bundle, by the flags of its entries (`--bundle-card` with the card's
-  prefix, `--bundle-account` with its value, errata E-PRT-1), a card whose only entry is its hot child's printing
+  prefix, `--bundle-account` with its value, errata E128), a card whose only entry is its hot child's printing
   no bundle item (that entry is the hot child's, next); the hot child
   (`--hot-child`, `--hot` with the seat's typed number on a `create` run,
-  as `create` reads it, errata E-PRT-1) and the history input that fixed its
+  as `create` reads it, errata E128) and the history input that fixed its
   index,
   "hot child <len>/<i> of seed <L>: re-mint with <input>", <input> the
   run's own `--first-hot-child <L>`, `--retire-child`, `--hot-on`,
@@ -29474,7 +29474,7 @@ register the `-tr` members
   "Nits": a re-mint from the note, which gives no seed, was refused on
   such a card; `--word1` in the note would put 11 bits of each seed in
   every kit; the seat map is on the card, so a wrong letter gives another
-  digest, §3); `--epochs` when given (errata E-PRT-1); `--check-all-epochs` when given, not a consent but it
+  digest, §3); `--epochs` when given (errata E128); `--check-all-epochs` when given, not a consent but it
   changes the kit notes' checked-to lines; and "`--sibling` with the cards
   on these paths (with `--sibling-keys` for a keyless md1), or
   `--no-other-cards-on-these-paths`")
@@ -29598,7 +29598,7 @@ register the `-tr` members
   restore (above); the bag-serial lines' place above, and this one,
   are *default*, the PR 31 build's reading, FOLLOWUPS
   `mr-spec-pr31-build-defaults` (7).
-  **A kit without the hot child's parent seed** (errata E-PRT-1, owner ruling
+  **A kit without the hot child's parent seed** (errata E128, owner ruling
   2026-12-24). `--hot-child` derives the child from its parent, so only a
   person who holds that seed can make such a card again. Every other kit
   prints, in place of the note, "if this card is lost: every other copy of
@@ -29626,7 +29626,7 @@ register the `-tr` members
   block verbatim; a block the card stores otherwise than typed with its
   stored template, and, where its table is a rows file whose rows moved, a
   `slots` line that names `<FILE>.stored<k>` and those rows below the file,
-  errata E-HMA-1; since errata E-PRT-1 also every row of each slot rows file
+  errata E122; since errata E128 also every row of each slot rows file
   that a `slots` line of the printed file still names as given, under its name,
   or, where those files hold more than 4,000 characters, a head that says which
   file is missing here and that the card cannot be made again without it, never
@@ -30028,7 +30028,7 @@ register the `-tr` members
   preimages, since a lock the path waits for anyway opens the other side of
   an `or_c` or an `andor`, the function, which knows no locks, counts a
   heavier way that no signer takes: the figure is the signer's, and it may
-  only not exceed the function's, errata E-HMA-3) (erratum, E52 R2-4: before it, a tap leaf of k ≥ 3
+  only not exceed the function's, errata E124) (erratum, E52 R2-4: before it, a tap leaf of k ≥ 3
   signatures was refused, its gap k − 1 WU; `wsh()` ECDSA is 73 bytes
   on both sides, so unaffected): at that rev the function is
   the weight a satisfaction adds to an unsatisfied input, witness only
@@ -30216,7 +30216,7 @@ register the `-tr` members
   master fingerprint <W> for its key, but the seeds given here show that it
   is <C>, as this card declares: the wallet that gave the witness holds a
   wrong one, and a signer finds its key by it; correct it there" (errata
-  E-HMA-4).
+  E125).
   A typo is not an ambiguity, so the refusal names the flag where the
   witness shows one, and the fix of a new md1 card or `create` on a new
   account (below) stays where it is the fix (*default*, E51 item 16,
@@ -31141,7 +31141,7 @@ register the `-tr` members
   §2), the template ids, then each seat the two do not key identically
   (between two keyless cards, every seat): its xpubs where both carry
   one, and the fingerprints both declare (`00000000` declares none,
-  E47; errata E-HMA-5), and its origin paths as each card resolves them, so the same
+  E47; errata E126), and its origin paths as each card resolves them, so the same
   seed at another path, or a seat declared with another fingerprint,
   fails (*default*, journeys r5 R5-2: before it, two keyless cards
   were compared by template id alone, and an md1 at another path or
@@ -31779,7 +31779,7 @@ register the `-tr` members
   needs, not all" or "nothing you gave signs it". <when> is "open now"
   when the tip has reached every absolute lock of the path (§6 *Ranges
   and bounds*: a time lock equal to `--time` has not, and reads "opens
-  <date> (less than 1 hour)"; since errata E-PRT-1, where the latest date
+  <date> (less than 1 hour)"; since errata E128, where the latest date
   passed less than 2 hours before `--time`, "open now, if `--time` is the
   tip's `mediantime` (it runs about an hour behind the clock, and nodes
   refuse the spend as non-final until it is past the lock)"), or "opens <date> (<wait>)" from the

@@ -1,7 +1,7 @@
 //! What `mr` prints for people to follow, followed: the re-mint sheets of
 //! every kit with that kit's contents, an addendum's recovery lines, the
 //! spend lines of a later index window, a passed date and the co-signer
-//! page (errata E-PRT-1).
+//! page (errata E128).
 //!
 //! Addresses are judged by miniscript over the records the test derives
 //! (`fj1_common::derive_receive0`), never by `mr` alone.

@@ -610,7 +610,7 @@ fn fj3_kit_outputs_gain_only_j3_lines() {
     // Spec §18 item 10: its kit and checklist texts are put back to the
     // base's before that (`g_unstage_rv10`). Errata E108: the re-mint note's
     // `--scheme NAME` is put back to `--template-preset NAME` before all of
-    // them (`g_unstage_e108`), and errata E-CMP-4's consent before that
+    // them (`g_unstage_e108`), and errata E132's consent before that
     // (`g_unstage_chain_consent`).
     let text = std::fs::read_to_string(k_base_file())
         .expect("tests/fj3_base/kits.json (the RED step captures it)");
@@ -774,7 +774,7 @@ fn g_unstage_e101(text: &str) -> String {
 const G_E102_VECTOR: &str = "vector/m10a_kit_vec_heir_older2400_passes.json";
 const G_E102_TEXT: &str = "from 2026-08-17 (time lock), and ";
 
-/// Errata E-CMP-4: AH is made with `--hot-cold-seed` (@0 spends alone on HN),
+/// Errata E132: AH is made with `--hot-cold-seed` (@0 spends alone on HN),
 /// which each of its re-mint notes lists.
 fn g_unstage_chain_consent(name: &str, text: &str) -> String {
     if name != "run/ah" {

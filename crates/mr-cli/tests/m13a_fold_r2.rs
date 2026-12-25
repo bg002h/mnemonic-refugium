@@ -481,7 +481,7 @@ fn m13a_fold_r2_bundle_merge_note_with_list() {
 
 #[test]
 fn m13a_fold_r2_questions_after_template_refusals() {
-    // The row check's refusal of slot 0, before the spending cost's (E-HMA-2;
+    // The row check's refusal of slot 0, before the spending cost's (E123;
     // the reviewer's r1 `thresh` template).
     let c = Cr::new("wsh(thresh(2,pk(@0),s:pk(@1),s:pk(@2),sln:older(144),sln:older(52560)))")
         .seeds_of(&[0, 1, 2])

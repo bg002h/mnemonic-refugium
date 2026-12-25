@@ -2304,7 +2304,7 @@ the RAM folder and removed on Enter (FIX_walk_qr3_backups_1212 §W5).
 
 **Kv. `mr-sitting kit-view --kit <file> [--network <network>]`** (mainnet where the kit's key plates are for mainnet; otherwise a kit
 with a wallet card needs `--network`: without it exit 2, and one that contradicts the plates exit 8, before the terminal check;
-errata E-CMP-5): reads a public kit (the
+errata E133): reads a public kit (the
 `# Refugium public kit v1` file mr-gui exports from Backup kits, refugium-wallet `PublicKit::text`) or a kit payload plan (the
 `kit-write` file, `SPEC_sitting_kit_day.md` §K9; `load_plan` is shared with `kit-write`), line 1 deciding which, and shows its
 records one at a time in the viewer with the title ST-QV-04 and the decoded card for the record's card

@@ -284,7 +284,7 @@ fn m13a_fold_cost_refusal_before_report() {
     let o = c.run_in(DEV);
     code(&o, 2);
     let r = refusal(&o);
-    // The row check of slot 0 comes before the spending cost (E-HMA-2).
+    // The row check of slot 0 comes before the spending cost (E123).
     assert!(
         r.contains("All spend paths must require a signature"),
         "{r}"

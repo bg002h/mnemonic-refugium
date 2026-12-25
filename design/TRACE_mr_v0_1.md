@@ -2247,7 +2247,7 @@ guard a build property the spec states no text for.
 | §4 | L3986 | "prints it, with the typed `@j` printed beside each `@i` (*default*," | (review M13a I-1) a guardrail warning (a marked row's reorder) names each seat once, typed beside stored, never mapped twice | W | M13a | m13a_fold_typed_policy_warning |  |
 | §4 | L3986 | "prints it, with the typed `@j` printed beside each `@i` (*default*," | (review M13a I-1) the letter-reuse warning and its kit note map this card's seat and leave the other set's seat in that set's numbering | W | M13a | m13a_fold_typed_letter_reuse_warning |  |
 | §4 | L3986 | "prints it, with the typed `@j` printed beside each `@i` (*default*," | (review M13a I-1) the collision refusal maps this card's seat and leaves the sibling's seat in its own numbering | P | M13a | m13a_fold_typed_other_card_seat_unmapped |  |
-| §7 create | L8531 | "cannot be signed by a standard signer either; `mr` refuses the member" | (review M13a I-2; E47 order of the run) the reviewer's `thresh` template with a hot child is refused (by the row check of slot 0, which comes before its spending cost, E-HMA-2) before the report: no card, md1, set id, kit, `mk encode`, bundle list, cheap wallet or checklist on stdout, no child's words on stderr | P | M13a | m13a_fold_cost_refusal_before_report |  |
+| §7 create | L8531 | "cannot be signed by a standard signer either; `mr` refuses the member" | (review M13a I-2; E47 order of the run) the reviewer's `thresh` template with a hot child is refused (by the row check of slot 0, which comes before its spending cost, E123) before the report: no card, md1, set id, kit, `mk encode`, bundle list, cheap wallet or checklist on stdout, no child's words on stderr | P | M13a | m13a_fold_cost_refusal_before_report |  |
 | — | — | — | (review M13a I-3; E47) a refused `--bundle-account` value of seed words or a tprv is named by its kind, never echoed (not 12 characters of it) on either stream | P | M13a | m13a_fold_no_echo_bundle_account |  |
 | — | — | — | (review M13a I-3; E47) a refused `--role` value of seed words or a tprv is named by its kind, never echoed (not 12 characters of it) on either stream | P | M13a | m13a_fold_no_echo_role |  |
 | — | — | — | (review M13a I-3; E47) a refused `--hot-child` value of seed words or a tprv is named by its kind, never echoed (not 12 characters of it) on either stream | P | M13a | m13a_fold_no_echo_hot_child |  |
@@ -2281,7 +2281,7 @@ text for.
 | §7 | L27544 | "`--passphrase <n>=-` asks for it on stdin (§5c, E91)" | (review M13a r2 r2-n-1; E47) SIGTSTP at the prompt stops the run with the echo restored; after the shell turns the echo on, SIGCONT turns it off again and the passphrase is not shown | A | M13a | m13a_fold_r2_stop_continue_keeps_echo_off |  |
 | §7 | L27544 | "`--passphrase <n>=-` asks for it on stdin (§5c, E91)" | (review M13a r2 r2-m-4; E47) the warning printed before the question when the echo cannot be turned off, and none for a stdin that is not a terminal | O | M13a | m13a_fold_r2_echo_shown_warning |  |
 | §7 create | L8306 | "after merging entries given twice (a repeated flag is merged and" | (review M13a r2 r2-n-2; E47) the merge note of a `--bundle-account` given twice prints once, just before "bundle list: 1 entry", and not on a run refused later (`--horizon 5`) | O | M13a | m13a_fold_r2_bundle_merge_note_with_list |  |
-| — | — | — | (review M13a r2 r2-n-3; E47 order of the run) a hot-child run refused by the row check of slot 0 (E-HMA-2) or a guardrail (the minimum delta) asks no device name; one with no such refusal asks it (FIX_stdio_contract D1: run off a terminal, so no question text is printed) | P | M13a | m13a_fold_r2_questions_after_template_refusals |  |
+| — | — | — | (review M13a r2 r2-n-3; E47 order of the run) a hot-child run refused by the row check of slot 0 (E123) or a guardrail (the minimum delta) asks no device name; one with no such refusal asks it (FIX_stdio_contract D1: run off a terminal, so no question text is printed) | P | M13a | m13a_fold_r2_questions_after_template_refusals |  |
 
 ### Added by the M13a review r3 fold (`agent-reports/whole-diff-mr-M13a-r3.md`)
 
@@ -15803,12 +15803,12 @@ Spec §5d *Seating in a chain run* and §7 `verify`: in a chain run a key or see
 | §7 re-mint lines | L29592 | "a head that says which file is missing here" | a rows file of more than 4,000 characters: named as missing, "in full" nowhere | O | FIX | pr_remint_sheet_says_which_rows_file_is_missing | GREEN |
 | §5c | L16475 | "carry `--card "CHAIN_CARD"` for each" | a sealed heir, an open heir and an executor who hold the base card's plate: `verify` and `export` as printed exit 0 and list both cards | O | FIX | pr_addendum_recovery_lines_run_with_what_the_heir_holds | GREEN |
 | §7 member | L37645 | "a coin that `export --next <k>` finds is in the wallet" | no `--next`, `--next 1`, `--next 3:0/0`, `--history --next 60`: the printed spend line's ranges and the recipe's commands | O | FIX | pr_spend_line_of_a_later_window_covers_it | GREEN |
-| §7 export | — | — | (errata E-PRT-1) a member of an open slot: the text beside the spend line says that the recipe asks for `--open-slot`; the printed line without it is refused and names it, with it added it runs | O | FIX | pr_spend_line_of_an_open_slot_runs_as_its_text_says | GREEN |
+| §7 export | — | — | (errata E128) a member of an open slot: the text beside the spend line says that the recipe asks for `--open-slot`; the printed line without it is refused and names it, with it added it runs | O | FIX | pr_spend_line_of_an_open_slot_runs_as_its_text_says | GREEN |
 | §7 member | L26295 | "A range holds at most 1,000,000" | the ranges at windows 0, 999, 1,000 and the last; refused values; usage without `--for-spend` | O | FIX | m11_member_flag_next | GREEN |
 | §7 member | L31695 | "passed less than 2 hours before `--time`" | a date lock 1 s, 15 min, 1 day and 400 days passed, and at and before it | O | FIX | pr_a_passed_date_is_open_now | GREEN |
 | §5d | L39445 | "(at its seeds prompt, THEIR_SEEDS) prints its policy" | the page's `mr member` with a co-signer's kit exits 0 and prints the policy | O | FIX | pr_the_cosigner_pages_registration_command_runs | GREEN |
 
-## FIX slot rows, slot 0 and given seeds (errata E-HMA-1 to E-HMA-6)
+## FIX slot rows, slot 0 and given seeds (errata E122 to E127)
 
 Rows in `crates/mr-cli/tests/hmr_rows_turned.rs`, `hmr_member_rows.rs` and `hmr_seeds_and_fps.rs` (synthetic seeds; testnet).
 
@@ -15832,17 +15832,17 @@ Rows in `crates/mr-cli/tests/hmr_rows_turned.rs`, `hmr_member_rows.rs` and `hmr_
 | §5a | L13965 | "`export` names the skipped members by slot" | a card of an ordinary and a malleable shape, written by hand: exit 0, shape 1's slot 0 named on both streams and in no call; `--next` prints its descriptors apart | P | FIX | hmr_export_leaves_a_malleable_slot_0_out_and_names_it | GREEN |
 | §5a | L13918 | "A recovery verb names a slot whose row fails them in §4's warning" | the malleable shape alone: `decode` and `verify` name slot 0; `export` prints none of its descriptors and says that no member is scanned | P | FIX | hmr_readers_name_a_malleable_slot_0 | GREEN |
 | §7 `create` *Spending cost* | L29960 | "counts a heavier way that no signer takes" | five templates and rows with a useless lock beside an `or_c` or an `andor` mint | P | FIX | hmr_a_useless_lock_does_not_stop_create | GREEN |
-| §5c | L18179 | "On an addendum the hot seat is the live base card's" | an addendum of a hot-seat card, made with `--hot-cold-seed` (E-CMP-4), with the hot parent's seed given: the card of the run without it; `verify` with that seed passes | P | FIX | hmr_addendum_takes_the_hot_parents_seed | GREEN |
+| §5c | L18179 | "On an addendum the hot seat is the live base card's" | an addendum of a hot-seat card, made with `--hot-cold-seed` (E132), with the hot parent's seed given: the card of the run without it; `verify` with that seed passes | P | FIX | hmr_addendum_takes_the_hot_parents_seed | GREEN |
 | §5d | L21189 | "fills that seat by the fingerprint the chain declares for it" | an addendum with the seed of a seat it does not use: the card of the run without it | P | FIX | hmr_addendum_takes_the_seed_of_an_unused_seat | GREEN |
 | §7 `upgrade` | L30140 | "A key written below its seat's path is compared as its seat's." | the wallet's descriptor with seat @0's key at another full path, then one step lower: with `deadbeef` on a keyed and an unkeyed seat exit 1; the right card mints | P | FIX | hmr_witness_with_another_origin_is_compared | GREEN |
 | §7 `upgrade` | L30144 | "so only the check by the seat's holder can find a wrong one" | an unkeyed md1, a witness key without its origin, then a funded address: the line for each such seat; none where the witness shows it, a seed proves it or the md1 keys the seat | P | FIX | hmr_witness_that_shows_no_fingerprint_is_said | GREEN |
 | §7 `upgrade` | L30148 | "the wallet that gave the witness holds a wrong one, and a signer finds its key by it; correct it there" | `deadbeef` in the witness and the seat's seed: the card, and the warning; the right witness: none | P | FIX | hmr_witness_a_seed_disproves_is_said | GREEN |
 | §7 `verify` | L31045 | "and the fingerprints both declare" | `deadbeef` on a card that keys @0 only against the full md1, and on the full card against an md1 that keys @0 only: exit 1; the right card passes | P | FIX | hmr_against_compares_both_fingerprints_of_one_key | GREEN |
 
-## FIX what was not compared (errata E-CMP)
+## FIX what was not compared (errata E129 to E134)
 
 Rows above whose expected ending this changes. Where a row's run compares no
-plate, record or seed at some seat, its bare "verify: passed" is now E-CMP-6's
+plate, record or seed at some seat, its bare "verify: passed" is now E134's
 line: `jf7_i_5_against_with_fingerprints_on_both_sides_keeps_the_bare_pass`
 (bare with a seed at every seat), `jf7_r71_against_fingerprint_only_line`,
 `ssv_card_check_first_create`, `ssv_card_check_runs_on_remint`,
@@ -15851,8 +15851,8 @@ line: `jf7_i_5_against_with_fingerprints_on_both_sides_keeps_the_bare_pass`
 `p13s_successor_step2_runs`, `b3_at5_verify_step_endings` and the rows of
 `verify_card_only.rs`. `b3_at4_kept_record_runs` and
 `p13s_at4_passphrase_unchecked_runs`: a seed and a record that disagree exit 1
-(E-CMP-1), not 8. The addenda AH, RA and RSA are made with `--hot-cold-seed`
-(E-CMP-4).
+(E129), not 8. The addenda AH, RA and RSA are made with `--hot-cold-seed`
+(E132).
 
 | Spec | Line | Quote | Row | Kind | Phase | Test | Status |
 |---|---|---|---|---|---|---|---|

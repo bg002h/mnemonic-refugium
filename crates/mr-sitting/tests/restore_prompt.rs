@@ -1,5 +1,5 @@
 //! `restore-sheet`'s seat check question on a card without fingerprints: what
-//! it tells its reader to do can be done (errata E-SIT-PRT-1).
+//! it tells its reader to do can be done (errata E-SIT-86).
 
 use crate::common::{self, Opts, RuntimeDir};
 use mr_codec::Network;
