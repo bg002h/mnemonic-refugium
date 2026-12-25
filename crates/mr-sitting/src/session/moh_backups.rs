@@ -1174,7 +1174,9 @@ impl Session<'_, '_> {
 
     /// B9c: what was checked, the status list and Enter to go on.
     pub(super) fn moh_b9c(&mut self, i: usize, medium: Medium) -> R<()> {
-        self.moh_b.st.entry(i).or_default().checked = true;
+        let status = self.moh_b.st.entry(i).or_default();
+        status.backed_up = true;
+        status.checked = true;
         let form = match medium {
             Medium::Page => "backup page",
             Medium::Hand { .. } => "paper copy",

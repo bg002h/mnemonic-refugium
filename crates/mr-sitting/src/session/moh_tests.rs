@@ -3050,3 +3050,13 @@ fn heir_hand_copy_identifies_the_holder_and_device_step() {
         );
     }
 }
+
+#[test]
+fn checked_steel_is_also_backed_up() {
+    let mut ui = Mh::new(&[""]);
+    let mut s = moh_after_b6(&mut ui, false, false, None);
+    assert!(!s.moh_b.st.get(&2).is_some_and(|st| st.backed_up));
+    assert!(s.moh_b9c(2, super::moh_backups::Medium::Steel).is_ok());
+    let st = &s.moh_b.st[&2];
+    assert!(st.checked && st.backed_up);
+}
