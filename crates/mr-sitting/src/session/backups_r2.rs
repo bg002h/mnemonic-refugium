@@ -251,17 +251,25 @@ impl Session<'_, '_> {
                 "Make root {n}'s label plate? It is public, but it tells a finder that root {n}'s plate is a seed-set root, and anyone holding both that plate and the label can test a guessed passphrase offline and learn whether the root has one. Without it, the root plate does not say what it is. (y/n, Enter = n)"
             );
             if self.r2_optional(&q)? {
-                let strings: Vec<String> = self
+                let Some(strings) = self
                     .labels
                     .as_array()
                     .and_then(|a| a.iter().find(|l| l["root"] == n))
                     .and_then(|l| l["strings"].as_array())
-                    .map(|s| {
-                        s.iter()
-                            .filter_map(|x| x.as_str().map(str::to_owned))
-                            .collect()
+                    .filter(|a| !a.is_empty())
+                    .and_then(|a| {
+                        a.iter()
+                            .map(|v| {
+                                v.as_str().filter(|s| {
+                                    !s.trim().is_empty() && !s.chars().any(char::is_control)
+                                })
+                            })
+                            .collect::<Option<Vec<_>>>()
                     })
-                    .unwrap_or_default();
+                else {
+                    self.say(&format!("Root {n}'s label plate cannot be made: this sitting has no complete label for it."));
+                    continue;
+                };
                 self.r2_items.push(R2Item {
                     kit: creator.clone(),
                     label: format!("Root {n} label plate"),

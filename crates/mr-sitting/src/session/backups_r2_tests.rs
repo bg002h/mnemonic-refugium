@@ -1550,3 +1550,27 @@ fn ms_r2_public_steel_stop_half_way_writes_and_wipes_nothing_more() {
     );
     assert!(!r.ok);
 }
+
+#[test]
+fn absent_root_label_cannot_be_checked_as_blank() {
+    let mut ui = say(&["y", "", "", "", MR1, "", ""]);
+    let mut s = session(&mut ui, &[("Bob", "creator")]);
+    s.made = vec![Made {
+        kind: Kind::Root {
+            number: 1,
+            children: Vec::new(),
+        },
+        ..seed(&s, 'C', 0x55)
+    }];
+    let _ = s.backups_r2(inventory(vec![item(
+        "Bob",
+        "Refugium card (mr1) part 1 of 1",
+        MR1,
+    )]));
+    assert!(!s.r2_items.iter().any(|item| item.kind == "label"));
+    drop(s);
+    assert!(
+        ui.0.iter()
+            .any(|l| l.contains("label plate cannot be made"))
+    );
+}
