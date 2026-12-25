@@ -268,14 +268,14 @@ pub fn fire_for_test(errno: i32) {
     UNLOCKED.store(errno.max(1), Ordering::SeqCst);
 }
 
-/// A test seam: every probe is refused with `errno` (0: none).
+// Probe refusals belong to the thread driving the test UI.
 #[cfg(test)]
-static FORCE_REFUSE: AtomicI32 = AtomicI32::new(0);
+std::thread_local! { static FORCE_REFUSE: std::cell::Cell<i32> = const { std::cell::Cell::new(0) }; }
 
 /// A test seam: the next probes are refused with `errno`.
 #[cfg(test)]
 pub fn refuse_probe_for_test(errno: i32) {
-    FORCE_REFUSE.store(errno, Ordering::SeqCst);
+    FORCE_REFUSE.with(|v| v.set(errno));
 }
 
 /// The run marked stopping as an allocation under the lock had failed with `errno` (a test seam).
@@ -304,7 +304,7 @@ pub fn clear_stopping_for_test() {
 pub fn probe(n: usize) -> Result<(), i32> {
     #[cfg(test)]
     {
-        let e = FORCE_REFUSE.load(Ordering::SeqCst);
+        let e = FORCE_REFUSE.with(|v| v.get());
         if e != 0 {
             return refused(e);
         }
@@ -533,4 +533,14 @@ mod tests {
         // SAFETY: p is live, allocated with l.
         unsafe { std::alloc::dealloc(p, l) };
     }
+}
+
+#[test]
+fn forced_probe_errors_are_local_to_the_test_thread() {
+    refuse_probe_for_test(libc::EPERM);
+    let observed = std::thread::spawn(|| FORCE_REFUSE.with(|v| v.get()))
+        .join()
+        .unwrap();
+    refuse_probe_for_test(0);
+    assert_eq!(observed, 0);
 }
