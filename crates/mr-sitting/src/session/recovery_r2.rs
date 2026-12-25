@@ -367,6 +367,21 @@ mod tests {
         }]
     }
 
+    #[test]
+    fn empty_signer_selection_does_not_prove_recovery() {
+        // No signing set was demonstrated, so this path cannot be called checked.
+        let rows = recovery_rows(
+            &refuge(Quorum::Sets(vec![set(&[])]), &[]),
+            &name,
+            &slots(0),
+            &[],
+            &[],
+            false,
+        );
+        assert_eq!(rows.len(), 1);
+        assert!(!rows[0].restorable);
+    }
+
     fn name(i: u8) -> String {
         format!("seed {}", (b'A' + i) as char)
     }
