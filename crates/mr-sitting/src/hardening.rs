@@ -596,6 +596,30 @@ mod tests {
         assert!(crate::start::refused_text().contains("the mr-sitting-stick could not lock"));
     }
 
+    #[test]
+    fn start_consent_keeps_only_applicable_warnings() {
+        #[derive(Default)]
+        struct Screen(Vec<String>);
+        impl crate::net::Ui for Screen {
+            fn ask(&mut self) -> Option<String> {
+                Some(super::PHRASE.to_owned())
+            }
+            fn say(&mut self, text: &str) {
+                self.0.push(text.to_owned());
+            }
+        }
+        super::keep_for_tui();
+        super::show_or_keep(super::ST_HARD_10.to_owned());
+        super::show_or_keep("other warning".to_owned());
+        assert!(super::kept().iter().any(|w| w == super::ST_HARD_10));
+        let mut ui = Screen::default();
+        assert_eq!(
+            super::start_consent(false, "main", &mut ui),
+            super::Consent::Given
+        );
+        assert_eq!(ui.0, ["other warning", super::ST_HARD_12]);
+    }
+
     // Process-global hardening state. Like the root/child tests this runs under nextest.
     #[test]
     fn strict_lock_failure_stops_before_consent_or_secret() {
