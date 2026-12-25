@@ -1271,6 +1271,8 @@ the build (it runs `mr` only).
 
 ### 3.11 Record plates (`api::record_plates`)
 
+If a record has no applicable policy stub, identify its unused path and direct a parent-only seat to its parent card.
+
 **Status.** Ruled by the architect on 2026-11-20 (coordinator repository,
 `agent-reports/architect-d1b-finish-keys.md`, Q1 and Q3), class B. The
 build is the scratch change that ruling ran, applied to `origin/master`.

@@ -430,6 +430,13 @@ pub fn record_plates(
                 }
             }
             let (fp, stubs) = crate::plates::record_mint(k, &set, &paths, sc.has_fingerprints());
+            if stubs.is_empty() {
+                return Err(Failure::invalid(format!(
+                    "record {}: the key at {} is not used by this card. For a parent-only seat, make its plate with the parent card.",
+                    k.position,
+                    crate::plates::show_path(&k.path)
+                )));
+            }
             let kc = mk_codec::KeyCard::new(stubs, fp, k.path.clone(), k.xpub);
             mk_codec::encode(&kc)
                 .map_err(|e| Failure::invalid(format!("record {}: {e}", k.position)))?
