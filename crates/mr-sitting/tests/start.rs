@@ -6,7 +6,7 @@ use mr_codec::sitting::{handback, plan};
 
 const ST_START_02: &str =
     "mr-sitting: another mr-sitting session is running on this computer: finish or stop it first";
-const ST_Q_01: &str = "quit the sitting? Nothing is kept: mr-sitting wipes every seed it made or read from its memory and deletes the plates file; the seeds it made are never used (a brought seed stays as it was). Destroy any plate or paper copy made in this sitting";
+const ST_Q_01: &str = "quit the sitting? Nothing is kept: mr-sitting wipes every seed it made or read from its memory and deletes any temporary plates file and print sheet; the seeds it made are never used (a brought seed stays as it was). Destroy any plate or paper copy made in this sitting";
 const ST_SKIP_1: &str = "This is a signet test sitting. You may skip making and checking backups: this wallet then has no checked backup, and Refugium Wallet marks every seat \"skipped (test";
 const ST_SKIP_2: &str =
     "network)\". Type skip to skip them, or press Enter to make and check every backup.";

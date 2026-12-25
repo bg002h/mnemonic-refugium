@@ -26,7 +26,7 @@ const ST_T_04: &str = "Up/Down: choose a step  Enter: go to it  Esc: back to thi
 /// ST-T-07.
 const ST_T_07: &str = "that step comes later: finish the ones before it first";
 /// ST-T-10.
-const ST_Q_01: &str = "quit the sitting? Nothing is kept: mr-sitting wipes every seed it made or read from its memory and deletes the plates file; the seeds it made are never used (a brought seed stays as it was). Destroy any plate or paper copy made in this sitting";
+const ST_Q_01: &str = "quit the sitting? Nothing is kept: mr-sitting wipes every seed it made or read from its memory and deletes any temporary plates file and print sheet; the seeds it made are never used (a brought seed stays as it was). Destroy any plate or paper copy made in this sitting";
 /// ST-T-13.
 const ST_T_13: &str = "locked: the hand-back is written for mr-gui. You can go back once the wallet check has a result, passed or failed.";
 /// ST-SH-21 (S3 K11): the going back's erase-first question for row `row`.
@@ -612,7 +612,7 @@ impl<P: Port> Tui<P> {
             ""
         };
         format!(
-            "quit the sitting? The hand-back {} stays, for mr-gui; mr-sitting wipes your secrets from its memory and deletes the plates file. {check}{running}{}",
+            "quit the sitting? The hand-back {} stays, for mr-gui; mr-sitting wipes your secrets from its memory and deletes any temporary plates file and print sheet. {check}{running}{}",
             hb.display(),
             crate::wipe::device_q02()
         )

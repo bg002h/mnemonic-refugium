@@ -4,7 +4,7 @@
 use crate::common;
 use crate::tui::has;
 
-const ST_Q_01: &str = "quit the sitting? Nothing is kept: mr-sitting wipes every seed it made or read from its memory and deletes the plates file; the seeds it made are never used (a brought seed stays as it was). Destroy any plate or paper copy made in this sitting";
+const ST_Q_01: &str = "quit the sitting? Nothing is kept: mr-sitting wipes every seed it made or read from its memory and deletes any temporary plates file and print sheet; the seeds it made are never used (a brought seed stays as it was). Destroy any plate or paper copy made in this sitting";
 const ENTER: &str = "\r";
 const CTRL_C: &str = "\x03";
 const CTRL_Q: &str = "\x11";
