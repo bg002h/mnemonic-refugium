@@ -248,7 +248,7 @@ fn stdio_r24_seeds_file_and_passphrase_stdin_refused() {
         j2(
             "`--seeds-file` 1",
             "`--passphrase-stdin 1`",
-            &in_place("`--seeds-file` 1")
+            "To avoid seed files, replace all `--seeds-file` arguments with `--seeds -` and enter the seeds in order, then an empty line."
         )
     );
     values(&row("R24"), &want);
@@ -261,7 +261,7 @@ fn stdio_r25_seeds_file_and_passphrase_file_refused() {
         j2(
             "`--seeds-file` 1",
             "`--passphrase-file 1`",
-            &in_place("`--seeds-file` 1")
+            "To avoid seed files, replace all `--seeds-file` arguments with `--seeds -` and enter the seeds in order, then an empty line."
         )
     );
     values(&row("R25"), &want);
@@ -306,7 +306,7 @@ fn stdio_r28b_create_question_after_keys_file_refused() {
 fn stdio_r28e_create_question_after_seeds_file_dash_refused() {
     values(
         &row("R28e"),
-        "rc=64\nmr: `--seeds-file` 1 and `create`'s questions both read stdin, and stdin can be read once. Give `--seeds-file` 1 a file.\n3\n",
+        "rc=64\nmr: `--seeds-file` 1 and `create`'s questions both read stdin, and stdin can be read once. To avoid seed files, replace all `--seeds-file` arguments with `--seeds -` and enter the seeds in order, then an empty line.\n3\n",
     );
 }
 

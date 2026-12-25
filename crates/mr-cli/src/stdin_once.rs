@@ -149,6 +149,8 @@ pub(crate) fn refuse_two(readers: &[Reader]) -> Result<(), Failure> {
     let (first, second) = (a.min(b), a.max(b));
     let advice = if readers[b].whole {
         "Give `-` to one of them and a file to the other.".to_owned()
+    } else if readers[a].place.starts_with("`--seeds-file` ") {
+        crate::common::SEED_LINES_REMEDY.to_owned()
     } else {
         format!("Give {} a file in place of `-`.", readers[a].place)
     };
