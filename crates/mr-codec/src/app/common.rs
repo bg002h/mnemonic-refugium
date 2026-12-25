@@ -1681,7 +1681,9 @@ static STDIN_WHOLE_TEXT: std::sync::OnceLock<String> = std::sync::OnceLock::new(
 /// Notes that a whole-text stdin reader (`--shapes -`, `--slots -`,
 /// `--keys-file -`, `--root-record -`, `--seat-lines -`, a `--seeds-file -`)
 /// read stdin to its end: called right after the read returned `Ok`, with
-/// the reader's place text. The first call wins. Nothing is noted when stdin
+/// the reader's place text. The first call wins for the process lifetime.
+/// The CLI runs one command per process. A host running independent commands
+/// must isolate processes because this state is not reset between calls. Nothing is noted when stdin
 /// is a terminal: there stdin can be read again after the end of input, so
 /// a later question is asked as before.
 pub fn note_stdin_whole_text(place: &str) {
@@ -1714,4 +1716,26 @@ pub fn stdin_bytes(cap: Option<u64>) -> std::io::Result<Vec<u8>> {
         }
     };
     Ok(buf)
+}
+
+/// Re-run a terminal-bound test with EOF on stdin, so local runs check the
+/// same nonterminal path as CI. Return true in the parent only.
+#[cfg(test)]
+pub(crate) fn with_null_stdin(module: &str, test: &str) -> bool {
+    use std::io::IsTerminal;
+    if !std::io::stdin().is_terminal() {
+        return false;
+    }
+    let module = module.split_once("::").unwrap().1;
+    let name = format!("{module}::{test}");
+    let out = std::process::Command::new(std::env::current_exe().unwrap())
+        .args(["--exact", &name, "--nocapture"])
+        .stdin(std::process::Stdio::null())
+        .output()
+        .unwrap();
+    assert!(
+        out.status.success() && String::from_utf8_lossy(&out.stdout).contains("1 passed"),
+        "{out:?}"
+    );
+    true
 }
