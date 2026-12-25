@@ -1412,7 +1412,8 @@ fn seeds_file_check(k: usize, meta: &std::fs::Metadata) -> Result<(), Failure> {
 
 #[cfg(unix)]
 fn check_seed_permissions(k: usize, meta: &std::fs::Metadata, euid: u32) -> Result<(), Failure> {
-    use std::os::unix::fs::MetadataExt;
+    use posix::fs::MetadataExt;
+    use std::os::unix as posix;
     {
         if meta.uid() != euid {
             return Err(Failure::refused(format!(
@@ -1432,7 +1433,8 @@ fn check_seed_permissions(k: usize, meta: &std::fs::Metadata, euid: u32) -> Resu
 #[cfg(unix)]
 #[test]
 fn foreign_seed_file_refused_before_mode_check() {
-    use std::os::unix::fs::MetadataExt;
+    use posix::fs::MetadataExt;
+    use std::os::unix as posix;
     let meta = std::fs::metadata(std::env::current_exe().unwrap()).unwrap();
     let refusal = check_seed_permissions(1, &meta, meta.uid() ^ 1).unwrap_err();
     assert_eq!(refusal.code, 8);
