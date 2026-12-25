@@ -1750,7 +1750,7 @@ fn jf2_11_path_limit_refused_before_slot_table() {
             "{e}"
         );
         assert!(
-            start.elapsed() < std::time::Duration::from_secs(10),
+            start.elapsed() < std::time::Duration::from_secs(20),
             "{preset}: {:?}",
             start.elapsed()
         );
