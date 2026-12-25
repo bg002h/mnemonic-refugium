@@ -77,7 +77,7 @@ fn s(v: &[&str]) -> Vec<String> {
 }
 
 #[allow(clippy::needless_late_init)] // each arm sets `stdin` after its own pushes
-fn make_card(name: &str) -> String {
+fn card_inputs(name: &str) -> (Vec<String>, String) {
     let pre = [
         "create",
         "--template-preset",
@@ -174,20 +174,37 @@ fn make_card(name: &str) -> String {
         }
         other => panic!("no fixture card {other}"),
     }
-    let o = run_mr(&a, stdin.as_bytes());
-    assert_eq!(o.rc, 0, "create {name}: {}", o.err);
-    card_from(&o.out)
+    (a, stdin)
 }
 
-/// A fixture card, made once per `mr` binary and kept in a file (the card
-/// is that program's answer to the spec's fixed arguments; see
-/// `bin_cache`).
+fn input_digest(args: &[String], stdin: &str) -> String {
+    use bitcoin::hashes::{Hash, sha256};
+    let bytes = serde_json::to_vec(&(args, stdin)).expect("serialize public fixture");
+    sha256::Hash::hash(&bytes).to_string()
+}
+
+#[test]
+fn fixture_cache_binds_arguments_and_input() {
+    let (mut args, input) = card_inputs("CARD_AA");
+    let digest = input_digest(&args, &input);
+    assert_ne!(digest, input_digest(&args, "different"));
+    args.push("different".into());
+    assert_ne!(digest, input_digest(&args, &input));
+    assert!(card("CARD_AA").starts_with("mr1"));
+}
+
+/// Cache by executable and complete public fixture input.
 pub fn card(name: &str) -> String {
+    let (args, stdin) = card_inputs(name);
     crate::bin_cache::kept(
         "pp_rv_cards",
-        &format!("{name}.txt"),
+        &format!("{name}-{}.txt", input_digest(&args, &stdin)),
         |c| c.starts_with("mr1"),
-        || make_card(name),
+        || {
+            let o = run_mr(&args, stdin.as_bytes());
+            assert_eq!(o.rc, 0, "create {name}: {}", o.err);
+            card_from(&o.out)
+        },
     )
 }
 
