@@ -799,7 +799,7 @@ fn stub_tools(name: &str, printer: bool, lp_fails: bool, cancel_fails: bool) -> 
     put(
         "lp",
         &format!(
-            "echo \"lp $*\" >> {l}\ncat > {d}/lp-stdin\n{}",
+            "[ \"$#\" = 2 ] && [ \"$1\" = -t ] && [ \"$2\" = 'Refugium page' ] || exit 2\necho \"lp $*\" >> {l}\ncat > {d}/lp-stdin\n{}",
             if lp_fails {
                 "echo 'lp: no printer' >&2; exit 1"
             } else {
@@ -1054,7 +1054,7 @@ fn moh_p_b8_page_ram_only() {
 }
 
 /// T15 (B7, SPEC section 7): an owner-heir sitting never shows the public-item print question,
-/// whatever the inventory holds (a guard row: it passes as soon as it is written).
+/// on the accepted secret-only inventory. The public-item case stops before B7.
 #[test]
 fn moh_never_shows_the_print_question() {
     let dir = shm("t15");
@@ -3059,4 +3059,28 @@ fn checked_steel_is_also_backed_up() {
     assert!(s.moh_b9c(2, super::moh_backups::Medium::Steel).is_ok());
     let st = &s.moh_b.st[&2];
     assert!(st.checked && st.backed_up);
+}
+
+#[test]
+fn owner_heir_hand_help_names_both_forms() {
+    let mut ui = Mh::new(&["?", "hand", "?"]);
+    let mut s = moh_after_b6(&mut ui, false, false, None);
+    let _ = s.moh_backups(moh_inventory(false));
+    drop(s);
+    assert_eq!(
+        ui.count("Both makes one paper and one steel copy, each checked."),
+        1
+    );
+    assert_eq!(ui.count("Either one alone restores the seed."), 1);
+}
+
+#[test]
+fn owner_heir_page_and_signer_help() {
+    let mut keys = vec![Key::Byte(b'?')];
+    keys.extend(root_checked());
+    keys.push(Key::Byte(b'?'));
+    let (shown, ()) = moh_flow("", false, false, keys, |_| ());
+    let shown = fold(&shown);
+    assert!(shown.contains("Anyone who sees the page, a photo or a print can restore this seed."));
+    assert!(shown.contains("Seed B grows from root 1, so root 1's backup restores it"));
 }
