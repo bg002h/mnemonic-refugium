@@ -112,6 +112,11 @@ fn parse_sized(text: &str, words_read: &[usize]) -> Result<Zeroizing<Vec<u8>>, R
             mr_codec::seeds::read_seeds(&[flat.as_str()], &mr_codec::seeds::SeedOptions::default())
                 .map_err(|e| match e {
                     mr_codec::Error::SeedMs1Unread { reason, .. } => Refusal::Unread(reason),
+                    share @ (mr_codec::Error::SeedMs1Share(_)
+                    | mr_codec::Error::SeedMs1SecretShare { .. }) => {
+                        let text = share.to_string();
+                        Refusal::Unread(text.strip_prefix("seed 1: ").unwrap_or(&text).to_owned())
+                    }
                     _ => Refusal::Ms1,
                 })?;
         let words = set.seeds.first().ok_or(Refusal::Ms1)?.words_text();
@@ -219,5 +224,35 @@ mod tests {
             parse(&w.replacen("cas", "cash", 1).replacen("loyal", "lo", 1)),
             Err(Refusal::Word(6))
         );
+    }
+}
+
+#[test]
+fn brought_share_guidance() {
+    let shares = ms_codec::encode_shares(
+        ms_codec::Tag::ENTR,
+        ms_codec::Threshold::new(2).unwrap(),
+        3,
+        &ms_codec::Payload::Entr(vec![7; 16]),
+    )
+    .unwrap();
+    let secret = ms_codec::codex32::Codex32String::from_seed(
+        "ms",
+        2,
+        "entr",
+        ms_codec::codex32::Fe::S,
+        &[0; 17],
+    )
+    .unwrap()
+    .to_string();
+    for (entry, reason) in [
+        (shares[0].as_str(), "one share"),
+        (secret.as_str(), "secret share"),
+    ] {
+        let e = parse(entry).unwrap_err();
+        for text in [e.text(), e.plate_reason(12)] {
+            assert!(text.contains(reason) && text.contains("ms combine"));
+            assert!(!text.contains(entry) && !text.contains("mistyped"));
+        }
     }
 }

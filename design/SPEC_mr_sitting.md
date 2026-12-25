@@ -1305,7 +1305,7 @@ print as shown, E-SIT-27). Each id occurs once here.
 | ST-BR-02 | T | `word <n> is not a word of the BIP-39 English list (mr-sitting reads English seeds only): type the seed again` |
 | ST-BR-03 | T | `a seed has 12 or 24 words; this has <n>: type the seed again` |
 | ST-BR-04 | T | `the words' checksum fails: a word is mistyped or out of order: type the seed again` |
-| ST-BR-05 | T | `this ms1 string does not read as a 12- or 24-word seed: type it again` |
+| ST-BR-05 | T | `this ms1 string does not read as a 12- or 24-word seed: type it again`. For a K-of-N share use the seed reader’s share instructions, distinguishing the secret index from a distributed share. |
 | ST-BR-06 | T | `its letter is <L> (read from its words): it is seed <L> from now on` |
 | ST-BR-07 | E | `mr-sitting: letter <L> is already <ST-NAME-02 or ST-NAME-03 of the other key>'s: two seeds of one card cannot share a letter. The session ends here, before any draw: re-plan in mr-gui (this brought seed's letter is <L>) and start a new session` |
 | ST-BR-08 | T | `this seed has 12 words. ` + Q4 + ` Was word 1 of this seed random? (y/n)` |
