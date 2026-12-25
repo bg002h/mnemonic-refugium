@@ -559,6 +559,25 @@ fn run_main() -> u8 {
             return code;
         }
     };
+    // A sitting already needs stdin for questions. Reject a conflicting input
+    // before opening any plan or starting host checks.
+    let dash = std::path::Path::new("-");
+    let conflict = match &cli.command {
+        cli::Command::Sit(a) if a.plan == dash => Some(("sit", "--plan")),
+        cli::Command::Sit(a) if a.closing_in.as_deref() == Some(dash) => {
+            Some(("sit", "--closing-in"))
+        }
+        cli::Command::Verify(a) if a.plan == dash => Some(("verify", "--plan")),
+        cli::Command::Verify(a) if a.hand_back == dash => Some(("verify", "--hand-back")),
+        _ => None,
+    };
+    if let Some((verb, flag)) = conflict {
+        let _ = writeln!(
+            std::io::stderr(),
+            "mr-sitting: `{flag}` and `{verb}`'s questions both read stdin, and stdin can be read once. Give `{flag}` a file in place of `-`."
+        );
+        return mr_cli::exit_codes::USAGE;
+    }
     // §3.3 step 4 (E-SIT-71): the run's memory mode, set before anything reads a secret.
     let best_effort = requests_best_effort(&cli.command);
     if best_effort {

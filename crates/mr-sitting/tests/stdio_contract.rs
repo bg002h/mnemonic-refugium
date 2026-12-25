@@ -130,3 +130,45 @@ fn stdio_r18_sitting_usage_text_kept() {
 fn stdio_r19_sitting_help_to_file() {
     values(&row("R19"), "rc=0\n0\n2\n");
 }
+
+#[test]
+fn stdio_root_refusal_keeps_cli_prefix() {
+    let out = Command::new(env!("CARGO_BIN_EXE_mr-sitting"))
+        .args(["child", "--network", "signet", "--letters", "B"])
+        .stdin(Stdio::null())
+        .output()
+        .unwrap();
+    assert!(!out.status.success());
+    assert!(
+        String::from_utf8_lossy(&out.stderr)
+            .lines()
+            .any(|l| l.starts_with("mr: root 1 is not a 24-word English root"))
+    );
+}
+
+#[test]
+fn stdio_sitting_dash_refused_before_files() {
+    for (verb, flag) in [
+        ("sit", "--plan"),
+        ("sit", "--closing-in"),
+        ("verify", "--plan"),
+        ("verify", "--hand-back"),
+    ] {
+        let mut cmd = Command::new(env!("CARGO_BIN_EXE_mr-sitting"));
+        cmd.arg(verb);
+        for arg in ["--plan", "--hand-back"] {
+            cmd.arg(arg).arg(if flag == arg { "-" } else { "missing" });
+        }
+        if flag == "--closing-in" {
+            cmd.args(["--closing-in", "-", "--closing-out", "unused"]);
+        }
+        if verb == "verify" {
+            cmd.args(["--key", "B"]);
+        }
+        let out = cmd.stdin(Stdio::null()).output().unwrap();
+        assert_eq!(out.status.code(), Some(64));
+        assert!(String::from_utf8_lossy(&out.stderr).contains(&format!(
+            "mr-sitting: `{flag}` and `{verb}`'s questions both read stdin"
+        )));
+    }
+}

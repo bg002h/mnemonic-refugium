@@ -96,6 +96,9 @@ module except `payload.rs`'s ms1 strings, held in `Zeroizing<String>`.
 
 Network names are mr's: `main`, `signet`, `testnet`, `regtest`. Plan and hand-back paths are
 public (I6); secrets come only from the TUI or stdin (note S6).
+The questions reserve stdin. A bare `-` as input for `--plan` (sit or verify),
+`--closing-in` (sit) or `--hand-back` (verify) is a usage error before
+any file read (exit 64, §6j J2). Name a literal dash file as `./-`.
 
 ### 3.2 Exit codes (one closed scheme for all four subcommands)
 
