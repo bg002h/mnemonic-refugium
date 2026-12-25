@@ -36,7 +36,7 @@ impl Session<'_, '_> {
         );
         loop {
             self.say(&q);
-            match self.ask()?.trim() {
+            match self.ask()?.trim().to_ascii_lowercase().as_str() {
                 "" => return Ok(()),
                 "sheet" => break,
                 _ => {}
@@ -65,7 +65,7 @@ impl Session<'_, '_> {
             }
             loop {
                 self.say(SI_PHOTO_FAILED);
-                match self.ask()?.trim() {
+                match self.ask()?.trim().to_ascii_lowercase().as_str() {
                     "a" => break,
                     "drop" => return Ok(()),
                     _ => {}

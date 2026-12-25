@@ -830,7 +830,17 @@ fn ms_si_photo_withheld_when_probe_refused() {
     assert!(!verified);
 }
 
-/// W9 guard: a probe that fits asks SI-PHOTO as today.
+/// A mixed-case answer should not repeat the offer.
+#[test]
+fn ms_si_photo_mixed_case_enters_sheet_once() {
+    let mut ui = t(false, &s(&["ShEeT", ""]), &[], None);
+    {
+        let mut x = r2(&mut ui, None);
+        let _ = x.photo_r2();
+    }
+    assert_eq!(ui.said.join("\n").matches(photo_r2::SI_PHOTO_Q).count(), 1);
+}
+
 #[test]
 fn ms_si_photo_offered_when_probe_fits() {
     let mut ui = t(false, &s(&[""]), &[], None);
