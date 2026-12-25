@@ -614,13 +614,18 @@ fn owner_heir() -> f::Made {
 /// Runs a printed spend line as bob: his seed at its prompt, the member and
 /// the tip filled in.
 fn run_spend_line(line: &str) -> Output {
+    run_spend_line_at(line, ("GIVEN_SEED_1", f::words('C', 1)), "0")
+}
+
+/// Runs a printed spend line of epoch 0 and `slot`, its seeds filled in.
+fn run_spend_line_at(line: &str, seeds: (&'static str, String), slot: &str) -> Output {
     let words = f::shell_words(line.strip_prefix("mr ").expect("a command"));
     mr(&f::fill(
         &words,
         &[
-            ("GIVEN_SEED_1", vec![f::words('C', 1)]),
+            (seeds.0, vec![seeds.1]),
             ("EPOCH", f::s(&["0"])),
-            ("SLOT", f::s(&["0"])),
+            ("SLOT", f::s(&[slot])),
             ("HEIGHT", vec![TIP.0.to_string()]),
             ("TIME", vec![TIP.1.to_string()]),
         ],
@@ -687,6 +692,52 @@ fn pr_spend_line_of_a_later_window_covers_it() {
             }
         }
     }
+}
+
+/// The spend line of a member of an open slot: `export` says that the recipe
+/// asks for `--open-slot`, and the line runs with that flag added, not without.
+#[test]
+fn pr_spend_line_of_an_open_slot_runs_as_its_text_says() {
+    let rows = crate::root_fixtures::write_shapes_file("keep open\n");
+    let mut a = f::s(&[
+        "wsh(or_d(pk(@0),and_v(v:pkh(@1),after(1260000))))",
+        "--delta-blocks",
+        "52560",
+        "--slots",
+        &rows,
+        "--open-slot",
+        "--seat-map",
+        "B,C",
+        "--keys",
+    ]);
+    a.extend([f::key('B', 0, 0), f::key('C', 1, 0)]);
+    a.extend(f::roles(&["alice=creator:B,C"]));
+    let m = f::create(&a);
+    let seeds = [f::words('B', 0), f::words('C', 1)];
+    let mut a = args(
+        "export",
+        &m.strings,
+        &["--network", "testnet", "--no-child-discovery"],
+    );
+    a.extend(tip_args());
+    a.extend(["--seeds".to_owned(), seeds.join(",")]);
+    let o = mr(&a);
+    code(&o, 0);
+    let t = out(&o);
+    let how = "prints the spend's recipe (for a member of an open slot it asks for `--open-slot`: add that to the line)";
+    assert!(t.contains(how), "{t}");
+    let ls: Vec<&str> = t.lines().collect();
+    let at = ls
+        .iter()
+        .position(|l| l.starts_with("spend line of "))
+        .expect("a spend line");
+    let line = crate::seeds_stdin::restore_given(ls[at + 1], ls[at]);
+    let given = || ("GIVEN_SEED_1,GIVEN_SEED_2", seeds.join(","));
+    let o = run_spend_line_at(&line, given(), "1");
+    assert_ne!(o.status.code(), Some(0), "{line}");
+    assert!(err(&o).contains("--open-slot"), "{}", err(&o));
+    let line = format!("{line} --open-slot");
+    code(&run_spend_line_at(&line, given(), "1"), 0);
 }
 
 #[test]

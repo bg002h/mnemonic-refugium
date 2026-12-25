@@ -42,6 +42,9 @@ mod parity;
 #[path = "qr3_pty.rs"]
 mod qr3_pty;
 #[cfg(target_os = "linux")]
+#[path = "restore_prompt.rs"]
+mod restore_prompt;
+#[cfg(target_os = "linux")]
 #[path = "sit_brought.rs"]
 mod sit_brought;
 #[cfg(target_os = "linux")]

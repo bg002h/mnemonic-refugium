@@ -407,3 +407,226 @@ fn hmr_turned_row_refusal_names_the_typed_unit() {
         );
     }
 }
+
+// ---- the re-mint sheet, typed in again --------------------------------------
+
+/// The rows files a re-mint sheet prints, by name, and its shapes file's lines.
+type Sheet = (std::collections::BTreeMap<String, Vec<String>>, Vec<String>);
+
+/// Kit `who`'s sheet. Every rows file it prints is one that a `slots` line of
+/// its shapes file names, and every one named there is printed.
+fn sheet(m: &Made, who: &str) -> Sheet {
+    let head = format!("kit {who} (");
+    let notes: Vec<String> = m
+        .stdout
+        .lines()
+        .skip_while(|l| !l.starts_with(&head))
+        .skip(1)
+        .take_while(|l| l.is_empty() || l.starts_with("  "))
+        .map(|l| {
+            l.strip_prefix("  sheet in the bag: ")
+                .or_else(|| l.strip_prefix("    "))
+                .unwrap_or(l)
+                .to_owned()
+        })
+        .collect();
+    let body = |at: usize| -> Vec<String> {
+        notes[at + 1..]
+            .iter()
+            .take_while(|l| l.is_empty() || l.starts_with("  "))
+            .map(|l| l.trim_start().to_owned())
+            .collect()
+    };
+    let at = notes
+        .iter()
+        .position(|l| l.starts_with("the shapes file, in full, "))
+        .unwrap_or_else(|| panic!("no shapes file for {who} in:\n{}", notes.join("\n")));
+    let shapes = body(at);
+    let mut files = std::collections::BTreeMap::new();
+    for (i, l) in notes.iter().enumerate() {
+        let Some(x) = l
+            .strip_prefix("the rows file `")
+            .or_else(|| l.strip_prefix("the slot rows file `"))
+        else {
+            continue;
+        };
+        let name = x[..x.find('`').expect("a closed name")].to_owned();
+        assert!(files.insert(name, body(i)).is_none(), "{who}: {l} twice");
+    }
+    let named: std::collections::BTreeSet<&str> = shapes
+        .iter()
+        .filter_map(|l| l.strip_prefix("slots "))
+        .filter(|f| !["none", "classic"].contains(f))
+        .collect();
+    assert_eq!(
+        files.keys().map(String::as_str).collect::<Vec<_>>(),
+        named.into_iter().collect::<Vec<_>>(),
+        "{who}'s sheet"
+    );
+    (files, shapes)
+}
+
+/// Types every kit's sheet of the card that `args` makes in again, and the
+/// sheet of the card that comes of it: always the same card.
+fn retype(what: &str, args: &[String]) -> Made {
+    let m = create(args);
+    let at = args.iter().position(|a| a == "--shapes").expect("a file") + 1;
+    for who in args
+        .windows(2)
+        .filter(|w| w[0] == "--role")
+        .map(|w| w[1].split_once('=').expect("a role").0)
+    {
+        let mut from = m.clone();
+        for _ in 0..2 {
+            let (files, shapes) = sheet(&from, who);
+            let text: Vec<String> = shapes
+                .iter()
+                .map(|l| match l.strip_prefix("slots ").map(|f| files.get(f)) {
+                    Some(Some(rows)) => {
+                        format!("slots {}", write_shapes_file(&(rows.join("\n") + "\n")))
+                    }
+                    _ => l.clone(),
+                })
+                .collect();
+            let mut again = args.to_vec();
+            again[at] = write_shapes_file(&(text.join("\n") + "\n"));
+            from = create(&again);
+            assert_eq!(from.digest, m.digest, "{what}: {who}'s sheet");
+            assert_eq!(from.strings, m.strings, "{what}: {who}'s sheet");
+        }
+    }
+    m
+}
+
+/// A first block with a rows file of its own.
+fn first_with_rows() -> String {
+    format!(
+        "{}\nslots {}",
+        FIRST.replace("\ndelta-blocks 52560", ""),
+        write_shapes_file("# later\nkeep shift:+1\n\nkeep shift:+2\n")
+    ) + "\ndelta-blocks 52560"
+}
+
+/// `later_args` of the blocks `bs`, all three seats used.
+fn first_card(bs: &[&str]) -> Vec<String> {
+    let mut a = later_args(T);
+    a[1] = shapes(bs);
+    a
+}
+
+#[test]
+fn hmr_sheet_typed_again_first_card() {
+    // Block 0 of a first card is not turned; it alone, typed out of order, is
+    // numbered again.
+    for (t, row, _) in CASES.into_iter().filter(|(t, ..)| t.contains("@1")) {
+        let mut order: Vec<usize> = Vec::new();
+        for at in t.match_indices('@').map(|(i, _)| i) {
+            let j = usize::from(t.as_bytes()[at + 1] - b'0');
+            if !order.contains(&j) {
+                order.push(j);
+            }
+        }
+        let map: Vec<String> = order.iter().map(|j| ["B", "C", "F"][*j].into()).collect();
+        let mut a = s(&["--shapes", &shapes(&[&block(t, row)]), "--seat-map"]);
+        a.extend([map.join(","), "--keys".to_owned()]);
+        for (i, j) in order.iter().enumerate() {
+            let l = ['B', 'C', 'F'][*j];
+            a.push(format!("@{j}={}", record_at(&seed(l, *j), i as u8, 0)));
+        }
+        a.extend(roles(&N_ROLES));
+        a.extend(s(&CONSENTS));
+        let m = retype(t, &a);
+        assert!(!m.stdout.contains(".stored"), "{t}");
+    }
+}
+
+#[test]
+fn hmr_sheet_typed_again_later_shape() {
+    let zero = first_with_rows();
+    for (t, row, _) in CASES {
+        let m = retype(t, &first_card(&[&zero, &block(t, row)]));
+        let turned = m.stdout.contains(" is unit ");
+        assert_eq!(turned, !t.contains("{pk(@0),pk(@2)}"), "{t}");
+        assert_eq!(m.stdout.contains(".stored1`"), turned, "{t}");
+    }
+}
+
+#[test]
+fn hmr_sheet_typed_again_addendum() {
+    let base = n();
+    for (t, row, _) in CASES {
+        let m = retype(t, &addendum_args(&base, &block(t, row)));
+        let turned = !t.contains("{pk(@0),pk(@2)}");
+        assert_eq!(m.stdout.contains(".stored0`"), turned, "{t}");
+    }
+}
+
+#[test]
+fn hmr_sheet_typed_again_room_successor() {
+    let base = n();
+    let zero = block("tr(@0,{pk(@2),and_v(v:pk(@1),older(52560))})", "keep off");
+    retype("shape 0", &room_args(&base, &[&zero]));
+    let zero = first_with_rows();
+    for (t, row, _) in CASES {
+        let m = retype(t, &room_args(&base, &[&zero, &block(t, row)]));
+        let turned = !t.contains("{pk(@0),pk(@2)}");
+        assert_eq!(m.stdout.contains(".stored1`"), turned, "{t}");
+    }
+}
+
+#[test]
+fn hmr_sheet_one_rows_file_for_two_blocks() {
+    let f = write_shapes_file("off add-wait:4320\n");
+    // Block 1 is turned, block 2 is not: the sheet prints both orders.
+    let b1 = format!("{T}\nslots {f}");
+    let b2 = format!("tr(UNSPENDABLE(liana),{{pk(@0),and_v(v:pk(@2),pk(@1))}})\nslots {f}");
+    let m = retype("one file", &first_card(&[FIRST, &b1, &b2]));
+    let (files, _) = sheet(&m, "alice");
+    assert_eq!(files[&f], ["off add-wait:4320"]);
+    assert_eq!(files[&format!("{f}.stored1")], ["add-wait:4320 off"]);
+    // Block 2's file already has the name that block 1's would get.
+    let taken = format!("{f}.stored1");
+    std::fs::write(&taken, "keep off\n").expect("a rows file");
+    let b2 = b2.replace(&f, &taken);
+    let m = retype("a taken name", &first_card(&[FIRST, &b1, &b2]));
+    let (files, _) = sheet(&m, "alice");
+    assert_eq!(files[&taken], ["keep off"]);
+    assert_eq!(
+        files[&format!("{f}.stored1.stored1")],
+        ["add-wait:4320 off"]
+    );
+}
+
+#[test]
+fn hmr_sheet_prints_turned_rows_at_any_length() {
+    // Rows longer than the sheet takes: the turned ones are in no file the
+    // maker has, so they are printed; the given ones are named.
+    let gap = " ".repeat(5_000);
+    let f1 = write_shapes_file(&format!("keep{gap}add-wait:4320\nkeep off\n"));
+    let f2 = write_shapes_file(&format!("add-wait:4320{gap}keep\n"));
+    let b1 = format!("{T}\nslots {f1}");
+    let b2 = format!("tr(UNSPENDABLE(liana),{{pk(@0),and_v(v:pk(@2),pk(@1))}})\nslots {f2}");
+    let m = create(&first_card(&[FIRST, &b1, &b2]));
+    let notes = m.notes("alice");
+    let has = |x: &str| {
+        assert!(
+            notes.iter().any(|l| l.contains(x)),
+            "{x}\n{}",
+            notes.join("\n")
+        )
+    };
+    has(&format!(
+        "the shapes file (`--shapes FILE`) and the slot rows file it names, `{f1}.stored1` (2 rows) (all printed below in full) and the slot rows file it also names, `{f2}` (1 row), too long for this sheet: keep a copy with this kit"
+    ));
+    has(&format!(
+        "the shapes file, each template as the card stores it (give it to `create` as `--shapes FILE`); missing here, too long for this sheet: the slot rows of `{f2}` (1 row). Keep a copy of that file with this kit"
+    ));
+    let at = notes
+        .iter()
+        .position(|l| l.starts_with("the rows file `"))
+        .expect("the turned rows");
+    assert_eq!(
+        notes[at + 1..at + 3],
+        ["  add-wait:4320 keep", "  off keep"]
+    );
+}
