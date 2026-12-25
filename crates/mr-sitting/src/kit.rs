@@ -756,7 +756,9 @@ pub(crate) fn describe_card(records: &[String], network: mr_codec::Network) -> S
                 }
                 text
             }
-            Err(e) => format!("Cannot decode key: {e}"),
+            Err(e) => format!(
+                "Cannot decode key. Any command options below apply to mr, outside kit-view.\n{e}"
+            ),
         };
     }
     if records[0].starts_with("md1") {
@@ -779,7 +781,10 @@ pub(crate) fn describe_card(records: &[String], network: mr_codec::Network) -> S
                 .collect::<Vec<_>>()
                 .join("\n")
         ),
-        Err(e) => format!("Cannot decode wallet for {network}: {}", e.message),
+        Err(e) => format!(
+            "Cannot decode wallet for {network}. Any command options below apply to mr, outside kit-view.\n{}",
+            e.message
+        ),
     }
 }
 
