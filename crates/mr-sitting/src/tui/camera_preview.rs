@@ -337,6 +337,17 @@ mod tests {
     }
 
     #[test]
+    fn preview_at_the_minimum_size_and_one_cell_short() {
+        let image = GrayImage::new(2, 2);
+        for (w, h) in [(31, 6), (32, 5)] {
+            assert!(!fits(w, h));
+            assert!(render(&image, "test", w, h).contains("Enlarge terminal"));
+        }
+        assert!(fits(32, 6));
+        assert!(render(&image, "test", 32, 6).contains("Enter: verify"));
+    }
+
+    #[test]
     fn whole_frame_fits_in_landscape_and_portrait() {
         for (w, h) in [(5, 1), (1, 5)] {
             let image = GrayImage::from_fn(w, h, |x, y| {
