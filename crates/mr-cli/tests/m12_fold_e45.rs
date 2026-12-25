@@ -238,6 +238,11 @@ fn m12_fold_usage_error_closed_list() {
             "member.rs",
             "`--for-spend` refuses `--as md1`: an md1 card carries no not-for-receiving mark (§6)",
         ),
+        // Errata E128: `member --next` widens a spend's import only.
+        (
+            "member.rs",
+            "`--next` goes with `--for-spend`: it widens the range that the spend's import covers",
+        ),
         // Fold I (spec §7 `mr root`): a flip count other than 237, read
         // from stdin ("usage, \"coins: give exactly 237 flips …\"").
         // Fold J, slice J1 (spec §7 `mr procedure`): an unknown page name,

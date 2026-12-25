@@ -12,7 +12,11 @@
 //! function's 1-WU stack-count convention, each Schnorr signature counted
 //! with a sighash byte as that function counts it (the figure printed keeps
 //! the default sighash's 64 bytes; errata E52 R2-4); a mismatch is refused
-//! ([`Error::CostSelfCheck`]), never printed as a figure. With a `thresh`
+//! ([`Error::CostSelfCheck`]), never printed as a figure. Where a path's
+//! cheapest witness leaves one of its signatures or preimages out (a lock it
+//! waits for anyway opens the other side of an `or_c` or an `andor`), that
+//! function counts a heavier way no signer takes, so there the largest path
+//! may only not exceed it. With a `thresh`
 //! that function is not exact at the pinned rev (it overestimates by about a
 //! signature per multisig sub or nesting level, and may fall short by less
 //! than one), so a one-sided backstop holds there instead: the largest path
@@ -151,7 +155,9 @@ fn tree_weights(tree: &Node) -> Result<Vec<(PathCost, u64)>, Error> {
     }
     // Each subset's weight, and how much lighter it is than
     // `max_weight_to_satisfy()` counts it ([`sighash_bytes`]).
-    let weigh = |p: &Path| -> Result<(u64, u64), Error> {
+    // The third value: whether the witness holds every signature and preimage
+    // of the subset.
+    let weigh = |p: &Path| -> Result<(u64, u64, bool), Error> {
         let mut assets = PathAssets::new(p, &e, &pk);
         if !p.key_path {
             assets.leaf = leaf_ids
@@ -171,12 +177,17 @@ fn tree_weights(tree: &Node) -> Result<Vec<(PathCost, u64)>, Error> {
                 plan.scriptsig_size() as u64,
                 plan.witness_template().len() as u64,
             ));
-        Ok((w, sighash_bytes(plan.witness_template())))
+        let secrets = plan.witness_template().iter().filter(|x| is_secret(x));
+        let all = secrets.count() >= p.keys.len() + assets.hashes.len();
+        Ok((w, sighash_bytes(plan.witness_template()), all))
     };
-    let subset_wu: Vec<(&Path, u64, u64)> = subsets
-        .iter()
-        .map(|p| weigh(p).map(|(w, s)| (p, w, s)))
-        .collect::<Result<_, _>>()?;
+    let mut subset_wu: Vec<(&Path, u64, u64)> = Vec::with_capacity(subsets.len());
+    let mut skipped_way = false;
+    for p in &subsets {
+        let (w, s, all) = weigh(p)?;
+        skipped_way |= !all;
+        subset_wu.push((p, w, s));
+    }
     let mut out = Vec::with_capacity(paths.len());
     for p in paths {
         // A path is the group of subsets with its locks whose leaves it
@@ -209,14 +220,18 @@ fn tree_weights(tree: &Node) -> Result<Vec<(PathCost, u64)>, Error> {
             .max_weight_to_satisfy()
             .map_err(|err| Error::CostPlan(err.to_string()))?
             .to_wu();
+        let counted = subset_wu
+            .iter()
+            .map(|(_, w, s)| w.saturating_add(*s))
+            .max()
+            .unwrap_or(largest);
         if has_thresh {
             thresh_backstop(largest, mw)?;
+        } else if skipped_way && counted <= INPUT_BASE_WU.saturating_add(mw) {
+            // `or_c(pk(A),v:after(T))` on a path that waits for T anyway: a
+            // signer leaves A's signature out, and that function, which knows
+            // no locks, counts it. The figures printed are the signer's.
         } else {
-            let counted = subset_wu
-                .iter()
-                .map(|(_, w, s)| w.saturating_add(*s))
-                .max()
-                .unwrap_or(largest);
             self_check(counted, mw)?;
         }
     }
@@ -408,6 +423,21 @@ fn sighash_bytes(template: &[Placeholder<bitcoin::PublicKey>]) -> u64 {
             _ => 0,
         })
         .sum()
+}
+
+/// Whether a witness item is a signature or a preimage.
+fn is_secret(p: &Placeholder<bitcoin::PublicKey>) -> bool {
+    matches!(
+        p,
+        Placeholder::EcdsaSigPk(_)
+            | Placeholder::EcdsaSigPkHash(_)
+            | Placeholder::SchnorrSigPk(..)
+            | Placeholder::SchnorrSigPkHash(..)
+            | Placeholder::Sha256Preimage(_)
+            | Placeholder::Hash256Preimage(_)
+            | Placeholder::Ripemd160Preimage(_)
+            | Placeholder::Hash160Preimage(_)
+    )
 }
 
 impl AssetProvider<bitcoin::PublicKey> for PathAssets {

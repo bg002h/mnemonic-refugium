@@ -63,6 +63,15 @@ impl Network {
             Network::Regtest => "regtest",
         }
     }
+
+    /// What a printed command adds for this network: nothing on mainnet, the
+    /// default, else " --network signet" (errata E119).
+    pub(crate) fn off_main_flag(self) -> String {
+        match self {
+            Network::Main => String::new(),
+            _ => format!(" --network {self}"),
+        }
+    }
 }
 
 /// The sibling tools' spelling of mainnet, accepted by `--network` as an alias

@@ -11254,8 +11254,11 @@ their own seed and those plates.
   1, a tap-tree branch whose first subtree does not hold the lower card
   seat (a subtree's seat is the lowest card seat among its keys; a
   keyless subtree sorts after one with a key; two keyless subtrees
-  refused) — this reordering moves no address, since TapBranch hashes
-  its children sorted (BIP-341 L75–76); 10 two shapes with equal B_k;
+  refused) — this reordering alone moves no address of a tree whose
+  internal key is a seat's, since TapBranch hashes its children sorted
+  (BIP-341 L75–76); but it renumbers the units, so the rows go with the
+  leaves (below), and the chain code of `UNSPENDABLE(liana)` hashes the
+  keys in the stored order (errata E122); 10 two shapes with equal B_k;
   11 for each TLV kind (Fingerprints, Pubkeys), a card seat's entry
   present in some shapes that use the seat and absent in others, or
   unequal between two shapes, compared as card seats, **text 30**
@@ -11265,7 +11268,25 @@ their own seed and those plates.
   since it writes its mapping (fold J, slice J1, §5d).
   `create` sorts `sortedmulti` keys and tap branches into rules 4 and
   9's order, renumbers units to tap-leaf order, then numbers local `@j`
-  by first occurrence as md1 requires.
+  by first occurrence as md1 requires. A rows file is written in the units
+  that `mr units` gives for the template **as typed**, so `create` moves
+  each row's operations with the leaves: a row does to a unit what it says
+  of the typed template, on every such shape (a later `--shapes` block,
+  each block of an addendum or of a room successor), and a row the template
+  refuses is refused by its typed unit. A preset's rows are made from the
+  stored units. For a block it stores otherwise than typed, `create`
+  prints one line, "shape <k>: the card stores this template as <template,
+  in card seats> (the leaf with the lowest seat first): typed unit <i> is
+  unit <j>[, …]. Each row's operations moved with their units, so a row
+  does what it says of the template as typed; every template, unit and row
+  of this shape printed from here on is the stored one", and, where the
+  block has a rows file, "; to make again a card that `mr` 0.1.0-alpha.6 or
+  earlier made of this block, put this template in the shapes file and leave
+  the rows file as it was, for that version did not move the rows (they did
+  what that card's slot table says)" (where only the
+  keys of a `sortedmulti` were sorted: "shape <k>: the card stores this
+  template as <template>; every template of this shape printed from here on
+  is the stored one") (errata E122).
   **Identity** (*default*; it replaces the preimages of *Identity* and
   *Card digest* below). Set id `SHA-256("mr1/set" ‖ B)` cut to 64 bits,
   B = the header re-encoded with the horizon, bundle, seat-letter and
@@ -13855,7 +13876,8 @@ once, whatever the locks; this row constrains only the script paths". `mr
 units` prints the same once per such template.
 
 **Rows must yield valid members (P).** `create` and `upgrade` build every
-row at epoch 0, at the first receivable epoch and at its slot's last
+row, slot 0 (the template as written) of every shape included (errata
+E123), at epoch 0, at the first receivable epoch and at its slot's last
 valid epoch E_s (§5) and **refuse** the card
 unless each member is well-typed, non-malleable, has no same-type timelock
 mixing on a path (§4), stays within the script limits, has no
@@ -16468,6 +16490,15 @@ the header cleaner than a must-be-0 flag would. With it goes
     them refuses a foreign plate at once, so the label's `verify --digest`
     step stays one step; the extra plate's value, §5c *Extra plates*,
     ruled (owner, 2026-10-06 16:17 UTC, decision card "On the label")),
+    (since errata E128, on a later card the label says after <m> mk1
+    plates what the bag of a kit new to the set holds besides, " (if this
+    kit is new to this set, also a copy of card <d> and <n> more mk1
+    plates)"; on an addendum its `mr export`, and the ones in an open
+    heir's and an executor's notes, carry `--card "CHAIN_CARD"` for each
+    other card given to the run, glossed with those cards' digests and set
+    ids and where the reader finds them: a plate minted for an earlier card
+    carries no stub of the addendum's shapes and is refused without that
+    card),
     and, in the creator's kit notes, "heir <name>'s
     bag: seal it after your `mr verify` runs, write its serial here
     (________), and check the seal whenever you see that kit; if the seal
@@ -17307,8 +17338,11 @@ the header cleaner than a must-be-0 flag would. With it goes
   fingerprint is another seat's is that seat's, r26 M1, and is never
   compared here; *default*, E50 reading 1). The same holds for a seat
   a device record fills (`verify`; in `member` and `address` a record
-  only confirms a seed, and one that disagrees leaves the seat
-  unconfirmed).
+  only confirms a seed, and one that disagrees with what fills the seat
+  is refused, exit 1, whether or not the card declares a fingerprint for
+  the seat, and `--accept-unconfirmed-seeds` does not lift it; so is one
+  that gives the seat's key another master fingerprint than the seed or
+  plate that fills it).
   (b) **With a Fingerprints TLV**, a lettered seat takes the given seed
   of its letter whose master fingerprint (with its passphrase) equals
   the seat's, in every verb; a given seed that matches no seat's
@@ -17885,9 +17919,12 @@ the header cleaner than a must-be-0 flag would. With it goes
     `member` and `address` ("seat <i>: seed <n> and plate <k> give
     different keys: a wrong plate, a wrong seed or a wrong passphrase;
     drop one or fix it", "record <k>" and "a wrong record" when a device
-    record fills the seat, in `verify`: in `member` and `address` a record
-    only confirms a seed, and one that disagrees leaves the seat
-    unconfirmed; *default*, E50 reading 1, review r1 N3), and are a loud
+    record fills the seat, in `verify`; in `member` and `address`, where a
+    record only confirms: "seat <i>: seed <n> and record <k> give
+    different keys: a wrong record, a wrong seed or a wrong passphrase, so
+    nothing is given out; check the seed words and its passphrase (no
+    passphrase was given), or, if record <k> is not of this wallet, leave
+    it out"; *default*, E50 reading 1, review r1 N3), and are a loud
     warning in `export` and `member --for-spend` (r22 M2; "seat <i>: seed
     <n> and plate <k> give different keys: the plate fills the seat"): by
     precedence (a) **the plate fills the seat**; `export` also scans the
@@ -17981,6 +18018,7 @@ the header cleaner than a must-be-0 flag would. With it goes
     HEIR_RECORD, with KIT_SEEDS and KIT_PLATES this kit's seeds and
     plates, to
     `mr verify MR1_CARD --seeds KIT_SEEDS --keys KIT_PLATES "HEIR_RECORD"`
+    (off mainnet with ` --network <net>` after MR1_CARD)
     and read the seat check it prints, or re-mint the kit notes)" (the
     command's `--seeds` and the clause after it *default*, journeys r7
     R7-2, review r233 M-3, as built, errata E57 "Spec PR 59 build: R7-1
@@ -18158,7 +18196,8 @@ the header cleaner than a must-be-0 flag would. With it goes
   children, and **refuses**, with no override, a cold seat whose key's
   origin fingerprint, or whose xpub at the seat's origin, belongs to a
   child ("seat <i> is child <len>/<i> of seed <L>: a BIP-85 child may
-  fill only the hot seat"). Otherwise it prints "BIP-85 children cannot
+  fill only the hot seat"). On an addendum the hot seat is the live base
+  card's (errata E127). Otherwise it prints "BIP-85 children cannot
   be detected: never put a BIP-85 child of a set's seed on a cold seat".
   Test vector: `--hot @3 --hot-child A:24 --first-hot-child A` (r42
   M-4) with A in a 2-of-3 passes
@@ -21166,6 +21205,9 @@ O7; review r1 C1):
   record fills such a seat by its origin path, as on any card. AT11
   reports a seat a seed fills by this rule "sits in no shape of this
   card".
+- **The seed of an unused parent seat** given to `create --addendum-to`
+  fills that seat by the fingerprint the chain declares for it, and is
+  checked as any other; the run is not refused for it (errata E127).
 - **Its unused parent seats need no key** (the X-2 must-decide: owner
   ruling 2026-10-13, option (c), reversing review r3 I-2's ruling). The
   key at a parent seat that no shape of the addendum uses reaches no
@@ -22233,8 +22275,9 @@ J-B5, J-C5).
   SEAT the seat (`@0`, `@1`, …) and RECORD the device record this
   kit keeps for that seat, never a new export; it must end with "verify:
   passed", or with "verify: passed, but not everything you gave was
-  compared" or a line that begins "verify: passed, but seat" (a seat none
-  of these seeds fills: before you register, check its key as that line
+  compared" or a line that begins "verify: passed, but seat" or "verify:
+  passed, but no plate, record or seed was compared" (a seat whose
+  key that run did not compare: before you register, check its key as that line
   says), where no line above says "in no shape of this card" of a seat
   you added a record for (add none for such a seat; a seed and a record
   that give different keys are refused); then add `--seat-check SEAT=sc:X` to this command for each such seat,
@@ -22633,10 +22676,17 @@ network, a usage error, exit 2, as printed):
   I prints ("see \"NAME\" in `mr --help`") are unchanged.
 - **For a co-signer** (AT55, AT53, AT54), body:
   "You are a co-signer. When a new card of this set reaches you: check
-  it with `mr verify`, register it on your signer to sign with `mr
-  member … --for-spend --as policy` (your kit notes give the command),
-  and keep both cards. You never need `mr export`: it is the heir's tool
-  for finding funds."
+  it with `mr verify`, and keep both cards. To sign for a member of a
+  card, register that member on your signer first: `mr member MR1_CARD
+  --network NET --epoch E --slot S --height H --time T --for-spend --as
+  policy --seeds - --keys THEIR_KIT_MK1_PLATES THEIR_KIT_SEAT_CHECKS`
+  (at its seeds prompt, THEIR_SEEDS) prints its policy, MR1_CARD the
+  card's strings, E and S the member's epoch and slot (ask the person
+  who asks you to sign), H and T the tip's `blocks` and `mediantime`
+  from your node's `bitcoin-cli getblockchaininfo`, the rest as below;
+  add `--shape K` on a card of two or more shapes, and every other card
+  of the set in your kit as `--card`. You never need `mr export`: it is
+  the heir's tool for finding funds."
   "When a newer card for this set reaches you: 1. Run `mr verify
   NEW_CARD --card MR1_CARD --network NET --seeds - --keys
   THEIR_KIT_MK1_PLATES THEIR_KIT_SEAT_CHECKS` (at its seeds prompt,
@@ -23002,8 +23052,8 @@ build of J2 follows this section where it names a §5d sentence:
    and changes no byte of the card (today's `create`; an `--open-slot`
    no row needs sets no consent bit). A successor holds every shape on
    one card and runs §6's guardrails on them together, at its own tip
-   (`--hot-cold-seed` stays card-wide, §6 *Per shape*, and no chain-wide
-   check tests it), and the refused run stopped at step 7, before its
+   (`--hot-cold-seed` too, §6 *Per shape*; an addendum's run tests it with
+   the live chain's shapes), and the refused run stopped at step 7, before its
    guardrails, so the successor may need a flag that neither the run nor
    any card was given: RS2A's, RH's addendum's and AHN0's successors
    need `--hot-cold-seed`, each added shape putting @0, which spends
@@ -25441,7 +25491,13 @@ Every refusal below names its override flag and prints why it exists.
   for byte as before (build readings of fold I, item (1)). There is no
   weaker-shape line (item (4)); `address` prints the neutral shape
   summary instead (§7 `address`; batch 1, item (1)). `--hot-cold-seed`
-  stays card-wide.
+  stays card-wide, and `create --addendum-to` also tests the new card's
+  shapes together with those of the live cards of its chain (owner ruling
+  2026-11-24): a seat whose seed alone spends soon on one of them and
+  that sits in a multi-key quorum on another needs the flag. What the
+  cards given already have among themselves, with the same opening time,
+  is not asked for again. The refusal reads "this card and the live cards
+  of its set together: seat @<i>'s seed alone spends …".
 - **Opening times.** The guardrails below compare *paths*. A path of a
   member is one way to satisfy its script; it corresponds to the path of
   slot 0 that satisfies the same template leaves (keys, hashes and
@@ -26272,7 +26328,16 @@ Every refusal below names its override flag and prints why it exists.
   `importdescriptors` JSON with `"active": false` and `"timestamp": 0`
   (§7a's spend recipe, stress-2 I7), so Core never hands out
   its addresses; other coordinators will, which is why §7a says never to
-  derive a destination with it. It refuses `--as md1`: a card carries no
+  derive a destination with it. Each entry's `"range"` is `[0, 999]`, and
+  with `--next <k>` (errata E128; `export`'s window number, no target,
+  usage without `--for-spend`) 0 to window k's last index, k·1000 + 999:
+  a coin that `export --next <k>` finds is in the wallet the import makes,
+  with those of the windows before it. A range holds at most 1,000,000
+  indexes, Core's limit, so past that it is the last 1,000,000. The spend
+  lines and `stem:` lines of a run in window k ≥ 1 carry `--next <k>`,
+  those of a `--history` run the window of 1,000 its indexes lie in; the
+  recipe's own commands keep it, and its step (1) says which indexes the
+  JSON covers and when to add `--next`. It refuses `--as md1`: a card carries no
   such mark.
 - **Members beyond the heir's default scan.** `current`, `member` and
   `address` refuse any member of an epoch e > e_hi, where e_hi is computed
@@ -29372,10 +29437,12 @@ register the `-tr` members
   `00719e574`, `mr-codec/src/kits.rs` `remint_note`; *default*, journeys
   r5 R5-8(a)); the seat map (`--seat-map`); the `--own-wallet` slots; on a
   `create` run the seats' rounds (`--round`); `--no-fingerprints`; the
-  bundle, by the flags of its entries (`--bundle-card`,
-  `--bundle-account`), a card whose only entry is its hot child's printing
+  bundle, by the flags of its entries (`--bundle-card` with the card's
+  prefix, `--bundle-account` with its value, errata E128), a card whose only entry is its hot child's printing
   no bundle item (that entry is the hot child's, next); the hot child
-  (`--hot-child`, `--hot`) and the history input that fixed its index,
+  (`--hot-child`, `--hot` with the seat's typed number on a `create` run,
+  as `create` reads it, errata E128) and the history input that fixed its
+  index,
   "hot child <len>/<i> of seed <L>: re-mint with <input>", <input> the
   run's own `--first-hot-child <L>`, `--retire-child`, `--hot-on`,
   `--compromised` or `--accept-disproved-card` values (the last, E113),
@@ -29411,7 +29478,7 @@ register the `-tr` members
   "Nits": a re-mint from the note, which gives no seed, was refused on
   such a card; `--word1` in the note would put 11 bits of each seed in
   every kit; the seat map is on the card, so a wrong letter gives another
-  digest, §3); `--check-all-epochs` when given, not a consent but it
+  digest, §3); `--epochs` when given (errata E128); `--check-all-epochs` when given, not a consent but it
   changes the kit notes' checked-to lines; and "`--sibling` with the cards
   on these paths (with `--sibling-keys` for a keyless md1), or
   `--no-other-cards-on-these-paths`")
@@ -29535,10 +29602,41 @@ register the `-tr` members
   restore (above); the bag-serial lines' place above, and this one,
   are *default*, the PR 31 build's reading, FOLLOWUPS
   `mr-spec-pr31-build-defaults` (7).
+  **A kit without the hot child's parent seed** (errata E128, owner ruling
+  2026-12-24). `--hot-child` derives the child from its parent, so only a
+  person who holds that seed can make such a card again. Every other kit
+  prints, in place of the note, "if this card is lost: every other copy of
+  it is the same card (check one with `mr verify …`). With no copy left,
+  only a person who holds seed <L> can make this card again: its hot child
+  <len>/<i> is derived from that seed, which this kit does not hold", and
+  then what it can do alone. On a first card: make a card of the same
+  wallet, by the note's inputs with no hot flag: the former hot seat's key
+  is its mk1 plate (or its seat-key line's record, in a kit that lists
+  `hot`), `--seat-map` gives its letter in place of `hot`, and `--role`
+  lists that letter in place of `hot`, or, where only an heir or no role
+  lists `hot`, beside the parent's; the parent's letter is left out where
+  it fills no other seat and no bundle entry, and a role left empty with
+  it. That card has the same set id, so the same addresses, and another
+  digest; the lines say to use it only if the run prints that set id, and
+  the sheet's first line says "check its set id" for "check its digest".
+  On a later card with a new hot child, which is bound to the cards it
+  follows, the line ends "and this kit makes no card alone. Its seeds and
+  plates still spend with any copy of the card", and no other re-mint line
+  is printed. A kept hot child is not derived again: its card's lines
+  stay, and name the seat's mk1 plate beside the hot device's record.
   **Re-mint lines on a shapes or root-mode card** (fold I, *default*).
   Recovery is `export`'s. The re-mint sheet carries **every input of
   the run**: the template or **the shapes file printed in full** (every
-  block verbatim) and `--room` when not the default, the roles as given,
+  block verbatim; a block the card stores otherwise than typed with its
+  stored template, and, where its table is a rows file whose rows moved, a
+  `slots` line that names `<FILE>.stored<k>` and those rows below the file,
+  errata E122; since errata E128 also every row of each slot rows file
+  that a `slots` line of the printed file still names as given, under its name,
+  or, where those files hold more than 4,000 characters, a head that says which
+  file is missing here and that the card cannot be made again without it, never
+  "in full"; the rows of a `<FILE>.stored<k>` are printed at any length, since
+  no other copy of them exists) and `--room`
+  when not the default, the roles as given,
   the seat map as given (`--seat-map B,D,hot` where a seat is the hot
   seat), and per seat its letter and its key's source. **The re-mint
   sheet's first line**, **in the creator's kit notes of a `--root` card
@@ -29930,7 +30028,11 @@ register the `-tr` members
   figure counts BIP 341's 64-byte default-sighash signature, 65 with
   its push), the largest of these equal to 164 +
   `max_weight_to_satisfy()` within the function's 1-WU stack-count
-  convention (erratum, E52 R2-4: before it, a tap leaf of k ≥ 3
+  convention (where a path's witness leaves out one of its signatures or
+  preimages, since a lock the path waits for anyway opens the other side of
+  an `or_c` or an `andor`, the function, which knows no locks, counts a
+  heavier way that no signer takes: the figure is the signer's, and it may
+  only not exceed the function's, errata E124) (erratum, E52 R2-4: before it, a tap leaf of k ≥ 3
   signatures was refused, its gap k − 1 WU; `wsh()` ECDSA is 73 bytes
   on both sides, so unaffected): at that rev the function is
   the weight a satisfaction adds to an unsatisfied input, witness only
@@ -30092,6 +30194,33 @@ register the `-tr` members
   it" (*default*, E52 R2-26); `--witness-descriptor` accepts either
   chain of a split-chain pair. When a witness disagrees with the rule's
   seating, the refusal prints the witnessed seating beside the rule's.
+  A witness that fits, but gives for a seat's key another master
+  fingerprint than the new card would declare for that seat, is refused,
+  exit 1, before any card or kit line: "the witness (<its flag>) gives
+  another master fingerprint than this card would declare, for the same
+  key: seat @<i>: <C> on the card, <W> in the witness[; …]. One of the two
+  is wrong, and a signer finds its key by this fingerprint. If the
+  witness's is wrong, <fix>. If the card's may be wrong, <the seat-key
+  pointer>", every such seat named, <fix> being "rerun without the
+  witness: this md1 card carries every key" where the md1 keys every seat,
+  else "give a funded address of this wallet in its place:
+  `--funded-address ADDRESS --index I`". Not compared: `00000000` on either
+  side (§9 Q38), a card without fingerprints, a descriptor key with no
+  origin, with an origin that has no path, or whose origin path is not its
+  seat's and whose fingerprint is its xpub's own (a wallet that knows only
+  the xpub writes that), and a seat whose
+  fingerprint a given seed or the derived hot child proves (errata E121).
+  A key written below its seat's path is compared as its seat's. On a seat
+  that the md1 does not key and no seed proves, a fingerprint the witness
+  does not show is said, under the witness line: "seat @<i>: master
+  fingerprint <C> was not checked: the witness (<its flag>) shows none for
+  this key, so only the check by the seat's holder can find a wrong one".
+  Where a seed proves the card's fingerprint and the witness gives another,
+  the run goes on with a warning: "seat @<i>: the witness (<its flag>) gives
+  master fingerprint <W> for its key, but the seeds given here show that it
+  is <C>, as this card declares: the wallet that gave the witness holds a
+  wrong one, and a signer finds its key by it; correct it there" (errata
+  E125).
   A typo is not an ambiguity, so the refusal names the flag where the
   witness shows one, and the fix of a new md1 card or `create` on a new
   account (below) stays where it is the fix (*default*, E51 item 16,
@@ -30869,7 +30998,9 @@ register the `-tr` members
   key that its own value ties); for a
   sealed or executor-mode heir's seat, the seat check printed by `mr
   verify MR1_CARD --seeds KIT_SEEDS --keys KIT_PLATES "HEIR_RECORD"`
-  (HEIR_RECORD the record form of the xpub on the heir's seat-key line,
+  (off mainnet with ` --network <net>` after MR1_CARD, as every command
+  `mr` prints for a card names its network;
+  HEIR_RECORD the record form of the xpub on the heir's seat-key line,
   brought from the heir's kit, and KIT_SEEDS and KIT_PLATES this kit's
   seeds and plates), or re-minted kit notes)" ("seats @<i>,
   @<j> are only filled: … ties their keys … compare their seat checks
@@ -30954,7 +31085,34 @@ register the `-tr` members
   a later card; but it ends "verify: passed" when the first card is the
   predecessor, by successor links alone, of a card such a value was
   compared with: each successor names its predecessor's card digest, which
-  covers every byte of it. The endings for untied seats and for
+  covers every byte of it. The bare "verify: passed" also says that a
+  given plate, record or seed was compared at every seat. A passing run
+  that would end so, but compared none at some seat a shape of the first
+  card uses, or of another live card where the first does not use the
+  same seat, ends "verify: passed, but no plate, record or seed was
+  compared at seat @<i>: a wrong or missing key plate there would not
+  show here. To check that seat too, add its mk1 plate or device record
+  with --keys, or its seed with --seeds" ("at seats @<i>, @<j>: … To check
+  those seats too, add their mk1 plates or device records with --keys, or
+  their seeds with --seeds"), a seat of another card named "@<i> of card
+  <n>", <n> its place in the run, and exits 0. For such a seat the advice
+  is instead, once per card, "To check the seats of card <n>, run `mr
+  verify` again with card <n> first and the others with --card, and give
+  the seeds, or the mk1 plates or device records, of card <n>'s seats,
+  and its `--seat-check` values where its kit notes give them; each run
+  checks the seats of its first card"; beside it the first card's seats
+  are named: "To check seat @<i>, add …". A digest, a set id, an md1
+  card and a `--seat-check` value compare no plate. Two cards use the
+  same seat only where both give it one letter and path and declare the
+  same key there (xpub, fingerprint and hot child); seats that declare
+  neither xpub nor fingerprint are never taken for one. At
+  another card's seat a key or seed is compared only where it has the
+  xpub that card carries there; where the card carries none, only a seed
+  of the fingerprint it declares there, or a key or seed that a matching
+  `--seat-check` value of that card covers. Beside another ending
+  that follows a comparison, those seats are named on the line before
+  it: "no plate, record or seed was compared at seats @<i>, @<j>". The
+  endings for untied seats and for
   `--against` above come before these.
   Seeds are given as in
   §5c (passphrases by position, merged duplicates; `verify`, `member`,
@@ -30986,8 +31144,8 @@ register the `-tr` members
   is the template id, which leaves out origin paths and fingerprints,
   §2), the template ids, then each seat the two do not key identically
   (between two keyless cards, every seat): its xpubs where both carry
-  one, else the fingerprints both declare (`00000000` declares none,
-  E47), and its origin paths as each card resolves them, so the same
+  one, and the fingerprints both declare (`00000000` declares none,
+  E47; errata E126), and its origin paths as each card resolves them, so the same
   seed at another path, or a seat declared with another fingerprint,
   fails (*default*, journeys r5 R5-2: before it, two keyless cards
   were compared by template id alone, and an md1 at another path or
@@ -31081,7 +31239,8 @@ register the `-tr` members
   fingerprints and another wallet's xpubs against a fingerprint-only
   md1, passed bare, though the trigger above already covered it). When the
   two cards carry an xpub at no seat, a fingerprint-only comparison
-  keeps the bare "verify: passed": no xpub is left unchecked there.
+  adds none of these lines: no xpub is left unchecked there (the seats no
+  plate, record or seed was compared at are named as above).
 - `mr verify --network <net> --seat-lines <lines> --seeds …
   [--seed-language <n>=<lang> …] [--accept-seed-language <n> …] [--passphrase-stdin <n> …] [--passphrase-file <n>=<path> …]` (no
   card; the passphrase flags, §18) — the seat-key check of a sealed or executor-mode heir's kit
@@ -31487,7 +31646,7 @@ register the `-tr` members
   [--seed-language <n>=<lang> …] [--accept-seed-language <n> …]
   [--passphrase-stdin <n> …] [--passphrase-file <n>=<path> …])] --height H --time T
   [--as descriptor|md1|policy] [--open-slot] [--accept-deadline]
-  [--beyond-horizon] [--for-spend] [--min-lead L] [--accept-stub-mismatch]
+  [--beyond-horizon] [--for-spend [--next <k>]] [--min-lead L] [--accept-stub-mismatch]
   [--accept-clamped] [--lockup-slot] [--lockup-no-window]
   [--accept-unconfirmed-seeds]
   [--seat-check [<set-id>:]@<i>=sc:<32 hex> …]
@@ -31624,7 +31783,10 @@ register the `-tr` members
   needs, not all" or "nothing you gave signs it". <when> is "open now"
   when the tip has reached every absolute lock of the path (§6 *Ranges
   and bounds*: a time lock equal to `--time` has not, and reads "opens
-  <date> (less than 1 hour)"), or "opens <date> (<wait>)" from the
+  <date> (less than 1 hour)"; since errata E128, where the latest date
+  passed less than 2 hours before `--time`, "open now, if `--time` is the
+  tip's `mediantime` (it runs about an hour behind the clock, and nodes
+  refuse the spend as non-final until it is past the lock)"), or "opens <date> (<wait>)" from the
   path's absolute locks at 9
   minutes a block (wait in years from one year, else in days), then ",
   then <N days> after each UTXO confirms" per relative lock. A path

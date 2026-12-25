@@ -17,7 +17,7 @@
 Refugium: epoch-based deep cold storage wallet sets, and the `mr1` backup card
 that lets one set of SeedHammer plates back up every wallet in a set.
 
-Status: pre-release 0.1.0-alpha.6; not v0.1.0. The design is
+Status: pre-release 0.1.0-alpha.7; not v0.1.0. The design is
 `design/SPEC_refugium_mr1.md`; `design/IDEA_refugium.md` is the
 original idea (F-682, copied from mnemonic-engrave). Plans, follow-ups and
 review reports that comments name are not published.
@@ -113,8 +113,10 @@ mr-sitting restore-sheet --network signet --photo creator.png --public-out walle
 Use `--scan` in place of `--photo creator.png` to recover from scanned text records. Choose the original network. Import the resulting file in the desktop wallet under **Restore → Scan or import public kit → Import kit file**. To view the recovered seed words on the offline terminal, add `--show-seeds`. Keep the private photo on the offline side. A sitting that uses only an external public key record also requires the original signer’s private backup.
 
 After minting, open a public kit with `mr-sitting kit-view --kit FILE`: the file mr-gui saves from Backup kits (View public kit, then Export kit file), or the kit payload plan it saves on its Engrave step.
-Use `--network` to select the network for the decoded wallet description
-(default signet). **[** and **]** move between records. Copy every part of a
+A kit whose key plates are for mainnet is shown as a mainnet wallet. For any
+other kit give the network the wallet was made for, for example
+`--network signet`: test keys do not say which test network they are for, and
+`mr-sitting` asks rather than assume one. **[** and **]** move between records. Copy every part of a
 card in order. **T** shows its exact record and **D** reads the public key or
 wallet policy from the whole card.
 
@@ -131,7 +133,7 @@ yourself, for example `sudo install -D -m 0644 -t
 them, practice warns and lets you cut no steel plate.
 
 `mr --version` names the commit it was built from, for example
-`mr 0.1.0-alpha.6 (ee692025)`: compare it with master's head to see whether the
+`mr 0.1.0-alpha.7 (ee692025)`: compare it with master's head to see whether the
 installed copy is current. `-dirty` after the hash means a tracked file
 differed from that commit (for `mr`, as of the last change to the workspace
 manifest, `Cargo.lock` or the three crates' sources or manifests; a `cargo

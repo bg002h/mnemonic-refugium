@@ -3518,3 +3518,38 @@ fn w14s2_plan_actual_parity() {
         assert_eq!(actual, &typed.kits[0].refuges[0]);
     }
 }
+
+#[test]
+fn hmr_plan_rows_go_with_the_turned_leaves() {
+    // Errata E122: `create` stores @0's leaf first; the row takes @0's key
+    // out, as `mr units` numbers the text as typed.
+    let mut req = request(custom("wsh(or_d(pk(@0),pk(@1)))", 800), 3);
+    let mut later = refuge(1_001, custom("tr(UNSPENDABLE(liana),{pk(@2),pk(@0)})", 801));
+    let rows = |text: &str| {
+        PlanInput::Declared(PlanSlots::Rows(PlanText {
+            id: PlanId(802),
+            text: text.into(),
+        }))
+    };
+    later.slots = rows("keep off\nadd-wait:4320 keep");
+    req.refuges.push(later);
+    let result = analyze(&req);
+    let normalized = known(&result.refuges[1].normalized);
+    assert_eq!(
+        normalized.template,
+        "tr(UNSPENDABLE(liana),{pk(@0),pk(@1)})"
+    );
+    assert_eq!(normalized.local_to_stored, [0, 2]);
+    assert_eq!(normalized.rows, ["off keep", "keep add-wait:4320"]);
+    // A refused row is named by its typed unit.
+    req.refuges[1].slots = rows("keep scale:-1");
+    let PlanFact::Invalid(issues) = &analyze(&req).refuges[1].normalized else {
+        panic!("a row with no older() to scale is refused");
+    };
+    assert!(
+        issues
+            .iter()
+            .any(|i| i.line == Some(1) && i.detail.contains("slot 1, unit 1: scale:-1")),
+        "{issues:?}"
+    );
+}

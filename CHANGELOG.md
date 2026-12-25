@@ -1,5 +1,82 @@
 # Changelog
 
+## mr [0.1.0-alpha.7] — 2026-12-24
+
+Pre-release; not v0.1.0. This is unfinished alpha software and not for use: never give it a real seed phrase, private
+key or passphrase, and never keep bitcoin with what it makes. It has not been audited and it has known, unfixed
+defects (see the caution in the README).
+
+- `mr upgrade` compares the master fingerprints that `--witness-descriptor` or `--witness-md1` gives with the ones the new
+  card would declare for the same keys, and refuses when they differ, exit status 1. It took such a witness without a
+  word about the fingerprints, so a fingerprint mistyped in the md1 card reached the new card although the wallet's own
+  descriptor showed the right one. If the witness has the wrong one, the refusal says how to run without it.
+- **`mr create` could apply a slot row to the wrong taproot leaf.** In a second or later block of a `--shapes` file, and in
+  every shape of a card added to a set (`--addendum-to`) or of a room successor (`--supersedes … --room`), `mr` puts the
+  leaves of a `tr()` template in its own order, the leaf with the lowest seat number first. The rows of a `slots FILE`
+  were not moved with them, so `keep off` could remove another person's key than the one it named, with exit status 0 and
+  no warning. Each row now goes with its leaf, one line says when the order changed, and the sheet for making the card
+  again prints the order that the card has. If you have such a card, made from a rows file, with a leaf typed before one
+  of a lower seat: read its slot table with `mr decode` and compare it with what you meant. The sheet of such a card,
+  typed into this version, makes a card with another digest. To make that same card again, put the template that
+  `mr create` then prints as the stored one in the shapes file, and leave the rows file as it was; the line that says
+  the order changed tells you so. Right all along were a template given on the command line, the first block of a first
+  card (not of an added card or a room successor), and the rows of `slots none` and `slots classic`.
+- `mr create` and `mr upgrade` refuse a template that is itself malleable miniscript, which Bitcoin Core refuses, exit
+  status 2. They made a card of it, and `mr export` then put its descriptors into the scan calls, so Core refused the scan
+  of every other shape too. `mr export` now leaves such a member of an existing card out and names it.
+- `mr create` and `mr upgrade` no longer stop with "spending cost self-check" (exit status 101) on an `or_c` or an `andor`
+  whose lock is no shorter than the other branch's.
+- `mr upgrade` compares a witness key also when its origin is written with another path or one step lower. On a seat that
+  the md1 card gives no key for, it says when the witness showed no fingerprint to compare. When a seed proves the card's
+  fingerprint and the witness gives another, it warns that the witness's wallet holds a wrong one.
+- `mr verify --against` fails when the two cards give one key two master fingerprints, also where they do not both give
+  every key. It passed such cards.
+- `mr create --addendum-to` takes the seeds of seats that the new shapes do not use, the parent of the hot child included.
+  It refused them with a reason that was not true.
+- **The kits' re-mint sheet could not make a lost card again.** Every line of it is now one that its reader can follow.
+  - The hot seat's number (`--hot`) is the one that `create` reads. On a template typed out of order it was another one.
+  - In a kit that does not hold the seed the hot child comes from (every heir's kit), the sheet says that only a person
+    with that seed can make the card again. For a first card it gives what the kit can make alone: a card of the same
+    wallet, with the same set id and addresses and another digest.
+  - A shapes file whose `slots` line names a rows file: the sheet prints those rows too. It said "in full" and left them
+    out, and without them the card, and coins in later slots, cannot be found. **If you made a card with such a file, keep
+    the rows file with every kit.** Rows of more than 4,000 characters are not printed; the sheet names what is missing.
+  - `mr create` takes an mk1 plate of a seat that only a later shape uses. It refused it as another card's plate.
+  - `--epochs` and the values of `--bundle-account` are given.
+- `mr member --for-spend --next K`: the import covers the indexes up to the end of window K, as `mr export --next K` searched
+  them, and `mr export` prints it on its spend lines. Before, a coin found with `--next` was not in the wallet that the
+  printed recipe made. The recipe says which indexes it covers.
+- `mr member --for-spend` says "open now" for a path whose date has passed. It said "opens <today> (less than 1 hour)" on
+  every later day.
+- The bag label and the kit notes of an addendum give `--card` for the set's other cards in their `mr export` line, and
+  say where those cards are. Without it the line refused the plates of an heir who already had a kit.
+- `mr procedure for-a-co-signer` gives the command that prints a policy to register; it pointed to the kit notes, which do
+  not have it.
+- `mr-sitting restore-sheet` reads ms1 plates and words of 15, 18 and 21 words. It called good plates damaged. For a plate
+  that does not read it names `ms repair`; it asks for `?` marks only where a scanned recovery sheet can fill them in. For a
+  card without fingerprints it says how to go on with `mr export`.
+- Library: `MemberRequest` has `next`, `RecipeCall` has `range`.
+- **`mr address` and `mr member` ignored a record that disproved a seed.** On a card without fingerprints, with
+  `--accept-unconfirmed-seeds`, a device record given with `--keys` that did not match the seed at its seat was dropped
+  with no word, and the address of the wrong seed or passphrase was printed. Such a record is now refused, exit status 1,
+  with or without that flag, and so is one that gives the seat's key another master fingerprint. If you took an address
+  with that flag, take it again with the seat's record.
+- **`mr-sitting` could take a damaged binary seed scan for another seed.** A `raw12` or `raw24` scan that lost one byte
+  and ended in CR LF was read as a whole seed ending in CR. A scan whose last seed byte is a line end is now taken only
+  before CR LF, and any other is asked for again. If you brought a seed with `raw12` or `raw24`, compare its words with
+  your backup.
+- **`mr verify` says at which seats no key was compared.** A run given only a digest, or the key of one seat, ended
+  "verify: passed", which reads as if every key plate had been checked. It now ends "verify: passed, but no plate, record
+  or seed was compared at seats @1, @2: ...", exit status 0. The bare "verify: passed" means that a plate, record or seed
+  was compared at every seat. For a seat of another card it says to run again with that card first. Seats of two
+  cards that give neither a key nor a fingerprint are never taken for one seat.
+- `mr create --addendum-to` asks for `--hot-cold-seed`, exit status 8, when a seed spends alone on one card of the set
+  and sits in a quorum on another. Before, only the shapes of one card were tested together.
+- The command that `mr verify`, `mr member` and `mr address` print for a sealed heir's seat names the network off
+  mainnet; without it the command failed on a signet, testnet or regtest card.
+- `mr-sitting kit-view` no longer assumes signet. It takes mainnet from the kit's key plates, and asks for `--network`
+  where they do not say which network the wallet is for. A `--network` that contradicts the plates is refused.
+
 ## mr [0.1.0-alpha.6] — 2026-12-24
 
 Pre-release; not v0.1.0. This is unfinished alpha software and not for use: never give it a real seed phrase, private

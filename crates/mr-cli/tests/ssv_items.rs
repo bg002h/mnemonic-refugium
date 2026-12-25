@@ -123,7 +123,7 @@ fn ssv_card_check_first_create() {
     let o = run_card_check(&f.stdout, &f.strings, &f.digest);
     assert_eq!(o.status.code(), Some(0), "{}", all(&o));
     assert!(
-        out(&o).lines().any(|l| l == "verify: passed"),
+        out(&o).lines().any(|l| l.starts_with(NO_KEY_AT)),
         "{}",
         all(&o)
     );
@@ -143,7 +143,7 @@ fn ssv_card_check_runs_on_remint() {
         all(&o)
     );
     assert!(
-        out(&o).lines().any(|l| l == "verify: passed"),
+        out(&o).lines().any(|l| l.starts_with(NO_KEY_AT)),
         "{}",
         all(&o)
     );
@@ -192,7 +192,7 @@ fn ssv_card_check_upgrade() {
     let v = run_card_check(&out(&o), &strings, &d);
     assert_eq!(v.status.code(), Some(0), "{}", all(&v));
     assert!(
-        out(&v).lines().any(|l| l == "verify: passed"),
+        out(&v).lines().any(|l| l.starts_with(NO_KEY_AT)),
         "{}",
         all(&v)
     );

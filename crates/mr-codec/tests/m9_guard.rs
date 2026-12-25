@@ -4961,6 +4961,9 @@ fn every_error() -> Vec<Error> {
             quorum: 2,
             when: s("now"),
         },
+        Error::RecordDisproves {
+            text: s("seat 1: seed 2 and record 1 give different keys"),
+        },
         Error::KeyInput {
             position: 3,
             reason: s("bad"),
@@ -5838,6 +5841,11 @@ fn every_error() -> Vec<Error> {
             witnessed: s("@0=record 2 @1=record 1"),
             rule: s("@0=record 1 @1=record 2"),
             fix: s("add `--change`"),
+        },
+        Error::UpgradeWitnessFingerprint {
+            witness: s("`--witness-descriptor`"),
+            seats: s("seat @0: deadbeef on the card, 472e815c in the witness"),
+            fix: "rerun without the witness: this md1 card carries every key",
         },
         Error::CallObjectTooLarge { bytes: 100_001 },
         Error::CallNotShellSafe,

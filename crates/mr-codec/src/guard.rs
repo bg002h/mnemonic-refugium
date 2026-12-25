@@ -605,8 +605,13 @@ impl LockValues for Actual<'_> {
 /// The tip-free policy of `create` and `upgrade` over a table (called by
 /// [`crate::rows::writer_table`]): per slot 1 … S − 1, epoch 0 valid
 /// ([`Error::Epoch0Invalid`]), then the row check at epoch 0 and at E_s;
-/// then the duplicate-row rule unless the table is `classic`.
+/// then the duplicate-row rule unless the table is `classic`. Slot 0, the
+/// template as written, takes the row check alone, first: its bare `sh()`
+/// body and an invalid epoch 0 have refusals of their own.
 pub fn writer_rows_check(ev: &Evaluator, table: &SlotTable) -> Result<(), Error> {
+    if bare_sh_slot(ev, 0).is_none() && ev.member_valid(0, 0) {
+        row_check(ev, 0, &writer_epochs(ev, 0))?;
+    }
     for s in 1..ev.slot_count() {
         if let Some(e) = ev.slot_refusal(s) {
             return Err(e.clone());
@@ -625,14 +630,20 @@ pub fn writer_rows_check(ev: &Evaluator, table: &SlotTable) -> Result<(), Error>
                 cause: epoch0_cause(ev, s),
             });
         }
-        let last = ev.last_valid_epoch(s).unwrap_or(0);
-        let epochs: Vec<u64> = if last == 0 { vec![0] } else { vec![0, last] };
-        row_check(ev, s, &epochs)?;
+        row_check(ev, s, &writer_epochs(ev, s))?;
     }
     if !is_classic(table) {
         duplicate_rows(ev)?;
     }
     Ok(())
+}
+
+/// The epochs the tip-free row check of slot s reads: 0 and E_s.
+fn writer_epochs(ev: &Evaluator, s: usize) -> Vec<u64> {
+    match ev.last_valid_epoch(s).unwrap_or(0) {
+        0 => vec![0],
+        last => vec![0, last],
+    }
 }
 
 /// What `create` and `upgrade` write for rows 1 … S − 1 at a tip:
@@ -677,9 +688,7 @@ pub(crate) fn writer_epoch_check(ev: &Evaluator, first: u64) -> Result<(), Error
                 first,
             });
         }
-        if s >= 1 {
-            row_check(ev, s, &[first])?;
-        }
+        row_check(ev, s, &[first])?;
     }
     Ok(())
 }
@@ -699,9 +708,7 @@ fn recovery_finding(ev: &Evaluator, s: usize) -> Option<Error> {
             cause: epoch0_cause(ev, s),
         })
     } else {
-        let last = ev.last_valid_epoch(s).unwrap_or(0);
-        let epochs: Vec<u64> = if last == 0 { vec![0] } else { vec![0, last] };
-        row_check(ev, s, &epochs).err()
+        row_check(ev, s, &writer_epochs(ev, s)).err()
     }
 }
 
@@ -726,6 +733,12 @@ pub fn policy_warnings(ev: &Evaluator, table: &SlotTable) -> Verdict {
     // §5a): a card from elsewhere whose template holds miniscript there.
     if let Some(e) = bare_sh_slot(ev, 0) {
         lines.push(format!("{e}{SLOT_SKIPS}"));
+    } else if let Some(from) = row_check_skip(ev, 0) {
+        // The template's own member (a malleable one, say), which `create`
+        // refuses too.
+        if let Some(e) = row_check_fails(ev, from, 0) {
+            lines.push(format!("{e}{SLOT_SKIPS}"));
+        }
     }
     for s in 1..ev.slot_count() {
         match recovery_finding(ev, s) {
@@ -854,18 +867,19 @@ pub fn no_path_member(ev: &Evaluator, e: u64, s: usize) -> bool {
 /// fails every member, so a failure at epoch 0 skips the slot from 0; the
 /// size alone grows with the epoch (monotone), so a failure at E_s alone
 /// skips from its threshold epoch, found by [`threshold_epoch`] (review
-/// r170 N-3, r171 N-1). Slot 0, a slot with its own refusal (a row with no
+/// r170 N-3, r171 N-1). Slot 0, the template as written, is checked as any
+/// other. A slot with its own refusal (a row with no
 /// spending path, a written form failing once per slot) and a slot whose
 /// epoch-0 member is invalid are not the row check's, but for a bare
 /// `sh()` slot's own refusal (spec §5a), which skips every member of its
-/// slot, slot 0 included, from epoch 0: `Some(0)`.
+/// slot from epoch 0: `Some(0)`.
 pub fn row_check_skip(ev: &Evaluator, s: usize) -> Option<u64> {
     // A bare `sh()` slot's own refusal (spec §5a): every member, from epoch
     // 0, slot 0 counting as a row, valid or not.
     if s < ev.slot_count() && bare_sh_slot(ev, s).is_some() {
         return Some(0);
     }
-    if s == 0 || s >= ev.slot_count() || ev.slot_refusal(s).is_some() || !ev.member_valid(0, s) {
+    if s >= ev.slot_count() || ev.slot_refusal(s).is_some() || !ev.member_valid(0, s) {
         return None;
     }
     if row_check_fails(ev, 0, s).is_some() {
@@ -4197,8 +4211,6 @@ pub fn hot_cold_guard_card(
     accept: bool,
     ctx: &Ctx,
 ) -> Result<Vec<String>, Error> {
-    use crate::hot::same_seed;
-    use crate::paths::{Rate, within_threshold};
     use md_codec::tree::InternalKey;
     if let Some(h) = hot_seat {
         let hk = seats.get(usize::from(h)).cloned().unwrap_or_default();
@@ -4224,6 +4236,69 @@ pub fn hot_cold_guard_card(
             }
         }
     }
+    hot_cold_verdict(hot_cold_hits(shapes, seats, ctx)?, accept)
+}
+
+/// `--hot-cold-seed`'s test over the live chain (owner ruling 2026-11-24): a
+/// new addendum's shapes `new` with those of the live cards given, `given`.
+/// What the given cards have by themselves was accepted when they were made
+/// and is not asked for again. A given shape with no receivable epoch left
+/// takes no part: nothing new is received on it. Seats are card seats, which
+/// a chain's cards share.
+pub fn hot_cold_guard_chain(
+    given: &[(&Evaluator, Vec<u8>)],
+    new: &[(&Evaluator, Vec<u8>)],
+    seats: &[crate::hot::SeatKey],
+    accept: bool,
+    ctx: &Ctx,
+) -> Result<Vec<String>, Error> {
+    let mut shapes: Vec<(&Evaluator, Vec<u8>)> = Vec::new();
+    for (ev, map) in given {
+        match first_epochs(ev, ctx) {
+            Ok(_) => shapes.push((*ev, map.clone())),
+            Err(Error::NoReceivableEpoch) => {}
+            Err(e) => return Err(e),
+        }
+    }
+    let before = hot_cold_hits(&shapes, seats, ctx)?;
+    shapes.extend(new.iter().cloned());
+    let mut hits = hot_cold_hits(&shapes, seats, ctx)?;
+    hits.retain(|h| !before.contains(h));
+    hot_cold_verdict(hits, accept)
+}
+
+/// The refusal of the first of `hits`, or each one's line when the consent
+/// is given.
+fn hot_cold_verdict(hits: Vec<HotColdHit>, accept: bool) -> Result<Vec<String>, Error> {
+    let mut lines = Vec::new();
+    for (a, b, when) in hits {
+        if !accept {
+            return Err(Error::HotColdSeed {
+                single: a,
+                quorum: b,
+                when,
+            });
+        }
+        lines.push(format!(
+            "`--hot-cold-seed`: seat @{a}'s seed alone spends {when}, and the same seed sits in a \
+             multi-key quorum at seat @{b}: whoever holds its device holds that quorum key too"
+        ));
+    }
+    Ok(lines)
+}
+
+/// A seat whose seed alone spends soon, the quorum seat with the same seed,
+/// and when the first can spend.
+type HotColdHit = (u8, u8, String);
+
+/// Every [`HotColdHit`] of `shapes` taken together, by the single-key seat.
+fn hot_cold_hits(
+    shapes: &[(&Evaluator, Vec<u8>)],
+    seats: &[crate::hot::SeatKey],
+    ctx: &Ctx,
+) -> Result<Vec<HotColdHit>, Error> {
+    use crate::hot::same_seed;
+    use crate::paths::{Rate, within_threshold};
     let none = BTreeSet::new();
     let mut singles: Vec<(u8, i128, String)> = Vec::new();
     let mut quorum: BTreeSet<u8> = BTreeSet::new();
@@ -4266,7 +4341,7 @@ pub fn hot_cold_guard_card(
         }
     }
     singles.sort_by_key(|(seat, _, _)| *seat);
-    let mut lines = Vec::new();
+    let mut hits = Vec::new();
     for (a, _, when) in &singles {
         let Some(sa) = seats.get(usize::from(*a)) else {
             continue;
@@ -4281,17 +4356,7 @@ pub fn hot_cold_guard_card(
         let Some(b) = hit else {
             continue;
         };
-        if !accept {
-            return Err(Error::HotColdSeed {
-                single: *a,
-                quorum: b,
-                when: when.clone(),
-            });
-        }
-        lines.push(format!(
-            "`--hot-cold-seed`: seat @{a}'s seed alone spends {when}, and the same seed sits in a \
-             multi-key quorum at seat @{b}: whoever holds its device holds that quorum key too"
-        ));
+        hits.push((*a, b, when.clone()));
     }
-    Ok(lines)
+    Ok(hits)
 }

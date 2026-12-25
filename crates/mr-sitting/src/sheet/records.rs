@@ -96,6 +96,41 @@ pub(super) fn public_match(scanned: &str, codes: &[(String, String)]) -> Option<
     candidate.filter(|_| matches == 1)
 }
 
+/// An intact plate that this reader takes in another form only: typed in
+/// groups or in capitals, as a plate may be engraved.
+pub(super) fn typed_seed_line(row: usize) -> String {
+    format!(
+        "Line {row}: this ms1 plate is intact, but this reader takes it only as one string in small letters, with no spaces or hyphens. Replace the line with Ctrl-K and enter it so. Keep the other lines."
+    )
+}
+
+/// What to do about a seed on line `row` that does not read. Symbols marked
+/// `?` are filled in only against the seed hashes of a scanned manifest
+/// ([`repair_seed`]): without one the holder is not told to mark them.
+pub(super) fn unread_seed_line(row: usize, line: &str, manifest: bool) -> String {
+    if mr_codec::seeds::is_ms1(line) && crate::brought::parse_plate(line).is_ok() {
+        return typed_seed_line(row);
+    }
+    if manifest {
+        return format!(
+            "Line {row} needs a fresh scan. Replace it with Ctrl-K or mark up to four missing symbols with ?. Keep the other lines."
+        );
+    }
+    if !mr_codec::seeds::is_ms1(line) {
+        return format!(
+            "Line {row} needs a fresh scan. Replace it with Ctrl-K. Keep the other lines."
+        );
+    }
+    if mr_codec::seeds::read_ms1(row, line).is_ok() {
+        return format!(
+            "Line {row}: this ms1 plate is intact, but its seed is in another word list, and this reader takes English seeds only. Use `mr export` with the same card and plates."
+        );
+    }
+    format!(
+        "Line {row}: this ms1 plate does not read. Scan it again, or compare the line with the plate, and replace it with Ctrl-K. If the plate itself is damaged, run `ms repair --ms1 -` on this offline computer and type the plate's string with q for each symbol you cannot read: it corrects up to four. Then enter the string it prints. Keep the other lines."
+    )
+}
+
 /// Repair against hashes read from the physical backup. No live seed is used as an oracle.
 pub(super) fn repair_seed(
     s: &str,

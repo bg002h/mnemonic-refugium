@@ -439,7 +439,9 @@ fn block_mapping(spec: &ShapeSpec, network: Network) -> Result<Vec<u8>, Failure>
 
 /// A block's slot count (spec §5d step 7: the helpers `run_numbered` uses).
 fn block_slots(spec: &ShapeSpec, network: Network, verb: &str) -> Result<u16, Failure> {
-    let text = shapes::canonical_order(&shapes::renumber(&spec.template, |j| j));
+    // The count alone: the leaves in the typed order, which the rows are
+    // written for.
+    let text = shapes::renumber(&spec.template, |j| j);
     let tk = template::parse_template(&text, TemplateKeys::Synthetic, network).map_err(
         crate::app::common::template_failure(
             &text,
@@ -448,7 +450,7 @@ fn block_slots(spec: &ShapeSpec, network: Network, verb: &str) -> Result<u16, Fa
         ),
     )?;
     let walk = mr_codec::walk::unit_walk(&tk.descriptor)?;
-    let (rows, _, _) = super::slots_of(&spec.slots, &walk, verb)?;
+    let (rows, _, _) = super::slots_of(&spec.slots, &walk, None, verb)?;
     let axis = mr_codec::eval::EpochAxis {
         delta_height: spec
             .delta_blocks
@@ -1617,11 +1619,13 @@ fn successor(
 /// A placeholder key for an unused parent seat (an addendum's seat no shape
 /// of it uses): it has no key in this run, and nothing prints or checks the
 /// one standing in. Its fingerprint is the one a card given declares for the
-/// seat.
+/// seat. Where a given seed has that fingerprint, the key standing in is that
+/// seed's at the seat's path, so the letter checks see the seat's own seed.
 pub(crate) fn placeholder_key(
     ch: &ChainRun,
     i: u8,
     round: u32,
+    seeds: Option<&SeedSet>,
     network: Network,
 ) -> Result<mr_codec::plates::KeyInput, Failure> {
     use bitcoin::bip32::{Xpriv, Xpub};
@@ -1629,19 +1633,28 @@ pub(crate) fn placeholder_key(
     let xpriv = Xpriv::new_master(network.to_bitcoin(), &[0x5a; 32])
         .map_err(|e| Failure::invalid(e.to_string()))?;
     let path = mr_codec::hot::derivation_path(&card::convention_path(i, round, network)?);
+    let fingerprint = ch.cards.iter().find_map(|c| {
+        c.card
+            .card_seats()
+            .fingerprints
+            .get(usize::from(i))
+            .copied()
+            .flatten()
+    });
+    let own = seeds
+        .into_iter()
+        .flat_map(|set| &set.seeds)
+        .find(|s| Some(s.master_fingerprint()) == fingerprint);
+    let xpub = match own {
+        Some(s) => s.xpub_at(&path, network)?,
+        None => Xpub::from_priv(&secp, &xpriv),
+    };
     Ok(mr_codec::plates::KeyInput {
         position: 0,
         source: mr_codec::plates::KeySource::Record,
-        fingerprint: ch.cards.iter().find_map(|c| {
-            c.card
-                .card_seats()
-                .fingerprints
-                .get(usize::from(i))
-                .copied()
-                .flatten()
-        }),
+        fingerprint,
         path,
-        xpub: Xpub::from_priv(&secp, &xpriv),
+        xpub,
     })
 }
 

@@ -743,6 +743,10 @@ pub fn hn1e(hn: &Made, hn1: &Made) -> Made {
     m
 }
 
+/// The start of `verify`'s passing line that names the seats no plate, record
+/// or seed was compared at, before " seat @1" or " seats @1, @2".
+pub const NO_KEY_AT: &str = "verify: passed, but no plate, record or seed was compared at";
+
 /// AH's command's arguments (addendum of HN), `extra` appended.
 pub fn ah_args(hn: &Made, extra: &[&str]) -> Vec<String> {
     let mut v = s(&[
@@ -761,6 +765,8 @@ pub fn ah_args(hn: &Made, extra: &[&str]) -> Vec<String> {
         "bob=heir:D",
         "dan=cosigner:G",
     ]));
+    // @0 spends alone on HN and sits in a quorum here.
+    v.push("--hot-cold-seed".to_owned());
     v.extend(s(extra));
     v
 }

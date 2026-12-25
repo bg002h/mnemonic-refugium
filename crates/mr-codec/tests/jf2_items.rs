@@ -1095,6 +1095,7 @@ fn jf2_r1i1_sendall_line_never_lacks_inputs() {
             head: "mr member CARD".into(),
             tail: "--height 1 --time 2".into(),
             seeds_at: String::new(),
+            range: [0, 999],
         };
         let lines = spend_recipe(
             &ev,

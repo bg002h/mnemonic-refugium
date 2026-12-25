@@ -465,15 +465,28 @@ fn slots_lines(text: &str, lines: &[usize]) -> String {
         .join("\n")
 }
 
-/// A `--shapes` block's slot table ([`table_rows`]).
+/// A `--shapes` block's slot table ([`table_rows`]), its rows as the card
+/// stores them: a rows file is written in the units of the text as typed, so
+/// its rows are turned with the block's leaves (`turn`).
 fn slots_of(
     slots: &shapes::Slots,
     walk: &Walk,
+    turn: Option<&shapes::Turn>,
     verb: &str,
 ) -> Result<(Vec<Row>, String, Vec<usize>), Failure> {
     match slots {
-        shapes::Slots::File(p) => table_rows_of(Some(p), None, walk, verb, false),
-        shapes::Slots::Preset(n) => table_rows_of(None, Some(n), walk, verb, false),
+        shapes::Slots::File(f) => {
+            let text = f
+                .read()
+                .map_err(|e| Failure::io(format!("`--slots`: cannot read the file: {e}")))?;
+            let (rows, source, lines) = rows_of_text(text, walk, false)?;
+            let rows = match turn {
+                Some(t) => t.stored_rows(rows)?,
+                None => rows,
+            };
+            Ok((rows, source, lines))
+        }
+        shapes::Slots::Preset(n) => table_rows_of(None, Some(n), walk, verb),
         // A carried shape's rows (a carry-over successor): no file and no
         // flag names them (plan review r1 STOP 1).
         shapes::Slots::Rows(r) => {
@@ -488,7 +501,7 @@ fn table_rows(
     walk: &Walk,
     verb: &str,
 ) -> Result<(Vec<Row>, String, Vec<usize>), Failure> {
-    table_rows_of(a.slots.as_ref(), a.preset.as_ref(), walk, verb, true)
+    table_rows_of(a.slots.as_ref(), a.preset.as_ref(), walk, verb)
 }
 
 /// Located syntax/width failure shared by file-backed create and public snapshots.
@@ -547,7 +560,6 @@ fn table_rows_of(
     preset: Option<&String>,
     walk: &Walk,
     verb: &str,
-    from_flag: bool,
 ) -> Result<(Vec<Row>, String, Vec<usize>), Failure> {
     match (slots, preset) {
         (Some(p), None) => {
@@ -557,9 +569,10 @@ fn table_rows_of(
             let cannot = |e: &dyn std::fmt::Display| {
                 Failure::io(format!("`--slots`: cannot read the file: {e}"))
             };
-            // `-` is stdin for the flag's value only; a `--shapes` block's
-            // `slots -` stays a file named `-` (FIX in-dash-stdin D1).
-            let text = if from_flag && p.as_os_str() == "-" {
+            // `-` is stdin for the flag's value; a `--shapes` block's
+            // `slots -`, read by `shapes::RowsFile`, stays a file named `-`
+            // (FIX in-dash-stdin D1).
+            let text = if p.as_os_str() == "-" {
                 let bytes = crate::app::common::stdin_bytes(None).map_err(|e| cannot(&e))?;
                 // Stdin is read to its end (FIX stdio contract D5).
                 crate::app::common::note_stdin_whole_text("`--slots`");
@@ -568,20 +581,7 @@ fn table_rows_of(
             } else {
                 std::fs::read_to_string(p).map_err(|e| cannot(&e))?
             };
-            // One leading byte-order mark is skipped (FIX stdio contract D6,
-            // §6j J4).
-            let text = text.strip_prefix('\u{feff}').unwrap_or(&text);
-            let (rows, lines) = parse_rows_text(text, Some(walk.units.len()))
-                .map_err(|e| Failure::invalid(e.message))?;
-            // An empty `--slots` (no row after blank lines and `#` comments)
-            // is refused, a file or stdin alike (D10); a block's `slots FILE`
-            // with no row stays slot 0 alone.
-            if from_flag && rows.is_empty() {
-                return Err(Failure::invalid(
-                    "`--slots`: no rows given: give one row per line, or `--preset none` for slot 0 alone",
-                ));
-            }
-            Ok((rows, "the `--slots` rows file".to_owned(), lines))
+            rows_of_text(&text, walk, true)
         }
         (None, Some(name)) => {
             let p = Preset::ALL
@@ -600,6 +600,27 @@ fn table_rows_of(
             "{verb} needs a slot table: --slots FILE (one row per line, one operation per unit in `mr units` order) or --preset none|classic; there is no default (§5b)"
         ))),
     }
+}
+
+/// The rows of a rows file's `text`; `from_flag`: `--slots`' own.
+fn rows_of_text(
+    text: &str,
+    walk: &Walk,
+    from_flag: bool,
+) -> Result<(Vec<Row>, String, Vec<usize>), Failure> {
+    // One leading byte-order mark is skipped (FIX stdio contract D6, §6j J4).
+    let text = text.strip_prefix('\u{feff}').unwrap_or(text);
+    let (rows, lines) =
+        parse_rows_text(text, Some(walk.units.len())).map_err(|e| Failure::invalid(e.message))?;
+    // An empty `--slots` (no row after blank lines and `#` comments) is
+    // refused, a file or stdin alike (D10); a block's `slots FILE` with no
+    // row stays slot 0 alone.
+    if from_flag && rows.is_empty() {
+        return Err(Failure::invalid(
+            "`--slots`: no rows given: give one row per line, or `--preset none` for slot 0 alone",
+        ));
+    }
+    Ok((rows, "the `--slots` rows file".to_owned(), lines))
 }
 
 /// Whether some slot of the table produces an `after()` of kind `k`: the
@@ -1771,10 +1792,29 @@ fn run_mapped(
     })
 }
 
+/// Block `k` of the `--shapes` file as the card stores it, when that is not
+/// how it was typed (`typed`, its template in card seats).
+fn stored_block(
+    typed: &str,
+    k: usize,
+    specs: &[shapes::ShapeSpec],
+    turn: Option<&shapes::Turn>,
+) -> Option<shapes::StoredBlock> {
+    Some(shapes::StoredBlock {
+        template: shapes::stored_otherwise(typed)?,
+        rows_file: match (&specs[k].slots, turn) {
+            (shapes::Slots::File(f), Some(_)) => Some(shapes::stored_rows_name(&f.path, k, specs)),
+            _ => None,
+        },
+    })
+}
+
 /// A shape k ≥ 1 of a `--shapes` run (spec §3 *Shapes*).
 struct MoreShape {
     k: usize,
     spec: shapes::ShapeSpec,
+    /// How the card turned the block's leaves, when it did.
+    turn: Option<shapes::Turn>,
     template: Template,
     walk: Walk,
     /// The card seat of each own `@j`.
@@ -1784,6 +1824,8 @@ struct MoreShape {
 /// A shape k ≥ 1's table and evaluator, as shape 0's are built.
 struct MoreBuilt {
     axis: EpochAxis,
+    /// The table's rows, as the card stores them.
+    rows: Vec<Row>,
     table: header::SlotTable,
     s_count: u8,
     expanded: Vec<Row>,
@@ -1878,7 +1920,7 @@ fn run_numbered(
     // template and its table; blocks 1 … K − 1 the later shapes.
     // The file's text is kept with its specs: the re-mint sheet prints the
     // text this one read returned.
-    let (specs, shapes_text): (Vec<shapes::ShapeSpec>, Option<String>) =
+    let (specs, mut shapes_text): (Vec<shapes::ShapeSpec>, Option<String>) =
         match (&chain, &a.shapes, up) {
             // A chain run's shapes, in card seats, were read by `chainrun`.
             (Some(ch), _, _) => (ch.shapes.clone(), ch.shapes_text.clone()),
@@ -1924,6 +1966,11 @@ fn run_numbered(
     let printed = |k: usize| (specs.len() > 1).then_some(k);
     // The template, typed; the numbering. `upgrade`'s is the md1's
     // descriptor, in its stored numbering.
+    // The blocks the card stores otherwise than typed (spec §3 *Shapes*, rules
+    // 4 and 9), by shape: every template printed from here on is the stored
+    // one, the re-mint sheet's shapes file included.
+    let mut stored_otherwise: BTreeMap<usize, shapes::StoredBlock> = BTreeMap::new();
+    let mut turn0: Option<shapes::Turn> = None;
     let (t, preset): (Template, Option<&'static str>) = match up {
         Some(u) => (
             Template {
@@ -1938,10 +1985,13 @@ fn run_numbered(
                 // Shape 0 of a chain run is built as a later shape is: its
                 // own `@j` numbered by first occurrence, `mapping[j]` its
                 // card seat (spec §5d; A-4 item 1).
-                Some(s0) if chain.is_some() => (
-                    shapes::canonical_order(&shapes::renumber(&s0.template, |j| j)),
-                    s0.preset,
-                ),
+                Some(s0) if chain.is_some() => {
+                    let typed = shapes::renumber(&s0.template, |j| j);
+                    turn0 = shapes::Turn::of(&typed, network)?;
+                    stored_otherwise
+                        .extend(stored_block(&typed, 0, &specs, turn0.as_ref()).map(|b| (0, b)));
+                    (shapes::canonical_order(&typed), s0.preset)
+                }
                 Some(s0) => (s0.template.clone(), s0.preset),
                 None => template_text(a)?,
             };
@@ -2006,7 +2056,10 @@ fn run_numbered(
     // card seat: shape 0's own, then the later shapes' as typed.
     let mut more: Vec<MoreShape> = Vec::new();
     for (k, spec) in specs.iter().enumerate().skip(1) {
-        let text = shapes::later_template_text(&spec.template, &nb.typed_to_stored);
+        let typed = shapes::later_typed_text(&spec.template, &nb.typed_to_stored);
+        let text = shapes::canonical_order(&typed);
+        let turn = shapes::Turn::of(&typed, network)?;
+        stored_otherwise.extend(stored_block(&typed, k, &specs, turn.as_ref()).map(|b| (k, b)));
         let tk = template::parse_template(&text, TemplateKeys::Synthetic, network).map_err(
             template_failure(
                 &text,
@@ -2020,6 +2073,7 @@ fn run_numbered(
         }
         more.push(MoreShape {
             k,
+            turn,
             spec: spec.clone(),
             walk: unit_walk(&tk.descriptor)?,
             template: tk,
@@ -2065,6 +2119,19 @@ fn run_numbered(
                 .collect();
             r.line(format!("numbering: {}", v.join(", ")));
         }
+    }
+    for (k, stored) in &stored_otherwise {
+        let turn = match k {
+            0 => turn0.as_ref(),
+            k => more
+                .iter()
+                .find(|x| x.k == *k)
+                .and_then(|x| x.turn.as_ref()),
+        };
+        r.line(shapes::stored_line(*k, stored, turn));
+    }
+    if !stored_otherwise.is_empty() {
+        shapes_text = shapes_text.map(|t| shapes::stored_file(&t, &stored_otherwise));
     }
     // Spec §5a "No bare `0` or `1`" (§9 Q46; spec PR 40 (1)): a template
     // constant that stays bare in the printed text, which Coldcard's parser
@@ -2657,7 +2724,7 @@ fn run_numbered(
 
     // The slot table (spec §5b, §6: P refusals, no override).
     let (rows, source, row_lines) = match spec0 {
-        Some(x) => slots_of(&x.slots, &walk, verb)?,
+        Some(x) => slots_of(&x.slots, &walk, turn0.as_ref(), verb)?,
         None => table_rows(a, &walk, verb)?,
     };
     // A table of 100 operations or more can take a while to check: say so
@@ -2718,8 +2785,8 @@ fn run_numbered(
     // The later shapes' tables, as shape 0's (spec §6 *Per shape*).
     let mut built: Vec<MoreBuilt> = Vec::with_capacity(more.len());
     for (x, ax) in more.iter().zip(&more_axes) {
-        let (rows, source, _) = slots_of(&x.spec.slots, &x.walk, verb)?;
-        let (table, s_count) = guard::writer_policy(&x.walk, *ax, rows, &ctx)?;
+        let (rows, source, _) = slots_of(&x.spec.slots, &x.walk, x.turn.as_ref(), verb)?;
+        let (table, s_count) = guard::writer_policy(&x.walk, *ax, rows.clone(), &ctx)?;
         let expanded = mr_codec::rows::resolve(&table, s_count, &x.walk.units)?;
         for (k, dflag) in [
             (AbsKind::Height, "--delta-blocks"),
@@ -2738,6 +2805,7 @@ fn run_numbered(
         }
         built.push(MoreBuilt {
             axis: *ax,
+            rows,
             table,
             s_count,
             expanded,
@@ -3165,7 +3233,13 @@ fn run_numbered(
         // An unused parent seat of an addendum has no key; a placeholder
         // stands in, never printed (A-4 item 2).
         if let Some(ch) = chain.as_ref().filter(|c| !c.used.contains(&i8)) {
-            inputs.push(chainrun::placeholder_key(ch, i8, rounds[&i8], network)?);
+            inputs.push(chainrun::placeholder_key(
+                ch,
+                i8,
+                rounds[&i8],
+                seed_set.as_ref(),
+                network,
+            )?);
             continue;
         }
         let h = hot_run.as_ref().expect("a hot seat has a hot child");
@@ -3693,11 +3767,19 @@ fn run_numbered(
         same_seed_lines.extend(same_seed_quorum(mev, &local)?.iter().map(|l| named(l)));
     }
     let seat_paths: Vec<_> = seats.iter().map(|s| s.path.clone()).collect();
+    // An addendum has no hot seat of its own: the chain's is its live base
+    // card's, which no shape of the addendum uses.
+    let children_hot = hot_seat.or_else(|| {
+        chain
+            .as_ref()
+            .filter(|c| c.kind == chainrun::Kind::Addendum)
+            .and_then(|c| chainrun::hot_seat_of(&c.cards[0].card))
+    });
     let children_lines = hot::child_on_cold_seat(
         seed_set.as_ref(),
         &seat_keys,
         &seat_paths,
-        hot_seat,
+        children_hot,
         network,
     )?;
     // Spec §5c: the hot/cold guardrail across the given cards, both ways,
@@ -3738,7 +3820,9 @@ fn run_numbered(
     // Spec §5c: the hot/cold guardrail on this template (the hot letter on
     // another seat, the hot internal key, and `--hot-cold-seed`'s test), and
     // the per-slot hot-path warnings.
-    // `--hot-cold-seed` stays card-wide (spec §6 *Per shape*).
+    // `--hot-cold-seed` runs over the card's shapes (spec §6 *Per shape*),
+    // and an addendum's with those of its live chain (owner ruling
+    // 2026-11-24).
     // Owner ruling 2026-10-01: a declared `00000000` decides nothing in the
     // hot/cold guardrail; it is read as no fingerprint.
     let hc_keys: Vec<SeatKey> = seat_keys
@@ -3748,17 +3832,70 @@ fn run_numbered(
             ..k.clone()
         })
         .collect();
-    let hot_cold_lines = if more.is_empty() && shape0_seats.len() == seat_keys.len() {
+    let mut card_shapes: Vec<(&Evaluator, Vec<u8>)> = vec![(&ev, shape0_seats.clone())];
+    card_shapes.extend(
+        more.iter()
+            .zip(&more_evs)
+            .map(|(x, e)| (e, x.mapping.clone())),
+    );
+    let mut hot_cold_lines = if more.is_empty() && shape0_seats.len() == seat_keys.len() {
         hot::hot_cold_guard(&ev, &hc_keys, hot_seat, a.hot_cold_seed, &ctx)?
     } else {
-        let mut all: Vec<(&Evaluator, Vec<u8>)> = vec![(&ev, shape0_seats.clone())];
-        all.extend(
-            more.iter()
-                .zip(&more_evs)
-                .map(|(x, e)| (e, x.mapping.clone())),
-        );
-        guard::hot_cold_guard_card(&all, &hc_keys, hot_seat, a.hot_cold_seed, &ctx)?
+        guard::hot_cold_guard_card(&card_shapes, &hc_keys, hot_seat, a.hot_cold_seed, &ctx)?
     };
+    if let Some(ch) = chain
+        .as_ref()
+        .filter(|c| c.kind == chainrun::Kind::Addendum)
+    {
+        let live: Vec<&Card> = (0..ch.cards.len())
+            .filter(|&i| !ch.chain.is_retired(i) && ch.chain.dup_of(i).is_none())
+            .map(|i| &ch.cards[i].card)
+            .collect();
+        let mut given_shapes: Vec<(&Evaluator, Vec<u8>)> = Vec::new();
+        // The chain's seats: this card's, then those only another card has.
+        let mut chain_keys = hc_keys.clone();
+        for c in live {
+            for k in 0..c.shape_count() {
+                let shape = c.shape(k)?;
+                given_shapes.push((shape.evaluator(), shape.seats()));
+            }
+            for i in chain_keys.len()..c.seat_letters.len() {
+                chain_keys.push(SeatKey {
+                    letter: Some(c.seat_letters[i]),
+                    fingerprint: c
+                        .card_seats()
+                        .fingerprints
+                        .get(i)
+                        .copied()
+                        .flatten()
+                        .filter(|f| *f != Fingerprint::from([0u8; 4])),
+                    xpub: None,
+                });
+            }
+        }
+        let lines = guard::hot_cold_guard_chain(
+            &given_shapes,
+            &card_shapes,
+            &chain_keys,
+            a.hot_cold_seed,
+            &ctx,
+        )
+        .map_err(|e| {
+            let f = Failure::from(e);
+            Failure {
+                message: format!(
+                    "this card and the live cards of its set together: {}",
+                    f.message
+                ),
+                ..f
+            }
+        })?;
+        for l in lines {
+            if !hot_cold_lines.contains(&l) {
+                hot_cold_lines.push(l);
+            }
+        }
+    }
     // A consent the template did not need is said, not taken in silence
     // (journey r4 J4 N4).
     if a.hot_cold_seed && hot_cold_lines.is_empty() {
@@ -3779,8 +3916,17 @@ fn run_numbered(
     let (h, d, fps_added) = build_card()?;
     let funded =
         up.is_some_and(|u| matches!(u.witness, Some(mr_codec::upgrade::Witness::Funded { .. })));
+    // Any shape's stub passes a plate (spec §4 "the stubs are per shape").
+    let mut stub_shapes = vec![(&d, shape0_seats.clone())];
+    let later_ds = more_payloads()?;
+    stub_shapes.extend(
+        later_ds
+            .iter()
+            .zip(&more)
+            .map(|(d, x)| (d, x.mapping.clone())),
+    );
     for w in plates::check_stubs(
-        plates::card_stubs(&d)?,
+        plates::CardStubSet::of_shapes(&stub_shapes)?,
         &inputs,
         if up.is_some() {
             SeatVerb::Upgrade
@@ -3908,7 +4054,19 @@ fn run_numbered(
                     }
                 })
                 .collect();
-            uprun::proof(u, &c, &xpubs, &labels, fps_added, network)?
+            // A hot child from a public record is as typed: not proven.
+            let proven: Vec<bool> = (0..seats.len())
+                .map(|i| {
+                    letters.by_seed[i].is_some()
+                        || (Some(i as u8) == hot_seat && a.hot_record.is_empty())
+                })
+                .collect();
+            let (lines, warnings) =
+                uprun::proof(u, &c, &xpubs, &labels, &proven, fps_added, network)?;
+            for w in warnings {
+                r.warn(w);
+            }
+            lines
         }
         None => Vec::new(),
     };
@@ -4223,6 +4381,24 @@ fn run_numbered(
         hot_run.is_some(),
         shapes_text,
     );
+    kc.remint.stored_shapes = !stored_otherwise.is_empty();
+    // The rows of the turned blocks, as the card stores them.
+    kc.remint.turned_rows = stored_otherwise
+        .iter()
+        .filter_map(|(k, b)| {
+            let rows = match k {
+                0 => &rows,
+                k => &built[more.iter().position(|x| x.k == *k)?].rows,
+            };
+            Some(mr_codec::kits::TurnedRows {
+                block: *k,
+                file: b.rows_file.clone()?,
+                rows: rows.iter().map(ToString::to_string).collect(),
+            })
+        })
+        .collect();
+    // The rows files as given that a printed `slots` line still names.
+    kc.remint.rows_files = shapes::rows_texts(&specs, &stored_otherwise);
     if let Some(ch) = &chain {
         kc.remint.chain = Some(chainrun::remint_chain(ch, a, hot_seat));
     }
@@ -4617,7 +4793,7 @@ fn run_numbered(
             r.warn(format!("shape {}: {}", x.k, describe::TR_KEY_PATH_NOTICE));
         }
         if a.shapes.is_some() && classic(&x.spec.slots) {
-            let (rows, _, _) = slots_of(&x.spec.slots, &x.walk, verb)?;
+            let (rows, _, _) = slots_of(&x.spec.slots, &x.walk, x.turn.as_ref(), verb)?;
             if let Some(w) = policy::classic_repeat_warning_block(
                 &rows,
                 x.walk.units.len(),
@@ -5562,6 +5738,8 @@ fn remint_inputs(
     mr_codec::kits::RemintInputs {
         typed_numbering: false,
         typed_numbers: std::collections::BTreeMap::new(),
+        rows_files: Vec::new(),
+        epochs: a.epochs,
         slot_preset: a
             .preset
             .as_deref()
@@ -5617,6 +5795,9 @@ fn remint_inputs(
                 mr_codec::layout::CREATE_ROOM
             }
         }),
+        // The run sets these (`run_numbered`).
+        stored_shapes: false,
+        turned_rows: Vec::new(),
         // A later card's run sets it (`run_numbered`; J1 plan Q4).
         chain: None,
     }
@@ -5654,7 +5835,7 @@ mod slots_stdin_whole_text {
             .expect("template");
         let walk = unit_walk(&t.descriptor).expect("walk");
         let dash = PathBuf::from("-");
-        let _ = table_rows_of(Some(&dash), None, &walk, "create", true);
+        let _ = table_rows_of(Some(&dash), None, &walk, "create");
         assert_eq!(
             crate::app::common::noted_here().as_deref(),
             Some("`--slots`")

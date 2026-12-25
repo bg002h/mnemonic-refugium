@@ -1180,6 +1180,7 @@ fn fj1_first_card_outputs_gain_only_j1_lines() {
                             was[at[0]] = head_line.to_owned();
                         }
                     }
+                    crate::seeds_stdin::same_wallet_lines(&mut was, &kept);
                     assert_eq!(
                         kept,
                         was.iter().map(String::as_str).collect::<Vec<_>>(),

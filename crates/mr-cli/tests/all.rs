@@ -136,8 +136,18 @@ mod grade_cli;
 mod gs_items;
 #[path = "gui_schema.rs"]
 mod gui_schema;
+#[path = "heir_command.rs"]
+mod heir_command;
 #[path = "held_position.rs"]
 mod held_position;
+#[path = "hmr_member_rows.rs"]
+mod hmr_member_rows;
+#[path = "hmr_rows_turned.rs"]
+mod hmr_rows_turned;
+#[path = "hmr_seeds_and_fps.rs"]
+mod hmr_seeds_and_fps;
+#[path = "hot_cold_chain.rs"]
+mod hot_cold_chain;
 #[path = "in_dash_stdin.rs"]
 mod in_dash_stdin;
 #[path = "item_position.rs"]
@@ -350,6 +360,10 @@ mod pr51_build;
 mod pr52_build;
 #[path = "pr54_build.rs"]
 mod pr54_build;
+#[path = "printed_roads.rs"]
+mod printed_roads;
+#[path = "record_compared.rs"]
+mod record_compared;
 #[path = "sch_alias.rs"]
 mod sch_alias;
 #[path = "sec_export_shape0.rs"]
@@ -441,5 +455,7 @@ fn every_test_file_is_listed() {
         "not listed in tests/all.rs: {missing:?}"
     );
 }
+#[path = "upgrade_witness_fp.rs"]
+mod upgrade_witness_fp;
 #[path = "versioning.rs"]
 mod versioning;

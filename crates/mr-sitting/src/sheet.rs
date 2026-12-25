@@ -500,7 +500,7 @@ fn classify(payloads: Vec<Zeroizing<Vec<u8>>>) -> Result<Sheet> {
         // Keep an `ms1` of another release, whatever its length: `unread_ms1` names it.
         if std::str::from_utf8(&bytes).is_ok_and(|text| {
             matches!(
-                crate::brought::parse(text),
+                crate::brought::parse_plate(text),
                 Err(crate::brought::Refusal::Unread(_))
             )
         }) {
@@ -510,11 +510,11 @@ fn classify(payloads: Vec<Zeroizing<Vec<u8>>>) -> Result<Sheet> {
         }
         // Keep scan-shaped damaged seed strings for evidence-bound repair in the batch editor.
         if bytes.starts_with(b"ms1")
-            && matches!(bytes.len(), 46..=50 | 71..=75)
+            && matches!(bytes.len(), 46..=50 | 52..=56 | 58..=62 | 65..=69 | 71..=75)
             && bytes.iter().all(|b| b.is_ascii_graphic())
         {
             let text = std::str::from_utf8(&bytes).map_err(|_| INVALID_SCAN)?;
-            let canonical = crate::brought::parse(text).ok().and_then(|seed| {
+            let canonical = crate::brought::parse_plate(text).ok().and_then(|seed| {
                 mr_codec::root::entropy_plate_string(&seed)
                     .ok()
                     .map(Zeroizing::new)
@@ -534,7 +534,7 @@ fn classify(payloads: Vec<Zeroizing<Vec<u8>>>) -> Result<Sheet> {
                 if !mr_codec::seeds::is_ms1(text) {
                     continue;
                 }
-                let Ok(seed) = crate::brought::parse(text) else {
+                let Ok(seed) = crate::brought::parse_plate(text) else {
                     continue;
                 };
                 let canonical = Zeroizing::new(
@@ -707,32 +707,35 @@ pub(crate) fn scanner_batch(text: &str) -> std::result::Result<Sheet, String> {
         }
         // An ms1 of another release is named, whatever its length (R59): no
         // fresh scan mends it.
-        let ms1 = mr_codec::seeds::is_ms1(line).then(|| crate::brought::parse(line));
+        let ms1 = mr_codec::seeds::is_ms1(line).then(|| crate::brought::parse_plate(line));
         if let Some(Err(r @ crate::brought::Refusal::Unread(_))) = ms1 {
             return Err(format!("Line {row}: {}", r.text()));
         }
         let mut repaired = None;
-        let words = matches!(line.split_ascii_whitespace().count(), 12 | 24);
-        let mut seed = if words || (matches!(line.len(), 50 | 75) && line.starts_with("ms1")) {
-            crate::brought::parse(line).ok()
-        } else {
-            None
-        };
+        let words = matches!(
+            line.split_ascii_whitespace().count(),
+            12 | 15 | 18 | 21 | 24
+        );
+        // Every ms1 length that `mr` reads.
+        let mut seed =
+            if words || (matches!(line.len(), 50 | 56 | 62 | 69 | 75) && line.starts_with("ms1")) {
+                crate::brought::parse_plate(line).ok()
+            } else {
+                None
+            };
         if seed.is_none() && !ids.is_empty() {
             repaired = records::repair_seed(line, &ids, &mut budget);
             seed = repaired
                 .as_deref()
-                .and_then(|v| crate::brought::parse(v).ok());
+                .and_then(|v| crate::brought::parse_plate(v).ok());
         }
         let Some(seed) = seed else {
-            return Err(format!(
-                "Line {row} needs a fresh scan. Replace it with Ctrl-K or mark up to four missing symbols with ?. Keep the other lines."
-            ));
+            return Err(records::unread_seed_line(row, line, !ids.is_empty()));
         };
         let canonical =
             Zeroizing::new(mr_codec::root::entropy_plate_string(&seed).map_err(|_| INVALID_SCAN)?);
         if !words && canonical.as_str() != repaired.as_ref().map_or(line, |r| r.as_str()) {
-            return Err(format!("Line {row} is not a canonical seed QR."));
+            return Err(records::typed_seed_line(row));
         }
         let hash = crate::session::sha256_hex(canonical.as_bytes());
         if !ids.is_empty() && !ids.contains(&hash) {
@@ -1357,6 +1360,108 @@ mod tests {
             &"x".repeat(MAX_SCANNER_BATCH + 1),
         ] {
             assert!(scanner_batch(bad).is_err());
+        }
+    }
+
+    #[test]
+    fn a_plate_of_every_seed_length_reads_and_is_kept_in_a_photo() {
+        for n in [16usize, 20, 24, 28, 32] {
+            let ms = mr_codec::root::entropy_plate_string(&vec![0x5a; n]).unwrap();
+            let read = scanner_batch(&ms).unwrap_or_else(|e| panic!("{n} bytes: {e}"));
+            assert_eq!(read.seeds[0].as_slice(), vec![0x5a; n]);
+            let words = mr_codec::seeds::Seed::from_entropy(
+                mr_codec::seeds::SeedLanguage::English,
+                &vec![0x5a; n],
+                "",
+            )
+            .unwrap()
+            .words_text();
+            assert_eq!(
+                scanner_batch(&words).unwrap().seeds[0].as_slice(),
+                vec![0x5a; n]
+            );
+            // A photo keeps an intact plate as a seed and a cut one for the editor.
+            let photo = classify(vec![Zeroizing::new(ms.clone().into_bytes())]).unwrap();
+            assert_eq!((photo.seeds.len(), photo.unrecognized), (1, 0));
+            let cut = classify(vec![Zeroizing::new(ms.as_bytes()[..ms.len() - 4].to_vec())]);
+            assert_eq!(cut.unwrap().public.len(), 1);
+        }
+    }
+
+    /// The `?` advice is given only with a manifest, against whose hashes a
+    /// marked symbol is filled in; without one, following it gave the same
+    /// refusal again.
+    #[test]
+    fn a_damaged_plate_gets_the_question_mark_advice_only_with_a_manifest() {
+        for n in [16usize, 20, 24, 28, 32] {
+            let ms = mr_codec::root::entropy_plate_string(&vec![0x5a; n]).unwrap();
+            let marked = format!("{}??{}", &ms[..20], &ms[22..]);
+            let e = scanner_batch(&marked).err().unwrap();
+            assert!(!e.contains('?'), "{e}");
+            assert!(e.contains("`ms repair --ms1 -`"), "{e}");
+        }
+        let e = scanner_batch("no such code").err().unwrap();
+        assert!(!e.contains('?') && !e.contains("ms repair"), "{e}");
+        // With a manifest: the advice, and followed, the seed is read.
+        let ms = mr_codec::root::entropy_plate_string(&[0x5a; 32]).unwrap();
+        let meta = serde_json::json!({"scope":"creator","seeds":[{"slot":"key F","ms1_sha256":crate::session::sha256_hex(ms.as_bytes())}]}).to_string();
+        let header = format!(
+            "refugium-sheet-v1 {} 1/1\n{meta}\n",
+            crate::session::sha256_hex(meta.as_bytes())
+        );
+        let e = scanner_batch(&format!("{header}ms1 unread")).err().unwrap();
+        assert!(e.contains("mark up to four missing symbols with ?"), "{e}");
+        let marked = format!("{header}{}????{}", &ms[..20], &ms[24..]);
+        let e = scanner_batch(&marked).err().unwrap();
+        assert!(e.contains("CORRECTION NEEDED: key F"), "{e}");
+    }
+
+    #[test]
+    fn an_intact_plate_in_another_word_list_is_not_called_damaged() {
+        let ms = ms_codec::encode(
+            ms_codec::Tag::ENTR,
+            &ms_codec::Payload::Mnem {
+                language: 1,
+                entropy: vec![0x5a; 32],
+            },
+        )
+        .unwrap();
+        mr_codec::seeds::read_ms1(1, &ms).expect("a plate that `mr` reads");
+        let e = scanner_batch(&ms).err().unwrap();
+        assert!(e.contains("is intact") && e.contains("`mr export`"), "{e}");
+    }
+
+    /// A plate typed as it is engraved, in groups or in capitals, is not said
+    /// to hold a seed in another word list: the line says how to type it, and
+    /// typed so it is read.
+    #[test]
+    fn an_english_plate_typed_in_groups_or_capitals_is_told_how_to_type_it() {
+        for n in [16usize, 20, 24, 28, 32] {
+            let ms = mr_codec::root::entropy_plate_string(&vec![0x5a; n]).unwrap();
+            let group = |size: usize, sep: &str| {
+                let c: Vec<char> = ms.chars().collect();
+                c.chunks(size)
+                    .map(|g| g.iter().collect::<String>())
+                    .collect::<Vec<_>>()
+                    .join(sep)
+            };
+            let mut typed = vec![ms.to_ascii_uppercase()];
+            for size in 3..=10 {
+                typed.extend([group(size, " "), group(size, "-")]);
+            }
+            for line in typed {
+                mr_codec::seeds::read_ms1(1, &line).expect("a plate that `mr` reads");
+                match scanner_batch(&line) {
+                    Ok(read) => assert_eq!(read.seeds.len(), 1, "{line}"),
+                    Err(e) => assert!(
+                        e.contains("is intact")
+                            && e.contains("small letters, with no spaces or hyphens")
+                            && !e.contains("word list"),
+                        "{line}: {e}"
+                    ),
+                }
+            }
+            assert_eq!(scanner_batch(&ms).unwrap().seeds.len(), 1);
         }
     }
 

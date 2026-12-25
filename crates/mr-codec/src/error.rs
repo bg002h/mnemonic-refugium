@@ -1010,6 +1010,10 @@ pub const REMINT_FIRST_ROOT: &str = "a re-mint replaces only the card: check its
 pub const REMINT_FIRST_OTHER: &str =
     "a re-mint replaces only the card: check its digest; engrave nothing else this run names";
 
+/// [`REMINT_FIRST_OTHER`] on the sheet of a kit that lacks the hot child's
+/// parent seed: the card it can make has the same set id and another digest.
+pub const REMINT_FIRST_SAME_WALLET: &str = "the card this sheet makes replaces only the card: check its set id; engrave nothing else this run names";
+
 /// "`--root` is never given to a re-mint" (spec §7 re-mint lines: "its notes
 /// say so"; the spec words no sentence, so this is the plainest).
 pub const REMINT_NO_ROOT: &str = "`--root` is never given to a re-mint";
@@ -2737,6 +2741,15 @@ pub enum Error {
         /// (empty when it carries none), so the text leads with the
         /// fingerprint, which the run knows (journeys r8 R8-20, J1 N-1).
         fp_differs: Option<Box<(String, String, String)>>,
+    },
+    /// `member` and `address`: a given record, which there only confirms, is
+    /// not the key that fills the seat at its path, or gives that key another
+    /// master fingerprint. No consent lifts it: the record disproves the seed
+    /// or plate (or the reverse).
+    #[error("{text}")]
+    RecordDisproves {
+        /// The seat, what fills it, the record and what to check.
+        text: String,
     },
     /// A given seed that fills no seat and agrees with none, outside
     /// `export` and `member --for-spend`, or in `create` and `upgrade` one
@@ -4943,6 +4956,23 @@ pub enum Error {
         fix: String,
     },
 
+    /// A seating witness that gives another master fingerprint than the new
+    /// card would declare, for the same key (errata E121;
+    /// [`crate::upgrade::check_witness_fingerprints`]). `mr` cannot tell
+    /// which of the two is wrong.
+    #[error(
+        "the witness ({witness}) gives another master fingerprint than this card would declare, for the same key: {seats}. One of the two is wrong, and a signer finds its key by this fingerprint. If the witness's is wrong, {fix}. If the card's may be wrong, {pointer}",
+        pointer = SEAT_KEY_POINTER
+    )]
+    UpgradeWitnessFingerprint {
+        /// The witness, by its flag.
+        witness: String,
+        /// Each such seat with both fingerprints, joined by "; ".
+        seats: String,
+        /// What to do when the witness is the wrong one.
+        fix: &'static str,
+    },
+
     /// `export`: one scan or import object whose call alone is longer than
     /// [`crate::export::MAX_CALL_JSON_BYTES`], Core's request cap less room
     /// for the request (errata E51 item 4, review r1-N-1). With at most 32
@@ -5267,6 +5297,7 @@ impl Error {
             | E::SeedLanguageHint { .. }
             | E::FingerprintOverLetter { .. }
             | E::SeedPlateDisagree { .. }
+            | E::RecordDisproves { .. }
             | E::SeedFillsNoSeat { .. }
             | E::SeedNotHotParent { .. }
             | E::NoSeedChecked
@@ -5275,7 +5306,8 @@ impl Error {
             | E::SeatLineFingerprint { .. }
             | E::SeatLineXpub { .. }
             | E::SeatedXpubMismatch { .. }
-            | E::UpgradeWitnessMismatch { .. } => X::NO,
+            | E::UpgradeWitnessMismatch { .. }
+            | E::UpgradeWitnessFingerprint { .. } => X::NO,
             // Parts of one input that disagree are test 6, not a comparison
             // (the exit-code spec's ruling 4, errata E105): at `create` and
             // `upgrade` the template or md1 card, the keys, their bindings

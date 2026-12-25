@@ -96,6 +96,16 @@ pub fn read_word(typed: &str) -> Result<Option<&'static str>, ()> {
 /// The entropy (16 or 32 bytes) of typed words (ASCII case folded, NFKD,
 /// any whitespace between) or one ms1 string.
 pub fn parse(text: &str) -> Result<Zeroizing<Vec<u8>>, Refusal> {
+    parse_sized(text, &[12, 24])
+}
+
+/// As [`parse`], for a seed that a recovery reads back: every BIP-39 length,
+/// as `mr` reads them (12, 15, 18, 21 or 24 words).
+pub(crate) fn parse_plate(text: &str) -> Result<Zeroizing<Vec<u8>>, Refusal> {
+    parse_sized(text, &[12, 15, 18, 21, 24])
+}
+
+fn parse_sized(text: &str, words_read: &[usize]) -> Result<Zeroizing<Vec<u8>>, Refusal> {
     let flat = Zeroizing::new(text.split_whitespace().collect::<Vec<_>>().join(" "));
     if mr_codec::seeds::is_ms1(&flat) {
         let set =
@@ -106,7 +116,8 @@ pub fn parse(text: &str) -> Result<Zeroizing<Vec<u8>>, Refusal> {
                 })?;
         let words = set.seeds.first().ok_or(Refusal::Ms1)?.words_text();
         let e = mr_codec::root::words_entropy(&words).ok_or(Refusal::Ms1)?;
-        return if matches!(e.len(), 16 | 32) {
+        // 4 bytes of entropy for each 3 words.
+        return if words_read.contains(&(e.len() / 4 * 3)) {
             Ok(e)
         } else {
             Err(Refusal::Ms1)
@@ -128,7 +139,7 @@ pub fn parse(text: &str) -> Result<Zeroizing<Vec<u8>>, Refusal> {
             Err(()) => return Err(Refusal::Ambiguous(i + 1)),
         }
     }
-    if !matches!(typed.len(), 12 | 24) {
+    if !words_read.contains(&typed.len()) {
         return Err(Refusal::Count(typed.len()));
     }
     mr_codec::root::words_entropy(&full).ok_or(Refusal::Checksum)

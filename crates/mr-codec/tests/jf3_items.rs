@@ -122,6 +122,7 @@ fn jf3_3_spend_recipe_destination_texts() {
         head: "mr member CARD".into(),
         tail: "--height 1 --time 2".into(),
         seeds_at: String::new(),
+        range: [0, 999],
     };
     let step3 = |to: SweepTo| {
         spend_recipe(
@@ -202,6 +203,7 @@ fn jf3_3_spend_recipe_destination_kinds() {
             head: "mr member CARD".into(),
             tail: "--height 1 --time 2".into(),
             seeds_at: String::new(),
+            range: [0, 999],
         };
         for to in [
             SweepTo::Current,

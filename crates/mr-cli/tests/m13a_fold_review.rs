@@ -284,7 +284,11 @@ fn m13a_fold_cost_refusal_before_report() {
     let o = c.run_in(DEV);
     code(&o, 2);
     let r = refusal(&o);
-    assert!(r.contains("has no non-malleable satisfaction"), "{r}");
+    // The row check of slot 0 comes before the spending cost (E123).
+    assert!(
+        r.contains("All spend paths must require a signature"),
+        "{r}"
+    );
     let so = out(&o);
     for x in [
         "card:",

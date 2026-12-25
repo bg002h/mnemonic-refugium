@@ -50,6 +50,7 @@ const NO: &[&str] = &[
     "KeyedSeatMismatch",
     "KeyedSeatOtherSeat",
     "NoSeedChecked",
+    "RecordDisproves",
     "SeatLineFingerprint",
     "SeatLineWrongLetter",
     "SeatLineXpub",
@@ -65,6 +66,7 @@ const NO: &[&str] = &[
     "SeedPlateDisagree",
     "StubMismatch",
     "StubMismatchVerify",
+    "UpgradeWitnessFingerprint",
     "UpgradeWitnessMismatch",
 ];
 const REFUSED: &[&str] = &[

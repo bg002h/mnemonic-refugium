@@ -481,7 +481,8 @@ fn m13a_fold_r2_bundle_merge_note_with_list() {
 
 #[test]
 fn m13a_fold_r2_questions_after_template_refusals() {
-    // The spending-cost refusal (the reviewer's r1 `thresh` template).
+    // The row check's refusal of slot 0, before the spending cost's (E123;
+    // the reviewer's r1 `thresh` template).
     let c = Cr::new("wsh(thresh(2,pk(@0),s:pk(@1),s:pk(@2),sln:older(144),sln:older(52560)))")
         .seeds_of(&[0, 1, 2])
         .with(&[
@@ -493,7 +494,7 @@ fn m13a_fold_r2_questions_after_template_refusals() {
         ]);
     let o = c.run_in(DEV);
     code(&o, 2);
-    has(&o, "has no non-malleable satisfaction");
+    has(&o, "All spend paths must require a signature");
     lacks(&o, "name of the device");
     // A guardrail (the minimum delta).
     let o = oh_hot("1000").run_in(DEV);

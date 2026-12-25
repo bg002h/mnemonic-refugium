@@ -462,6 +462,16 @@ pub fn path_opens_lines(ev: &Evaluator, e: u64, s: usize, tip: Tip) -> Result<Ve
         if !moved {
             continue;
         }
+        // Every lock passed: no opening to date (the tip's own date read as
+        // one, on every later day).
+        if p.locks.iter().all(|l| tip_reached(l, tip)) {
+            out.push(format!(
+                "{} path is {}",
+                p.keys_text(),
+                open_now_text(&p.locks, tip)
+            ));
+            continue;
+        }
         let axis = axis_of(&p.locks);
         let t = tip_on(axis, tip);
         let at = opening(&p.locks, axis, Rate::Fast, tip).at(t);
@@ -565,6 +575,39 @@ fn path_verdict(
     })
 }
 
+/// Whether a spend at the tip meets the absolute lock `l`: a height at or
+/// below the tip's, a time below the tip's median time past (BIP 113: the
+/// next block's cutoff is `tip.time`, and the lock must be below it).
+fn tip_reached(l: &crate::paths::PathLock, tip: Tip) -> bool {
+    match l.kind {
+        LockKind::Height => l.value <= tip.height,
+        LockKind::Time => l.value < tip.time,
+        LockKind::Blocks | LockKind::Seconds => false,
+    }
+}
+
+/// How long after a date `open_now_text` still names the median time: a
+/// block's own time may be 2 hours ahead of the network's, and the median
+/// time past runs about an hour behind it.
+const MEDIAN_TIME_NEAR: i64 = 7_200;
+
+/// "open now", the tip past every lock of `absolute`; where the latest date
+/// passed less than [`MEDIAN_TIME_NEAR`] seconds ago, with the reason a node
+/// may still refuse the spend: `--time` given as a clock's time.
+fn open_now_text(absolute: &[crate::paths::PathLock], tip: Tip) -> String {
+    let date = absolute
+        .iter()
+        .filter(|l| l.kind == LockKind::Time)
+        .map(|l| l.value)
+        .max();
+    match date {
+        Some(at) if tip.time - at < MEDIAN_TIME_NEAR => {
+            "open now, if `--time` is the tip's `mediantime` (it runs about an hour behind the clock, and nodes refuse the spend as non-final until it is past the lock)".to_owned()
+        }
+        _ => "open now".to_owned(),
+    }
+}
+
 /// `member --for-spend`'s path list (errata E51 item 15; spec §7 `member`
 /// L9973-9978, §7a): for each path of member (e, s), whether `signers`
 /// ([`signers`]; `by_seeds` when they are the seeds') sign it, and when it
@@ -601,15 +644,14 @@ pub fn spend_path_lines(
             .filter(|l| l.kind.is_absolute())
             .copied()
             .collect();
-        let mut when = if absolute.is_empty() {
-            "open now".to_owned()
+        let mut when = if absolute.iter().all(|l| tip_reached(l, tip)) {
+            open_now_text(&absolute, tip)
         } else {
             let axis = axis_of(&absolute);
             let t = tip_on(axis, tip);
+            // Never before the tip: `opening` holds it at the deposit.
             let at = opening(&absolute, axis, Rate::Fast, tip).at(t);
-            if at < t || (at == t && axis == crate::paths::Axis::Height) {
-                "open now".to_owned()
-            } else if axis == crate::paths::Axis::Height {
+            if axis == crate::paths::Axis::Height {
                 // Form P (the date band): the path's opening, a height above
                 // the tip.
                 format!(
@@ -1145,6 +1187,8 @@ pub struct RecipeCall {
     /// has `--seeds -`: ` (at its seeds prompt, GIVEN_SEED_1,…)`, else empty
     /// (errata E92).
     pub seeds_at: String,
+    /// The first and last index the JSON's range covers.
+    pub range: [u64; 2],
 }
 
 /// Where step (3) of [`spend_recipe`] tells the run to sweep to (errata
@@ -1293,6 +1337,10 @@ pub fn spend_recipe(
             call.head,
             call.tail,
             call.seeds_at
+        ),
+        format!(
+            "  the JSON covers indexes {} to {} of the member's receive and change chains; for a coin at a higher index I, run it with `--next K`, K being I divided by 1,000 and rounded down (`mr export --next K` finds such a coin)",
+            call.range[0], call.range[1]
         ),
         format!(
             "  `tr -d '\\n' < import.json | {cli} -rpcwallet=WALLET_NAME -stdin importdescriptors` (`-stdin` takes one argument per line, so `tr` joins the JSON to one line; read each entry's `success`)"

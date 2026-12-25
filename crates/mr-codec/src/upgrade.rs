@@ -1001,6 +1001,112 @@ pub fn check_witness(
     })
 }
 
+/// What [`check_witness_fingerprints`] leaves to say on a run it lets pass.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct WitnessFingerprints {
+    /// The seats the md1 does not key and no seed proves, for whose key the
+    /// witness shows no fingerprint: each with the card's.
+    pub unchecked: Vec<(u8, Fingerprint)>,
+    /// The seats whose fingerprint a seed proves and the witness gives
+    /// otherwise: each with the card's and the witness's.
+    pub disproved: Vec<(u8, Fingerprint, Fingerprint)>,
+}
+
+/// Refuses a witness that gives, for a seat's key, another master
+/// fingerprint than the new card `c` declares for that seat
+/// ([`Error::UpgradeWitnessFingerprint`]; errata E121): the addresses agree
+/// whatever the fingerprints say, so [`check_witness`] does not see it. `xpubs` are
+/// the seats' keys, `proven` the seats whose fingerprint a given seed or the
+/// derived hot child proves (the witness's is then the wrong one, and is
+/// returned). A key written below its seat's path is compared as its seat's.
+/// Not compared: `00000000` on either side (it decides nothing, §9 Q38), a
+/// card without fingerprints, a descriptor key with no origin, with an origin
+/// that has no path, or whose origin path is not its seat's and whose
+/// fingerprint is its xpub's own (a wallet that knows only the xpub writes
+/// that), and a funded address, which shows none.
+pub fn check_witness_fingerprints(
+    c: &Card,
+    xpubs: &[Xpub],
+    proven: &[bool],
+    md1: &Admitted,
+    w: &Witness,
+) -> Result<WitnessFingerprints, Error> {
+    let zero = Fingerprint::default();
+    let secp = bitcoin::secp256k1::Secp256k1::verification_only();
+    let mut said = WitnessFingerprints::default();
+    let Some(declared) = &c.descriptor().tlv.fingerprints else {
+        return Ok(said);
+    };
+    // Each seat's fingerprint as the witness gives it.
+    let mut shown: Vec<Option<Fingerprint>> = vec![None; xpubs.len()];
+    match w {
+        Witness::Md1(x) => {
+            for (i, f) in x.tlv.fingerprints.iter().flatten() {
+                if let Some(slot) = shown.get_mut(usize::from(*i)) {
+                    *slot = Some(Fingerprint::from(*f));
+                }
+            }
+        }
+        Witness::Descriptor(singles) => {
+            for s in singles {
+                s.for_each_key(|k| {
+                    if let DescriptorPublicKey::XPub(k) = k {
+                        if let Some((f, path)) = &k.origin {
+                            let same = |y: &Xpub| {
+                                y.public_key == k.xkey.public_key
+                                    && y.chain_code == k.xkey.chain_code
+                            };
+                            let own = path.is_empty() || *f == k.xkey.fingerprint();
+                            for (i, x) in xpubs.iter().enumerate() {
+                                let Some(seat) = md1.paths.get(i) else {
+                                    continue;
+                                };
+                                let steps: &[bitcoin::bip32::ChildNumber] = path.as_ref();
+                                let below = steps.strip_prefix(seat.as_ref()).is_some_and(|rest| {
+                                    !rest.is_empty()
+                                        && x.derive_pub(&secp, &rest).is_ok_and(|c| same(&c))
+                                });
+                                if (same(x) && (seat == path || !own)) || below {
+                                    shown[i] = Some(*f);
+                                }
+                            }
+                        }
+                    }
+                    true
+                });
+            }
+        }
+        Witness::Funded { .. } => {}
+    }
+    let mut seats = Vec::new();
+    for (i, f) in declared {
+        let u = usize::from(*i);
+        let f = Fingerprint::from(*f);
+        let proven = proven.get(u).copied().unwrap_or(false);
+        match shown.get(u).copied().flatten().filter(|g| *g != zero) {
+            _ if f == zero => {}
+            None if !proven && md1.keyed_xpub(*i).is_none() => said.unchecked.push((*i, f)),
+            Some(g) if f != g && proven => said.disproved.push((*i, f, g)),
+            Some(g) if f != g => {
+                seats.push(format!("seat @{i}: {f} on the card, {g} in the witness"));
+            }
+            _ => {}
+        }
+    }
+    if seats.is_empty() {
+        return Ok(said);
+    }
+    Err(Error::UpgradeWitnessFingerprint {
+        witness: w.name(),
+        seats: seats.join("; "),
+        fix: if md1.fully_keyed() {
+            "rerun without the witness: this md1 card carries every key"
+        } else {
+            "give a funded address of this wallet in its place: `--funded-address ADDRESS --index I`"
+        },
+    })
+}
+
 /// Whether `--keys`' `@i=` bindings could have chosen the seating `perm`
 /// (seat i holds key `perm[i]`; review r1-M-2 of errata E51 item 16):
 /// every moved seat could hold the key of the seat it takes

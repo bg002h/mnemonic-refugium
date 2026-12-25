@@ -351,6 +351,28 @@ pub fn unit_walk(template: &Descriptor) -> Result<Walk, Error> {
     })
 }
 
+/// The number of units each tap leaf holds, in leaf order; empty without a
+/// tap tree.
+pub fn leaf_units(walk: &Walk) -> Vec<usize> {
+    let Ok(Top::Tap(_, leaves)) = top(&walk.root) else {
+        return Vec::new();
+    };
+    leaves
+        .into_iter()
+        .map(|leaf| {
+            if !reaches_split(leaf) {
+                return 1;
+            }
+            let mut b = Builder {
+                root: &walk.root,
+                units: Vec::new(),
+            };
+            b.walk(leaf);
+            b.units.len()
+        })
+        .collect()
+}
+
 /// Adds the root unit of a template with branches when a lock lies outside
 /// every branch.
 fn push_root_locks(b: &mut Builder<'_>, all: Vec<u32>) {

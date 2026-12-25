@@ -552,6 +552,9 @@ pub struct MemberRequest {
     pub compromised: bool,
     /// The other cards of the chain (`--card`).
     pub chain: ChainRequest,
+    /// `--next k`, with --for-spend: the window of `export --next k`; the
+    /// JSON's range then ends at that window's end. `None`: window 0.
+    pub next: Option<u64>,
     /// The card's digest (16 hex digits), given only once every holder has
     /// told you that `mr verify --digest` passed at their kit: a member of
     /// an addendum or a successor needs it (not with --for-spend).

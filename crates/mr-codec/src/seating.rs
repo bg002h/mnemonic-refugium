@@ -4928,6 +4928,7 @@ impl<'c, 'i> Seater<'c, 'i> {
                 }
             }
         }
+        self.records_against_fills()?;
         // A record left alone at every keyed seat's path it sits at, that
         // confirms no seed's seat either, touched nothing: `verify` says
         // "no seat of this card" of it, and so do `member` and `address`
@@ -5179,6 +5180,130 @@ impl<'c, 'i> Seater<'c, 'i> {
             }
         }
         Ok(())
+    }
+
+    /// Each record that only confirms (`member`, `address`) against what fills
+    /// the seats at its path, also where the card declares no fingerprint: one
+    /// that is the key of none of them, or that gives the key another master
+    /// fingerprint, disproves the seed or plate there (or the reverse).
+    /// Refused, with or without the consent for unconfirmed seeds (`member
+    /// --for-spend` takes no record). A path with a seat nothing fills is
+    /// left to that seat's own refusal, and one whose seats the card keys to
+    /// (a0).
+    fn records_against_fills(&mut self) -> Result<(), Error> {
+        let known = |f: &Fingerprint| *f != Fingerprint::from([0u8; 4]);
+        for r in self.confirmers.clone() {
+            let at: Vec<usize> = (0..self.n)
+                .filter(|&i| self.paths[i] == r.path && !self.out.unused.contains(&(i as u8)))
+                .collect();
+            let fills: Vec<(usize, SeatFill)> = at
+                .iter()
+                .filter_map(|&i| self.out.seats[i].clone().map(|f| (i, f)))
+                .collect();
+            if fills.len() < at.len() || fills.iter().all(|(_, f)| f.filler == Filler::PubkeysTlv) {
+                continue;
+            }
+            let k = r.label();
+            let same: Vec<&(usize, SeatFill)> = fills
+                .iter()
+                .filter(|(_, f)| same_key(&f.xpub, &r.xpub))
+                .collect();
+            if same.is_empty() {
+                let foreign = format!("if {k} is not of this wallet, leave it out");
+                let (head, check) = match fills.as_slice() {
+                    [(i, f)] => {
+                        let (who, seed) = match f.filler {
+                            Filler::Seed(n) => (format!("seed {n}"), Some(n)),
+                            Filler::Child { parent, .. } => (self.child_text(parent), Some(parent)),
+                            _ => (self.filler_label(f), None),
+                        };
+                        let head = format!("seat {i}: {who} and {k} give different keys: ");
+                        match seed {
+                            Some(n) => (
+                                format!("{head}a wrong record, a wrong seed or a wrong passphrase"),
+                                format!(
+                                    "check the seed words and its passphrase ({}), or, {foreign}",
+                                    if self.seed_given_passphrase(n) {
+                                        "a passphrase was given"
+                                    } else {
+                                        "no passphrase was given"
+                                    }
+                                ),
+                            ),
+                            None => (format!("{head}a wrong plate or a wrong record"), foreign),
+                        }
+                    }
+                    _ => (
+                        format!(
+                            "{k} is the key of none of the seats {} at its path: a wrong record, a wrong seed or a wrong passphrase",
+                            at.iter()
+                                .map(|i| format!("@{i}"))
+                                .collect::<Vec<_>>()
+                                .join(", ")
+                        ),
+                        format!(
+                            "check the words and the passphrase of each seed given for them, or, {foreign}"
+                        ),
+                    ),
+                };
+                return Err(Self::disproved(&head, &check));
+            }
+            // A fingerprint the card declares was compared before
+            // (`fingerprint_differs`).
+            let Some(fp) = r.fingerprint.filter(known) else {
+                continue;
+            };
+            if same.iter().any(|(i, f)| {
+                self.seat_fp[*i].is_some_and(|c| known(&c))
+                    || f.master_fingerprint.is_none_or(|m| !known(&m) || m == fp)
+            }) {
+                continue;
+            }
+            let (i, f) = same[0].clone();
+            let mine = f.master_fingerprint.expect("known above");
+            match f.filler {
+                Filler::Seed(n) => {
+                    self.declared_fp_check(i, &format!("seed {n}"), mine, Some(fp), Some(r))?;
+                }
+                Filler::Child { parent, .. } => {
+                    let who = self.child_text(parent);
+                    self.declared_fp_check(i, &who, mine, Some(fp), Some(r))?;
+                }
+                _ => {
+                    let who = self.filler_label(&f);
+                    return Err(Self::disproved(
+                        &format!(
+                            "seat {i}: {who} and {k} give one key with different master fingerprints ({mine} and {fp}): one of them was mistyped, and signers match keys by master fingerprint"
+                        ),
+                        &format!(
+                            "read the fingerprint on the signer that holds this key, then mint the plate again or give {k} with the right one"
+                        ),
+                    ));
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// What fills a seat, as "plate 1", or the card's own xpub.
+    fn filler_label(&self, f: &SeatFill) -> String {
+        match f.filler {
+            Filler::Key(p) => self
+                .inputs
+                .keys
+                .iter()
+                .find(|k| k.position == p)
+                .map_or_else(|| format!("key {p}"), KeyInput::label),
+            _ => "the card".to_owned(),
+        }
+    }
+
+    /// [`Error::RecordDisproves`]: `head`, what differs, and `check`, what
+    /// to do.
+    fn disproved(head: &str, check: &str) -> Error {
+        Error::RecordDisproves {
+            text: format!("{head}, so nothing is given out; {check}"),
+        }
     }
 
     /// The seats nothing on the card ties to this wallet

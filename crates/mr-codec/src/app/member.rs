@@ -47,6 +47,12 @@ pub fn run(
             "`--for-spend` refuses `--as md1`: an md1 card carries no not-for-receiving mark (§6)",
         ));
     }
+    if a.next.is_some() && !for_spend {
+        return Err(Failure::usage(
+            "`--next` goes with `--for-spend`: it widens the range that the spend's import covers",
+        ));
+    }
+    let range = mr_codec::export::spend_range(a.next.unwrap_or(0));
     let cards = crate::app::common::read_chain_cards(&a.card, &a.chain.card, network)?;
     let card = cards[0].clone();
     let use_ = if for_spend {
@@ -405,8 +411,8 @@ pub fn run(
             }
             if for_spend {
                 let json = serde_json::json!([
-                    {"desc": receive, "active": false, "timestamp": 0, "internal": false, "range": [0, 999]},
-                    {"desc": change, "active": false, "timestamp": 0, "internal": true, "range": [0, 999]},
+                    {"desc": receive, "active": false, "timestamp": 0, "internal": false, "range": range},
+                    {"desc": change, "active": false, "timestamp": 0, "internal": true, "range": range},
                 ]);
                 output.push(serde_json::to_string_pretty(&json).expect("JSON"));
             } else {
@@ -646,14 +652,16 @@ pub fn run(
         let call = handout::RecipeCall {
             network,
             head: format!(
-                "mr member {}{} --network {network} --epoch {e} --slot {s} --for-spend{}{}",
+                "mr member {}{} --network {network} --epoch {e} --slot {s} --for-spend{}{}{}",
                 crate::app::common::canonical_card_strings(&a.card).join(" "),
                 printed_shape.map_or(String::new(), |k| format!(" --shape {k}")),
+                a.next.map_or(String::new(), |k| format!(" --next {k}")),
                 if a.compromised { " --compromised" } else { "" },
                 consent_flags(a, &read_as)
             ),
             tail: tail.join(" "),
             seeds_at,
+            range,
         };
         // Who runs it, before the recipe that names the destination (errata
         // E53 R3-3): the heir's run sweeps to a wallet of its own, never to

@@ -1053,6 +1053,28 @@ pub struct NewKitPart {
     pub ms1: Vec<String>,
 }
 
+/// The rows of a `--shapes` block whose leaves the card turned, for the
+/// re-mint sheet.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TurnedRows {
+    /// The block's number.
+    pub block: usize,
+    /// The file its `slots` line names on the sheet.
+    pub file: String,
+    /// Its rows as the card stores them.
+    pub rows: Vec<String>,
+}
+
+impl TurnedRows {
+    /// The file as the sheet's inputs name it.
+    fn text(&self) -> RowsText {
+        RowsText {
+            name: self.file.clone(),
+            rows: self.rows.clone(),
+        }
+    }
+}
+
 /// The run's inputs the re-mint note names that the card does not hold
 /// (spec §7 kit notes, journeys r4 R4-2 and its review r121 M6: "the roles,
 /// seat map, preset name, consent flags and sibling flag"). Each list is
@@ -1124,11 +1146,56 @@ pub struct RemintInputs {
     /// The `--shapes` file as it was given, every block verbatim (spec §7
     /// re-mint lines, fold I); `None`: the run was given a template.
     pub shapes_file: Option<String>,
+    /// Whether [`Self::shapes_file`] holds a template as the card stores it
+    /// and not as the run was given it.
+    pub stored_shapes: bool,
+    /// Each block whose leaves the card turned and whose table is a rows
+    /// file.
+    pub turned_rows: Vec<TurnedRows>,
+    /// The slot rows files that the `slots` lines of [`Self::shapes_file`]
+    /// name as given, each once, as this run read them; a turned block's are
+    /// in [`Self::turned_rows`].
+    pub rows_files: Vec<RowsText>,
+    /// `--epochs`, given beside a template (a `--shapes` file says it in its
+    /// blocks).
+    pub epochs: bool,
     /// `--room`, when it is not the default (spec §7 re-mint lines).
     pub room: Option<u16>,
     /// A later card's chain inputs (J1 plan Q4); `None` on a first card and
     /// on `upgrade`.
     pub chain: Option<RemintChain>,
+}
+
+/// A slot rows file, for the re-mint lines.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RowsText {
+    /// Its name as the `slots` line gives it.
+    pub name: String,
+    /// Its rows, one line each, blank and `#` lines left out.
+    pub rows: Vec<String>,
+}
+
+/// The most characters of slot rows files one re-mint sheet prints (about
+/// two pages); longer ones are named with what is missing.
+pub const ROWS_FILES_LISTED_MAX: usize = 4_000;
+
+/// Whether the sheet prints the rows files the shapes file names.
+fn rows_files_fit(files: &[RowsText]) -> bool {
+    let chars: usize = files
+        .iter()
+        .flat_map(|f| f.rows.iter())
+        .map(|l| l.chars().count() + 1)
+        .sum();
+    chars <= ROWS_FILES_LISTED_MAX
+}
+
+/// "`rows.txt` (12 rows) and `more.txt` (1 row)".
+fn rows_files_named(files: &[RowsText]) -> String {
+    let v: Vec<String> = files
+        .iter()
+        .map(|f| format!("`{}` ({})", f.name, n_of(f.rows.len(), "row")))
+        .collect();
+    crate::seeds::and_list(&v)
 }
 
 /// A later card's chain inputs for its re-mint note (J1 plan Q4).
@@ -2212,6 +2279,7 @@ pub fn build_kits(card: &KitCard, roles: &[RoleDecl]) -> Result<Kits, Error> {
             &hot_slots,
             !heir_notes.admitted.is_empty(),
         )?;
+        let new_kit = new_kit_part(card, r, &mk1, &ms1);
         let bag = match mode {
             Some(CardMode::Sealed) => {
                 // Spec §7 kit notes (journeys r6 R6-6): the sheet names the
@@ -2231,13 +2299,13 @@ pub fn build_kits(card: &KitCard, roles: &[RoleDecl]) -> Result<Kits, Error> {
                         &format!("{} {}", r.role.holder_word(), r.label(roles)),
                         mk1.len(),
                         &export_unconfirmed(card, r, r),
+                        new_kit.as_ref(),
                     ),
                     sheet,
                 })
             }
             _ => None,
         };
-        let new_kit = new_kit_part(card, r, &mk1, &ms1);
         kits.push(Kit {
             name: r.name.clone(),
             label: r.label(roles),
@@ -3346,10 +3414,11 @@ fn kit_notes(
         crate::guard::CARD_PLACEHOLDER,
         card.digest
     );
+    let (exec_cards, exec_gloss) = set_cards(card, SetCardsAt::Executor);
     let export_for = |seeds_of: &RoleDecl, values_of: &RoleDecl| {
         let (flag, gloss) = export_flag_gloss(&export_unconfirmed(card, seeds_of, values_of));
         format!(
-            "`mr export {} --network {net} --seeds - --keys {EXECUTOR_KIT_PLATES} {EXECUTOR_KIT_SEAT_CHECKS}{flag} --height HEIGHT --time TIME` ({gloss})",
+            "`mr export {}{exec_cards} --network {net} --seeds - --keys {EXECUTOR_KIT_PLATES} {EXECUTOR_KIT_SEAT_CHECKS}{flag} --height HEIGHT --time TIME` ({gloss}){exec_gloss}",
             crate::guard::CARD_PLACEHOLDER
         )
     };
@@ -3369,8 +3438,9 @@ fn kit_notes(
         let keys = " --keys THEIR_KIT_MK1_PLATES";
         let glossed = format!("{card_ph} and THEIR_KIT_MK1_PLATES this kit's card and mk1 plates");
         let (flag, gloss) = export_flag_gloss(&export_unconfirmed(card, r, r));
+        let (chain, chain_gloss) = set_cards(card, SetCardsAt::Kit);
         notes.push(format!(
-            "to find this set's funds, run {verify} first, then `mr export {card_ph} --network {net} --seeds -{keys} THEIR_KIT_SEAT_CHECKS{flag} --height HEIGHT --time TIME` ({gloss}), {glossed}, THEIR_KIT_SEAT_CHECKS the `--seat-check` arguments this kit's notes give, each with its flag, and HEIGHT and TIME the chain tip's height and time when you run it {}",
+            "to find this set's funds, run {verify} first, then `mr export {card_ph}{chain} --network {net} --seeds -{keys} THEIR_KIT_SEAT_CHECKS{flag} --height HEIGHT --time TIME` ({gloss}), {glossed}{chain_gloss}, THEIR_KIT_SEAT_CHECKS the `--seat-check` arguments this kit's notes give, each with its flag, and HEIGHT and TIME the chain tip's height and time when you run it {}",
             passphrase_clause()
         ));
     }
@@ -4415,7 +4485,20 @@ pub const EXECUTOR_KIT_SEAT_CHECKS: &str = "EXECUTOR_KIT_SEAT_CHECKS";
 /// heir's next step, with the tip gloss and the passphrase clause
 /// (journeys r5 R5-12(b), reviews r163 M-5, N-5, r164 I-1, M-4); on an `upgrade` run the bag holds the
 /// (0, 0) md1 card too (R5-8(c)).
-fn bag_label(card: &KitCard, who: &str, plates: usize, unconfirmed: &[u8]) -> String {
+///
+/// `new_kit`: on a later card, what the bag of a kit new to the set holds
+/// besides.
+fn bag_label(
+    card: &KitCard,
+    who: &str,
+    plates: usize,
+    unconfirmed: &[u8],
+    new_kit: Option<&NewKitPart>,
+) -> String {
+    let new = new_kit
+        .and_then(|part| new_kit_held(card, part))
+        .unwrap_or_default();
+    let (chain, chain_gloss) = set_cards(card, SetCardsAt::Bag);
     let (flag, gloss) = export_flag_gloss(unconfirmed);
     let net = card.network;
     let ph = crate::guard::CARD_PLACEHOLDER;
@@ -4424,14 +4507,89 @@ fn bag_label(card: &KitCard, who: &str, plates: usize, unconfirmed: &[u8]) -> St
     } else {
         ""
     };
-    let held = format!(" and {}{md1}", n_of(plates, "mk1 plate"));
+    let held = format!(" and {}{md1}{new}", n_of(plates, "mk1 plate"));
     let keys = " --keys THEIR_KIT_MK1_PLATES";
     format!(
-        "sealed: the mr1 card of set {} (digest {}){held}, for {who}: open it only to recover this set's funds; first check that the seal is unbroken, and if it is broken tell the creator; once open, run `mr verify {ph} --network {net} --digest {}` first, then `mr export {ph} --network {net} --seeds -{keys} THEIR_KIT_SEAT_CHECKS{flag} --height HEIGHT --time TIME` ({gloss}) to find this set's funds, HEIGHT and TIME the chain tip's height and time when you run it, THEIR_KIT_SEAT_CHECKS the `--seat-check` arguments on the sheet in this bag, each with its flag, as the sheet prints it {}",
+        "sealed: the mr1 card of set {} (digest {}){held}, for {who}: open it only to recover this set's funds; first check that the seal is unbroken, and if it is broken tell the creator; once open, run `mr verify {ph} --network {net} --digest {}` first, then `mr export {ph}{chain} --network {net} --seeds -{keys} THEIR_KIT_SEAT_CHECKS{flag} --height HEIGHT --time TIME` ({gloss}) to find this set's funds{chain_gloss}, HEIGHT and TIME the chain tip's height and time when you run it, THEIR_KIT_SEAT_CHECKS the `--seat-check` arguments on the sheet in this bag, each with its flag, as the sheet prints it {}",
         card.set_id,
         card.digest,
         card.digest,
         passphrase_clause()
+    )
+}
+
+/// " (if this kit is new to this set, also a copy of card D and 2 more mk1
+/// plates)": what [`NewKitPart`] adds to a later card's bag; `None`: nothing.
+fn new_kit_held(card: &KitCard, part: &NewKitPart) -> Option<String> {
+    let copies = &card.later.as_ref()?.copies;
+    let mut also: Vec<String> = copies
+        .iter()
+        .map(|(digest, _)| format!("a copy of card {digest}"))
+        .collect();
+    if !part.mk1.is_empty() {
+        also.push(n_of(part.mk1.len(), "more mk1 plate"));
+    }
+    (!also.is_empty()).then(|| {
+        format!(
+            " (if this kit is new to this set, also {})",
+            crate::seeds::and_list(&also)
+        )
+    })
+}
+
+/// Where the reader of an addendum's `mr export` line finds the set's other
+/// cards ([`set_cards`]).
+#[derive(Clone, Copy)]
+enum SetCardsAt {
+    /// A sealed heir: in her bags.
+    Bag,
+    /// An open heir: in this kit.
+    Kit,
+    /// An executor's kit, named in full.
+    Executor,
+}
+
+/// An addendum's `mr export` line takes the set's other cards: a seat plate
+/// minted for an earlier card carries no stub of the addendum's shapes, and is
+/// refused without that card. The ` --card "CHAIN_CARD"` flags and their
+/// gloss; both empty on any other card.
+fn set_cards(card: &KitCard, at: SetCardsAt) -> (String, String) {
+    let Some(copies) = card
+        .later
+        .as_ref()
+        .filter(|_| card.addendum)
+        .map(|l| &l.copies)
+        .filter(|c| !c.is_empty())
+    else {
+        return (String::new(), String::new());
+    };
+    let flags = " --card \"CHAIN_CARD\"".repeat(copies.len());
+    let named: Vec<String> = copies
+        .iter()
+        .map(|(digest, set)| format!("card {digest} (set {set})"))
+        .collect();
+    let (each, them) = if copies.len() == 1 {
+        ("", "that card and its mk1 plates are")
+    } else {
+        ("each in turn ", "those cards and their mk1 plates are")
+    };
+    let place = match at {
+        SetCardsAt::Bag => {
+            "in the bags that came with them, or in this bag if this kit is new to this set, and THEIR_KIT_MK1_PLATES and THEIR_KIT_SEAT_CHECKS take in what those bags hold"
+        }
+        SetCardsAt::Kit => {
+            "in this kit, from the day they were made or added with this card, and THEIR_KIT_MK1_PLATES takes in those plates"
+        }
+        SetCardsAt::Executor => {
+            "in the executor's kit too, and EXECUTOR_KIT_PLATES takes in those plates"
+        }
+    };
+    (
+        flags,
+        format!(
+            ", CHAIN_CARD {each}the strings of {} in one quoted value: {them} {place}",
+            crate::seeds::and_list(&named)
+        ),
     )
 }
 
@@ -4491,8 +4649,10 @@ fn sheet_records(card: &KitCard, r: &RoleDecl) -> Result<Vec<String>, Error> {
     let none: Vec<Option<crate::seatkey::CutFp>> =
         vec![Some(crate::seatkey::CutFp::Printed(zero)); card.seats.len()];
     let mut out = Vec::new();
-    for i in card.seed_filled(r) {
-        if card.hot_seat() == Some(i) {
+    // The hot seat's key is given only for a card with no hot child.
+    let plain = matches!(remint_road(card, Some(r)), RemintRoad::SameWallet(_));
+    for i in card.covered(r) {
+        if card.hot_seat() == Some(i) && !plain {
             continue;
         }
         let seat = card.seats[usize::from(i)];
@@ -4507,10 +4667,7 @@ fn sheet_records(card: &KitCard, r: &RoleDecl) -> Result<Vec<String>, Error> {
             &xpub,
             fp,
         );
-        let j = match card.remint.typed_numbers.get(&i) {
-            Some(&j) if card.ctx.verb != Verb::Upgrade => u8::try_from(j).unwrap_or(i),
-            _ => i,
-        };
+        let j = u8::try_from(typed_seat(card, i)).unwrap_or(i);
         let rec = crate::seatkey::as_record(&line, Some(j), false, Some(&none))
             .map_err(|why| Error::SeatLineMalformed { line: 1, why })?;
         let x = xpub.to_string();
@@ -4537,7 +4694,16 @@ fn sheet_records(card: &KitCard, r: &RoleDecl) -> Result<Vec<String>, Error> {
 /// horizon, the keys), so the holder writes them down. On a `create` run it
 /// lists the template or its preset, and with heirs the heir card modes
 /// (journeys r5 R5-8(a), from [`RemintInputs`]). Prose, not a command.
-fn remint_note(card: &KitCard, sheet: &[String], hot_path_needed: bool) -> String {
+///
+/// `plain`: the kit cannot make this card, whose hot child's parent seed it
+/// does not hold ([`remint_road`]); the inputs then make a card of the same
+/// wallet with no hot child ([`same_wallet_note`]).
+fn remint_note(
+    card: &KitCard,
+    sheet: &[String],
+    hot_path_needed: bool,
+    plain: Option<&KitHot>,
+) -> String {
     /// The longest rows listing the note prints, in characters.
     const ROWS_LISTED_MAX: usize = 300;
     // `create` reads `upgrade` in the quoted texts on an `upgrade` run
@@ -4589,7 +4755,35 @@ fn remint_note(card: &KitCard, sheet: &[String], hot_path_needed: bool) -> Strin
         }
     }
     if shapes {
-        have.push("the shapes file (`--shapes FILE`, printed below in full)".to_owned());
+        let files = &inputs.rows_files;
+        // A turned block's rows are printed at any length: no file the maker
+        // has holds them in the card's order.
+        let turned: Vec<RowsText> = inputs.turned_rows.iter().map(TurnedRows::text).collect();
+        let fit = rows_files_fit(files);
+        let printed: Vec<RowsText> = turned
+            .into_iter()
+            .chain(files.iter().filter(|_| fit).cloned())
+            .collect();
+        let noun = |v: &[RowsText]| if v.len() == 1 { "file" } else { "files" };
+        let mut item = match (printed.is_empty(), fit) {
+            (true, true) => "the shapes file (`--shapes FILE`, printed below in full)".to_owned(),
+            (true, false) => "the shapes file (`--shapes FILE`, printed below)".to_owned(),
+            (false, _) => format!(
+                "the shapes file (`--shapes FILE`) and the slot rows {} it names, {}, all printed below in full",
+                noun(&printed),
+                rows_files_named(&printed)
+            ),
+        };
+        if !fit {
+            item += &format!(
+                "{} the slot rows {} it{} names, {}, too long for this sheet: keep a copy with this kit",
+                if printed.is_empty() { " and" } else { "; and" },
+                noun(files),
+                if printed.is_empty() { "" } else { " also" },
+                rows_files_named(files)
+            );
+        }
+        have.push(item);
     }
     if let (Some(room), None) = (inputs.room, later) {
         have.push(format!("`--room {room}`"));
@@ -4616,6 +4810,9 @@ fn remint_note(card: &KitCard, sheet: &[String], hot_path_needed: bool) -> Strin
         if let (Some(v), false, None) = (v, shapes, later) {
             have.push(format!("`{flag} {v}`"));
         }
+    }
+    if inputs.epochs && !shapes && later.is_none() {
+        have.push("`--epochs`".to_owned());
     }
     if !shapes && later.is_none() && card.ev.slot_count() > 1 {
         if let Some(name) = &inputs.slot_preset {
@@ -4645,22 +4842,21 @@ fn remint_note(card: &KitCard, sheet: &[String], hot_path_needed: bool) -> Strin
             "a card of slot 0 alone (`{verb}` takes `--preset none`; it has no default slot table)"
         ));
     }
-    if !inputs.roles.is_empty() {
-        let roles: Vec<String> = inputs
-            .roles
-            .iter()
-            .map(|r| format!("`--role {r}`"))
-            .collect();
+    let (roles, heir_cards) = match plain {
+        Some(h) => plain_roles(card, h),
+        None => (inputs.roles.clone(), inputs.heir_cards.clone()),
+    };
+    if !roles.is_empty() {
+        let roles: Vec<String> = roles.iter().map(|r| format!("`--role {r}`")).collect();
         have.push(format!("the roles ({})", roles.join(", ")));
     }
     // The heir card modes (journeys r5 R5-8(a)): without them a re-mint
     // reprints every heir's kit as sealed.
     if inputs.heirs {
-        have.push(if inputs.heir_cards.is_empty() {
+        have.push(if heir_cards.is_empty() {
             "the heir card modes (no `--heir-card`: an heir role not named is sealed)".to_owned()
         } else {
-            let modes: Vec<String> = inputs
-                .heir_cards
+            let modes: Vec<String> = heir_cards
                 .iter()
                 .map(|m| format!("`--heir-card {m}`"))
                 .collect();
@@ -4671,6 +4867,22 @@ fn remint_note(card: &KitCard, sheet: &[String], hot_path_needed: bool) -> Strin
         });
     }
     if let (Some(m), None) = (&inputs.seat_map, later) {
+        // The hot seat by its child's letter: `hot` needs the hot flags.
+        let m = match plain {
+            Some(h) => m
+                .split(',')
+                .map(str::trim)
+                .map(|x| {
+                    if x == "hot" {
+                        letter_char(h.child_letter).to_string()
+                    } else {
+                        x.to_owned()
+                    }
+                })
+                .collect::<Vec<_>>()
+                .join(","),
+            None => m.clone(),
+        };
         have.push(format!("the seat map (`--seat-map {m}`)"));
     }
     if let (Some(marks), false, None) = (&card.own_wallet, shapes, later) {
@@ -4704,19 +4916,19 @@ fn remint_note(card: &KitCard, sheet: &[String], hot_path_needed: bool) -> Strin
         .filter(|e| Some(entry_text(e)) != hot_entry)
         .collect();
     if !entries.is_empty() && later.is_none() {
-        let mut flags = Vec::new();
-        if entries
+        // Each account by its value; a card by its flag and what it is, its
+        // strings being the holder's (spec §7 re-mint lines).
+        let flags: Vec<String> = entries
             .iter()
-            .any(|e| matches!(e, BundleEntry::Card { .. } | BundleEntry::Md1 { .. }))
-        {
-            flags.push("`--bundle-card`");
-        }
-        if entries
-            .iter()
-            .any(|e| matches!(e, BundleEntry::Account { .. }))
-        {
-            flags.push("`--bundle-account`");
-        }
+            .map(|e| match e {
+                BundleEntry::Account { .. } => {
+                    format!("`--bundle-account {}`", entry_text(e))
+                }
+                BundleEntry::Card { .. } | BundleEntry::Md1 { .. } => {
+                    format!("`--bundle-card` with {}", entry_text(e))
+                }
+            })
+            .collect();
         have.push(format!(
             "the bundle ({} entr{}: {})",
             entries.len(),
@@ -4727,9 +4939,9 @@ fn remint_note(card: &KitCard, sheet: &[String], hot_path_needed: bool) -> Strin
     if let Some(h) = later.and_then(|ch| ch.hot_kept) {
         // AT84 refuses `--hot-child` on this run (plan review r2 s9-10 I-1).
         have.push(format!(
-            "no `--hot-child` (seat @{h} keeps its hot child: give its key in `--keys` as `@{h}=` the `[fingerprint/path]xpub` record the hot device exports at seat @{h}'s origin path, as any kept seat's)"
+            "no `--hot-child` (seat @{h} keeps its hot child: give its key in `--keys` as `@{h}=` the `[fingerprint/path]xpub` record the hot device exports at seat @{h}'s origin path, or the seat's mk1 plate in a kit that holds one, as any kept seat's)"
         ));
-    } else if let Some(h) = card.hot {
+    } else if let (Some(h), None) = (card.hot, plain) {
         let history = if inputs.hot_history.is_empty() {
             String::new()
         } else {
@@ -4746,7 +4958,10 @@ fn remint_note(card: &KitCard, sheet: &[String], hot_path_needed: bool) -> Strin
             h.length.words(),
             h.seat
                 .filter(|_| later.is_none())
-                .map_or(String::new(), |j| format!(" with `--hot @{j}`"))
+                .map_or(String::new(), |i| format!(
+                    " with `--hot @{}`",
+                    typed_seat(card, i)
+                ))
         ));
     }
     // The tip and the release (journeys r6 R6-5(c)): the open test and the
@@ -4763,6 +4978,10 @@ fn remint_note(card: &KitCard, sheet: &[String], hot_path_needed: bool) -> Strin
         .consents
         .iter()
         .filter(|f| hot_path_needed || f.as_str() != "--heir-holds-hot-path")
+        // Consents of a hot child's run.
+        .filter(|f| {
+            plain.is_none() || !matches!(f.as_str(), "--heir-holds-hot-path" | "--hot-cold-seed")
+        })
         .map(|f| format!("`{f}`"))
         .collect();
     // On a card without fingerprints, a seat whose letter a seed or
@@ -4775,6 +4994,15 @@ fn remint_note(card: &KitCard, sheet: &[String], hot_path_needed: bool) -> Strin
             "`--accept-typed-letter @{j}` (this run checked seat @{j}'s letter against its seed; a re-mint without that seed takes it as typed, and the digest the re-mint must give checks it again)"
         ));
     }
+    // The former hot seat's letter, which no given seed confirms.
+    if let Some(j) = plain
+        .and_then(|h| h.seat)
+        .filter(|_| !card.fingerprints)
+        .map(|i| typed_seat(card, i))
+        .filter(|j| !inputs.checked_letters.contains(j))
+    {
+        consents.push(format!("`--accept-typed-letter @{j}`"));
+    }
     if !consents.is_empty() {
         have.push(format!("the consent flags ({})", consents.join(", ")));
     }
@@ -4782,6 +5010,9 @@ fn remint_note(card: &KitCard, sheet: &[String], hot_path_needed: bool) -> Strin
         have.push("`--check-all-epochs`".to_owned());
     }
     have.push(format!("and {REMINT_SIBLING}"));
+    if let Some(h) = plain {
+        return same_wallet_note(card, h, sheet, &have.join(", "));
+    }
     // The digest check, the kit's own digest filled in (spec PR 64 item (1),
     // §7 kit notes; review r249 M-2, r250 M-1: in a re-mint it is the only
     // check of a seating the bindings, the map and `--word1` all got wrong,
@@ -4801,6 +5032,140 @@ fn remint_note(card: &KitCard, sheet: &[String], hot_path_needed: bool) -> Strin
         },
         have.join(", "),
         d = card.digest,
+    )
+}
+
+/// Stored seat `i` as the run's own command reads it: its typed number on
+/// `create`, its stored one on `upgrade`.
+fn typed_seat(card: &KitCard, i: u8) -> u32 {
+    match card.remint.typed_numbers.get(&i) {
+        Some(&j) if card.ctx.verb != Verb::Upgrade => j,
+        _ => u32::from(i),
+    }
+}
+
+/// Which re-mint lines a kit's contents can follow. A card with a hot child
+/// is made from the parent seed of that child (`--hot-child` derives the
+/// child from it), so only a kit that holds that seed can make it again.
+enum RemintRoad<'a> {
+    /// The run's own inputs.
+    Same,
+    /// A card of the same wallet, with no hot child: a first card's kit.
+    SameWallet(&'a KitHot),
+    /// No card: a later card's kit (its hot child is bound to the cards it
+    /// follows).
+    None(&'a KitHot),
+}
+
+fn remint_road<'a>(card: &'a KitCard, r: Option<&RoleDecl>) -> RemintRoad<'a> {
+    match (&card.hot, r) {
+        (Some(h), Some(r)) if !r.lists_letter(h.parent) => match &card.remint.chain {
+            None => RemintRoad::SameWallet(h),
+            // A kept hot child is not derived again.
+            Some(ch) if ch.hot_kept.is_some() => RemintRoad::Same,
+            Some(_) => RemintRoad::None(h),
+        },
+        _ => RemintRoad::Same,
+    }
+}
+
+/// The run's `--role` and `--heir-card` values for a card with no hot child.
+/// The child's own letter, where it fills a seat, stands for `hot` in a
+/// co-signer's or the creator's role; where only an heir lists `hot`, or no
+/// role does, it goes to the roles that hold the parent, since an heir's kit
+/// that spends today is refused. The parent's letter stays only where another
+/// seat or a bundle entry uses it. A role left with no letter is the
+/// creator's, or is left out.
+fn plain_roles(card: &KitCard, h: &KitHot) -> (Vec<String>, Vec<String>) {
+    let seat_uses =
+        (0..card.n()).any(|i| h.seat != Some(i) && card.seats[usize::from(i)].letter == h.parent);
+    let bundle_uses = card.bundle.iter().any(|e| {
+        entry_text(e) != h.entry_text()
+            && matches!(e, BundleEntry::Account { seed: AccountSeed::Letter { letter, .. }, .. }
+                if *letter == h.parent)
+    });
+    let roles: Vec<RoleDecl> = card
+        .remint
+        .roles
+        .iter()
+        .filter_map(|t| parse_role(t).ok())
+        .collect();
+    let holds_hot = |r: &RoleDecl| r.lists_hot() && !r.role.is_heir_kind();
+    let any_holds_hot = roles.iter().any(holds_hot);
+    let mut out = Vec::new();
+    let mut left_out = Vec::new();
+    for mut r in roles {
+        let takes_child = if any_holds_hot {
+            holds_hot(&r)
+        } else {
+            r.lists_letter(h.parent)
+        };
+        r.listed.retain(|l| match l {
+            Listed::Hot => false,
+            Listed::Seed(s) => seat_uses || bundle_uses || s.letter != h.parent,
+        });
+        if h.seat.is_some() && takes_child {
+            r.listed.push(Listed::Seed(SeedRef::letter(h.child_letter)));
+        }
+        if r.listed.is_empty() && matches!(r.role, Role::Heir | Role::Cosigner) {
+            left_out.push(r.name);
+        } else {
+            out.push(r.text());
+        }
+    }
+    let modes = card
+        .remint
+        .heir_cards
+        .iter()
+        .filter(|m| {
+            !m.split_once('=')
+                .is_some_and(|(name, _)| left_out.iter().any(|x| x == name.trim()))
+        })
+        .cloned()
+        .collect();
+    (out, modes)
+}
+
+/// The first words of the lines that stand in for the re-mint lines in a kit
+/// that cannot make its card again ([`remint_road`]).
+fn no_remint_head(card: &KitCard, h: &KitHot) -> String {
+    let p = letter_char(h.parent);
+    format!(
+        "if this card is lost: every other copy of it is the same card (check one with `mr verify {} --network {} --digest {}`). With no copy left, only a person who holds seed {p} can make this card again: its hot child {} is derived from that seed, which this kit does not hold",
+        crate::guard::CARD_PLACEHOLDER,
+        card.network,
+        card.digest,
+        h.child_text(),
+    )
+}
+
+/// The re-mint note of a kit that lacks the hot child's parent seed: what it
+/// can make alone, and with which inputs (`have`).
+fn same_wallet_note(card: &KitCard, h: &KitHot, sheet: &[String], have: &str) -> String {
+    let inputs = &card.remint;
+    let keys = if card.ctx.verb == Verb::Upgrade {
+        remint_upgrade_keys(&card.set_id, inputs.horizon, sheet)
+    } else {
+        remint_create_keys(inputs.horizon, sheet, inputs.typed_numbering)
+    };
+    // The hot seat is a seat like the others here.
+    let keys = keys
+        .replace("the key of every cold seat", "the key of every seat")
+        .replace(
+            "a seed never supplies a cold seat's key, and the hot seat's comes from the hot child",
+            "a seed never supplies a seat's key",
+        );
+    format!(
+        "{}. This kit alone can make a card of the same wallet, with set id {} and so the same addresses, that `mr export` and `mr member` read with this kit's seeds and plates; it has another digest and does not name the hot child {}. Run `mr {}` with the inputs below, and use the card it prints only if its set id is {}: {keys}{have}",
+        no_remint_head(card, h),
+        card.set_id,
+        h.child_text(),
+        if card.ctx.verb == Verb::Upgrade {
+            "upgrade"
+        } else {
+            "create"
+        },
+        card.set_id,
     )
 }
 
@@ -4825,7 +5190,17 @@ fn remint_lines(
     hot_path_needed: bool,
 ) -> Result<Vec<String>, Error> {
     use crate::error;
-    let note = remint_note(card, sheet, hot_path_needed);
+    let plain = match remint_road(card, r) {
+        RemintRoad::Same => None,
+        RemintRoad::SameWallet(h) => Some(h),
+        RemintRoad::None(h) => {
+            return Ok(vec![format!(
+                "{}, and this kit makes no card alone. Its seeds and plates still spend with any copy of the card",
+                no_remint_head(card, h)
+            )]);
+        }
+    };
+    let note = remint_note(card, sheet, hot_path_needed, plain);
     let Some(r) = r.filter(|_| fold_i_sheet(card)) else {
         return Ok(vec![note]);
     };
@@ -4833,6 +5208,8 @@ fn remint_lines(
     let mut out = vec![
         if root_creator {
             error::REMINT_FIRST_ROOT
+        } else if plain.is_some() {
+            error::REMINT_FIRST_SAME_WALLET
         } else {
             error::REMINT_FIRST_OTHER
         }
@@ -4840,10 +5217,22 @@ fn remint_lines(
         note,
     ];
     if let Some(file) = &card.remint.shapes_file {
-        out.push(
-            "the shapes file, in full, every block verbatim (give it to `create` as `--shapes FILE`):"
-                .to_owned(),
-        );
+        let rows = &card.remint.rows_files;
+        let fit = rows_files_fit(rows);
+        let blocks = if card.remint.stored_shapes {
+            "each template as the card stores it"
+        } else {
+            "every block verbatim"
+        };
+        out.push(if fit {
+            format!("the shapes file, in full, {blocks} (give it to `create` as `--shapes FILE`):")
+        } else {
+            format!(
+                "the shapes file, {blocks} (give it to `create` as `--shapes FILE`); missing here, too long for this sheet: the slot rows of {}. Keep a copy of {} with this kit: without it this card cannot be made again:",
+                rows_files_named(rows),
+                if rows.len() == 1 { "that file" } else { "those files" }
+            )
+        });
         out.extend(file.lines().map(|l| {
             if l.trim().is_empty() {
                 String::new()
@@ -4851,8 +5240,22 @@ fn remint_lines(
                 format!("  {l}")
             }
         }));
+        for t in &card.remint.turned_rows {
+            out.push(format!(
+                "the rows file `{}` of block {}, every row, in the order of its template as printed above (write these rows, not the ones the run was given, as a file of that name in the folder where you run `mr`, or put the place you gave it in the `slots` line):",
+                t.file, t.block
+            ));
+            out.extend(t.rows.iter().map(|r| format!("  {r}")));
+        }
+        for f in rows.iter().filter(|_| fit) {
+            out.push(format!(
+                "the slot rows file `{}` that a `slots` line above names, every row (write it as a file of that name in the folder where you run `mr`, or put the place you gave it in the `slots` line):",
+                f.name
+            ));
+            out.extend(f.rows.iter().map(|l| format!("  {l}")));
+        }
     }
-    out.extend(seat_sources(card, r, bag)?);
+    out.extend(seat_sources(card, r, bag, plain.is_some())?);
     if root_creator {
         let net = card.network.to_string();
         let base = crate::root::base(crate::root::coin(card.network));
@@ -4872,7 +5275,13 @@ fn remint_lines(
 /// in every other kit (a sealed heir's bag included) a root-child seat's mk1
 /// plate is "mk1 plate of seat @j, in this bag" (or "kit"), never `mr child`
 /// or the root.
-fn seat_sources(card: &KitCard, r: &RoleDecl, bag: bool) -> Result<Vec<String>, Error> {
+/// `plain`: the lines of a card with no hot child ([`same_wallet_note`]).
+fn seat_sources(
+    card: &KitCard,
+    r: &RoleDecl,
+    bag: bool,
+    plain: bool,
+) -> Result<Vec<String>, Error> {
     let net = card.network.to_string();
     let held = card.covered(r);
     let mut out = Vec::new();
@@ -4892,7 +5301,13 @@ fn seat_sources(card: &KitCard, r: &RoleDecl, bag: bool) -> Result<Vec<String>, 
             .iter()
             .find(|x| x.letters.iter().any(|(l, _)| *l == letter));
         let child_seat = root.is_some() && card.hot_seat() != Some(i);
-        let source = if card.hot_seat() == Some(i) {
+        let source = if card.hot_seat() == Some(i) && plain {
+            if held.contains(&i) {
+                format!("ms1 plate {}", letter_char(letter))
+            } else {
+                "mk1 plate".to_owned()
+            }
+        } else if card.hot_seat() == Some(i) {
             "the hot child's own key".to_owned()
         } else if let (Role::Creator, Some(x), true) = (r.role, root, child_seat) {
             let path = card.seat_path(i)?;
