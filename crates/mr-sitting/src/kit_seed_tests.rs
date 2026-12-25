@@ -1782,3 +1782,41 @@ fn named_answers_have_a_wiping_owner() {
     }
     let _typed = |run: &mut Run<'_>| check(run.ask());
 }
+
+#[test]
+fn retry_root_password_without_reentering_plate() {
+    let entropy = root();
+    let expected = grown(&entropy, "rootpw", 'F');
+    let req = req_of(&[block('F', "bob", 2, &expected, "")]);
+    let env = Env {
+        rng,
+        runtime: Err("no folder".into()),
+        runner: Runner::current(),
+        markers: None,
+        write,
+    };
+    let mut ui = Ui1::new(&lines(&["mistyped", "", "rootpw"]));
+    let mut run = Run {
+        ui: StopUi(&mut ui),
+        r: &req,
+        env: &env,
+        ram: None,
+        chosen: 0,
+        at_marker: false,
+        earlier: false,
+        wrote: false,
+        blank: false,
+        left: false,
+        matched: false,
+        done: None,
+        asked: false,
+        no_marker_said: false,
+    };
+    let Ok(Some((actual, kf::From::Root, kf::Passphrase::None))) =
+        run.judge(Zeroizing::new(entropy))
+    else {
+        panic!("the correct root password must match the fixture")
+    };
+    assert!(actual.as_slice() == expected);
+    assert!(ui.has("KS-08") && !ui.has("KS-13"));
+}

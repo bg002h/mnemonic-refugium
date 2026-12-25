@@ -768,16 +768,27 @@ impl<'a> Run<'a> {
         {
             let network = self.r.parsed.network;
             let mut grown = regrow(&typed, "", letter, network);
-            let mut hit = self.matches(k, &grown, "");
-            if !hit {
-                let root_pass = self.hidden(t::KS_10)?;
-                grown = regrow(&typed, &root_pass, letter, network);
-                hit = self.matches(k, &grown, "");
-            }
+            let hit = self.matches(k, &grown, "");
             if hit {
                 found = Some((grown, From::Root, Passphrase::None));
-            } else if self.own_passphrase(&grown)? {
-                found = Some((grown, From::Root, Passphrase::Typed));
+            } else {
+                let mut root_pass = self.hidden(t::KS_10)?;
+                loop {
+                    grown = regrow(&typed, &root_pass, letter, network);
+                    drop(root_pass);
+                    if self.matches(k, &grown, "") {
+                        found = Some((grown, From::Root, Passphrase::None));
+                        break;
+                    }
+                    if self.own_passphrase(&grown)? {
+                        found = Some((grown, From::Root, Passphrase::Typed));
+                        break;
+                    }
+                    root_pass = self.hidden("No match. Retry the root passphrase (hidden), or press Enter to read the plate again:")?;
+                    if root_pass.is_empty() {
+                        break;
+                    }
+                }
             }
         } else if brought::letter_of(&typed) == letter && self.own_passphrase(&typed)? {
             found = Some((typed, From::Plate, Passphrase::Typed));
