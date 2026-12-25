@@ -735,7 +735,7 @@ pub(crate) fn scanner_batch(text: &str) -> std::result::Result<Sheet, String> {
         let canonical =
             Zeroizing::new(mr_codec::root::entropy_plate_string(&seed).map_err(|_| INVALID_SCAN)?);
         if !words && canonical.as_str() != repaired.as_ref().map_or(line, |r| r.as_str()) {
-            return Err(format!("Line {row} is not a canonical seed QR."));
+            return Err(records::typed_seed_line(row));
         }
         let hash = crate::session::sha256_hex(canonical.as_bytes());
         if !ids.is_empty() && !ids.contains(&hash) {
@@ -1429,6 +1429,40 @@ mod tests {
         mr_codec::seeds::read_ms1(1, &ms).expect("a plate that `mr` reads");
         let e = scanner_batch(&ms).err().unwrap();
         assert!(e.contains("is intact") && e.contains("`mr export`"), "{e}");
+    }
+
+    /// A plate typed as it is engraved, in groups or in capitals, is not said
+    /// to hold a seed in another word list: the line says how to type it, and
+    /// typed so it is read.
+    #[test]
+    fn an_english_plate_typed_in_groups_or_capitals_is_told_how_to_type_it() {
+        for n in [16usize, 20, 24, 28, 32] {
+            let ms = mr_codec::root::entropy_plate_string(&vec![0x5a; n]).unwrap();
+            let group = |size: usize, sep: &str| {
+                let c: Vec<char> = ms.chars().collect();
+                c.chunks(size)
+                    .map(|g| g.iter().collect::<String>())
+                    .collect::<Vec<_>>()
+                    .join(sep)
+            };
+            let mut typed = vec![ms.to_ascii_uppercase()];
+            for size in 3..=10 {
+                typed.extend([group(size, " "), group(size, "-")]);
+            }
+            for line in typed {
+                mr_codec::seeds::read_ms1(1, &line).expect("a plate that `mr` reads");
+                match scanner_batch(&line) {
+                    Ok(read) => assert_eq!(read.seeds.len(), 1, "{line}"),
+                    Err(e) => assert!(
+                        e.contains("is intact")
+                            && e.contains("small letters, with no spaces or hyphens")
+                            && !e.contains("word list"),
+                        "{line}: {e}"
+                    ),
+                }
+            }
+            assert_eq!(scanner_batch(&ms).unwrap().seeds.len(), 1);
+        }
     }
 
     #[test]

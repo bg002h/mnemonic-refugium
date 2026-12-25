@@ -96,10 +96,21 @@ pub(super) fn public_match(scanned: &str, codes: &[(String, String)]) -> Option<
     candidate.filter(|_| matches == 1)
 }
 
+/// An intact plate that this reader takes in another form only: typed in
+/// groups or in capitals, as a plate may be engraved.
+pub(super) fn typed_seed_line(row: usize) -> String {
+    format!(
+        "Line {row}: this ms1 plate is intact, but this reader takes it only as one string in small letters, with no spaces or hyphens. Replace the line with Ctrl-K and enter it so. Keep the other lines."
+    )
+}
+
 /// What to do about a seed on line `row` that does not read. Symbols marked
 /// `?` are filled in only against the seed hashes of a scanned manifest
 /// ([`repair_seed`]): without one the holder is not told to mark them.
 pub(super) fn unread_seed_line(row: usize, line: &str, manifest: bool) -> String {
+    if mr_codec::seeds::is_ms1(line) && crate::brought::parse_plate(line).is_ok() {
+        return typed_seed_line(row);
+    }
     if manifest {
         return format!(
             "Line {row} needs a fresh scan. Replace it with Ctrl-K or mark up to four missing symbols with ?. Keep the other lines."
