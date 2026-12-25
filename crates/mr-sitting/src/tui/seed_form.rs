@@ -310,7 +310,7 @@ fn seed_form_respects_hidden_input() {
         input: Some(Zeroizing::new(b"fixture-marker".to_vec())),
         ..Model::default()
     };
-    assert!(form.frame(&model, 100, 30, 0).contains("fixture-marker"));
+    assert!(form.frame(&model, 100, 30, &[]).contains("fixture-marker"));
     model.hidden = true;
-    assert!(!form.frame(&model, 100, 30, 0).contains("fixture-marker"));
+    assert!(!form.frame(&model, 100, 30, &[]).contains("fixture-marker"));
 }
