@@ -132,10 +132,13 @@ mod cli {
     #[derive(Subcommand)]
     pub enum Command {
         /// The plan-driven session.
+        #[command(after_help = "Exit bits: 2 invalid, 8 refused, 32 I/O")]
         Sit(SitArgs),
         /// Check a plate against the plan and its hand-back.
+        #[command(after_help = "Exit bits: 1 mismatch, 2 invalid, 8 refused, 32 I/O")]
         Verify(VerifyArgs),
         /// Read and verify a creator or holder recovery sheet on the offline computer.
+        #[command(after_help = "Exit bits: 2 invalid, 8 refused, 32 I/O")]
         RestoreSheet {
             /// JPEG or PNG of native wallet plates or a recovery sheet.
             #[arg(
@@ -165,16 +168,22 @@ mod cli {
             best_effort_memory: bool,
         },
         /// Make a root (`mr root`'s job).
+        #[command(after_help = "Exit bits: 2 invalid, 8 refused, 32 I/O")]
         Root(RootCmd),
         /// Print or check a root's children (`mr child`'s job).
+        #[command(after_help = "Exit bits: 1 mismatch, 2 invalid, 8 refused, 32 I/O")]
         Child(ChildCmd),
         /// Run a practice sitting on signet from a built-in case (with no case, list them).
+        #[command(after_help = "Exit bits: 2 invalid, 8 refused, 32 I/O")]
         Practice(PracticeArgs),
         /// What each term the sitting uses means (every entry, or the one named).
+        #[command(after_help = "Exit bits: 32 I/O")]
         Glossary(GlossaryArgs),
         /// Write a kit payload plan from mr-gui to the SeedHammer (in BOOTSEL).
+        #[command(after_help = "Exit bits: 2 invalid, 8 refused, 32 I/O")]
         KitWrite(KitWriteArgs),
         /// View paper backup QR codes and decoded cards from a saved public kit or kit payload plan.
+        #[command(after_help = "Exit bits: 2 invalid, 8 refused, 32 I/O")]
         KitView {
             #[arg(long, value_name = "FILE")]
             kit: PathBuf,
@@ -183,10 +192,13 @@ mod cli {
             network: Option<mr_codec::Network>,
         },
         /// Overwrite the SeedHammer's kit payload with random bytes (in BOOTSEL).
+        #[command(after_help = "Exit bits: 2 invalid, 8 refused, 32 I/O")]
         KitWipe,
         /// Erase a sitting's sealed payload from the SeedHammer (in BOOTSEL).
+        #[command(after_help = "Exit bits: 2 invalid, 8 refused, 32 I/O")]
         EraseSealed,
         /// Make a second seed plate of one person's seed for a kit, check it, and write a check file
+        #[command(after_help = "Exit bits: 2 invalid, 8 refused, 32 I/O")]
         KitSeed {
             /// The kit request file Refugium Wallet saved
             #[arg(long, value_name = "FILE")]
@@ -642,4 +654,21 @@ fn glossary_verb(term: &[String]) -> u8 {
         return mr_cli::exit_codes::USAGE;
     }
     stdout_text(&out, 0)
+}
+
+#[test]
+fn verb_help_bits() {
+    use clap::CommandFactory;
+    for verb in cli::Cli::command().get_subcommands_mut() {
+        let help = verb.render_long_help().to_string();
+        assert!(
+            help.trim_end()
+                .lines()
+                .last()
+                .unwrap()
+                .starts_with("Exit bits:"),
+            "{}",
+            verb.get_name()
+        );
+    }
 }

@@ -16081,7 +16081,7 @@ entry (FOLLOWUPS `mr-exit-codes-spec-text`).
   because it reads as a secret is 8 (`SECRET_ON_ARGV`, cleared once read), only when the error is
   that card parser's own: a command line that also has an unknown or misplaced flag is 64, the
   value still not echoed (final review M1; a seed phrase followed by a stray flag is 64, not 8). The usage-quiet trailer
-  prints only for 64. One exception to "before any input is read": `lost-or-stolen`'s AT33
+  prints only for 64. Input precedence: when a verb needs to parse its inputs before checking a combination, the first parse error keeps its class. In particular, create parses the template before the sibling and role checks, and verify parses the card before the parentage checks. An invalid template with no roles exits 2. Another exception to "before any input is read": `lost-or-stolen`'s AT33
   (`--held` absent) and AT34 (`root` without `--root-letters`) are 64 but are judged at §5f steps 4
   and 5, after step 3 reads the cards, because AT33's text lists the positional card's seats; a
   card that does not read is refused first, with its own class.

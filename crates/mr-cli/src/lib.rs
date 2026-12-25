@@ -217,41 +217,56 @@ signing, so they need a fee ladder or a P2A anchor (§10).";
 #[derive(Subcommand)]
 pub enum Command {
     /// Issue a new mr1 card from a template or preset.
+    #[command(after_help = "Exit bits: 1 mismatch, 2 invalid, 8 refused, 32 I/O")]
     Create(Box<create::CreateArgs>),
     /// Issue an mr1 card that extends an existing md1 card.
+    #[command(after_help = "Exit bits: 1 mismatch, 2 invalid, 8 refused, 32 I/O")]
     Upgrade(Box<upgrade::UpgradeArgs>),
     /// Re-read an engraved card and check it against ids, keys or seeds.
+    #[command(after_help = "Exit bits: 1 mismatch, 2 invalid, 8 refused, 32 I/O")]
     Verify(Box<verify::VerifyArgs>),
     /// Print everything an mr1 card holds.
+    #[command(after_help = "Exit bits: 2 invalid, 8 refused, 32 I/O")]
     Decode(DecodeArgs),
     /// Correct up to 4 substituted characters per mr1 string.
+    #[command(after_help = "Exit bits: 2 invalid, 4 unverified, 8 refused, 16 corrected, 32 I/O")]
     Repair(RepairArgs),
     /// Print one member of the set as a descriptor, md1 card or policy.
+    #[command(after_help = "Exit bits: 1 mismatch, 2 invalid, 8 refused, 32 I/O")]
     Member(member::MemberArgs),
     /// Derive one address of a member, for checking.
-    #[command(after_help = PRESIGNED_MOVES)]
+    #[command(after_help = format!("{PRESIGNED_MOVES}\n\nExit bits: 1 mismatch, 2 invalid, 8 refused, 32 I/O"))]
     Address(address::AddressArgs),
     /// Find the nearest epoch whose locks are at least a lead away.
+    #[command(after_help = "Exit bits: 2 invalid, 8 refused, 32 I/O")]
     Current(current::CurrentArgs),
     /// List the units of a template or card.
+    #[command(after_help = "Exit bits: 2 invalid, 8 refused, 32 I/O")]
     Units(UnitsArgs),
     /// Export watch-only descriptors for a wallet or an heir.
+    #[command(after_help = "Exit bits: 1 mismatch, 2 invalid, 8 refused, 32 I/O")]
     Export(export::ExportArgs),
     /// Make a root from coin flips, dice rolls or pill draws, on the
     /// offline computer.
+    #[command(after_help = "Exit bits: 2 invalid, 8 refused, 32 I/O")]
     Root(root::RootArgs),
     /// Re-find a root's children, on the offline computer.
+    #[command(after_help = "Exit bits: 1 mismatch, 2 invalid, 8 refused, 32 I/O")]
     Child(child::ChildArgs),
     /// Say what to do when a plate, signer, card or root plate is lost,
     /// stolen or destroyed, from the cards alone.
+    #[command(after_help = "Exit bits: 1 mismatch, 2 invalid, 8 refused, 32 I/O")]
     LostOrStolen(lost_or_stolen::LostOrStolenArgs),
     /// Print one procedure page by its name, or the list of pages.
+    #[command(after_help = "Exit bits: 32 I/O")]
     Procedure(procedure::ProcedureArgs),
     /// Print the verbs and flags as one line of JSON for mnemonic-gui (developer verb).
     #[command(hide = true, name = "gui-schema")]
+    #[command(after_help = "Exit bits: 32 I/O")]
     GuiSchema,
     /// Write the test-vector corpus (developer verb).
     #[command(hide = true)]
+    #[command(after_help = "Exit bits: 2 invalid, 32 I/O")]
     Vectors {
         /// Directory to write the corpus into.
         #[arg(long)]
