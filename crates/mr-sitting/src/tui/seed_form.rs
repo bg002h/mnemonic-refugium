@@ -287,6 +287,10 @@ pub(super) fn header(out: &mut String, look: super::Look, section: &str, width: 
     }
     let title = format!("REFUGIUM  /  {section}");
     out.extend(title.chars().take(width.saturating_sub(2)));
+    let version = crate::version();
+    if width >= title.chars().count() + version.len() + 5 {
+        let _ = write!(out, "\x1b[1;{}H{version}", width - version.len());
+    }
     out.push_str("\x1b[0m");
 }
 

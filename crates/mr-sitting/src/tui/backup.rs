@@ -27,7 +27,23 @@ pub(crate) fn view<P: Port>(
     decoded: &str,
     entropy: Option<&[u8]>,
 ) -> Exit {
-    let look = super::Look::from_env();
+    view_with_look(
+        port,
+        title,
+        record,
+        decoded,
+        entropy,
+        super::Look::from_env(),
+    )
+}
+fn view_with_look<P: Port>(
+    port: &mut P,
+    title: &str,
+    record: &str,
+    decoded: &str,
+    entropy: Option<&[u8]>,
+    look: super::Look,
+) -> Exit {
     let mut compact = entropy.is_some();
     let mut mode = Mode::Matrix;
     let mut cell = 0usize;
@@ -70,6 +86,7 @@ pub(crate) fn view<P: Port>(
             let mut frame = Zeroizing::new(String::with_capacity(4 * w * h + 4096));
             frame.push_str("\x1b[0m\x1b[2J\x1b[H");
             let mut max_offset = 0;
+            let mut short_footer = false;
             if w < 50 || h < 10 {
                 frame.push_str("Resize to 50 x 10");
             } else {
@@ -146,7 +163,10 @@ pub(crate) fn view<P: Port>(
                     Mode::Matrix => {
                         let q = qr.as_ref().unwrap();
                         let side = size + 8;
-                        if w > side && h >= side.div_ceil(2) + 5 {
+                        if !look.unicode {
+                            frame.push_str("QR needs UTF-8. C hand copy, T exact text.");
+                        } else if w > side && h >= side.div_ceil(2) + 3 {
+                            short_footer = h < side.div_ceil(2) + 5;
                             for row in 0..side.div_ceil(2) {
                                 let _ = write!(
                                     frame,
@@ -173,7 +193,7 @@ pub(crate) fn view<P: Port>(
                                 frame,
                                 "Full QR needs {} columns x {} rows.\r\nC opens hand copy.",
                                 side + 1,
-                                side.div_ceil(2) + 5
+                                side.div_ceil(2) + 3
                             );
                         }
                     }
@@ -237,22 +257,29 @@ pub(crate) fn view<P: Port>(
                         }
                     }
                 }
-                let _ = write!(frame, "\x1b[{};1H{}", h - 2, rule.to_string().repeat(w));
-                let _ = write!(
-                    frame,
-                    "\x1b[{};1HQ QR   C cell   T record   D decoded   Esc back",
-                    h - 1
-                );
-                let _ = write!(frame, "\x1b[{};1H", h);
-                frame.push_str(if entropy.is_some() {
-                    if compact {
-                        "F ms1 for text scanners   Up/Down scroll"
-                    } else {
-                        "F CompactSeedQR   Up/Down scroll"
+                if short_footer {
+                    let _ = write!(frame, "\x1b[{h};1HC cell  T text  D decoded  Esc back");
+                    if entropy.is_some() {
+                        frame.push_str("  F switch QR");
                     }
                 } else {
-                    "[ previous record   ] next   Up/Down scroll"
-                });
+                    let _ = write!(frame, "\x1b[{};1H{}", h - 2, rule.to_string().repeat(w));
+                    let _ = write!(
+                        frame,
+                        "\x1b[{};1HQ QR   C cell   T record   D decoded   Esc back",
+                        h - 1
+                    );
+                    let _ = write!(frame, "\x1b[{};1H", h);
+                    frame.push_str(if entropy.is_some() {
+                        if compact {
+                            "F ms1 for text scanners   Up/Down scroll"
+                        } else {
+                            "F CompactSeedQR   Up/Down scroll"
+                        }
+                    } else {
+                        "[ previous record   ] next   Up/Down scroll"
+                    });
+                }
             }
             port.write(&frame);
             let key = loop {
@@ -543,5 +570,46 @@ mod tests {
             want,
             "the QR is not the record after the binding"
         );
+    }
+
+    #[test]
+    fn paper_seed_full_record_at_80x24() {
+        let entropy = [7u8; 32];
+        let record = mr_codec::root::entropy_plate_string(&entropy).unwrap();
+        let mut screen = Screen {
+            frames: vec![],
+            keys: vec![Key::Byte(b'f'), Key::Esc].into(),
+        };
+        view(&mut screen, "Test", &record, "words", Some(&entropy));
+        let expected = expect(record.as_bytes());
+        assert_eq!(modules(&screen.frames[1], expected.len()), expected);
+        assert!(screen.frames[1].contains("Esc back"));
+    }
+    #[test]
+    fn backup_header_version() {
+        let mut frame = String::new();
+        super::super::seed_form::header(&mut frame, Default::default(), "KIT BACKUP", 80);
+        assert!(frame.contains(crate::version()));
+    }
+
+    #[test]
+    fn paper_seed_ascii_offers_text() {
+        let mut screen = Screen {
+            frames: vec![],
+            keys: vec![Key::Esc].into(),
+        };
+        view_with_look(
+            &mut screen,
+            "Test",
+            "ms1test",
+            "words",
+            Some(&[7; 32]),
+            super::super::Look {
+                unicode: false,
+                color: false,
+            },
+        );
+        assert!(screen.frames[0].is_ascii());
+        assert!(screen.frames[0].contains("T exact text"));
     }
 }
