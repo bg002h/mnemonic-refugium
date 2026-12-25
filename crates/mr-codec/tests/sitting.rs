@@ -2562,6 +2562,14 @@ mod blob_rows {
     const V2A_HEADER: &str = "4d4e454d424c4f4202010106000927c0feedfeedfeedfeedfeedfeedfeedfeedfacefacefacefacefaceface00000000000000f2";
 
     #[test]
+    fn line_display_matches_plate_spec() {
+        assert_eq!(
+            TitlesError::Line(2).to_string(),
+            "titles block line 2 is not one of the 59 plate titles"
+        );
+    }
+
+    #[test]
     fn section_bounds_before_length_and_kdf() {
         for offset in [44, 48] {
             for size in [8190_u32, 8191, 8192] {

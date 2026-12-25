@@ -87,10 +87,9 @@ impl std::fmt::Display for TitlesError {
             TitlesError::Magic => {
                 f.write_str("the titles block must start with the line refugium-plates 2")
             }
-            TitlesError::Line(n) => write!(
-                f,
-                "titles block line {n} is not title SEED <A-P>: DEVICE, title HOT SEED <A-P>, title ROOT <1-9>: OFFLINE PC, title ROOT: OFFLINE PC, title SEED <A-P> or title KEEP; DO NOT LOAD"
-            ),
+            TitlesError::Line(n) => {
+                write!(f, "titles block line {n} is not one of the 59 plate titles")
+            }
             TitlesError::Empty => f.write_str("the titles block names no plate"),
             TitlesError::NonMs1Secret(i) => write!(
                 f,
