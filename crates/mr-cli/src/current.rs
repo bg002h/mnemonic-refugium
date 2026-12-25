@@ -292,7 +292,7 @@ pub fn run(a: &CurrentArgs, network: Network, r: &mut Report) -> Result<u8, Fail
         return Err(Failure::refused(refusals.join("\n")));
     }
     if answered == 0 {
-        return Err(Failure::refused(
+        return Err(Failure::no(
             "no slot asked can be answered at this tip (see above)",
         ));
     }
