@@ -752,3 +752,36 @@ mod valve_gate_tests {
         );
     }
 }
+
+#[test]
+fn refused_plate_explains_the_retry_on_the_next_form() {
+    #[derive(Default)]
+    struct Forms {
+        notices: Vec<String>,
+        answers: std::collections::VecDeque<String>,
+    }
+    impl Ui for Forms {
+        fn say(&mut self, _: &str) {}
+        fn is_tui(&self) -> bool {
+            true
+        }
+        fn ask(&mut self) -> Option<String> {
+            self.answers.pop_front()
+        }
+        fn seed_form(&mut self, form: crate::tui::seed_form::SeedForm) {
+            self.notices.push(form.notice);
+        }
+    }
+    let mut ui = Forms {
+        answers: ["abandon".into(), String::new()].into(),
+        ..Default::default()
+    };
+    assert!(read_plate(&mut ui).is_none());
+    assert_eq!(
+        ui.notices,
+        [
+            "",
+            "a seed has 12 or 24 words; this has 1: type the seed again"
+        ]
+    );
+}
