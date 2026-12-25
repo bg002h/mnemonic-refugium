@@ -255,8 +255,8 @@ remain open. Built from master; the facts below come from the merged pull
 requests (`git log --first-parent`).
 
 - `mr gui-schema`, a hidden developer verb (spec §19, erratum E109): prints, as one line of JSON, the visible verbs,
-  their flags and positionals, for mnemonic-gui's `mr` tab. `mr --help` does not list it, and it changes no other verb,
-  flag, text or exit code. The GUI's pin needs an `mr` tag that holds it.
+  their flags and positionals, for mnemonic-gui's `mr` tab. `mr --help` does not list it. Adding this verb alone changed
+  no other verb, flag, text or exit code. The GUI's pin needs an `mr` tag that holds it.
 - Exit codes follow the constellation's table (erratum E105): 0 done, every check passed; 1 a check said no; 2 an
   input is invalid; 4 verify the result before trusting it; 8 refused; 16 a correction was applied; 32 a file,
   device or helper failed; a run sums the bits it sets (1 to 63). 64 is a bad command line (nothing ran), 101 an
