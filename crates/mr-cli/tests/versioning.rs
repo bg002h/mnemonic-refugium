@@ -851,3 +851,19 @@ fn versioning_repair_warns_about_invalid_readable_string() {
     assert_eq!(code, Some(22), "{stderr}");
     assert!(stderr.contains("not a card"), "{stderr}");
 }
+
+#[test]
+fn split_key_values_report_unread_version() {
+    let known = row("mk1-ok-set");
+    let newer = row("mk1-version-1-set");
+    let fx = crate::m11_common::Fx::new(crate::m13b_common::OH);
+    for i in 0..2 {
+        let mut parts = known.strings.clone();
+        parts[i] = newer.strings[i];
+        let mut rest = vec!["--network", "testnet", "--keys"];
+        rest.extend(parts);
+        let o = mr(&crate::m11_common::args("verify", &fx.strings(), &rest));
+        assert_eq!(o.status.code(), Some(2), "{}", err(&o));
+        assert!(err(&o).contains(newer.sentence), "{}", err(&o));
+    }
+}
