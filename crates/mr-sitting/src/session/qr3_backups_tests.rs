@@ -1454,3 +1454,29 @@ fn readback_reports_the_first_different_word() {
             .any(|l| l.contains("word 1 is not this seed's word 1 (the first that differs)"))
     );
 }
+
+#[test]
+fn skipped_paper_is_distinct_from_checked_steel() {
+    for planned in [false, true] {
+        let parent = tempfile::tempdir_in("/dev/shm").unwrap();
+        let mut answers = s(&["", "both", "print", "", "skip"]);
+        let mut inventory = inv(vec![item(
+            "Alice",
+            "Refugium card (mr1) part 1 of 1",
+            MR1_A,
+        )]);
+        if planned {
+            inventory
+                .2
+                .push(format!("digest 1111\ncard 1 mr1\nrecord {MR1_A}\nend\n"));
+            answers.extend(s(&["", MR1_A, "y"]));
+        }
+        let mut ui = t(true, &answers, &[], Some(parent.path()));
+        let mut x = r2(&mut ui, Some(parent.path()));
+        x.kit_program = Some(PathBuf::from("/bin/true"));
+        assert!(x.backups_r2(inventory).is_ok());
+        assert!(x.r2_items[0].unread);
+        let copies: &[&str] = if planned { &["steel"] } else { &[] };
+        assert_eq!(x.r2_items[0].copies, copies);
+    }
+}
