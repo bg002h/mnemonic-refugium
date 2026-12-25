@@ -1605,16 +1605,6 @@ fn verify_chain_key_no_given_card_keys_compares_nothing() {
         has_line(&out(&o), &line(&kn, 3, "seed 1"));
     }
     // With them its fingerprint is the card's.
-    let wrong_seed = [other_words('G', 3)];
-    let mixed = chain(&[&uk, &k])
-        .seeds(&[words('B', 0), other_words('G', 3)])
-        .go();
-    assert!(refusal(&mixed).starts_with("card 2: seat @3, letter G: "));
-    refused_as_alone(
-        &chain(&[&uk, &k]).seeds(&wrong_seed),
-        2,
-        &chain(&[&k]).seeds(&wrong_seed),
-    );
     let o = chain(&[&uk, &k]).seeds(&[words('G', 3)]).go();
     ends(&o, FIRST_NOTHING);
     // A retired card's seat that no shape of a card given uses: F's round-0

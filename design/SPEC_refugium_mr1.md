@@ -22110,10 +22110,7 @@ r2 M-F).
   keyed seats share and no other seat has, it refuses a record bound to no
   seat whose key is none of theirs, as it refuses such a plate. A plate or
   record is at a seat by its origin path, a seed by its letter, and at
-  the hot seat by the letter of the hot parent. At an ordinary seat only
-  the other card uses, with a declared master fingerprint but no xpub,
-  compare a seed of its letter as on that card alone and refuse a
-  fingerprint mismatch even beside a correct first-card seed. At a hot seat that card
+  the hot seat by the letter of the hot parent. At a hot seat that card
   does not key but declares a master fingerprint for, the hot parent's
   child, or a seed of the hot child's own letter, is compared with that
   fingerprint, and another one refused the same way. A line that names
