@@ -457,6 +457,21 @@ mod tests {
     /// Pm43 (4.4 / R-11, review fix of Pm42): every missing seat has a plate in the card kit, so only the
     /// "chosen seat has a read-back seed" rule and the executor join decide.
     #[test]
+    fn recovery_needs_the_remaining_seats_plate_with_the_card() {
+        let paths = refuge(Quorum::Sets(vec![set(&[0, 1])]), &[0, 1, 2]);
+        let run = |plates: &[u8]| {
+            let kits = [
+                kit("A", &[("seed A", true)], true, plates),
+                kit("B", &[("seed B", true)], false, &[]),
+            ];
+            recovery_rows(&paths, &name, &slots(3), &kits, &[], false)[0].restorable
+        };
+        assert!(!run(&[]));
+        assert!(!run(&[1]));
+        assert!(run(&[2]));
+    }
+
+    #[test]
     fn ms_recovery_pm42_isolated_rules() {
         let q = || Quorum::Sets(vec![set(&[0, 1])]);
         let run = |kits: &[KitFacts], ex: &[(String, String)]| {
