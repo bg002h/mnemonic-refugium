@@ -1,6 +1,6 @@
 name: CI
 
-# One lean job on GitHub's own machines. This repository is public: never register a self-hosted runner
+# Jobs on GitHub's own machines. This repository is public: never register a self-hosted runner
 # here, and never add a pull_request or pull_request_target trigger.
 on:
   push:
@@ -42,3 +42,13 @@ jobs:
         run: sudo systemctl daemon-reload
       - name: nextest
         run: cargo nextest run --workspace --locked --no-fail-fast
+
+  windows-check:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@1.85.0
+      - run: cargo check --workspace --all-targets --locked
