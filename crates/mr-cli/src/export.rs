@@ -1380,6 +1380,7 @@ mod tests {
     /// the same file as the heir path (fstat of the descriptor, which is the
     /// only way on macOS, where `stat` of `/dev/fd/N` does not reach the
     /// file); another file is not; a path that does not exist matches nothing.
+    /// Linux stat already follows the descriptor. Only the macOS run pins the fstat fallback.
     #[cfg(unix)]
     #[test]
     fn heir_same_file_follows_descriptor_path() {
