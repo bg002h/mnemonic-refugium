@@ -76,8 +76,15 @@ impl Offline {
         self.state = Some(dir);
         self
     }
+    pub(crate) fn is_practice(&self) -> bool {
+        self.practice.is_some()
+    }
+
     /// The power-loss note's path (`marker::path`, or under the seam's state folder).
     pub(crate) fn marker_path(&self) -> Option<PathBuf> {
+        if self.is_practice() {
+            return None;
+        }
         match &self.state {
             Some(dir) => crate::marker::path_in(Some(dir.as_os_str()), None, &self.id),
             None => crate::marker::path(&self.id),
@@ -798,6 +805,14 @@ mod tests {
             Some(want.as_str()),
             "the mark is written before the result"
         );
+    }
+
+    #[test]
+    fn practice_has_no_delivery_marker() {
+        let mut approval = approval2().with_state(std::env::current_dir().unwrap());
+        assert!(approval.marker_path().is_some());
+        approval.practice = Some(json!({}));
+        assert!(approval.marker_path().is_none());
     }
 
     fn approval2() -> Offline {

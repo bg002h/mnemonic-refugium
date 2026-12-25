@@ -309,6 +309,7 @@ impl Session<'_, '_> {
                     return refuse(self, &format!("{}: {e}", p.display()));
                 }
             }
+            None if a.is_practice() => {}
             None => return refuse(self, "no home folder"),
         }
         loop {
