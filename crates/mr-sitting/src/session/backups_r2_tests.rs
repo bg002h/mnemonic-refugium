@@ -1705,3 +1705,40 @@ fn public_recut_names_digest_and_back_button() {
             .any(|l| l.contains("digest 1111") && l.contains("press Back"))
     );
 }
+
+#[test]
+fn extra_plate_storage_repeated_at_steel_write() {
+    let mut ui = say(&["steel"]);
+    let mut s = session(&mut ui, &[("Bob", "creator")]);
+    let mut c = seed(&s, 'C', 0x22);
+    c.records = vec![Record {
+        seat: 1,
+        fingerprint: "00000000".into(),
+        path: "p".into(),
+        xpub: "x".into(),
+    }];
+    let mut k = seed(&s, 'K', 0x23);
+    k.records = vec![Record {
+        seat: 2,
+        fingerprint: "00000001".into(),
+        path: "p".into(),
+        xpub: "x".into(),
+    }];
+    s.made = vec![c, k];
+    let _ = s.backups_r2((
+        "binding".into(),
+        vec![item(
+            "Extra plates",
+            "Key plate (mk1) seat 1 part 1 of 1",
+            MK1_EXTRA,
+        )],
+        vec![format!("digest 1111\nrecord {MK1_EXTRA}\nend\n")],
+    ));
+    drop(s);
+    assert_eq!(
+        ui.0.iter()
+            .filter(|l| l.contains("store it with seed K's plate"))
+            .count(),
+        2
+    );
+}

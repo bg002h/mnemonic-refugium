@@ -184,6 +184,17 @@ impl Session<'_, '_> {
             .find(|l| *l != own)
     }
 
+    fn extra_storage_hint(&mut self, k: usize) {
+        if self.r2_items[k].kit == "Extra plates" {
+            let l = self.r2_extra_home(&self.r2_items[k].label);
+            self.say(&format!(
+                "Extra key plate {}: store it with seed {}'s plate, never with its own seed's.",
+                self.r2_items[k].label,
+                l.map_or('?', |l| l)
+            ));
+        }
+    }
+
     /// The copy of item `k` is made and read back.
     pub(super) fn r2_mark(&mut self, k: usize, form: &'static str) {
         if !self.r2_items[k].copies.contains(&form) {
@@ -340,14 +351,7 @@ impl Session<'_, '_> {
         let mut printed: Vec<usize> = Vec::new();
         if !publics.is_empty() {
             for &k in &publics {
-                if self.r2_items[k].kit == "Extra plates" {
-                    let l = self.r2_extra_home(&self.r2_items[k].label);
-                    self.say(&format!(
-                        "Extra key plate {}: store it with seed {}'s plate, never with its own seed's.",
-                        self.r2_items[k].label,
-                        l.map_or('?', |l| l)
-                    ));
-                }
+                self.extra_storage_hint(k);
             }
             self.hint(crate::practice_ui::Hint::Form { steel: false });
             let f = self.r2_form(&format!(
@@ -918,6 +922,9 @@ impl Session<'_, '_> {
             }
             let digest = plan_digest(plan);
             self.ui.named("Engrave the public cards",&format!("Payload {} of {}. Connect one SeedHammer in BOOTSEL, then press Enter to write. Compare this digest on the engraver before cutting: {digest}", p+1, plans.len()));
+            for &k in &mine {
+                self.extra_storage_hint(k);
+            }
             while !trim_eol(&self.ask()?).is_empty() {
                 self.say("Press Enter when the SeedHammer is in BOOTSEL.");
             }
