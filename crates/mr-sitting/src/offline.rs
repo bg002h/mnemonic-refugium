@@ -490,6 +490,13 @@ impl Offline {
     /// `<id>` and a newline at `path`, replacing an earlier mark (the folder is this user's alone).
     fn mark(path: &Path, id: &str) -> std::io::Result<()> {
         let parent = path.parent().unwrap_or(Path::new("."));
+        use std::os::unix::fs::MetadataExt;
+        let meta = std::fs::symlink_metadata(parent)?;
+        // SAFETY: geteuid has no preconditions.
+        let uid = unsafe { libc::geteuid() };
+        if !meta.is_dir() || meta.uid() != uid || meta.mode() & 0o022 != 0 {
+            return Err(std::io::ErrorKind::PermissionDenied.into());
+        }
         let mut f = tempfile::NamedTempFile::new_in(parent)?;
         f.write_all(format!("{id}\n").as_bytes())?;
         f.persist(path).map(|_| ()).map_err(|e| e.error)
@@ -1041,4 +1048,18 @@ pub(crate) fn is_owner_heir_line(line: &str) -> bool {
                     && n.parse::<u64>()
                         .is_ok_and(|n| (1..500_000_000).contains(&n))
             })
+}
+
+#[test]
+fn result_mark_requires_private_directory() {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("mark");
+    for mode in [0o720, 0o702] {
+        std::fs::set_permissions(dir.path(), std::fs::Permissions::from_mode(mode)).unwrap();
+        assert!(Offline::mark(&path, "fixture").is_err());
+        assert!(!path.exists());
+    }
+    std::fs::set_permissions(dir.path(), std::fs::Permissions::from_mode(0o700)).unwrap();
+    Offline::mark(&path, "fixture").unwrap();
 }
