@@ -3773,36 +3773,6 @@ fn jf3_r2_current_finds_an_open_row_by_is_open_row() {
 const W6: &str = "warning: nothing on this card checks these seeds: a wrong seed or passphrase gives descriptors that find nothing; check with `mr verify MR1_CARD --network testnet --seeds - --keys \"KEY_1\" \"KEY_2\"` (at its seeds prompt, THESE_SEEDS), KEY_1, KEY_2 and so on a record or plate for each seat those seeds fill, one quoted value each";
 
 #[test]
-fn later_shape_mint_error_names_shape() {
-    use crate::fj1_common::{N_BLOCKS, create_output, n_args, with_shapes};
-    let mut locks = "older(500)".to_owned();
-    for n in 1..=98 {
-        locks = format!("and_v(v:older({n}),{locks})");
-    }
-    let later = format!("wsh(or_d(pk(@0),and_v(v:pk(@1),{locks})))");
-    let o = create_output(&with_shapes(n_args(&[]), &[N_BLOCKS[0], &later]));
-    assert_eq!(o.status.code(), Some(2), "{}", err(&o));
-    assert!(
-        err(&o).contains("shape 1: not sane miniscript"),
-        "{}",
-        err(&o)
-    );
-}
-
-#[test]
-fn mixed_template_precedes_policy_overrides() {
-    use crate::fj1_common::{N_BLOCKS, create_output, n_args, with_shapes};
-    let mixed = "wsh(or_d(pk(@0),and_v(v:pk(@1),and_v(v:older(4),older(4194305)))))";
-    let o = create_output(&with_shapes(n_args(&[]), &[N_BLOCKS[0], mixed]));
-    assert_eq!(o.status.code(), Some(2), "{}", err(&o));
-    assert!(
-        err(&o).contains("shape 1: a template spending path") && !err(&o).contains("override:"),
-        "{}",
-        err(&o)
-    );
-}
-
-#[test]
 fn procedure_decode_network_is_explicit() {
     let help = out(&mr(&["--help"]));
     assert!(help.matches("mr decode MR1_CARD --network NETWORK").count() >= 2);

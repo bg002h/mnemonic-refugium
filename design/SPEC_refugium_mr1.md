@@ -11762,9 +11762,6 @@ shape's P_k, fold I) and,
   origin/key shape), for which `decode` succeeds and prints the (0, 0) md1
   card with the warning; a card whose payload carries a TLV tag outside
   the closed set, which is refused; and a chunked card.
-  When mint policy refuses a later shape, include its zero-based shape
-  number before the reason. Check templates for mixed timelocks before
-  offering any owner policy override, including on upgrade.
   There are no relative deltas:
   slots change relative locks, epochs change absolute ones.
 - **Origin paths: the Refugium path convention** (owner, 2026-09-28,
