@@ -1439,7 +1439,6 @@ fn secmn_b6_04_kept_hot_only_kit_keeps_restore_note() {
             "bob=heir:K",
             "erin=cosigner:K,hot",
             "eve=cosigner:hot",
-            "ben=cosigner:B",
         ],
     );
     v.extend(s(&[
@@ -1451,11 +1450,6 @@ fn secmn_b6_04_kept_hot_only_kit_keeps_restore_note() {
     ]));
     v.extend([key('B', 0, 0), key('K', 1, 1), format!("@2={x0rec}")]);
     let m = create(&v);
-    assert!(
-        m.kit("ben")
-            .iter()
-            .any(|l| l.trim() == mr_codec::kits::MS1_RESTORE_NOTE)
-    );
     let kl = m.kit("eve");
     assert!(
         kl.iter()

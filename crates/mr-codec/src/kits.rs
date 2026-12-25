@@ -3360,14 +3360,7 @@ fn kit_notes(
     // kit is new to this set" line only (b6-04), is still an ms1 plate the
     // kit holds.
     let kept_hot = r.lists_hot() && card.hot.is_some() && hot_kept(card);
-    // The main list also omits ordinary seeds retained from a prior card.
-    let kept_seed = card.later.as_ref().is_some_and(|later| {
-        r.seeds().any(|s| {
-            !later.main_letters.contains(&s.letter)
-                && !(r.role == Role::Creator && card.root_made.contains(&s.letter))
-        })
-    });
-    if card.ms1_restore_note && (!ms1.is_empty() || kept_hot || kept_seed) {
+    if card.ms1_restore_note && (!ms1.is_empty() || kept_hot) {
         notes.push(MS1_RESTORE_NOTE.to_owned());
         // The seed rehearsal line (spec §7 `create` *Root mode: kits*), in
         // every kit that holds an ms1 plate of a seed other than a root
