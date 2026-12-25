@@ -10920,6 +10920,10 @@ chain, §5d, when that card is given with `--card`.) This is
 md's own disposition (a stub is a mix-up
 guard, and md-cli warns on an unconfirmed stub).
 
+**Sibling key versions.** For `upgrade --sibling-keys`, a record or mk1
+plate supplies comparison evidence only. Its key version is not checked
+against the selected network. It supplies no output card or address.
+
 **Records and surplus plates** (r31 N-7: "surplus", since an "extra plate" is §5c's C1 plate). `[fingerprint/path]xpub` records carry no stub and prove nothing
 about the plates, so they are accepted only by `create`, `upgrade` and
 `verify` as keys (`decode` takes no keys, E45). Every record a verb
