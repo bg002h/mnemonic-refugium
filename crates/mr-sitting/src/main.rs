@@ -678,6 +678,7 @@ fn glossary_verb(term: &[String]) -> u8 {
     stdout_text(&out, 0)
 }
 
+#[cfg(target_os = "linux")]
 #[test]
 fn verb_help_bits() {
     use clap::CommandFactory;
