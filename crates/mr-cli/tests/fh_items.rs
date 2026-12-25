@@ -367,7 +367,14 @@ pub fn run_md_encode(cmd: &str) -> Vec<String> {
     let ours = md_encode_in_process(cmd);
     if let Some(bin) = md_bin() {
         for (sh, flags) in shells() {
-            let (rc, stdout, stderr) = run_in_shell(sh, flags, &bin, cmd);
+            // md-cli wants a consent for a mainnet key at a test network's
+            // path, which the fixtures' mainnet runs have.
+            let md = if cmd.contains("--network mainnet") && cmd.contains("/1'/") {
+                format!("{cmd} --accept-coin-type-mismatch")
+            } else {
+                cmd.to_owned()
+            };
+            let (rc, stdout, stderr) = run_in_shell(sh, flags, &bin, &md);
             match &ours {
                 Ok(s) => {
                     assert_eq!(rc, 0, "{sh}: md-cli refuses {cmd}: {stderr}");
@@ -631,7 +638,7 @@ fn member_fx(fx: &Fx, rest: &[&str]) -> Vec<String> {
 /// A plate of seat `i`'s own key with origin fingerprint `fp` (none:
 /// privacy-preserving).
 fn own_plate(fx: &Fx, i: u8, fp: Option<Fingerprint>) -> String {
-    let kc = mk_codec::KeyCard::new(vec![fx.stub()], fp, fx.path(i), fx.xpub(i));
+    let kc = mk_codec::KeyCard::new(vec![fx.tie()], fp, fx.path(i), fx.xpub(i));
     mk_codec::encode(&kc).expect("mk1").join(" ")
 }
 
@@ -674,12 +681,7 @@ fn fh_2_another_wallets_plate_prints_a_value_whose_key_half_differs() {
     let kit = fx.sc(1);
     let st = SeedSpec::tag(1, "fh-other-wallet").seed().expect("seed");
     let x = st.xpub_at(&fx.path(1), fx.network).expect("xpub");
-    let kc = mk_codec::KeyCard::new(
-        vec![fx.stub()],
-        Some(st.master_fingerprint()),
-        fx.path(1),
-        x,
-    );
+    let kc = mk_codec::KeyCard::new(vec![fx.tie()], Some(st.master_fingerprint()), fx.path(1), x);
     let foreign = mk_codec::encode(&kc).expect("mk1").join(" ");
     let o = mr(&verify_fx(
         &fx,
@@ -705,12 +707,7 @@ fn fh_2_shared_path_plates_print_one_value_per_seat() {
     fx.shared_path = true;
     let st = SeedSpec::tag(3, "fh-other-wallet").seed().expect("seed");
     let x = st.xpub_at(&fx.path(0), fx.network).expect("xpub");
-    let kc = mk_codec::KeyCard::new(
-        vec![fx.stub()],
-        Some(st.master_fingerprint()),
-        fx.path(0),
-        x,
-    );
+    let kc = mk_codec::KeyCard::new(vec![fx.tie()], Some(st.master_fingerprint()), fx.path(0), x);
     let foreign = mk_codec::encode(&kc).expect("mk1").join(" ");
     let (p0, p1, p2) = (fx.plate(0), fx.plate(1), fx.plate(2));
     let o = mr(&member_fx(&fx, &["--keys", &p0, &p1, &p2, &foreign]));
@@ -1179,9 +1176,14 @@ fn fh_6c(net: Network) {
     let t = pointer_refusal_invalid(&u.run());
     assert!(t.contains("declares no fingerprint for seat @0"), "{t}");
     let md1 = u.md1();
+    // md-cli's consent for the fixture's test-network paths on mainnet.
+    let consent = match net {
+        Network::Main => " --accept-coin-type-mismatch",
+        _ => "",
+    };
     let new = if md_bin().is_some() {
         let (rc, d, e) = sh_md(&format!(
-            "md descriptor {} --network {}",
+            "md descriptor {} --network {}{consent}",
             md1.join(" "),
             md_net(net)
         ));
@@ -1197,7 +1199,7 @@ fn fh_6c(net: Network) {
         );
         let (template, origins) = md_inspect_in_process(&md1);
         let cmd = format!(
-            "md encode \"{}\" --key @0={} --key @1={} --network {}",
+            "md encode \"{}\" --key @0={} --key @1={} --network {}{consent}",
             route_template(&template, &origins),
             xs[0],
             xs[1],

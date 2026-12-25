@@ -1355,20 +1355,20 @@ pub struct KeySpec {
     pub owner: Option<SeedSpec>,
     /// Whether it carries its origin fingerprint.
     pub fingerprint: bool,
-    /// Its stub; `None` is the card's.
-    pub stub: Option<[u8; 4]>,
+    /// The wallet a plate names; `None` is an untied plate.
+    pub tie: Option<[u8; 4]>,
     /// A record rather than a plate.
     pub record: bool,
 }
 
 impl KeySpec {
-    /// The seat owner's plate, with its fingerprint and the card's stub.
+    /// The seat owner's plate, with its fingerprint, untied.
     pub fn plate(seat: u8) -> KeySpec {
         KeySpec {
             seat,
             owner: None,
             fingerprint: true,
-            stub: None,
+            tie: None,
             record: false,
         }
     }
@@ -1554,7 +1554,6 @@ impl SeatCase {
         card: &crate::seating::SeatingCard,
     ) -> Result<Vec<crate::plates::KeyInput>, Error> {
         let paths = self.paths_of(&card.descriptor)?;
-        let stub = crate::plates::card_stub(&card.descriptor)?;
         let mut out = Vec::new();
         for (k, spec) in self.keys.iter().enumerate() {
             let owner = spec
@@ -1570,7 +1569,7 @@ impl SeatCase {
                 crate::plates::parse_record(k + 1, &format!("[{fp}/{path}]{xpub}"))?
             } else {
                 let kc =
-                    mk_codec::KeyCard::new(vec![spec.stub.unwrap_or(stub)], fp, path.clone(), xpub);
+                    mk_codec::KeyCard::new(spec.tie.into_iter().collect(), fp, path.clone(), xpub);
                 let strings = mk_codec::encode(&kc).map_err(|e| Error::Manifest(e.to_string()))?;
                 let refs: Vec<&str> = strings.iter().map(String::as_str).collect();
                 crate::plates::read_key(k + 1, &refs)?
@@ -1619,7 +1618,7 @@ impl SeatCase {
                 "seat": k.seat,
                 "owner": k.owner.as_ref().map(spec),
                 "fingerprint": k.fingerprint,
-                "stub": k.stub.map(|s| crate::plates::stub_hex(&s)),
+                "tie": k.tie.map(|t| crate::ties::tie_hex(&t)),
                 "record": k.record,
             })).collect::<Vec<_>>(),
             "child": self.child,
@@ -1687,7 +1686,7 @@ impl SeatCase {
             .ok_or_else(|| bad("keys"))?
             .iter()
             .map(|k| {
-                let stub = match k["stub"].as_str() {
+                let tie = match k["tie"].as_str() {
                     None => None,
                     Some(h) => {
                         let b = hex(h);
@@ -1698,7 +1697,7 @@ impl SeatCase {
                     seat: k["seat"].as_u64().ok_or_else(|| bad("seat"))? as u8,
                     owner: k["owner"].as_str().map(|s| SeedSpec(s.into())),
                     fingerprint: k["fingerprint"].as_bool().unwrap_or(true),
-                    stub,
+                    tie,
                     record: k["record"].as_bool().unwrap_or(false),
                 })
             })
@@ -2011,9 +2010,7 @@ impl RuleCase {
             let p = path(p)?;
             keys.push(crate::plates::KeyInput {
                 position: k + 1,
-                source: crate::plates::KeySource::Plate {
-                    stubs: vec![[0; 4]],
-                },
+                source: crate::plates::KeySource::Plate { ties: vec![[0; 4]] },
                 fingerprint: fp.then(|| seed.master_fingerprint()),
                 xpub: seed.xpub_at(&p, T)?,
                 path: p,
@@ -2130,7 +2127,7 @@ fn keyed_card(fingerprints: bool, verb: crate::plates::SeatVerb, seeds: Vec<Seed
     c
 }
 
-/// Stage C: plates, stubs, the §4 rule, seating, letters at `create`.
+/// Stage C: plates, the §4 rule, seating, letters at `create`.
 fn seating_vectors() -> Result<Vec<M10aVector>, Error> {
     use crate::plates::SeatVerb as V;
     let a = || SeedSpec::tag(0, "a");
@@ -2344,17 +2341,6 @@ fn seating_vectors() -> Result<Vec<M10aVector>, Error> {
     out.push(seat_refusal(
         "m10a_refuse_seat_unconfirmed",
         "m10a_seat_member_address_all_confirmed",
-        s,
-    )?);
-    let mut s = m3(V::Member);
-    s.seeds = vec![a(), b()];
-    s.keys = vec![KeySpec {
-        stub: Some([1, 2, 3, 4]),
-        ..KeySpec::plate(2)
-    }];
-    out.push(seat_refusal(
-        "m10a_refuse_stub_mismatch",
-        "m10a_stub_mismatch_refused",
         s,
     )?);
     let mut s = m3(V::Verify);

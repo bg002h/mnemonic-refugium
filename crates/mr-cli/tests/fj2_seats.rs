@@ -284,17 +284,25 @@ fn fj2_heir_check_successor() {
             &format!("--card {}", printed_value(&rn))
         )
     );
-    let cmd = heir_check_command(
-        &line,
-        &[
-            ("MR1_CARD", rs.strings.clone()),
-            ("BOB_PLATES", vec![ms1(&seed('H', 1))]),
-            ("BOB_BAG_MK1_PLATE_1", vec![rn.plate(0)]),
-            ("BOB_BAG_MK1_PLATE_2", Vec::new()),
-        ],
+    let go = |plate: String| {
+        run(&heir_check_command(
+            &line,
+            &[
+                ("MR1_CARD", rs.strings.clone()),
+                ("BOB_PLATES", vec![ms1(&seed('H', 1))]),
+                ("BOB_BAG_MK1_PLATE_1", vec![plate]),
+                ("BOB_BAG_MK1_PLATE_2", Vec::new()),
+            ],
+        ))
+    };
+    // The bag's plate names RN's wallet alone, and H's key is new: refused.
+    let o = go(rn.plate(0));
+    exit(&o, 1);
+    holds(
+        &err(&o),
+        "mr: key plates of another wallet may be among these: ",
     );
-    let o = run(&cmd);
-    exit(&o, 0);
+    exit(&go(untied_of(&rn.plate(0))), 0);
 }
 
 #[test]

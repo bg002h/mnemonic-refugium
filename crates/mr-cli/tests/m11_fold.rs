@@ -317,7 +317,7 @@ fn plate_with_id(fx: &Fx, i: u8, id: u32) -> String {
     let seed = fx.owners[usize::from(i)].seed().unwrap();
     let path = fx.path(i);
     let xpub = seed.xpub_at(&path, fx.network).unwrap();
-    let kc = mk_codec::KeyCard::new(vec![fx.stub()], Some(seed.master_fingerprint()), path, xpub);
+    let kc = mk_codec::KeyCard::new(vec![fx.tie()], Some(seed.master_fingerprint()), path, xpub);
     mk_codec::encode_with_chunk_set_id(&kc, id)
         .expect("mk1")
         .join(" ")
@@ -420,37 +420,6 @@ fn m11_fold_address_compromised_hot_path_off() {
             },
         );
     }
-}
-
-// ---- m-6: the stub-mismatch advice names the verb's own flags ----------------
-
-#[test]
-fn m11_fold_stub_mismatch_advice_per_verb() {
-    let fx = Fx::new(OH);
-    let bad = fx.plate_of(0, &fx.owners[0].clone(), true, Some([1, 2, 3, 4]));
-    let sd = seeds(&fx, &[1]);
-    let m = member(
-        &fx,
-        &[
-            "--epoch", "0", "--slot", "0", "--seeds", &sd, "--keys", &bad,
-        ],
-    );
-    code(&m, 1);
-    has(&m, "the mk1 plates are not bound to this card");
-    has(&m, "pass `--accept-stub-mismatch` to `mr member` to use it");
-    lacks(&m, "--funded-address");
-    let a = address(
-        &fx,
-        &[
-            "--epoch", "0", "--slot", "0", "--index", "0", "--seeds", &sd, "--keys", &bad,
-        ],
-    );
-    code(&a, 1);
-    has(
-        &a,
-        "pass `--accept-stub-mismatch` to `mr address` to use it",
-    );
-    lacks(&a, "--funded-address");
 }
 
 // ---- m-9: the bundle checklist is one `;`-joined line ------------------------
@@ -868,4 +837,32 @@ fn m11_fold_stdout_closed_known_limit() {
         "{e}"
     );
     assert!(!e.contains("panicked"), "{e}");
+}
+
+// ---- m-6: the advice on plates of another wallet names the verb's own flags ----
+
+#[test]
+fn m11_fold_tie_mismatch_advice_per_verb() {
+    let fx = Fx::new(OH);
+    let bad = fx.plate_of(0, &fx.owners[0].clone(), true, Some([1, 2, 3, 4]));
+    let sd = seeds(&fx, &[1]);
+    let m = member(
+        &fx,
+        &[
+            "--epoch", "0", "--slot", "0", "--seeds", &sd, "--keys", &bad,
+        ],
+    );
+    code(&m, 1);
+    has(&m, "key plates of another wallet may be among these");
+    has(&m, "pass --accept-tie-mismatch to mr member, and compare");
+    lacks(&m, "--funded-address");
+    let a = address(
+        &fx,
+        &[
+            "--epoch", "0", "--slot", "0", "--index", "0", "--seeds", &sd, "--keys", &bad,
+        ],
+    );
+    code(&a, 1);
+    has(&a, "pass --accept-tie-mismatch to mr address, and compare");
+    lacks(&a, "--funded-address");
 }

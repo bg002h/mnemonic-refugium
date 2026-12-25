@@ -2051,10 +2051,9 @@ fn fi_create_root_no_fp_known_names_no_refused_flag() {
     let xpub =
         bitcoin::bip32::Xpub::from_str(rec.split(']').nth(1).expect("record")).expect("xpub");
     let path = bitcoin::bip32::DerivationPath::from_str("m/270028'/1'/2'").expect("path");
-    // The card's (0, 0) stub: the template id prefix `create` prints in its
-    // `mk encode … --policy-id-stub` lines for this template.
-    let stub = [0xcf, 0x4b, 0xb2, 0x5e];
-    let kc = mk_codec::KeyCard::new(vec![stub], None, path, xpub);
+    // Before the letter is known `create`'s
+    // `mk encode` lines name another wallet: this plate is untied.
+    let kc = mk_codec::KeyCard::new(Vec::new(), None, path, xpub);
     let plate = mk_codec::encode(&kc).expect("mk1").join(" ");
     j.keys = j
         .keys

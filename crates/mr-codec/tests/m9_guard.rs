@@ -4304,7 +4304,7 @@ fn m9_guard_readings_after_n_days_family() {
 /// (a backticked span, `--flag value`, a row operation `op:arg`), indexes
 /// (word, child, address; epochs, slots, seats and the like) and labels
 /// (`C#…`), dates, origin paths, and hex identifiers named as such
-/// (fingerprints, stubs, set-id prefixes, chunk-set ids), which may be all
+/// (fingerprints, ties, set-id prefixes, chunk-set ids), which may be all
 /// digits.
 fn bare_runs(text: &str) -> Vec<String> {
     // Script fragments, innermost first: an identifier and its parentheses.
@@ -4349,9 +4349,9 @@ fn bare_runs(text: &str) -> Vec<String> {
         "seat", "seats", "slot", "slots", "plate", "entry", "string", "chunk", "round", "unit",
         "units", "position",
     ];
-    // A hex identifier: after one of these words, or "stub is", "chunk set",
+    // A hex identifier: after one of these words, or "chunk set",
     // "set id".
-    const HEX_WORDS: &[&str] = &["fingerprint", "carries", "prefix", "declares", "stub"];
+    const HEX_WORDS: &[&str] = &["fingerprint", "names", "make", "with", "prefix", "declares"];
     let toks: Vec<&str> = u.split_whitespace().collect();
     let word = |i: usize| {
         toks[i]
@@ -4378,7 +4378,7 @@ fn bare_runs(text: &str) -> Vec<String> {
         let hex_named = HEX_WORDS.contains(&prev.as_str())
             || matches!(
                 (prev2.as_str(), prev.as_str()),
-                ("stub", "is") | ("chunk", "set") | ("set", "id")
+                ("chunk", "set") | ("set", "id")
             )
             // The purpose number is an identifier, never a quantity (spec
             // PR 35: "purpose number <v>: this version's cards carry
@@ -4993,7 +4993,7 @@ fn every_error() -> Vec<Error> {
             position: 3,
             verb: "member",
             mint: s(
-                "`mk encode --xpub tpubD --origin-fingerprint cafebabe --origin-path \"m/270028'/1'/1'\" --policy-id-stub abcd0123`",
+                "`mk encode --xpub tpubD --origin-fingerprint cafebabe --origin-path \"m/270028'/1'/1'\" --untied`",
             ),
         },
         Error::SeatLineWrongLetter {
@@ -5009,31 +5009,15 @@ fn every_error() -> Vec<Error> {
             seat: 1,
             seed: 2,
         },
-        Error::StubMismatch {
-            expected: s("abcd"),
-            plates: s("plate 1 carries ef01"),
-            advice: s("pass `--accept-stub-mismatch` to `mr member` to use them"),
-            foreign: String::new(),
+        Error::TieMismatch {
+            card: 0,
+            text: s("key plates of another wallet may be among these: the keys make abcd, and no plate names it: plate 1 names ef01."),
+            advice: String::new(),
         },
-        Error::StubMismatch {
-            expected: s("abcd"),
-            plates: s("plate 1 carries ef01"),
-            advice: s("pass `--accept-stub-mismatch` to `mr member` to use them"),
-            foreign: s(
-                "plate 1 looks like another card's plate (stub ef01, fp deadbeef): check that you hold this card's kit",
-            ),
-        },
-        Error::StubMismatchVerify {
-            expected: s("abcd"),
-            plates: s("plate 1 carries ef01"),
-            foreign: String::new(),
-        },
-        Error::StubMismatchVerify {
-            expected: s("abcd"),
-            plates: s("plate 1 carries ef01"),
-            foreign: s(
-                "plate 1 looks like another card's plate (stub ef01, fp deadbeef): check that you hold this card's kit",
-            ),
+        Error::TieMismatch {
+            card: 0,
+            text: s("key plates of another wallet may be among these: the keys make abcd, and no plate names it: plate 1 names ef01."),
+            advice: s(" If you know that these keys belong together, pass --accept-tie-mismatch to mr member, and compare the first two addresses before you trust it."),
         },
         Error::DuplicatePlateKey {
             a: s("plate 1"),
@@ -5102,7 +5086,7 @@ fn every_error() -> Vec<Error> {
             card_fp: s("deadbeef"),
             no_passphrase: true,
             mint: s(
-                "`mk encode --xpub tpubD --origin-fingerprint deadbeef --origin-path \"m/270028'/1'/3'\" --policy-id-stub abcd0123`",
+                "`mk encode --xpub tpubD --origin-fingerprint deadbeef --origin-path \"m/270028'/1'/3'\" --untied`",
             ),
             language: s("Spanish"),
         },
@@ -5155,7 +5139,7 @@ fn every_error() -> Vec<Error> {
                 "plate 2 is a plate of an earlier set: its path m/270028'/1'/4' is seat @4's in round 0",
             )]),
             mint: s(
-                "`mk encode --xpub tpubD --origin-fingerprint deadbeef --origin-path \"m/270028'/1'/35'\" --policy-id-stub abcd0123`",
+                "`mk encode --xpub tpubD --origin-fingerprint deadbeef --origin-path \"m/270028'/1'/35'\" --untied`",
             ).into(),
             hot: Box::default(),
             lead: s(
@@ -5560,7 +5544,7 @@ fn every_error() -> Vec<Error> {
             last: 18,
         },
         Error::AddendumNewSeats { n_new: 5, m: 4 },
-        Error::AddendumPlateNoStub(0),
+        Error::AddendumParentWanted { card: 0 },
         Error::HeaderTruncated("delta"),
         Error::NonMinimalVarint("delta"),
         Error::NonZeroPad,

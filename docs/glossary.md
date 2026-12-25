@@ -63,11 +63,9 @@ the entries were read at (all origin heads on 2026-11-02):
   (SPEC@71fa9dcb:L25626-25627). The **(0, 0) md1 card** is that member rendered as an
   ordinary md1 card (`upgrade`'s md1 "stays member (0, 0) at `<0;1>`",
   SPEC@71fa9dcb:L11086-11087; `decode` prints shape 0's); the **(0, 0) policy id** is its
-  md1 `WalletPolicyId` (SPEC@71fa9dcb:L12327-12329); the **(0, 0) stub** the form-aware 4-byte stub `create`, `upgrade`
-  and `decode` print: the first 4 bytes of the (0, 0) policy id on a
-  keyed shape, the first 4 bytes of md's template id on a keyless shape
-  (SPEC@71fa9dcb:L10860-10870, SPEC@71fa9dcb:L11250-11262), one per shape. Only shape 0's md1 is
-  named (0, 0); each shape has its own stub.
+  md1 `WalletPolicyId` (SPEC@71fa9dcb:L12327-12329); the **wallet tie** is made from the same member with every seat's
+  key (see the mk entry; SPEC §2 "mk1 binding"). Only shape 0's md1 is
+  named (0, 0); each shape has its own tie.
 - **epoch e**: one step of a shape's absolute locks along its deltas
   (delta_blocks, delta_seconds) from its anchors; "slots change relative
   locks, epochs change absolute ones" (SPEC@71fa9dcb:L11704-11705; §5).
@@ -93,7 +91,8 @@ the entries were read at (all origin heads on 2026-11-02):
   form `create --keys` takes beside mk1 plates.
 - **plate**: an engraved metal card carrying one string; what kits are made
   of. An **ms1 plate** carries a seed (its words as an ms1 string); an
-  **mk1 plate** carries a seat's xpub with its origin and policy-id stubs;
+  **mk1 plate** carries a seat's xpub with its origin, and the ties of the wallets it was
+  made for, or none (an **untied** plate);
   the `mr1` card's own engraving is named by the card digest ("the identity
   of an engraving"). A **root plate** "stands in for the ms1 plates of
   every seed a root made" (SPEC@71fa9dcb:L10385-10386). An **extra plate** is an mk1
@@ -367,13 +366,12 @@ a set id, a digest or an identity check.
   first block.
 - **device record** (mr: `[fingerprint/path]xpub`, accepted by `--keys`,
   `--keys-file`, `--sibling-keys`). A key record from a signing device. It
-  carries no stub and so "prove[s] nothing about plates" (SPEC@71fa9dcb:L10912).
+  names no wallet and proves nothing about plates (SPEC §2).
   `verify --keys` prints each plate's seat check "for the device record"
   (SPEC@71fa9dcb:L13031-13032).
-- **template-id stub** and **policy-id stub**: see the md and mk entries;
-  an mr1 plate stub ties the plate to the template, not the wallet
-  ("a plate to the template, not to the wallet", SPEC@71fa9dcb:L10836-10837; stub
-  forms SPEC@71fa9dcb:L11030-11040, per-shape SPEC@71fa9dcb:L11250-11262).
+- **wallet tie** and **untied**: see the mk entry; an mk1 plate names the
+  wallet of each shape that uses its seat, or none. A name is no proof, and
+  it confirms no seat (SPEC §2 "mk1 binding", §3 *Shapes*).
 
 ### md1 (descriptor-mnemonic)
 
@@ -397,8 +395,8 @@ a set id, a digest or an identity check.
   (design/SPEC_v0_13_wallet_policy.md@c8bb97a5:L167-183, §5); md-cli prints 32 hex
   digits instead (format/text.rs@c8bb97a5:L321-352). See open question 1.
 - **policy-id-fingerprint** (md: `policy-id-fingerprint: 0x…`, encode.rs@c8bb97a5:L233;
-  text.rs@c8bb97a5:L347). The first 4 bytes of the `WalletPolicyId`; the same bytes
-  an mk1 stub carries when the md1 card is keyed.
+  text.rs@c8bb97a5:L347). The first 4 bytes of the `WalletPolicyId`. An mk1 plate
+  does not carry them: its wallet tie is another value.
 
 ### mk1 (mnemonic-key)
 
@@ -412,14 +410,15 @@ a set id, a digest or an identity check.
 - **origin fingerprint** (mk: `--origin-fingerprint`, 4 bytes, optional; the
   master fingerprint of the seed, key_card.rs@13b81d3:L40, consts.rs@13b81d3:L63). Header flag
   bit 2 clear means omitted (privacy mode). On the wire: yes, optionally.
-- **policy-id stub** (mk: `--policy-id-stub`, 4 bytes, 8 hex;
-  key_card.rs@13b81d3:L34, consts.rs@13b81d3:L60; mr: "policy-id stub"). The top 4 bytes of a
-  16-byte md identity, form-aware: the `WalletPolicyId` for a keyed md1, the
-  `WalletDescriptorTemplateId` for a keyless one (key_card.rs@13b81d3:L26-33;
-  bip-mnemonic-key.mediawiki@13b81d3:L426-433). On the wire: yes, `stub_count` (1 to
-  255) stubs. "an indexing aid -- not a cryptographic primitive". Not the md1
-  bytecode hash (same lines). mr prints the (0, 0) stub for minting
-  (SPEC@71fa9dcb:L10862-10870).
+- **wallet tie** (mk: `--tie`, 4 bytes, 8 hex, once for each wallet;
+  `KeyCard::wallet_ties`; md: `compute_wallet_tie`). The name of a wallet: a
+  hash of the scripts of its first receive and first change address, with
+  every key. The same for a keyed card, a keyless one of the same keys and
+  the md1 card, whatever fingerprints and origin paths they carry. On the
+  wire: yes, or none: an **untied** card (mk: `--untied`) names no wallet. A
+  name and no proof. mr prints the ties of the (0, 0) md1 with its keys for
+  minting (SPEC §2). Content version 1 of the mk1 format; version 0 carried
+  a **policy-id stub** in its place (see below).
 
 ### ms1 (mnemonic-secret)
 
@@ -478,17 +477,17 @@ a set id, a digest or an identity check.
   by the seat check (changelog, SPEC@71fa9dcb:L1086-1135, SPEC@71fa9dcb:L1169; named removed at
   SPEC@71fa9dcb:L31496-31525).
 
+- **policy-id stub** (mk: `--policy-id-stub`), **template-id stub** and mr's
+  "(0, 0) stub": 4 bytes of an md identity that an mk1 plate of content
+  version 0 carried: of the `WalletPolicyId` with a keyed md1, of the
+  template id with a keyless one, which every wallet of one template shares.
+  Replaced by the wallet tie; readers refuse version 0.
+
 ### Naming points open for the owner
 
-- One value, several printed names: md's `WalletPolicyId` (printed
-  `wallet-policy-id:`) is mr's "(0, 0) policy id", and its first 4 bytes on a keyed card (of the
-  template id on a keyless one) are
-  md's `policy-id-fingerprint`, mk's `--policy-id-stub` and mr's "stub".
-  This glossary keeps each tool's printed name and says they are one value;
-  unifying the printed names would be a text change in three tools.
-- Spelling of the stub: the mk BIP writes "Policy ID stub", the flag is
-  `--policy-id-stub`, the mr spec says "stub". The glossary uses
-  "policy-id stub".
+- One value, two printed names: md's `WalletPolicyId` (printed
+  `wallet-policy-id:`) is mr's "(0, 0) policy id". This glossary keeps each
+  tool's printed name and says they are one value.
 - md's spec says each 16-byte id is "rendered as a 12-word BIP 39 phrase";
   md-cli prints 32 hex digits. The glossary states both until one is
   chosen.

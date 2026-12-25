@@ -508,13 +508,12 @@ impl Up {
     }
 
     /// Seat `i`'s owner's mk1 plate at the seat's path, with or without its
-    /// origin fingerprint, carrying the md1's keyless stub (as one `--keys`
+    /// origin fingerprint, untied (as one `--keys`
     /// value, its strings joined by a space).
     pub fn plate(&self, i: u8, fingerprint: bool) -> String {
         let seed = self.seed(i);
         let fp = fingerprint.then(|| seed.master_fingerprint());
-        let stub = mr_codec::plates::card_stub(&self.descriptor()).expect("stub");
-        let kc = mk_codec::KeyCard::new(vec![stub], fp, self.path(i), self.xpub(i));
+        let kc = mk_codec::KeyCard::new(Vec::new(), fp, self.path(i), self.xpub(i));
         mk_codec::encode(&kc).expect("mk1").join(" ")
     }
 

@@ -5,7 +5,7 @@
 use crate::fj1_common::*;
 
 use mr_codec::chain_text::{
-    AT13, AT75, at1, at2, at6_handout, at7, at8, at9, at9_dropped, at9_new, at9_not_given, at10,
+    AT10, AT13, AT75, at1, at2, at6_handout, at7, at8, at9, at9_dropped, at9_new, at9_not_given,
     at74_gap, at74_overlap, current_later_card, decode_link_addendum, decode_link_successor,
     export_carried, export_live, export_retired, not_linked_first, not_linked_names,
 };
@@ -645,7 +645,7 @@ fn fj1_decode_kind_from_rounds() {
 }
 
 #[test]
-fn fj1_stub_plate_passes_across_chain() {
+fn fj1_plate_passes_across_chain() {
     let n = n();
     let a = a(&n);
     let run_v = |first: String| {
@@ -657,26 +657,32 @@ fn fj1_stub_plate_passes_across_chain() {
             .go()
     };
     exit(&run_v(n.plate(0)), 0);
-    // Z-plate in B-plate's place: `verify`'s §2 stub-check failure.
+    // Z-plate in B-plate's place: the right key on a plate that names a
+    // wallet that no card given has.
     let z = z_plate(&n);
     let o = run_v(z);
-    exit(&o, 1);
-    holds(&err(&o), "verify fails");
-    lacks(&err(&o), "minted for the parent card");
+    exit(&o, 0);
+    let z = ties_of(&n1p())[0].clone();
+    holds(
+        &err(&o),
+        &format!(
+            "warning: key plate 1 names another wallet ({z}), not one that these keys make. Compare the first two addresses with ones you know before you trust it."
+        ),
+    );
 }
 
 /// Z-plate: `mk encode --xpub <B0r0's xpub> --origin-fingerprint <B's fp>
-/// --origin-path "m/270028'/1'/0'" --policy-id-stub <Z>`, <Z> the template id
+/// --origin-path "m/270028'/1'/0'" --tie <Z>`, <Z> the tie
 /// of `wsh(pk(@0))` (J1 plan review r4 I-4); asserts <Z> differs from N's
-/// and A's stubs.
+/// and A's ties.
 fn z_plate(n: &Made) -> String {
     let z1p = n1p();
-    let z = stubs_of(&z1p)[0].clone();
-    let mut all_stubs = stubs_of(n);
-    all_stubs.extend(stubs_of(&a(n)));
-    assert!(!all_stubs.contains(&z), "<Z> differs from every stub");
+    let z = ties_of(&z1p)[0].clone();
+    let mut all_ties = ties_of(n);
+    all_ties.extend(ties_of(&a(n)));
+    assert!(!all_ties.contains(&z), "<Z> differs from every tie");
     let cmd = format!(
-        "mk encode --xpub {} --origin-fingerprint {} --origin-path \"m/270028'/1'/0'\" --policy-id-stub {z}",
+        "mk encode --xpub {} --origin-fingerprint {} --origin-path \"m/270028'/1'/0'\" --tie {z}",
         xpub_of(&rec('B', 0, 0)),
         fp(&seed('B', 0))
     );
@@ -684,14 +690,16 @@ fn z_plate(n: &Made) -> String {
 }
 
 #[test]
-fn fj1_stub_at10_then_runs() {
+fn fj1_at10_then_runs() {
     let n = n();
     let a = a(&n);
-    let want = format!("mr: {}", at10(0));
+    let want = format!("mr: {}", AT10);
     let plates = [n.plate(0), n.plate(1), n.plate(2), a.plate(3)];
+    // No plate given names A's wallet: seat @3's is untied, or its key a
+    // record.
     for keys in [
-        plates.to_vec(),
-        vec![a.plate(3), n.plate(2), n.plate(1), n.plate(0)],
+        vec![n.plate(0), n.plate(1), n.plate(2), untied_of(&a.plate(3))],
+        vec![rec('G', 3, 0), n.plate(2), n.plate(1), n.plate(0)],
     ] {
         let o = Cmd::new("verify").card(&a).net().keys(&keys).go();
         exit(&o, 2);
@@ -699,8 +707,12 @@ fn fj1_stub_at10_then_runs() {
             .into_iter()
             .filter(|l| l.starts_with("mr: "))
             .collect();
-        assert_eq!(mr_lines, vec![want.clone()], "one line, still seat @0");
+        assert_eq!(mr_lines, vec![want.clone()], "one line");
     }
+    // A's own plate names it: the parent's plate beside it is warned of.
+    let o = Cmd::new("verify").card(&a).net().keys(&plates).go();
+    exit(&o, 0);
+    holds(&err(&o), "warning: key plate 1 names another wallet (");
     exit(
         &Cmd::new("verify")
             .card(&a)
@@ -713,16 +725,16 @@ fn fj1_stub_at10_then_runs() {
 }
 
 #[test]
-fn fj1_stub_at10_card_not_parent() {
+fn fj1_at10_card_not_parent() {
     let n = n();
     let a = a(&n);
     let r5 = r5(&n);
-    let sn = stubs_of(&n);
-    for stub in stubs_of(&r5) {
-        assert!(stub != sn[0] && stub != sn[1], "R5's stubs differ from N's");
+    let sn = ties_of(&n);
+    for t in ties_of(&r5) {
+        assert!(t != sn[0] && t != sn[1], "R5's ties differ from N's");
     }
-    let keys = [n.plate(2), n.plate(1), n.plate(0), a.plate(3)];
-    let want = format!("mr: {}", at10(0));
+    let keys = [n.plate(2), n.plate(1), n.plate(0), untied_of(&a.plate(3))];
+    let want = format!("mr: {}", AT10);
     let o = Cmd::new("verify")
         .card(&a)
         .net()
@@ -742,23 +754,36 @@ fn fj1_stub_at10_card_not_parent() {
             .net()
             .flag_card(&r5)
             .flag_card(&n)
-            .keys(&keys)
+            .keys(&[n.plate(2), n.plate(1), n.plate(0), a.plate(3)])
             .go(),
         0,
+    );
+    // With G's plate untied nothing names A's wallet: the parent alone does
+    // not make A right.
+    let o = Cmd::new("verify")
+        .card(&a)
+        .net()
+        .flag_card(&n)
+        .keys(&keys)
+        .go();
+    exit(&o, 1);
+    holds(
+        &err(&o),
+        "mr: key plates of another wallet may be among these: ",
     );
     let s_ = s_(&n);
     let o = Cmd::new("verify")
         .card(&a)
         .net()
         .flag_card(&s_)
-        .keys(&keys)
+        .keys(&[n.plate(2), n.plate(1), n.plate(0), a.plate(3)])
         .go();
     exit(&o, 0);
-    lacks(&all(&o), "minted for the parent card");
+    lacks(&all(&o), "made for the parent card");
 }
 
 #[test]
-fn fj1_stub_surplus_only_without_any_cards_stub() {
+fn fj1_second_plate_at_a_seat_is_refused() {
     let n = n();
     let s_ = s_(&n);
     let o = Cmd::new("verify")
@@ -775,7 +800,7 @@ fn fj1_stub_surplus_only_without_any_cards_stub() {
         "F's plate is not set aside: {}",
         out(&o)
     );
-    // Z-plate given too (after B-plate): set aside.
+    // Z-plate given too (after B-plate): no plate is set aside for its tie.
     let z = z_plate(&n);
     let o = Cmd::new("verify")
         .card(&s_)
@@ -783,8 +808,11 @@ fn fj1_stub_surplus_only_without_any_cards_stub() {
         .flag_card(&n)
         .keys(&[n.plate(0), z, n.plate(1), s_.plate(2), n.plate(2)])
         .go();
-    exit(&o, 0);
-    holds(&all(&o), "set aside");
+    exit(&o, 2);
+    holds(
+        &err(&o),
+        "plate 1 and plate 2 carry the same key: the same key is given twice; drop one",
+    );
 }
 
 #[test]
@@ -1117,6 +1145,23 @@ fn fj1_x2_unused_parent_seats_need_no_key() {
         vec![n.plate(1)],
         &ax.seat_checks("carol"),
     );
+    // Without N's seat @0 N's wallets are not known, and AX's is named by no
+    // plate: refused with the note that says which key is missing.
+    exit(&o, 1);
+    holds(
+        &err(&o),
+        &format!(
+            "note: the wallet that the key plates name was not compared: the key of seat @0 of card {} is missing",
+            n.digest
+        ),
+    );
+    let o = at4_run(
+        &ax,
+        false,
+        vec![words('F', 2)],
+        vec![untied_of(&n.plate(1))],
+        &ax.seat_checks("carol"),
+    );
     exit(&o, 0);
     assert_eq!(address_of(&o), carol_addr);
     let alice_ax = ax.seat_checks("alice");
@@ -1262,13 +1307,25 @@ fn seat_lines(o: &Output) -> Vec<String> {
 fn fj1_verify_at12_replaced() {
     let n = n();
     let s_ = s_(&n);
-    let o = Cmd::new("verify")
-        .card(&s_)
-        .net()
-        .flag_card(&n)
-        .seeds(&[words('F', 2), ms1(&seed('H', 2))])
-        .keys(&[n.plate(0), n.plate(1)])
-        .go();
+    let go = |plates: Vec<String>| {
+        Cmd::new("verify")
+            .card(&s_)
+            .net()
+            .flag_card(&n)
+            .seeds(&[words('F', 2), ms1(&seed('H', 2))])
+            .keys(&plates)
+            .go()
+    };
+    // The kept seats' plates were cut before S: alone they name N's wallets
+    // only, and `verify` refuses S's; the plate S's sheet prints names it.
+    let kept = vec![n.plate(0), n.plate(1)];
+    let o = go(kept.clone());
+    exit(&o, 1);
+    holds(
+        &err(&o),
+        "mr: key plates of another wallet may be among these: ",
+    );
+    let o = go([kept, vec![s_.plate(2)]].concat());
     exit(&o, 0);
     assert_eq!(seat_lines(&o), replaced_four(&n, &s_));
 }
@@ -1319,7 +1376,7 @@ fn fj1_at12_replaced_after_still_live() {
         .net()
         .flag_card(&s_)
         .seeds(&[words('F', 2), ms1(&seed('H', 2))])
-        .keys(&[n.plate(0), n.plate(1)])
+        .keys(&[n.plate(0), n.plate(1), s_.plate(2)])
         .go();
     exit(&o, 0);
     assert_eq!(seat_lines(&o), replaced_four(&n, &s_));
@@ -1328,7 +1385,7 @@ fn fj1_at12_replaced_after_still_live() {
         .net()
         .flag_card(&n)
         .seeds(&[words('F', 2), ms1(&seed('H', 2))])
-        .keys(&[n.plate(0), n.plate(1)])
+        .keys(&[n.plate(0), n.plate(1), s_.plate(2)])
         .go();
     assert_eq!(
         seat_lines(&o),
@@ -1376,7 +1433,7 @@ fn fj1_at12_replaced_names_a_card_that_uses_the_seat() {
         // Carol's form.
         let o = go(
             vec![words('F', 2), ms1(&seed('H', 2))],
-            vec![n.plate(0), n.plate(1), a.plate(3)],
+            vec![n.plate(0), n.plate(1), a.plate(3), s_.plate(2)],
             order,
         );
         exit(&o, 0);

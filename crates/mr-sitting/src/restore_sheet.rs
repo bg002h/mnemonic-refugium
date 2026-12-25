@@ -53,7 +53,9 @@ fn encode_public(records: &[String], network: Network) -> Result<String, String>
         .cloned()
         .collect();
     // The existing desktop importer accepts bound mk1 strings for each seat.
-    let plates = mr_codec::api::record_plates(cards, keys, network).map_err(|_| INVALID)?;
+    // A restore's own reading makes untied ones: they vouch for no wallet.
+    let plates = mr_codec::api::record_plates(cards, keys, network, mr_codec::api::PlateUse::Read)
+        .map_err(|_| INVALID)?;
     let mut text = String::from("# Refugium public kit v1\n# Creator recovery sheet\n");
     for r in records.iter().filter(|s| !s.starts_with('@')) {
         text.push_str(r);
@@ -229,7 +231,7 @@ pub(super) fn run(
                         .ok_or_else(|| (REFUSED, "Stopped displaying seeds.".into()))?;
                 }
             }
-            return Ok(if result.public_only.is_empty() {
+            let status = if result.public_only.is_empty() {
                 format!(
                     "Wallet recovered on {network} from native plates. Signing keys for every wallet seat were reproduced."
                 )
@@ -238,6 +240,10 @@ pub(super) fn run(
                     "Public wallet recovered on {network}. Private signing backups unverified for seats {:?}.",
                     result.public_only
                 )
+            };
+            return Ok(match result.warning {
+                Some(w) => format!("{status} {w}"),
+                None => status,
             });
         }
         let json = frame.creator_manifest().map_err(|e| (BAD, e.to_owned()))?;

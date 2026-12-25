@@ -394,8 +394,8 @@ fn rv_row_kit_twice() {
     let mut written = Vec::new();
     for (kind, id) in [
         ("mr1", "mr1-content-version-2"),
-        ("mk1", "mk1-content-version-1"),
-        ("mk1", "mk1-content-reserved-1"),
+        ("mk1", "mk1-content-version-2"),
+        ("mk1", "mk1-content-reserved-09"),
         ("mr1", "mr1-carried-md1-version-2"),
     ] {
         let mut s = rv_row(id);
@@ -1697,12 +1697,12 @@ fn ms_kit_view_public_kit_parts_in_order() {
         ),
         (
             "Public kit  Card 2  Part 1/2  Seat @1",
-            "mk1qpthuppqqsq3cl5g3hyc72r9lcpue0vss",
+            "mk1ppj7gapqpnyc72r9lcpue0vssqygrqyqs",
             "Fingerprint: c98f2865",
         ),
         (
             "Public kit  Card 2  Part 2/2  Seat @1",
-            "mk1qpthuppp8g3uwx9zgm7kc5frcmgewuszp",
+            "mk1ppj7gappgm7kc5frcmgewuszpt4fjqk48",
             "Fingerprint: c98f2865",
         ),
         (
@@ -1732,8 +1732,8 @@ fn ms_kit_view_public_kit_parts_in_order() {
 
 /// A public key plate of a mainnet key (the published BIP-32 test vector 1).
 const MAIN_PLATE: &str = "\
-mk1qpczrnpqqsqszqsrqs6yyxf7lcpcpqyqsqyqrq5qszqqspygkg0taadzlyzyv6uuerskr6txgzw222vxckz0ql5aeq0hxjfj0e5rn45da2dr
-mk1qpczrnpptkmg8slldmrmz5plqdtmlc0rg8gpc6072e2rpx2ke049z6pzlw52vqt58gqj57yka6xu9sy880psfgxj5t86qhhp352
+mk1ppqk4spqps6yyxf7lcpcpqyqsqyqrq5qszqqspygkg0taadzlyzyv6uuerskr6txgzw222vxckz0ql5aeq0hxhdks0pl7tge8lmx44pav5p0
+mk1ppqk4sppdmrmz5plqdtmlc0rg8gpc6072e2rpx2ke049z6pzlw52vqt58gqj57yka6xuypdtqc6sz3ct8drsk5lav
 ";
 
 /// The wallet card line of the public kit fixture, which decodes on every network.

@@ -71,9 +71,9 @@ pub struct MemberArgs {
     /// consents, but an open slot still needs --open-slot.
     #[arg(long)]
     pub for_spend: bool,
-    /// Seat a plate whose policy-id stub is not this card's.
+    /// Go on with key plates that name another wallet than the one the keys make.
     #[arg(long)]
-    pub accept_stub_mismatch: bool,
+    pub accept_tie_mismatch: bool,
     /// Use seeds nothing on the card confirms.
     #[arg(long)]
     pub accept_unconfirmed_seeds: bool,
@@ -120,7 +120,7 @@ impl crate::member::MemberArgs {
             form: _,
             guards,
             for_spend: _,
-            accept_stub_mismatch,
+            accept_tie_mismatch,
             accept_unconfirmed_seeds,
             seat_checks,
             min_deposit,
@@ -140,7 +140,7 @@ impl crate::member::MemberArgs {
             passphrase_flag: take(passphrase_flag),
             tip: tip.take_request(),
             guards: guards.take_request(),
-            accept_stub_mismatch: take(accept_stub_mismatch),
+            accept_tie_mismatch: take(accept_tie_mismatch),
             accept_unconfirmed_seeds: take(accept_unconfirmed_seeds),
             seat_checks: seat_checks.take_request(),
             min_deposit: take(min_deposit),

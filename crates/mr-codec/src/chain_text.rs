@@ -141,12 +141,9 @@ pub fn at9_not_given(k: usize, id: &str) -> String {
     format!("shape {k} (id {id}): its chain card was not given")
 }
 
-/// AT10 (spec §5d *The stub check across a chain*, L21115-21117).
-pub fn at10(seat: u8) -> String {
-    format!(
-        "seat @{seat}'s plate carries no stub of this addendum's shapes: check the plate and wallet. If this seat came from the parent card, give that card with `--card`"
-    )
-}
+/// AT10: an addendum read without its parent card, whose plates name a
+/// wallet but none of the addendum's.
+pub const AT10: &str = "no plate names this addendum's wallets: the plates were made for the parent card; give the parent card with --card";
 
 // ---- Section A+S: `create --addendum-to` and `create --supersedes` ----
 // Spec line numbers are at `53113fef` (`design/SPEC_refugium_mr1.md`).
@@ -732,20 +729,19 @@ fn source_text(s: KeySource) -> String {
 
 /// A chain-key line the run cannot fill (spec §5d L21813-21818): \<d\> the
 /// first chain card given whose shape uses the key, `origin` "--origin-
-/// fingerprint \<fp\>" or "--privacy-preserving", `stubs` the
-/// `--policy-id-stub <stub>` flags, `path` printed as `plates::show_path`
-/// prints it.
+/// fingerprint \<fp\>" or "--privacy-preserving", `path` printed as
+/// `plates::show_path` prints it. The plate is untied: a wallet's tie needs
+/// this key, which the run does not have.
 pub fn chain_key_copy_or_mint(
     k: &ChainKeyName,
     d: &str,
     origin: &str,
     path: &str,
-    stubs: &str,
     source: KeySource,
     kits: &[String],
 ) -> String {
     format!(
-        "if new to this set, mk1 plate for {}: copy seat @{}'s mk1 plate of card {d} from a kit of this set that holds one, or mint it: `mk encode --xpub XPUB {origin} --origin-path \"{path}\" {stubs}`, XPUB the xpub of the `[fingerprint/path]xpub` record {} exports at {path} ({})",
+        "if new to this set, mk1 plate for {}: copy seat @{}'s mk1 plate of card {d} from a kit of this set that holds one, or mint it: `mk encode --xpub XPUB {origin} --origin-path \"{path}\" --untied`, XPUB the xpub of the `[fingerprint/path]xpub` record {} exports at {path} ({})",
         chain_key_name(k),
         k.seat,
         source_text(source),

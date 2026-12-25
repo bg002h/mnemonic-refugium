@@ -981,6 +981,9 @@ fn pr_remint_without_the_parent_seed_on_shapes_and_later_cards() {
         f::key('K', 1, 1),
         format!("@2={}", hn.plate(2)),
     ];
+    // HN's plates name HN's wallets, and the new card's are made after them.
+    code(&remint(&flags, &keys, None), 1);
+    flags.push("--accept-tie-mismatch".to_owned());
     let again = remint(&flags, &keys, None);
     code(&again, 0);
     assert_eq!(c13::card_strings(&again), kept.strings);

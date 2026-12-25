@@ -146,6 +146,8 @@ pub(crate) enum Prompt {
 pub(crate) struct Recovered {
     pub records: Vec<String>,
     pub public_only: Vec<u8>,
+    /// The key plates name no wallet: said beside the result.
+    pub warning: Option<&'static str>,
 }
 
 impl Recovered {
@@ -239,6 +241,9 @@ pub(crate) fn recover(
             return Err("A scanned MK1 plate does not uniquely match the recovered wallet.".into());
         }
     }
+    // The plates as they were read, against the wallet that all keys make.
+    let held = mr_codec::app::ties::held(&sc, &seats.seats).map_err(|_| "Invalid wallet paths.")?;
+    let warning = plates_say(&card, network, &held, &keys, NOT_ONE_REFUGIUM)?;
     let records = crate::session::wallet_sheet::wallet_records(network, &plates.cards, &records)?;
     for seat in required {
         let value = prompt(Prompt::SeatCheck {
@@ -268,7 +273,40 @@ pub(crate) fn recover(
     Ok(Recovered {
         records,
         public_only,
+        warning,
     })
+}
+
+/// Key plates of which none names the wallet that the keys make.
+const NOT_ONE_REFUGIUM: &str =
+    "These key plates are not of one Refugium. A plate of another wallet may be among them.";
+/// Key plates that name no wallet.
+const NAME_NO_WALLET: &str =
+    "These key plates name no wallet. Compare the first two addresses with ones you know.";
+
+/// The verdict on the key plates `keys` of `card`, whose seats have the keys
+/// `held`: refused with `wrong` when some shape's keys make a wallet that no
+/// plate names, though one names another; the warning when they name none.
+pub(crate) fn plates_say(
+    card: &mr_codec::card::Card,
+    network: Network,
+    held: &[mr_codec::app::ties::Held],
+    keys: &[KeyInput],
+    wrong: &str,
+) -> Result<Option<&'static str>, String> {
+    use mr_codec::ties::Said;
+    let given = mr_codec::app::ties::Given {
+        keys,
+        seeds: None,
+        verb: SeatVerb::Verify,
+    };
+    let judged = mr_codec::app::ties::judged(std::slice::from_ref(card), 0, network, held, given)
+        .map_err(|_| "The key plates cannot be compared with the wallet card.")?;
+    match judged.map(|j| j.said()) {
+        Some(Said::Wrong) => Err(wrong.to_owned()),
+        Some(Said::Untied) => Ok(Some(NAME_NO_WALLET)),
+        Some(Said::Fine) | None => Ok(None),
+    }
 }
 
 /// The codec retains the seed-to-seat assignments from before applying explicit
@@ -468,7 +506,7 @@ pub(crate) fn same_wallet(left: &[String], right: &[String]) -> Result<bool, Str
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     fn pass(p: Prompt) -> Result<Zeroizing<String>, String> {
         match p {
@@ -663,5 +701,88 @@ mod tests {
             .cloned()
             .collect();
         assert_eq!(same_wallet(&records, &no_card), Ok(false));
+    }
+
+    /// Both seats' key plates of the fixture, plate `i` naming the wallets
+    /// `ties(own, i)`, `own` being the ties it is cut with: bound, `@i=mk1…`.
+    pub(crate) fn plates_naming(
+        m: &serde_json::Value,
+        ties: impl Fn(Vec<[u8; 4]>, usize) -> Vec<[u8; 4]>,
+    ) -> Vec<String> {
+        let public: Vec<String> = serde_json::from_value(m["public_records"].clone()).unwrap();
+        let of = |p: &str| {
+            let v = public.iter().filter(|s| s.starts_with(p));
+            v.cloned().collect::<Vec<_>>()
+        };
+        let cut = mr_codec::api::PlateUse::Cut;
+        mr_codec::api::record_plates(of("mr1"), of("@"), Network::Signet, cut)
+            .unwrap()
+            .iter()
+            .enumerate()
+            .map(|(i, plate)| {
+                let (binding, strings) = plate.split_once('=').unwrap();
+                let strings: Vec<&str> = strings.split(' ').collect();
+                let mut card = mk_codec::decode(&strings).unwrap();
+                card.wallet_ties = ties(card.wallet_ties, i);
+                format!("{binding}={}", mk_codec::encode(&card).unwrap().join(" "))
+            })
+            .collect()
+    }
+
+    /// Restore judges the wallet that all keys make by the plates as they
+    /// were read: right in silence, no wallet named with a warning, and
+    /// another wallet named with a stop that has no override.
+    #[test]
+    fn restore_judges_what_the_key_plates_name() {
+        const ODD: [u8; 4] = [0xde, 0xad, 0xbe, 0xef];
+        let (m, seeds) = crate::creator_verify::tests::fixture();
+        let public: Vec<String> = serde_json::from_value(m["public_records"].clone()).unwrap();
+        let read = |plates: &[String], seed: Option<&String>| {
+            let mut lines: Vec<String> = public
+                .iter()
+                .filter(|s| s.starts_with("mr1"))
+                .cloned()
+                .collect();
+            for p in plates {
+                let (_, strings) = p.split_once('=').unwrap();
+                lines.extend(strings.split(' ').map(str::to_owned));
+            }
+            lines.extend(seed.cloned());
+            let s = crate::sheet::scanner_batch(&lines.join("\n")).unwrap();
+            recover(&s, Network::Signet, |p| match p {
+                Prompt::SeatCheck { seat, set } => Ok(Zeroizing::new(
+                    public
+                        .iter()
+                        .find(|s| s.starts_with(&format!("--seat-check {set}:@{seat}=")))
+                        .unwrap()
+                        .clone(),
+                )),
+                other => pass(other),
+            })
+            .map(|r| r.warning)
+        };
+        let own = plates_naming(&m, |t, _| {
+            assert_eq!(t.len(), 1);
+            t
+        });
+        assert_eq!(read(&own, None), Ok(None));
+        let untied = plates_naming(&m, |_, _| Vec::new());
+        let none =
+            "These key plates name no wallet. Compare the first two addresses with ones you know.";
+        assert_eq!(read(&untied, None), Ok(Some(none)));
+        let odd = plates_naming(&m, |_, _| vec![ODD]);
+        let wrong = "These key plates are not of one Refugium. A plate of another wallet may be among them.";
+        assert_eq!(read(&odd, None), Err(wrong.to_owned()));
+        // One plate that names the wallet is enough; one beside plates that
+        // name nothing too.
+        for other in [vec![ODD], Vec::new()] {
+            let one = plates_naming(&m, |t, i| if i == 0 { t } else { other.clone() });
+            assert_eq!(read(&one, None), Ok(None));
+        }
+        // The seed at seat @0 fills its key: the plate at seat @1 is judged by
+        // the wallet that both make.
+        assert_eq!(read(&own[1..], Some(&seeds[1])), Ok(None));
+        assert_eq!(read(&untied[1..], Some(&seeds[1])), Ok(Some(none)));
+        assert_eq!(read(&odd[1..], Some(&seeds[1])), Err(wrong.to_owned()));
     }
 }

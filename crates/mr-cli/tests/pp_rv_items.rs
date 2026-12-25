@@ -20,7 +20,7 @@ pub const SEED_Z: &str = "zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zo
 const SEED_L: &str = "legal winner thank year wave sausage worth useful legal winner thank yellow";
 const SEED_AB: &str =
     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about";
-const PLATE_K0: &str = "mk1qpvlprpqqsqs464za2yte2ftlcpue0vssqygrqyqsqygpqyqsqyqgdv8e7plwsak59tq4kasmsq3cvfsvv972e3ynydysth38vyfpwahmtmg mk1qpvlprppp59ddq4y3hqzq42v0kqwyqczp69skq6k9jcrs6p803mdwnulgexwqxl7nsk5sczjmks4adt22z4k0s3n4ycral9qc5q4tts5v";
+const PLATE_K0: &str = "mk1ppsatgpqpjyte2ftlcpue0vssqygrqyqsqygpqyqsqyqgdv8e7plwsak59tq4kasmsq3cvfsvv972e3ynydysrg266p2glp7wxp5zlthtl8z mk1ppsatgpp3hqzq42v0kqwyqczp69skq6k9jcrs6p803mdwnulgexwqxl7nsk5sczjmks4adt22z4cw45gw5dv0sehm2ur4csf8";
 const SC_MIX0: &str = "230f94a666363f1d:@0=sc:f92b-5d51-1aba-6ec9-3769-882d-2eab-c68c";
 const K0: &str = "[88bca92b/270028'/1'/0']tpubDCzf4LxDMRUmHV8m4wMcpQH5mTK2qR6RabQgAY3GG58FGq71xSHSZYGdkQSt8W2qPSL9mP8vNFy5qU46yn4Pk85SyQ4xrvxykjXyaKt93uA";
 const K1: &str = "[244c267a/270028'/1'/1']tpubDDo2Qo3oiq4c4o55wJyvQVSRf6gbKVwQbF36z1YzaahCkAi1hdamcThM9fRKAs6J2cz9fvfEgjpNBh6f6HwEQHSgV3wNaTrca4DHFCbS4ZL";

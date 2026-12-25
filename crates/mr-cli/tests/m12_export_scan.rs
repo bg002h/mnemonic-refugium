@@ -54,7 +54,7 @@ fn m12_export_flag_card_extra() {
     let a = Fx::new(OH);
     let b = Fx::new(OH).rows(&["keep shift:+1"]);
     // One set of plates: both cards sit on the same origin paths, so b's
-    // (0, 0) stub differs from theirs, which `export` only warns of.
+    // wallet differs from the one they name, which `export` only warns of.
     let p = plates(&a);
     let mut rest: Vec<String> = vec!["--card".into()];
     rest.push(b.strings().join(" "));

@@ -80,7 +80,9 @@ fn run_row(r: &Row) -> Result<(), String> {
                 ))
             }
         }
-        "version" | "mismatch" | "field" | "kind" | "reserved" => refused(&r.strings, r.sentence),
+        "version" | "mismatch" | "field" | "kind" | "reserved" | "tie" => {
+            refused(&r.strings, r.sentence)
+        }
         "any" => refused(&r.strings, ""),
         "repair" => {
             refused(&r.strings, "")?;
@@ -98,12 +100,12 @@ fn run_row(r: &Row) -> Result<(), String> {
 fn versioning_vector_file_is_the_pinned_one() {
     assert_eq!(
         sha256::Hash::hash(VECTORS.as_bytes()).to_string(),
-        "0830e6a6f93930ac661bfc46ba0cff49c79c06d3f3ad9f937d83aa4ca3879fed"
+        "c57066b2784f7f5e2d212a0816de55df3f4da6f681c06b0cf67db6ca0f58e34f"
     );
     let count = |f: &str| rows().iter().filter(|r| r.format == f).count();
     assert_eq!(
         ["md1", "mr1", "mk1", "mt1", "ms1"].map(count),
-        [122, 114, 109, 65, 57]
+        [122, 114, 120, 65, 57]
     );
 }
 

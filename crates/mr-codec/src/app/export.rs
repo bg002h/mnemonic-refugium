@@ -796,6 +796,20 @@ pub fn run(
             &ex::spend_next(k, a.history),
             r,
         )?;
+        judge_plates(
+            &all,
+            ci,
+            network,
+            &sc,
+            &seating,
+            &choices,
+            crate::app::ties::Given {
+                keys: &keys.inputs,
+                seeds: seeds.as_ref().map(|s| &s.seeds[..]),
+                verb: SeatVerb::Export,
+            },
+            r,
+        )?;
         // Review M12 m-6: the heir file carries the card's rule and seat
         // outcome, so a card with no members says why.
         head.extend(rule_lines);
@@ -2079,6 +2093,78 @@ fn seat(
         r.line(format!("bound: {}", binding_list(&seating, keys, declared)));
     }
     Ok((sc, seating))
+}
+
+/// What the key plates say of the wallet they name ([`mr_codec::ties`]) for
+/// the shapes of card `ci`, the other cards' shapes counting for the
+/// verdict: a warning at most, but for an addendum whose plates were made
+/// for its parent card. With several seatings each one's line follows its
+/// number, and the warning that no plate names the wallet comes only when
+/// it holds in every seating.
+fn judge_plates(
+    cards: &[Card],
+    ci: usize,
+    network: Network,
+    sc: &SeatingCard,
+    seating: &Seating,
+    choices: &[Choice],
+    given: crate::app::ties::Given,
+    r: &mut Report,
+) -> Result<(), Failure> {
+    let undecided = !seating.undecided.is_empty() || !seating.candidates.is_empty();
+    let fills: Vec<&[Option<mr_codec::seating::SeatFill>]> = if !choices.is_empty() {
+        choices.iter().map(|c| &c.seats.seats[..]).collect()
+    } else if undecided {
+        // No seating is taken, so there is no wallet to name.
+        return Ok(());
+    } else {
+        vec![&seating.seats[..]]
+    };
+    let mut said = Vec::with_capacity(fills.len());
+    for f in &fills {
+        let first = crate::app::ties::held(sc, f)?;
+        let Some(j) = crate::app::ties::judged(cards, ci, network, &first, given)? else {
+            return Ok(());
+        };
+        let names = j
+            .shapes
+            .iter()
+            .zip(j.judge())
+            .any(|(s, v)| s.card == ci && matches!(v, mr_codec::ties::Verdict::Right(_)));
+        said.push((
+            j.report(SeatVerb::Export, &|c| c == ci, false, false),
+            names,
+        ));
+    }
+    if said.iter().all(|(s, _)| s.refusal.is_some()) {
+        if let Some(e) = said.swap_remove(0).0.refusal {
+            return Err(e.into());
+        }
+    }
+    let many = said.len() > 1;
+    let named = said.iter().any(|(_, names)| *names);
+    let mut seen = std::collections::BTreeSet::new();
+    for (k, (s, names)) in said.into_iter().enumerate() {
+        // A seating that no plate names, beside one that a plate names, is
+        // only a wrong try.
+        if many && named && !names {
+            continue;
+        }
+        for n in s.notes {
+            r.note(n);
+        }
+        for w in s.warnings {
+            r.warn(w);
+        }
+        for l in s.lines {
+            if many && names {
+                r.line(format!("seating {}: {l}", k + 1));
+            } else if seen.insert(l.clone()) {
+                r.line(l);
+            }
+        }
+    }
+    Ok(())
 }
 
 /// A stdout line's stderr copy (errata E52 R2-19): on a card whose run

@@ -38,12 +38,9 @@ pub struct SeatChain {
     /// An addendum's unused parent seats: the card seats no shape of it
     /// uses (spec §5d *Its unused parent seats*); empty on any other card.
     pub unused: BTreeSet<u8>,
-    /// The stubs of every other card given to the run, retired ones
-    /// included (spec §5d *The stub check across a chain*).
-    pub other_stubs: Vec<crate::plates::CardStubSet>,
-    /// AT10's condition: the card is an addendum and its parent (the base
-    /// card whose set id is its `parent_set_id`) is not among the cards
-    /// given.
+    /// The card is an addendum and its parent (the base card whose set id is
+    /// its `parent_set_id`) is not among the cards given (AT10's condition,
+    /// with [`crate::ties::Judged::parent_wanted`]).
     pub parent_missing: bool,
 }
 
@@ -171,14 +168,14 @@ impl SeatingCard {
             shape0_seats: card.header.shape0_mapping.clone(),
             chain: SeatChain {
                 unused,
-                other_stubs: Vec::new(),
                 parent_missing: addendum,
             },
         }
     }
 
-    /// The stubs of the card, every shape's ([`plates::CardStubSet`]).
-    pub fn stubs(&self) -> Result<plates::CardStubSet, Error> {
+    /// The card's shapes, shape 0 first: each one's payload and the card
+    /// seats it uses.
+    pub fn shapes(&self) -> Vec<(&Descriptor, Vec<u8>)> {
         let shape0: Vec<u8> = self
             .shape0_seats
             .clone()
@@ -189,7 +186,7 @@ impl SeatingCard {
                 .iter()
                 .map(|s| (&s.descriptor, s.seats.clone())),
         );
-        plates::CardStubSet::of_shapes(&shapes)
+        shapes
     }
 
     /// The card's sorted groups over every shape, as card seats
@@ -307,8 +304,6 @@ pub struct SeatingInputs<'a> {
     pub record_verb: Option<SeatVerb>,
     /// `export --child`.
     pub child: Option<ChildDecl>,
-    /// `--accept-stub-mismatch`.
-    pub accept_stub_mismatch: bool,
     /// A funded witness (`--funded-address <addr> --index I`) was given and
     /// checked.
     pub witness: bool,
@@ -334,7 +329,6 @@ impl<'a> SeatingInputs<'a> {
             verb,
             record_verb: None,
             child: None,
-            accept_stub_mismatch: false,
             witness: false,
             accept_unconfirmed: false,
             seat_checks: None,
@@ -654,6 +648,7 @@ impl Enumerated {
             untied: BTreeSet::new(),
             deferred_unconfirmed: None,
             tied: BTreeSet::new(),
+            tie_lines: Vec::new(),
             fingerprint_unmatched: BTreeSet::new(),
             set_id: [0; 8],
             unused: self.unused.clone(),
@@ -836,7 +831,7 @@ pub struct Seating {
     /// The **untied** seats (spec §5c, journeys r6 R6-1): a plate or, in
     /// `verify`, a record fills the seat, no given seed derives its key and
     /// no witness confirms it, and the card does not key the seat, whatever
-    /// fingerprint it declares there and whatever stub the plate carries
+    /// fingerprint it declares there and whatever wallet the plate names
     /// (journeys r7 R7-1, errata E57). Reported "filled by", never
     /// "confirmed"; a matching `--seat-check` moves the seat to
     /// [`Seating::tied`].
@@ -849,6 +844,10 @@ pub struct Seating {
     /// The seats a matching `--seat-check` tied for the run
     /// ([`Seating::apply_seat_checks`]).
     pub tied: BTreeSet<u8>,
+    /// What the run's key plates say of the wallet they name
+    /// ([`crate::ties::TieReport::lines`]), last in the seat report. Set by
+    /// the verb once every card given is read.
+    pub tie_lines: Vec<String>,
     /// The card's set id ([`SeatingCard::set_id`]), for the seat checks.
     pub set_id: [u8; 8],
     /// `member` and `address`: the seats ("@1, @2") a given seed fills that
@@ -1571,7 +1570,8 @@ impl Seating {
             Confirmation::Witness => "the funded witness".to_string(),
             Confirmation::SeatCheck(p) => format!("`--seat-check` value {p}"),
         };
-        self.seats
+        let mut report: Vec<String> = self
+            .seats
             .iter()
             .enumerate()
             .map(|(i, f)| match f {
@@ -1660,7 +1660,9 @@ impl Seating {
                         .join(", ")
                 ),
             })
-            .collect()
+            .collect();
+        report.extend(self.tie_lines.iter().cloned());
+        report
     }
 }
 
@@ -1670,7 +1672,7 @@ impl Seating {
     /// record fills (`Filler::Key`), with no funded witness confirming it
     /// and no given seed that filled or agreed with it, where the card does
     /// not key the seat, whatever fingerprint it declares there and whatever
-    /// stub the plate carries (journeys r7 R7-1). A seat in `rebound`
+    /// wallet the plate names (journeys r7 R7-1). A seat in `rebound`
     /// (an `@i=` binding put another key there) no longer counts a seed's
     /// line in [`Seating::seed_seats`]: that seed derived the key the
     /// binding replaced. A seat in [`Seating::tied`] stays tied.
@@ -1694,9 +1696,9 @@ impl Seating {
             // fingerprint ties nothing to a plate or record: it is a free
             // 4-byte label any plate can carry, so it confirms a seed that
             // has it, never a plate's or record's xpub (journeys r7 R7-1;
-            // errata E57). No stub ties any other seat: the template id is
-            // every card's of the template (§9 Q40), and the policy id
-            // hashes no xpub of an unkeyed seat. A record carries no stub.
+            // errata E57). Nor does the wallet a plate names: a tie is made
+            // of the keys the plates themselves give, and is a free 4-byte
+            // label too ([`crate::ties`]). A record names none.
             if card.keyed_xpub(seat).is_some() {
                 continue;
             }
@@ -2197,11 +2199,10 @@ fn untied_text(f: &SeatFill) -> (String, &'static str) {
 ///
 /// - **Keys.** Records fill seats only in `create`, `upgrade`, `decode` and
 ///   `verify`; in `member` and `address` they only confirm a seed's seat;
-///   `export` and `member --for-spend` refuse them. A plate none of whose
-///   stubs is any shape's is set aside when another plate at its path
-///   carries one (a surplus plate); otherwise the (0, 0) stub check
-///   refuses or warns ([`plates::check_stubs`]; spec §3 *Shapes*, "Plate
-///   stubs": a plate passes when any stub it carries is any shape's).
+///   `export` and `member --for-spend` refuse them. Every plate goes to
+///   seating, whatever wallet it names: the ties seat no plate, set none
+///   aside and refuse none here. The verdict on them is on the seating's
+///   outcome ([`crate::ties::Judged`]).
 /// - **Refusals by verb.** `verify`, `member` and `address` refuse an (a0)
 ///   mismatch, a keyed seat whose fingerprint no seed has, candidates, the
 ///   (e) case, a seat of a fingerprinted card no seed of its letter
@@ -2410,8 +2411,6 @@ struct Seater<'c, 'i> {
     /// The template's sorted groups (seatings that differ only inside one
     /// count once, spec §7).
     sorted: Vec<BTreeSet<u8>>,
-    /// The card's stubs, every shape's.
-    stubs: plates::CardStubSet,
     out: Seating,
 }
 
@@ -2473,11 +2472,9 @@ impl<'c, 'i> Seater<'c, 'i> {
                 _ => None,
             }
         });
-        let card_stubs = card.stubs().ok();
         let (seat_keys, confirmers) = match plates::keys_for_card(
             inputs.keys,
             inputs.record_verb.unwrap_or(verb),
-            card_stubs.as_ref(),
             &paths,
             card.has_fingerprints(),
         ) {
@@ -2529,7 +2526,7 @@ impl<'c, 'i> Seater<'c, 'i> {
             }
             Err(e) => return Err(e),
         };
-        let mut out = Seating {
+        let out = Seating {
             seats: vec![None; n],
             candidates: BTreeMap::new(),
             set_aside: Vec::new(),
@@ -2561,93 +2558,12 @@ impl<'c, 'i> Seater<'c, 'i> {
             untied: BTreeSet::new(),
             deferred_unconfirmed: None,
             tied: BTreeSet::new(),
+            tie_lines: Vec::new(),
             fingerprint_unmatched: BTreeSet::new(),
             set_id: card.set_id,
             unused: card.chain.unused.clone(),
         };
-        // A surplus plate whose stub is not the card's is set aside before
-        // seating (spec §2; on a keyed card either form is the card's).
-        let stub = card.stubs()?;
-        // A plate a card of the chain given beside this one matches passes
-        // (spec §5d *The stub check across a chain*).
-        let across = |stubs: &[[u8; 4]]| {
-            stub.matched_by(stubs) || card.chain.other_stubs.iter().any(|c| c.matched_by(stubs))
-        };
-        let carries = |k: &KeyInput| match &k.source {
-            crate::plates::KeySource::Plate { stubs } => across(stubs),
-            crate::plates::KeySource::Record => true,
-        };
-        let mut keys = Vec::new();
-        for k in &seat_keys {
-            let surplus = k.is_plate()
-                && !carries(k)
-                && seat_keys
-                    .iter()
-                    .any(|o| o.is_plate() && carries(o) && o.path == k.path);
-            if surplus {
-                let stubs = match &k.source {
-                    crate::plates::KeySource::Plate { stubs } => stubs
-                        .iter()
-                        .map(plates::stub_hex)
-                        .collect::<Vec<_>>()
-                        .join(", "),
-                    crate::plates::KeySource::Record => String::new(),
-                };
-                out.set_aside.push(format!(
-                    "{}: its stub {stubs} is not this card's (0, 0) stub {}: set aside before seating",
-                    k.label(),
-                    stub.shown()
-                ));
-            } else {
-                keys.push(*k);
-            }
-        }
-        // A plate at no seat's path is another set's: §4 sets it aside and
-        // prints it ([`plates::seat_keys`]), it never makes the rule fail,
-        // so the stub check leaves it out (errata E54 R4-3; journeys J1
-        // M-a, J4 M3).
-        let owned: Vec<KeyInput> = keys
-            .iter()
-            .filter(|k| paths.contains(&k.path))
-            .map(|k| (*k).clone())
-            .collect();
-        // AT10: an addendum read without its parent card whose plate
-        // matches no stub of the cards given (spec §5d).
-        let failing: Vec<&KeyInput> = owned
-            .iter()
-            .filter(|k| {
-                matches!(&k.source, crate::plates::KeySource::Plate { stubs } if !across(stubs))
-            })
-            .collect();
-        if card.chain.parent_missing && !failing.is_empty() {
-            let seat = (0..n)
-                .find(|&i| failing.iter().any(|k| k.path == paths[i]))
-                .unwrap_or(0);
-            return Err(Error::AddendumPlateNoStub(seat as u8));
-        }
-        let owned: Vec<KeyInput> = owned
-            .into_iter()
-            .filter(|k| match &k.source {
-                crate::plates::KeySource::Plate { stubs } => {
-                    stub.matched_by(stubs) || !across(stubs)
-                }
-                crate::plates::KeySource::Record => true,
-            })
-            .collect();
-        let card_fps: Vec<Fingerprint> = seat_fp
-            .iter()
-            .flatten()
-            .copied()
-            .filter(|f| *f != Fingerprint::from([0u8; 4]))
-            .collect();
-        out.warnings.extend(plates::check_stubs_on(
-            stub.clone(),
-            &owned,
-            verb,
-            inputs.accept_stub_mismatch,
-            inputs.witness,
-            &card_fps,
-        )?);
+        let keys = seat_keys;
         Ok(Seater {
             card,
             inputs,
@@ -2679,7 +2595,6 @@ impl<'c, 'i> Seater<'c, 'i> {
             kid_warnings: Vec::new(),
             fp_seed: BTreeMap::new(),
             sorted: card.sorted_groups()?,
-            stubs: stub,
             out,
         })
     }
@@ -4663,9 +4578,10 @@ impl<'c, 'i> Seater<'c, 'i> {
     }
 
     /// The ready `mk encode` command that mints seat `i`'s plate from `key`
-    /// (a record or plate at its path): the card's stub, the key's xpub, the
-    /// seat's declared fingerprint (`--privacy-preserving` on a card that
-    /// declares none) and its path (errata E53 batch N1, M-j).
+    /// (a record or plate at its path): the key's xpub, the seat's declared
+    /// fingerprint (`--privacy-preserving` on a card that declares none) and
+    /// its path (errata E53 batch N1, M-j). It names no wallet: the run ends
+    /// before a verdict on its keys.
     fn mint_for(&self, i: usize, key: &KeyInput) -> String {
         self.mint_for_xpub(i, &key.xpub)
     }
@@ -4673,7 +4589,7 @@ impl<'c, 'i> Seater<'c, 'i> {
     /// [`Seater::mint_for`] from the seat's xpub.
     fn mint_for_xpub(&self, i: usize, xpub: &Xpub) -> String {
         let fp = if self.fps { self.seat_fp[i] } else { None };
-        plates::mint_command(xpub, fp, &self.paths[i], &self.stubs.for_seat(i as u8))
+        plates::mint_command(xpub, fp, &self.paths[i], &[])
     }
 
     /// For each seat in `missing`, the given plates and records of an earlier

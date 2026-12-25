@@ -124,7 +124,10 @@ fn m12_export_stray_seed_whole_fill_count() {
     has(&o, W6);
     assert_eq!(seating_count(&out(&o)), vec![3], "{}", all(&o));
     let t = out(&o);
-    let labels: Vec<&str> = t.lines().filter(|l| l.starts_with("seating ")).collect();
+    let labels: Vec<&str> = t
+        .lines()
+        .filter(|l| l.starts_with("seating ") && !l.contains(": the key plates "))
+        .collect();
     assert_eq!(labels.len(), 3, "{t}");
     for l in labels {
         let at = |i: usize| {

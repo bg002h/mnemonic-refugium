@@ -1,4 +1,4 @@
-//! M10a stage C: keys from mk1 plates and records, the (0, 0) stub, the §4
+//! M10a stage C: keys from mk1 plates and records, the wallet a plate names, the §4
 //! seating rule, the seating precedence (a0), (a), (d), (b) or (c), (e),
 //! confirmations, and the letters at `create` (spec §2 "mk1 binding",
 //! "Records and surplus plates"; §4; §5c).
@@ -19,11 +19,12 @@ use mr_codec::corpus_m10a::{KeySpec, LettersCase, RuleCase, SeatCase, SeedSpec};
 use mr_codec::eval::{EpochAxis, Evaluator};
 use mr_codec::header::ChildLength;
 use mr_codec::plates::{
-    self, DEFAULT_K, KeyInput, KeySource, OriginGroup, SeatVerb, Slot, check_bound, check_stubs,
+    self, DEFAULT_K, KeyInput, KeySource, OriginGroup, SeatVerb, Slot, check_bound,
 };
 use mr_codec::seating::{
     self, Confirmation, CreateSeat, Filler, HotEntry, LetterInputs, Seating, SeatingInputs,
 };
+use mr_codec::ties::{Verdict, mk_flags, shape_tie, tie_hex};
 use mr_codec::{Error, Network};
 
 const T: Network = Network::Testnet;
@@ -94,9 +95,7 @@ fn key_at(position: usize, owner: &SeedSpec, p: &DerivationPath, with_fp: bool) 
     let seed = owner.seed().unwrap();
     KeyInput {
         position,
-        source: KeySource::Plate {
-            stubs: vec![[0; 4]],
-        },
+        source: KeySource::Plate { ties: vec![[0; 4]] },
         fingerprint: with_fp.then(|| seed.master_fingerprint()),
         path: p.clone(),
         xpub: seed.xpub_at(p, T).unwrap(),
@@ -111,49 +110,69 @@ fn slot(seat: u8, p: &DerivationPath, f: Option<Fingerprint>) -> Slot {
     }
 }
 
-// ------------------------------------------------------------------ stubs
+// ------------------------------------------------------------------- ties
 
-/// Spec §2 L1257: the plates' stub is the (0, 0) md1 card's form-aware
-/// identity: its template id when keyless, its `WalletPolicyId` when keyed.
+/// A plate at `seat` that names the wallet 01020304.
+fn odd(seat: u8) -> KeySpec {
+    KeySpec {
+        tie: Some([1, 2, 3, 4]),
+        ..KeySpec::plate(seat)
+    }
+}
+
+/// A 2-of-3's three plates, the one at seat @1 naming another wallet.
+fn mismatch_case(verb: SeatVerb) -> SeatCase {
+    let mut case = m3(verb);
+    case.keys = vec![KeySpec::plate(0), odd(1), KeySpec::plate(2)];
+    case
+}
+
+/// V2's text for [`mismatch_case`], whose keys make `t`.
+fn wrong_text(t: &[u8; 4]) -> String {
+    let t = tie_hex(t);
+    format!(
+        "key plates of another wallet may be among these: the keys make {t}, and no plate names it: plate 1 names no wallet; plate 2 names 01020304; plate 3 names no wallet. Do not make a plate again with {t}: it is the name of whatever these keys make, right or wrong. Compare each plate with the person who holds its seed."
+    )
+}
+
+/// The wallet a card's plates name is that of its (0, 0) md1 with every key:
+/// on a keyless card the seats' keys, on a keyed one the card's own.
 #[test]
-fn m10a_stub_from_member_00() {
-    let keyless = m3(SeatVerb::Verify).card().unwrap();
-    let want =
-        md_codec::identity::compute_wallet_descriptor_template_id(&keyless.descriptor).unwrap();
-    assert_eq!(
-        plates::card_stub(&keyless.descriptor).unwrap(),
-        want.as_bytes()[..4]
-    );
+fn m10a_tie_from_member_00() {
     let mut keyed = m3(SeatVerb::Verify);
     keyed.keyed = vec![0, 1, 2];
-    let keyed = keyed.card().unwrap();
-    let want = md_codec::identity::compute_wallet_policy_id(&keyed.descriptor).unwrap();
-    assert_eq!(
-        plates::card_stub(&keyed.descriptor).unwrap(),
-        want.as_bytes()[..4]
-    );
-    // A real card: the stub of its (0, 0) md1 string, as `mk encode
-    // --from-md1` reads it, is the card's stub.
+    let full = keyed.card().unwrap().descriptor;
+    let want = md_codec::compute_wallet_tie(&full).unwrap();
+    assert_eq!(judged(&m3(SeatVerb::Verify)).1, want);
+    assert_eq!(judged(&keyed).1, want);
+    // A real card: its (0, 0) md1 string read back is the card's descriptor.
     let d = c6::keyless(c6::SORTED3);
     let h = c6::header(&d, c6::NO_AXIS, c6::none().0, 1, true);
     let card = mr_codec::card::decode_string(&c6::raw_card(&h, &c6::conv(&d, None, T)), T).unwrap();
     let md1 = card.md1_00().unwrap();
     let from_md1 = md_codec::decode_md1_string(&md1.strings[0]).unwrap();
-    assert_eq!(
-        plates::card_stub(&from_md1).unwrap(),
-        plates::card_stub(card.descriptor()).unwrap()
-    );
+    let x = a().seed().unwrap();
+    let key = |i: u8| Some(x.xpub_at(&path(&format!("m/{i}'")), T).unwrap());
+    let seats = [0, 1, 2];
+    let tie = shape_tie(&from_md1, &seats, &key).unwrap();
+    assert!(tie.known().is_some());
+    assert_eq!(tie, shape_tie(card.descriptor(), &seats, &key).unwrap());
     let view = seating::SeatingCard::of(&card, T);
     assert_eq!(&view.descriptor, card.descriptor());
     assert_eq!(view.letters, vec![0, 1, 2]);
 }
 
-/// Spec §2 L1265: seat against (0, 0) and check stubs there only; member
-/// (1, 0)'s md1 has another identity, and the plates still pass.
+/// A plate names the wallet of member (0, 0) alone: member (1, 0) has another
+/// tie, and the plates name the card's all the same.
 #[test]
-fn m10a_stub_checked_only_at_00() {
+fn m10a_tie_only_of_member_00() {
     let text = "wsh(or_d(pk(@0),and_v(v:pkh(@1),after(1260000))))";
-    let d = c6::conv(&c6::keyless(text), None, T);
+    let mut case = SeatCase::new(text, vec![a(), b()], SeatVerb::Member);
+    let t = judged(&case).1;
+    let mut keyed = case.clone();
+    keyed.keyed = vec![0, 1];
+    let d = keyed.card().unwrap().descriptor;
+    assert_eq!(md_codec::compute_wallet_tie(&d).unwrap(), t);
     let axis = EpochAxis {
         delta_height: Some(52_560),
         ..EpochAxis::none()
@@ -161,328 +180,206 @@ fn m10a_stub_checked_only_at_00() {
     let ev = Evaluator::new(&d, axis, Vec::new()).unwrap();
     let m1 = ev.member(1, 0).unwrap();
     let (d1, _) = mr_codec::render::member_md1(&d, &m1).unwrap();
-    let stub = plates::card_stub(&d).unwrap();
-    assert_ne!(plates::card_stub(&d1).unwrap(), stub);
-    let mut case = SeatCase::new(text, vec![a(), b()], SeatVerb::Member);
-    case.keys = vec![KeySpec::plate(0), KeySpec::plate(1)];
-    let keys = case.key_inputs().unwrap();
-    let card = case.card().unwrap();
-    let stub = plates::card_stub(&card.descriptor).unwrap();
-    assert_eq!(
-        check_stubs(stub, &keys, SeatVerb::Member, false, false),
-        Ok(vec![])
-    );
+    assert_ne!(md_codec::compute_wallet_tie(&d1).unwrap(), t);
+    case.keys = (0..2)
+        .map(|i| KeySpec {
+            tie: Some(t),
+            ..KeySpec::plate(i)
+        })
+        .collect();
+    assert_eq!(judged(&case).0.judge(), vec![Verdict::Right(2)]);
 }
 
-fn mismatch_keys() -> (Vec<KeyInput>, [u8; 4]) {
-    let mut case = m3(SeatVerb::Member);
-    case.keys = vec![
-        KeySpec::plate(0),
-        KeySpec {
-            stub: Some([1, 2, 3, 4]),
-            ..KeySpec::plate(1)
-        },
-    ];
-    let card = case.card().unwrap();
-    (
-        case.key_inputs().unwrap(),
-        plates::card_stub(&card.descriptor).unwrap(),
-    )
-}
-
-/// Spec §2 L1267: a stub mismatch at (0, 0) is refused in every verb that
-/// emits a member or address; `--accept-stub-mismatch` prints the expected
-/// stub and each card's; `export` warns.
+/// Every verb that emits a member or an address refuses the plates when none
+/// names the wallet that the keys make; `--accept-tie-mismatch` says the same
+/// as a warning, and `export` warns.
 #[test]
-fn m10a_stub_mismatch_refused() {
-    let (keys, stub) = mismatch_keys();
-    let want = |verb: SeatVerb| Error::StubMismatch {
-        expected: plates::stub_hex(&stub),
-        plates: "plate 2 carries 01020304".into(),
-        advice: plates::stub_advice(verb, 1),
-        foreign: String::new(),
-    };
-    for verb in [
-        SeatVerb::Create,
-        SeatVerb::Upgrade,
-        SeatVerb::Member,
-        SeatVerb::Address,
-        SeatVerb::ForSpend,
+fn m10a_tie_mismatch_refused() {
+    let (j, t) = judged(&mismatch_case(SeatVerb::Member));
+    assert_eq!(j.judge(), vec![Verdict::Wrong]);
+    let text = wrong_text(&t);
+    let every = |_: usize| true;
+    // Each verb's advice names only its own flags: `upgrade` alone takes
+    // `--funded-address`.
+    for (verb, name, end) in [
+        (SeatVerb::Create, "create", "."),
+        (
+            SeatVerb::Upgrade,
+            "upgrade",
+            "; or confirm the keys with --funded-address ADDRESS --index I.",
+        ),
+        (SeatVerb::Member, "member", "."),
+        (SeatVerb::Address, "address", "."),
+        (SeatVerb::ForSpend, "member --for-spend", "."),
     ] {
+        let r = j.report(verb, &every, false, false);
+        let Some(Error::TieMismatch { card: 0, .. }) = &r.refusal else {
+            panic!("{verb:?}: {r:?}");
+        };
         assert_eq!(
-            check_stubs(stub, &keys, verb, false, false).unwrap_err(),
-            want(verb),
-            "{verb:?}"
+            r.refusal.unwrap().to_string(),
+            format!(
+                "{text} If you know that these keys belong together, pass --accept-tie-mismatch to mr {name}, and compare the first two addresses before you trust it{end}"
+            )
+        );
+        let r = j.report(verb, &every, true, false);
+        assert!(r.refusal.is_none(), "{verb:?}");
+        assert_eq!(
+            r.warnings,
+            vec![format!(
+                "{text} Accepted by --accept-tie-mismatch. Compare the first two addresses with ones you know before you trust it."
+            )]
         );
     }
-    // Each verb's advice names only its own flags (review M11 m-6): only
-    // `upgrade` takes `--funded-address`.
-    assert_eq!(
-        want(SeatVerb::Upgrade).to_string(),
-        format!(
-            "the mk1 plates are not bound to this card: its (0, 0) stub is {}; plate 2 carries 01020304: pass `--accept-stub-mismatch` to `mr upgrade` to use it, or confirm the keys with `--funded-address ADDRESS --index I`",
-            plates::stub_hex(&stub)
-        )
-    );
-    assert_eq!(
-        want(SeatVerb::Member).to_string(),
-        format!(
-            "the mk1 plates are not bound to this card: its (0, 0) stub is {}; plate 2 carries 01020304: pass `--accept-stub-mismatch` to `mr member` to use it",
-            plates::stub_hex(&stub)
-        )
-    );
-    let lines = check_stubs(stub, &keys, SeatVerb::Member, true, false).unwrap();
-    assert_eq!(lines.len(), 1);
-    assert!(lines[0].contains(&plates::stub_hex(&stub)), "{lines:?}");
-    assert!(lines[0].contains("plate 2 carries 01020304"), "{lines:?}");
-    let lines = check_stubs(stub, &keys, SeatVerb::Export, false, false).unwrap();
-    assert!(lines[0].contains("plate 2 carries 01020304"), "{lines:?}");
-    // Records carry no stub.
+    let r = j.report(SeatVerb::Export, &every, false, false);
+    assert!(r.refusal.is_none());
+    assert_eq!(r.warnings, vec![text]);
+    // Records name nothing: no word on ties.
     let mut case = m3(SeatVerb::Verify);
     case.keys = vec![KeySpec::record(0)];
-    let records = case.key_inputs().unwrap();
-    assert_eq!(
-        check_stubs([9; 4], &records, SeatVerb::Create, false, false),
-        Ok(vec![])
-    );
+    let (j, _) = judged(&case);
+    assert_eq!(j.judge(), vec![Verdict::NoPlate]);
+    let r = j.report(SeatVerb::Verify, &every, false, false);
+    assert!(r.lines.is_empty() && r.warnings.is_empty() && r.notes.is_empty());
 }
 
-/// Spec §2 L2185 (r43 I-3, r44 M-3, RB R0 r1 m-1): `verify` fails on a
-/// stub mismatch, with no override (`--accept-stub-mismatch` and a funded
-/// witness are not `verify`'s), in its own text naming the plate, both
-/// stubs and the remedy; a surplus plate set aside fails nothing.
+/// `verify` fails with no override: `--accept-tie-mismatch` and a funded
+/// witness are not `verify`'s, and its text names neither.
 #[test]
-fn m10a_stub_mismatch_verify_fails() {
-    let (keys, stub) = mismatch_keys();
-    let want = Error::StubMismatchVerify {
-        expected: plates::stub_hex(&stub),
-        plates: "plate 2 carries 01020304".into(),
-        foreign: String::new(),
-    };
+fn m10a_tie_mismatch_verify_fails() {
+    let (j, t) = judged(&mismatch_case(SeatVerb::Verify));
     for (accept, witness) in [(false, false), (true, false), (false, true), (true, true)] {
+        let r = j.report(SeatVerb::Verify, &|_| true, accept, witness);
+        let e = r.refusal.expect("refused");
         assert_eq!(
-            check_stubs(stub, &keys, SeatVerb::Verify, accept, witness).unwrap_err(),
-            want,
+            e.to_string(),
+            wrong_text(&t),
             "accept {accept} witness {witness}"
         );
     }
-    let text = want.to_string();
+}
+
+/// A funded witness downgrades the refusal to a warning.
+#[test]
+fn m10a_tie_mismatch_downgrade_funded_witness() {
+    let (j, t) = judged(&mismatch_case(SeatVerb::Upgrade));
+    let r = j.report(SeatVerb::Upgrade, &|_| true, false, true);
+    assert!(r.refusal.is_none());
     assert_eq!(
-        text,
-        format!(
-            "verify fails: the mk1 plates are not bound to this card: its (0, 0) stub is {}; plate 2 carries 01020304: for a kept seat, retry with --card PREDECESSOR first. Otherwise re-mint that plate before engraving",
-            plates::stub_hex(&stub)
-        )
+        r.warnings,
+        vec![format!(
+            "{} The funded witness confirms the keys.",
+            wrong_text(&t)
+        )]
     );
-    assert!(!text.contains("--accept-stub-mismatch"));
-    assert!(!text.contains("--funded-address"));
-    // Through a `verify` seating too.
-    let mut case = m3(SeatVerb::Verify);
-    case.keys = vec![
-        KeySpec::plate(0),
-        KeySpec {
-            stub: Some([1, 2, 3, 4]),
-            ..KeySpec::plate(1)
-        },
-        KeySpec::plate(2),
-    ];
-    assert!(matches!(
-        case.run().unwrap_err(),
-        Error::StubMismatchVerify { .. }
-    ));
-    // A surplus plate set aside (another plate at its path carries the
-    // card's stub) is reported as set aside and fails nothing.
-    let mut case = m3(SeatVerb::Verify);
-    case.keys = vec![
-        KeySpec::plate(0),
-        KeySpec::plate(1),
-        KeySpec::plate(2),
-        KeySpec {
-            stub: Some([1, 2, 3, 4]),
-            ..KeySpec::plate_of(1, SeedSpec::tag(1, "old-b"))
-        },
-    ];
-    let s = case.run().unwrap();
-    assert!(has(&s.set_aside, "plate 4"), "{:?}", s.set_aside);
-    // `export` still only warns.
-    assert!(check_stubs(stub, &keys, SeatVerb::Export, false, false).is_ok());
 }
 
-/// Spec §2 L1271: a funded witness downgrades the refusal to a loud warning
-/// that prints the same stubs.
+/// No plate is set aside before seating because of the wallet it names: a
+/// second plate at a seat makes the seating rule fail, whatever it names.
 #[test]
-fn m10a_stub_mismatch_downgrade_funded_witness() {
-    let (keys, stub) = mismatch_keys();
-    let lines = check_stubs(stub, &keys, SeatVerb::Address, false, true).unwrap();
-    assert_eq!(lines.len(), 1);
-    assert!(lines[0].contains(&plates::stub_hex(&stub)));
-    assert!(lines[0].contains("plate 2 carries 01020304"));
-    assert!(check_stubs(stub, &keys, SeatVerb::Address, false, false).is_err());
+fn m10a_no_plate_set_aside_for_its_tie() {
+    for tie in [None, Some([1, 2, 3, 4])] {
+        let mut case = m3(SeatVerb::Verify);
+        case.keys = vec![
+            KeySpec::plate(0),
+            KeySpec::plate(1),
+            KeySpec::plate(2),
+            KeySpec {
+                tie,
+                ..KeySpec::plate_of(1, SeedSpec::tag(1, "old-b"))
+            },
+        ];
+        // (Errata E53 batch N1, M-f: a plate whose fingerprint no seat
+        // declares is named by `SeatingRulePlate`.)
+        assert!(matches!(
+            case.run().unwrap_err(),
+            Error::SeatingRule { .. } | Error::SeatingRulePlate { .. }
+        ));
+    }
 }
 
-/// Spec §2 L1292: a surplus plate whose stub is not the card's is set aside
-/// before seating; with the card's stub it is a surplus plate and the rule
-/// fails.
+/// A tie is printed as `mk encode --tie` takes it (8 lower-case hex digits);
+/// it depends on the keys, and on no fingerprint.
 #[test]
-fn m10a_plate_stub_mismatch_set_aside() {
-    let mut case = m3(SeatVerb::Verify);
-    case.keys = vec![
-        KeySpec::plate(0),
-        KeySpec::plate(1),
-        KeySpec::plate(2),
-        KeySpec {
-            stub: Some([1, 2, 3, 4]),
-            ..KeySpec::plate_of(1, SeedSpec::tag(1, "old-b"))
-        },
-    ];
-    let s = case.run().unwrap();
-    assert_eq!(fill(&s, 1).filler, Filler::Key(2));
-    assert!(has(&s.set_aside, "plate 4"), "{:?}", s.set_aside);
-    assert!(has(&s.set_aside, "stub"), "{:?}", s.set_aside);
-    case.keys[3].stub = None;
-    // (Errata E53 batch N1, M-f: a plate whose fingerprint no seat declares
-    // is named by `SeatingRulePlate`.)
-    assert!(matches!(
-        case.run().unwrap_err(),
-        Error::SeatingRule { .. } | Error::SeatingRulePlate { .. }
-    ));
-}
-
-/// Spec §2 L1297: the template-id stub, printed as `mk encode
-/// --policy-id-stub` takes it (8 lower-case hex digits).
-#[test]
-fn m10a_stub_template_id_form() {
-    let card = m3(SeatVerb::Create).card().unwrap();
-    let stub = plates::card_stub(&card.descriptor).unwrap();
-    let h = plates::stub_hex(&stub);
+fn m10a_tie_printed_form() {
+    let t = judged(&m3(SeatVerb::Create)).1;
+    let h = tie_hex(&t);
     assert_eq!(h.len(), 8);
     assert!(
         h.chars()
             .all(|c| c.is_ascii_hexdigit() && !c.is_ascii_uppercase())
     );
-    let id = md_codec::identity::compute_wallet_descriptor_template_id(&card.descriptor).unwrap();
-    let want = bitcoin::hex::DisplayHex::to_lower_hex_string(&id.as_bytes()[..4]);
-    assert_eq!(h, want);
-    // The template id does not depend on the keys or fingerprints.
-    let mut other = SeatCase::new(M3, vec![a2(), b(), c()], SeatVerb::Create);
-    other.fingerprints = false;
-    assert_eq!(
-        plates::card_stub(&other.card().unwrap().descriptor).unwrap(),
-        stub
-    );
+    assert_eq!(mk_flags(&[t]), format!("--tie {h}"));
+    assert_eq!(mk_flags(&[]), "--untied");
+    let mut bare = m3(SeatVerb::Create);
+    bare.fingerprints = false;
+    assert_eq!(judged(&bare).1, t);
+    let other = SeatCase::new(M3, vec![a2(), b(), c()], SeatVerb::Create);
+    assert_ne!(judged(&other).1, t);
 }
 
-/// Spec §2 L1308: keys derived from seeds get no stub check.
+/// Keys derived from seeds are in the wallet the keys make, and in no count.
 #[test]
-fn m10a_stub_not_applied_to_seed_keys() {
+fn m10a_tie_not_applied_to_seed_keys() {
     let mut case = m3(SeatVerb::Member);
     case.seeds = vec![a(), b(), c()];
-    let s = case.run().unwrap();
-    assert!(!has(&s.warnings, "stub"), "{:?}", s.warnings);
-    // A plate with a wrong stub is still refused beside the seeds.
+    let (j, t) = judged(&case);
+    assert_eq!(j.judge(), vec![Verdict::NoPlate]);
+    assert!(case.run().unwrap().tie_lines.is_empty());
+    // One plate beside two seeds: the count is of plates.
     case.seeds = vec![a(), b()];
     case.keys = vec![KeySpec {
-        stub: Some([1, 2, 3, 4]),
+        tie: Some(t),
         ..KeySpec::plate(2)
     }];
-    assert!(matches!(
-        case.run().unwrap_err(),
-        Error::StubMismatch { .. }
-    ));
+    let (j, _) = judged(&case);
+    let r = j.report(SeatVerb::Member, &|_| true, false, false);
+    assert_eq!(
+        r.lines,
+        vec![format!(
+            "the key plates name this wallet: {} (1 of 1)",
+            tie_hex(&t)
+        )]
+    );
+    // A plate that names another wallet is refused beside the seeds.
+    case.keys = vec![odd(2)];
+    assert_eq!(judged(&case).0.judge(), vec![Verdict::Wrong]);
 }
 
-/// Spec §2 "mk1 binding" (spec PR 24, journeys r3 R2-X4, §9 Q40
-/// ruled by the owner): on a keyed card the stub check at (0, 0) accepts a plate
-/// carrying the card's `WalletPolicyId` or its template id, in every verb;
-/// a plate carrying neither is refused (`verify` fails, `export` warns),
-/// the expected stub printed in both forms; a keyless card accepts its
-/// template id alone.
+/// A keyed card's plates name the same wallet as a keyless card's of the same
+/// keys: one value, in place of the policy id and the template id.
 #[test]
-fn m10a_stub_keyed_template_id() {
-    let mut keyed = m3(SeatVerb::Member);
-    keyed.keyed = vec![0];
-    let card = keyed.card().unwrap();
-    let pid = plates::card_stub(&card.descriptor).unwrap();
-    let tid = md_codec::identity::compute_wallet_descriptor_template_id(&card.descriptor).unwrap();
-    let tid = [
-        tid.as_bytes()[0],
-        tid.as_bytes()[1],
-        tid.as_bytes()[2],
-        tid.as_bytes()[3],
-    ];
-    assert_ne!(pid, tid);
-    for verb in [
-        SeatVerb::Member,
-        SeatVerb::Address,
-        SeatVerb::ForSpend,
-        SeatVerb::Verify,
-        SeatVerb::Export,
-        SeatVerb::Create,
-        SeatVerb::Upgrade,
-    ] {
-        for stub in [pid, tid] {
-            let mut case = keyed.clone();
-            case.verb = verb;
-            case.keys = vec![
-                KeySpec {
-                    stub: Some(stub),
-                    ..KeySpec::plate(1)
-                },
-                KeySpec {
-                    stub: Some(stub),
-                    ..KeySpec::plate(2)
-                },
-            ];
-            let s = case.run().unwrap_or_else(|e| panic!("{verb:?}: {e}"));
-            assert!(!has(&s.warnings, "stub"), "{verb:?}: {:?}", s.warnings);
+fn m10a_tie_keyed_card() {
+    let t = judged(&m3(SeatVerb::Member)).1;
+    for keyed in [vec![0], vec![0, 1, 2]] {
+        let mut case = m3(SeatVerb::Member);
+        case.keyed = keyed.clone();
+        let (j, got) = judged(&case);
+        assert_eq!(got, t, "{keyed:?}");
+        assert_eq!(j.judge(), vec![Verdict::NoPlate]);
+        case.keys = (1..3)
+            .map(|i| KeySpec {
+                tie: Some(t),
+                ..KeySpec::plate(i)
+            })
+            .collect();
+        assert_eq!(judged(&case).0.judge(), vec![Verdict::Right(2)]);
+        // The template id of the card names no wallet here.
+        let id = md_codec::identity::compute_wallet_descriptor_template_id(
+            &case.card().unwrap().descriptor,
+        )
+        .unwrap();
+        let id: [u8; 4] = id.as_bytes()[..4].try_into().unwrap();
+        for k in &mut case.keys {
+            k.tie = Some(id);
         }
-    }
-    let both = format!(
-        "{} (the `WalletPolicyId`) or {} (the template id)",
-        plates::stub_hex(&pid),
-        plates::stub_hex(&tid)
-    );
-    let mut case = keyed.clone();
-    case.keys = vec![
-        KeySpec {
-            stub: Some(tid),
-            ..KeySpec::plate(1)
-        },
-        KeySpec {
-            stub: Some([1, 2, 3, 4]),
-            ..KeySpec::plate(2)
-        },
-    ];
-    match case.run().unwrap_err() {
-        Error::StubMismatch { expected, .. } => assert_eq!(expected, both),
-        e => panic!("{e}"),
-    }
-    case.verb = SeatVerb::Verify;
-    match case.run().unwrap_err() {
-        Error::StubMismatchVerify { expected, .. } => assert_eq!(expected, both),
-        e => panic!("{e}"),
-    }
-    case.verb = SeatVerb::Export;
-    let s = case.run().unwrap();
-    assert!(
-        has(
-            &s.warnings,
-            &format!("stub mismatch: this card's (0, 0) stub is {both}; plate 2 carries 01020304")
-        ),
-        "{:?}",
-        s.warnings
-    );
-    // A keyless card: its template id alone, printed in one form.
-    let mut keyless = m3(SeatVerb::Member);
-    keyless.keys = vec![KeySpec {
-        stub: Some([1, 2, 3, 4]),
-        ..KeySpec::plate(2)
-    }];
-    keyless.seeds = vec![a(), b()];
-    let stub = plates::card_stub(&keyless.card().unwrap().descriptor).unwrap();
-    match keyless.run().unwrap_err() {
-        Error::StubMismatch { expected, .. } => assert_eq!(expected, plates::stub_hex(&stub)),
-        e => panic!("{e}"),
+        // With every key on the card the comparison of the keys decides.
+        let want = if keyed.len() == 3 {
+            Verdict::Keyed
+        } else {
+            Verdict::Wrong
+        };
+        assert_eq!(judged(&case).0.judge(), vec![want]);
     }
 }
 
@@ -515,12 +412,18 @@ fn m10a_record_keys_only_create_upgrade_decode_verify() {
     }
     for verb in [SeatVerb::Export, SeatVerb::ForSpend] {
         let e = plates::keys_for(&keys, verb).unwrap_err();
+        let k = &keys[1];
         assert_eq!(
             e,
             Error::RecordNotAKey {
                 position: 2,
                 verb: verb.name(),
-                mint: String::new(),
+                mint: format!(
+                    "`mk encode --xpub {} --origin-fingerprint {} --origin-path \"m/{}\" --untied`",
+                    k.xpub,
+                    k.fingerprint.expect("a fingerprint"),
+                    k.path
+                ),
             }
         );
     }
@@ -1082,9 +985,7 @@ fn m10a_seat_a0_same_key_compare() {
     x.parent_fingerprint = fp("deadbeef");
     let plate = KeyInput {
         position: 1,
-        source: KeySource::Plate {
-            stubs: vec![plates::card_stub(&card.descriptor).unwrap()],
-        },
+        source: KeySource::Plate { ties: Vec::new() },
         fingerprint: None,
         path: paths[0].clone(),
         xpub: x,

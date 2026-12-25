@@ -1705,8 +1705,17 @@ pub(crate) fn later_kits(
         .collect();
     cards.push(new_card);
     let mut keys: Vec<ChainKey> = Vec::new();
+    // The keys that some shape uses whose tie the run cannot work out.
+    let mut unknown: BTreeSet<usize> = BTreeSet::new();
     for c in &cards {
-        let stubs = mr_codec::plates::CardStubSet::of_card(c)?;
+        // The keys the run has on this card: the card's own, and the run's
+        // at the same seat and path (a placeholder's seat is in no shape of
+        // the new card).
+        let card_ties = mr_codec::ties::CardTies::of_card_with(c, &|i| {
+            let at = c.card_seats().paths.get(usize::from(i))?;
+            let k = inputs.get(usize::from(i))?;
+            (ch.used.contains(&i) && k.path == mr_codec::hot::derivation_path(at)).then_some(k.xpub)
+        })?;
         let hot = hot_of(c);
         let used: BTreeSet<u8> = (0..c.shape_count())
             .filter_map(|k| c.shape(k).ok())
@@ -1740,7 +1749,7 @@ pub(crate) fn later_kits(
                         path: path.clone(),
                         fingerprint: None,
                         xpub: None,
-                        stubs: Vec::new(),
+                        ties: Vec::new(),
                         first_card: c.digest().to_hex(),
                         source,
                         hot_of,
@@ -1757,12 +1766,19 @@ pub(crate) fn later_kits(
                     .copied()
                     .flatten();
             }
-            for st in stubs.for_seat(i) {
-                if !k.stubs.contains(&st) {
-                    k.stubs.push(st);
+            let of_card = card_ties.for_seat(i);
+            if of_card.is_empty() {
+                unknown.insert(at);
+            }
+            for t in of_card {
+                if !k.ties.contains(&t) {
+                    k.ties.push(t);
                 }
             }
         }
+    }
+    for at in unknown {
+        keys[at].ties.clear();
     }
     // The run holds a key where a `--keys` value (position > 0) of the new
     // card is at that key's path.

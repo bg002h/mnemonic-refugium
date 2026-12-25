@@ -73,10 +73,9 @@ stop. For each seat it names:
    the md1's own key, below), never by typing a value:
    - a plate or record: give the export in its place, or mint the mk1
      plate again from it with `mk encode --xpub XPUB
-     --origin-fingerprint FP --origin-path "PATH" --policy-id-stub
-     STUB`, XPUB and PATH the export's, FP the export's or the
-     `00000000` the card declares for the seat, STUB the one `mr
-     decode` prints for the card (on a card without fingerprints,
+     --origin-fingerprint FP --origin-path "PATH" --untied`, XPUB and
+     PATH the export's, FP the export's or the `00000000` the card
+     declares for the seat (on a card without fingerprints,
      `--privacy-preserving` in place of `--origin-fingerprint FP`);
    - an md1 whose fingerprint for the seat is missing or differs from
      the export's: encode the md1 again with md, `md encode "TEMPLATE"
@@ -2358,8 +2357,9 @@ pub enum Error {
         /// The verb.
         verb: &'static str,
         /// The ready `mk encode` command that mints the record's plate
-        /// (the card's stub, the record's key, fingerprint and path); empty
-        /// when the stub is not known (errata E53 batch N1, M-j). For a
+        /// (the record's key, fingerprint and path; `--untied`, since no
+        /// verdict was given on it); empty when the card's paths are not
+        /// known (errata E53 batch N1, M-j). For a
         /// record at no seat path of the card, a note on its path in place
         /// of the command (journeys r7 R7-12: a plate minted there is
         /// refused in turn).
@@ -2381,46 +2381,18 @@ pub enum Error {
         /// The given seed that fills it (its position).
         seed: usize,
     },
-    /// The plates' stubs do not match the card's (0, 0) stub (spec §2).
-    /// A plate whose fingerprint is none the card declares either is named
-    /// as looking like another card's, in `verify`'s words (errata E52
-    /// R2-17, "Minors M1: review r1 fold" N-1).
-    #[error(
-        "the mk1 plates are not bound to this card: its (0, 0) stub is {expected}; {plates}: {}",
-        if foreign.is_empty() { advice.clone() } else { format!("{}; if it is this card's, {advice}", foreign_plate_text(foreign)) }
-    )]
-    StubMismatch {
-        /// The card's stub, 8 hex digits.
-        expected: String,
-        /// Each mismatching plate and its stubs ("plate 2 carries 1a2b3c4d").
-        plates: String,
-        /// What the refusing verb offers, naming only its own flags
-        /// ([`crate::plates::stub_advice`], review M11 m-6).
+    /// A shape's keys make a wallet that none of its key plates names, and
+    /// at least one of them names another ([`crate::ties::Judged::report`]):
+    /// a plate of another wallet may be among them.
+    #[error("{text}{advice}")]
+    TieMismatch {
+        /// The shape's card, by its place in the run (0: the positional or
+        /// the new one).
+        card: usize,
+        /// What the plates name.
+        text: String,
+        /// How the verb goes on; empty in `verify`, which has no override.
         advice: String,
-        /// The mismatching plates whose fingerprint the card does not
-        /// declare either, as [`Error::StubMismatchVerify`]'s; empty when
-        /// none.
-        foreign: String,
-    },
-    /// `verify` fails on a stub mismatch at (0, 0), with no override (spec
-    /// §2, r43 I-3, r44 M-3): a mismatched plate must be re-minted before
-    /// engraving.
-    /// A plate whose fingerprint is none the card declares too is named as
-    /// looking like another card's (errata E52 R2-17, journey J7 N5).
-    #[error(
-        "verify fails: the mk1 plates are not bound to this card: its (0, 0) stub is {expected}; {plates}: {}",
-        if foreign.is_empty() { format!("for a kept seat, retry with --card PREDECESSOR first. Otherwise re-mint {} before engraving", if plates.contains("; ") { "those plates" } else { "that plate" }) } else { format!("{}; re-mint a plate only if it is this card's", foreign_plate_text(foreign)) }
-    )]
-    StubMismatchVerify {
-        /// The card's stub, 8 hex digits.
-        expected: String,
-        /// Each mismatching plate and its stubs ("plate 2 carries 1a2b3c4d").
-        plates: String,
-        /// The mismatching plates whose fingerprint the card does not
-        /// declare either, each "plate k looks like another card's plate
-        /// (stub …, fp …): check that you hold this card's kit"; empty when
-        /// none.
-        foreign: String,
     },
     /// Two keys are the same key (spec §4: "Duplicate keys are refused (BIP
     /// 388)").
@@ -3912,11 +3884,13 @@ pub enum Error {
         m: usize,
     },
 
-    /// AT10 (spec §5d *The stub check across a chain*): a run on an
-    /// addendum without its parent card, a plate at seat `.0`'s path
-    /// failing the stub check (the lowest such seat).
-    #[error("{}", crate::chain_text::at10(*.0))]
-    AddendumPlateNoStub(u8),
+    /// AT10: a run on an addendum without its parent card, with a plate that
+    /// names a wallet and none that names one of the addendum's.
+    #[error("{}", crate::chain_text::AT10)]
+    AddendumParentWanted {
+        /// The addendum, by its place in the run.
+        card: usize,
+    },
 
     /// The header ends inside a field. Inside the purpose number field the
     /// text adds the re-mint sentence, as the other two pre-release forms do
@@ -5341,8 +5315,7 @@ impl Error {
         match self {
             E::InString { error, .. } => error.exit_class(),
             E::HotOnParentMismatch { .. }
-            | E::StubMismatch { .. }
-            | E::StubMismatchVerify { .. }
+            | E::TieMismatch { .. }
             | E::SeatingRule { .. }
             | E::SeatingRuleZeroFingerprint { .. }
             | E::SeatingRulePlate { .. }
@@ -5577,7 +5550,7 @@ impl Error {
             | E::SigmaBaseZero
             | E::AddendumSlotsBeyondTotal { .. }
             | E::AddendumNewSeats { .. }
-            | E::AddendumPlateNoStub(..)
+            | E::AddendumParentWanted { .. }
             | E::HeaderTruncated(..)
             | E::PurposeNumber(..)
             | E::NonMinimalVarint(..)
@@ -5828,13 +5801,6 @@ fn no_passphrase_note(given: bool, tail: &str) -> String {
             "no passphrase was given"
         }
     )
-}
-
-/// The stub refusals' words for plates that look like another card's
-/// ([`Error::StubMismatch`], [`Error::StubMismatchVerify`]; errata E52
-/// R2-17, "Minors M1: review r1 fold" N-1): one text for every verb.
-fn foreign_plate_text(foreign: &str) -> String {
-    format!("a plate of another card, or minted wrong: {foreign}")
 }
 
 /// [`Error::DeclaredFingerprintMistyped`]'s text, and in a recovery verb
@@ -6436,14 +6402,18 @@ pub fn version_text_or(e: &Error, other: &str) -> String {
     version_text(e).unwrap_or_else(|| other.to_owned())
 }
 
-/// [`version_text`] for mk-codec's own error.
+/// [`version_text`] for mk-codec's own error, and its two refusals of a card
+/// whose wallet ties are not written as the format says: no typing error gives
+/// them, and they hold no part of the string either.
 pub fn mk_version_text(e: &mk_codec::Error) -> Option<String> {
     use mk_codec::Error as M;
     match e {
         M::UnsupportedCardType(_)
         | M::UnsupportedVersion(_)
         | M::ReservedBitsSet
-        | M::VersionDisagrees { .. } => Some(e.to_string()),
+        | M::VersionDisagrees { .. }
+        | M::WalletTieCountZero
+        | M::WalletTiesNotAscending => Some(e.to_string()),
         _ => None,
     }
 }

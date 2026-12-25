@@ -64,8 +64,7 @@ const NO: &[&str] = &[
     "SeedLetterNotSeat",
     "SeedNotHotParent",
     "SeedPlateDisagree",
-    "StubMismatch",
-    "StubMismatchVerify",
+    "TieMismatch",
     "UpgradeWitnessFingerprint",
     "UpgradeWitnessMismatch",
 ];

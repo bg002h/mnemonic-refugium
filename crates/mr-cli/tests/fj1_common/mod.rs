@@ -271,7 +271,7 @@ impl Made {
 
 /// The plate `mk encode` prints for `cmd` (`mk encode --xpub X
 /// [--origin-fingerprint F | --privacy-preserving] --origin-path "P"
-/// --policy-id-stub S …`; XPUB filled), computed in process with mk-codec,
+/// --tie T … | --untied`; XPUB filled), computed in process with mk-codec,
 /// its strings joined by a space.
 pub fn plate_of(cmd: &str) -> String {
     let w: Vec<&str> = cmd.split_whitespace().collect();
@@ -279,7 +279,7 @@ pub fn plate_of(cmd: &str) -> String {
     let mut xpub = None;
     let mut fpr = None;
     let mut path = None;
-    let mut stubs = Vec::new();
+    let (mut ties, mut untied) = (Vec::new(), false);
     let mut i = 2;
     while i < w.len() {
         match w[i] {
@@ -295,14 +295,20 @@ pub fn plate_of(cmd: &str) -> String {
                         .expect("path"),
                 )
             }
-            "--policy-id-stub" => {
+            "--tie" => {
                 let h = w[i + 1];
                 let b: Vec<u8> = (0..4)
                     .map(|k| u8::from_str_radix(&h[2 * k..2 * k + 2], 16).expect("hex"))
                     .collect();
-                stubs.push([b[0], b[1], b[2], b[3]]);
+                ties.push([b[0], b[1], b[2], b[3]]);
             }
             "--privacy-preserving" => {
+                i += 1;
+                continue;
+            }
+            "--untied" => {
+                assert!(!untied, "--untied twice in {cmd}");
+                untied = true;
                 i += 1;
                 continue;
             }
@@ -310,7 +316,19 @@ pub fn plate_of(cmd: &str) -> String {
         }
         i += 2;
     }
-    let kc = mk_codec::KeyCard::new(stubs, fpr, path.expect("a path"), xpub.expect("an xpub"));
+    assert_eq!(
+        ties.is_empty(),
+        untied,
+        "--tie or --untied, not both: {cmd}"
+    );
+    let kc = mk_codec::KeyCard::new(ties, fpr, path.expect("a path"), xpub.expect("an xpub"));
+    mk_codec::encode(&kc).expect("mk1").join(" ")
+}
+
+/// `plate`'s key, fingerprint and path on a plate that names no wallet.
+pub fn untied_of(plate: &str) -> String {
+    let c = mk_codec::decode(&plate.split(' ').collect::<Vec<_>>()).expect("a plate");
+    let kc = mk_codec::KeyCard::new(Vec::new(), c.origin_fingerprint, c.origin_path, c.xpub);
     mk_codec::encode(&kc).expect("mk1").join(" ")
 }
 
@@ -1538,27 +1556,30 @@ pub fn lines_starting(made: &Made, prefix: &str) -> Vec<String> {
         .collect()
 }
 
-/// The (0, 0) policy-id stubs `mr decode` prints for `m`'s shapes, in shape
-/// order (TRACE's <N0>, <N1>, <A0>, <HN0>, <HNs1>).
-pub fn stubs_of(m: &Made) -> Vec<String> {
-    let o = Cmd::new("decode").card(m).net().go();
-    exit(&o, 0);
-    let l = out(&o)
+/// The wallet ties `create` printed for `m`'s shapes, in shape order; "not"
+/// for one it does not know. A card whose shapes all have one tie: that one.
+pub fn ties_of(m: &Made) -> Vec<String> {
+    let l = m
+        .stdout
         .lines()
-        .find(|l| l.starts_with("(0, 0) stub: "))
-        .unwrap_or_else(|| panic!("no stub line in:\n{}", all(&o)))
-        .to_owned();
-    l["(0, 0) stub: ".len()..]
+        .find(|l| l.starts_with("wallet tie: "))
+        .unwrap_or_else(|| panic!("no tie line in:\n{}", m.stdout));
+    l["wallet tie: ".len()..]
+        .split("; ")
+        .next()
+        .expect("the ties")
         .split(", ")
-        .map(|p| p.split(' ').next().expect("a stub").to_owned())
+        .map(|p| p.split(' ').next().expect("a tie").to_owned())
         .collect()
 }
 
-/// `--policy-id-stub <s>` for each stub, one space apart.
-pub fn stub_flags(stubs: &[String]) -> String {
-    stubs
-        .iter()
-        .map(|s| format!("--policy-id-stub {s}"))
+/// `--tie <t>` for each tie, one space apart; `--untied` for none.
+pub fn tie_flags(ties: &[String]) -> String {
+    if ties.is_empty() {
+        return "--untied".to_owned();
+    }
+    ties.iter()
+        .map(|t| format!("--tie {t}"))
         .collect::<Vec<_>>()
         .join(" ")
 }
@@ -1581,7 +1602,7 @@ pub fn mk_plate(cmd: &str, record: Option<&str>) -> String {
         Some(r) => cmd.replace("XPUB", &xpub_of(r)),
         None => cmd.to_owned(),
     };
-    crate::jf8_b_advice::follow(&cmd, "")
+    crate::jf8_b_advice::follow(&cmd)
 }
 
 /// The stdout line of `made` that begins with `prefix`.

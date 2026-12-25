@@ -1020,7 +1020,7 @@ fn m11_member_flag_min_lead() {
 }
 
 #[test]
-fn m11_member_flag_accept_stub_mismatch() {
+fn m11_member_flag_accept_tie_mismatch() {
     let fx = Fx::new(OH);
     let odd = fx.plate_of(1, &fx.owners[1].clone(), true, Some([1, 2, 3, 4]));
     let s = seeds(&fx, &[0]);
@@ -1029,7 +1029,7 @@ fn m11_member_flag_accept_stub_mismatch() {
         &["--epoch", "0", "--slot", "0", "--seeds", &s, "--keys", &odd],
     );
     code(&o, 1);
-    has(&o, "--accept-stub-mismatch");
+    has(&o, "--accept-tie-mismatch");
     let o = member(
         &fx,
         &[
@@ -1041,7 +1041,7 @@ fn m11_member_flag_accept_stub_mismatch() {
             &s,
             "--keys",
             &odd,
-            "--accept-stub-mismatch",
+            "--accept-tie-mismatch",
             "--seat-check",
             &fx.seat_check(1),
         ],
@@ -1710,141 +1710,6 @@ fn m11_member_print_coldcard_line() {
     }
 }
 
-/// Spec §2 "mk1 binding" (journeys r3 R2-X4, §9 Q40, the owner's ruling): on a keyed
-/// card, the expected stub in both forms, as the refusal and
-/// `--accept-stub-mismatch` print it.
-fn both_forms(fx: &Fx) -> String {
-    format!(
-        "{} (the `WalletPolicyId`) or {} (the template id)",
-        mr_codec::plates::stub_hex(&fx.stub()),
-        mr_codec::plates::stub_hex(&fx.template_stub())
-    )
-}
-
-#[test]
-fn m11_member_stub_keyed_template_id() {
-    // A keyed card (seat 0 keyed by the Pubkeys TLV): its printed stub is
-    // its `WalletPolicyId`, and a plate carrying its template id seats at
-    // (0, 0) with no override and no warning (spec §2 "mk1 binding": "the
-    // stub check at (0, 0) accepts a plate carrying the card's
-    // `WalletPolicyId` or its template id").
-    let fx = Fx::new(OH).keyed(&[0]);
-    assert_ne!(fx.stub(), fx.template_stub());
-    for stub in [fx.stub(), fx.template_stub()] {
-        let plate = fx.plate_of(1, &fx.owners[1].clone(), true, Some(stub));
-        let v = fx.seat_check(1);
-        let o = member(
-            &fx,
-            &[
-                "--epoch",
-                "0",
-                "--slot",
-                "0",
-                "--keys",
-                &plate,
-                "--seat-check",
-                &v,
-            ],
-        );
-        code(&o, 0);
-        lacks(&o, "stub mismatch");
-        lacks(&o, "not bound to this card");
-    }
-    // A plate carrying neither is refused, the expected stub in both forms.
-    let odd = fx.plate_of(
-        1,
-        &fx.owners[1].clone(),
-        true,
-        Some([0xde, 0xad, 0xbe, 0xef]),
-    );
-    let o = member(&fx, &["--epoch", "0", "--slot", "0", "--keys", &odd]);
-    code(&o, 1);
-    has(
-        &o,
-        &format!(
-            "mr: the mk1 plates are not bound to this card: its (0, 0) stub is {}; plate 1 carries deadbeef: pass `--accept-stub-mismatch` to `mr member` to use it",
-            both_forms(&fx)
-        ),
-    );
-    // `--accept-stub-mismatch` prints the expected stub in both forms and
-    // the plate's stub.
-    let o = member(
-        &fx,
-        &[
-            "--epoch",
-            "0",
-            "--slot",
-            "0",
-            "--keys",
-            &odd,
-            "--accept-stub-mismatch",
-            "--seat-check",
-            &fx.seat_check(1),
-        ],
-    );
-    code(&o, 0);
-    has(
-        &o,
-        &format!(
-            "warning: stub mismatch: this card's (0, 0) stub is {}; plate 1 carries deadbeef: accepted by `--accept-stub-mismatch`",
-            both_forms(&fx)
-        ),
-    );
-}
-
-#[test]
-fn m11_member_stub_keyless_one_form() {
-    // A keyless card is unchanged: its stub is its template id alone, and
-    // the refusal and `--accept-stub-mismatch` print that one form.
-    let fx = Fx::new(OH);
-    assert_eq!(fx.stub(), fx.template_stub());
-    let s = seeds(&fx, &[0]);
-    let odd = fx.plate_of(
-        1,
-        &fx.owners[1].clone(),
-        true,
-        Some([0xde, 0xad, 0xbe, 0xef]),
-    );
-    let o = member(
-        &fx,
-        &["--epoch", "0", "--slot", "0", "--seeds", &s, "--keys", &odd],
-    );
-    code(&o, 1);
-    has(
-        &o,
-        &format!(
-            "mr: the mk1 plates are not bound to this card: its (0, 0) stub is {}; plate 1 carries deadbeef: pass",
-            mr_codec::plates::stub_hex(&fx.stub())
-        ),
-    );
-    lacks(&o, "template id");
-    let o = member(
-        &fx,
-        &[
-            "--epoch",
-            "0",
-            "--slot",
-            "0",
-            "--seeds",
-            &s,
-            "--keys",
-            &odd,
-            "--accept-stub-mismatch",
-            "--seat-check",
-            &fx.seat_check(1),
-        ],
-    );
-    code(&o, 0);
-    has(
-        &o,
-        &format!(
-            "warning: stub mismatch: this card's (0, 0) stub is {}; plate 1 carries deadbeef: accepted by `--accept-stub-mismatch`",
-            mr_codec::plates::stub_hex(&fx.stub())
-        ),
-    );
-    lacks(&o, "WalletPolicyId");
-}
-
 /// The card's strings grouped in fours and upper-cased, all in one value,
 /// as a user might type them in quotes.
 fn grouped_one(fx: &Fx) -> String {
@@ -2078,4 +1943,71 @@ fn m11_member_for_spend_test_networks_no_destination_kinds() {
         assert!(e.contains("\n(3) sweep with `sendall`"), "{e}");
         assert!(!e.contains("check DESTINATION"), "{n:?}: {e}");
     }
+}
+
+/// `member (0, 0)` of a plate at seat @1 that names no wallet of the card,
+/// with `rest`: refused, then accepted with the flag.
+fn member_odd_plate(fx: &Fx, rest: &[&str]) {
+    let t = mr_codec::ties::tie_hex(&fx.tie());
+    let odd = fx.plate_of(
+        1,
+        &fx.owners[1].clone(),
+        true,
+        Some([0xde, 0xad, 0xbe, 0xef]),
+    );
+    let text = format!(
+        "key plates of another wallet may be among these: the keys make {t}, and no plate names it: plate 1 names deadbeef. Do not make a plate again with {t}: it is the name of whatever these keys make, right or wrong. Compare each plate with the person who holds its seed."
+    );
+    let mut a = vec!["--epoch", "0", "--slot", "0", "--keys", &odd];
+    a.extend(rest);
+    let o = member(fx, &a);
+    code(&o, 1);
+    has(
+        &o,
+        &format!(
+            "mr: {text} If you know that these keys belong together, pass --accept-tie-mismatch to mr member, and compare the first two addresses before you trust it."
+        ),
+    );
+    let v = fx.seat_check(1);
+    a.extend(["--accept-tie-mismatch", "--seat-check", &v]);
+    let o = member(fx, &a);
+    code(&o, 0);
+    has(
+        &o,
+        &format!(
+            "warning: {text} Accepted by --accept-tie-mismatch. Compare the first two addresses with ones you know before you trust it."
+        ),
+    );
+}
+
+#[test]
+fn m11_member_tie_keyed_card() {
+    // A keyed card (seat 0 keyed by the Pubkeys TLV): the plate at seat @1
+    // names the wallet of both keys, as on the keyless card.
+    let fx = Fx::new(OH).keyed(&[0]);
+    assert_eq!(fx.tie(), Fx::new(OH).tie());
+    let v = fx.seat_check(1);
+    let o = member(
+        &fx,
+        &[
+            "--epoch",
+            "0",
+            "--slot",
+            "0",
+            "--keys",
+            &fx.plate(1),
+            "--seat-check",
+            &v,
+        ],
+    );
+    code(&o, 0);
+    lacks(&o, "another wallet");
+    member_odd_plate(&fx, &[]);
+}
+
+#[test]
+fn m11_member_tie_keyless_card() {
+    let fx = Fx::new(OH);
+    let s = seeds(&fx, &[0]);
+    member_odd_plate(&fx, &["--seeds", &s]);
 }

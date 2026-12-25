@@ -58,9 +58,9 @@ pub struct AddressArgs {
     pub change: bool,
     #[command(flatten)]
     pub guards: GuardArgs,
-    /// Seat a plate whose policy-id stub is not this card's.
+    /// Go on with key plates that name another wallet than the one the keys make.
     #[arg(long)]
-    pub accept_stub_mismatch: bool,
+    pub accept_tie_mismatch: bool,
     /// Use seeds nothing on the card confirms.
     #[arg(long)]
     pub accept_unconfirmed_seeds: bool,
@@ -102,7 +102,7 @@ impl crate::address::AddressArgs {
             tip,
             change,
             guards,
-            accept_stub_mismatch,
+            accept_tie_mismatch,
             accept_unconfirmed_seeds,
             seat_checks,
             min_deposit,
@@ -123,7 +123,7 @@ impl crate::address::AddressArgs {
             tip: tip.take_request(),
             change: take(change),
             guards: guards.take_request(),
-            accept_stub_mismatch: take(accept_stub_mismatch),
+            accept_tie_mismatch: take(accept_tie_mismatch),
             accept_unconfirmed_seeds: take(accept_unconfirmed_seeds),
             seat_checks: seat_checks.take_request(),
             min_deposit: take(min_deposit),

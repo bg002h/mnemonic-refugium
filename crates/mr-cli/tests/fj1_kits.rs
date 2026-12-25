@@ -27,11 +27,9 @@ fn at2(room: u32, parent_set_id: &str) -> String {
     )
 }
 
-/// AT10 (spec §5d *The stub check across a chain*).
-fn at10(seat: u8) -> String {
-    format!(
-        "seat @{seat}'s plate carries no stub of this addendum's shapes: check the plate and wallet. If this seat came from the parent card, give that card with `--card`"
-    )
+/// AT10: an addendum's run without the parent card, whose plates name it.
+fn at10() -> &'static str {
+    mr_codec::chain_text::AT10
 }
 
 /// AT11 for an addendum's unused parent seat (spec §5d *Verify's
@@ -328,7 +326,24 @@ fn fj1_kit_at53_runs() {
             &carol,
         )
     };
-    let o = base(vec![words('F', 2), ms1(&seed('H', 2))]);
+    // Her N plates name N's wallets alone, and no plate S's: refused, though
+    // she holds S's new seed. A plate that names S's is given beside them.
+    let both = || vec![words('F', 2), ms1(&seed('H', 2))];
+    let o = base(both());
+    exit(&o, 1);
+    holds(
+        &err(&o),
+        "mr: key plates of another wallet may be among these: ",
+    );
+    let o = at53_run(
+        &n,
+        "carol",
+        &s_,
+        &[&n],
+        both(),
+        vec![n.plate(0), n.plate(1), s_.plate(2)],
+        &carol,
+    );
     exit(&o, 0);
     let t = out(&o);
     holds(&t, &at12_link_successor(&s_.digest, &n.digest));
@@ -522,16 +537,12 @@ fn fj1_kit_addendum_check_line_names_parent() {
     let o = go(vec![words('F', 2)], plates.clone(), &with_extra, true, &[]);
     exit(&o, 0);
     holds(&err(&o), &seat_check_unused_seat(with_extra.len(), 2));
-    // Today's line, without `--card <NP>`: AT10.
-    let o = go(
-        vec![words('F', 2)],
-        plates.clone(),
-        &carol_values,
-        false,
-        &[],
-    );
+    // Today's line, without `--card <NP>`: AT10 where no plate names AP's
+    // wallet.
+    let kept = vec![np.plate(0), np.plate(1), untied_of(&ap.plate(3))];
+    let o = go(vec![words('F', 2)], kept, &carol_values, false, &[]);
     exit(&o, 2);
-    holds(&err(&o), &at10(0));
+    holds(&err(&o), at10());
     let o = go(
         vec![words('F', 2)],
         vec![ap.plate(3)],
@@ -844,9 +855,9 @@ fn fj1_kit_sheet_new_kit_keyed() {
         }
     }
     // Seat @0's line is filled; seats @1 and @2 print the copy-or-mint form,
-    // each with UK's shape-0 stub (and AK's on @0).
-    let su = stubs_of(&uk);
-    let sk = stubs_of(&ak);
+    // each untied: this run has their keys on the parent card only.
+    let su = ties_of(&uk);
+    let sk = ties_of(&ak);
     let ls = ak.lines();
     let at = ls
         .iter()
@@ -857,7 +868,7 @@ fn fj1_kit_sheet_new_kit_keyed() {
         "`mk encode --xpub {} --origin-fingerprint {} --origin-path \"m/270028'/1'/0'\" {}`",
         xpub_of(&rec('B', 0, 0)),
         fp(&seed('B', 0)),
-        stub_flags(&[su[0].clone(), sk[0].clone()])
+        tie_flags(&[su[0].clone(), sk[0].clone()])
     );
     let want = [
         chain_key_filled(&kn(0, 1), &cmd0, &names(&["bob", "carol", "dan"])),
@@ -866,7 +877,6 @@ fn fj1_kit_sheet_new_kit_keyed() {
             &uk.digest,
             &format!("--origin-fingerprint {}", fp(&seed('C', 1))),
             "m/270028'/1'/1'",
-            &stub_flags(&su[..1]),
             KeySource::Seed(2),
             &names(&["alice", "carol", "dan"]),
         ),
@@ -875,7 +885,6 @@ fn fj1_kit_sheet_new_kit_keyed() {
             &uk.digest,
             &format!("--origin-fingerprint {}", fp(&seed('F', 2))),
             "m/270028'/1'/2'",
-            &stub_flags(&su[..1]),
             KeySource::Seed(5),
             &names(&["alice", "bob", "dan"]),
         ),
@@ -955,7 +964,7 @@ fn fj1_kit_sheet_new_kit_keyed() {
     assert!(!key0.contains(&b0), "the xpub is not B0r0's: {key0}");
     let their_xpub = key0.rsplit(']').next().expect("an xpub").trim().to_owned();
     let cmd_bad = format!(
-        "mk encode --xpub {their_xpub} --origin-fingerprint {} --origin-path \"m/270028'/1'/0'\" --policy-id-stub {}",
+        "mk encode --xpub {their_xpub} --origin-fingerprint {} --origin-path \"m/270028'/1'/0'\" --tie {}",
         fp(&seed('B', 0)),
         su[0]
     );
@@ -970,7 +979,7 @@ fn fj1_kit_sheet_new_kit_keyed() {
         );
     }
     let good = format!(
-        "mk encode --xpub {b0} --origin-fingerprint {} --origin-path \"m/270028'/1'/0'\" --policy-id-stub {}",
+        "mk encode --xpub {b0} --origin-fingerprint {} --origin-path \"m/270028'/1'/0'\" --tie {}",
         fp(&seed('B', 0)),
         su[0]
     );

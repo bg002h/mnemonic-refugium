@@ -132,19 +132,23 @@ fn jf8_pr63_2_upgrade_bag_step_quotes_path() {
     code(&o, 0);
     // Re-pinned by the JF8 B advice fold (spec PR 64 (9)): each seat's
     // command filled in, PATH still quoted; and by JF8 Part E (spec PR 67
-    // (14)): the (0, 0) stub filled in, "STUB as above" gone.
-    let stub = crate::jf8_e_pr67::stub_of(&c13::card_strings(&o));
+    // (14)): the tie filled in, "STUB as above" gone.
+    let tie = crate::jf8_b_advice::tie_of(&o);
     let bag = bag_step(&o, "alice", "bob");
     assert!(
         bag.contains("or, on an `upgrade` set, the plate of seats @0 and @1, which that set's (0, 0) md1 keys, with `mk encode --xpub tpub"),
         "{bag}"
     );
     assert!(
-        bag.contains(&format!(" --origin-path \"m/48'/1'/0'/2'\" --policy-id-stub {stub}` for seat @0 and `mk encode --xpub tpub")),
+        bag.contains(&format!(
+            " --origin-path \"m/48'/1'/0'/2'\" --tie {tie}` for seat @0 and `mk encode --xpub tpub"
+        )),
         "{bag}"
     );
     assert!(
-        bag.contains(&format!(" --origin-path \"m/48'/1'/1'/2'\" --policy-id-stub {stub}` for seat @1, filled in from that md1; ")),
+        bag.contains(&format!(
+            " --origin-path \"m/48'/1'/1'/2'\" --tie {tie}` for seat @1, filled in from that md1; "
+        )),
         "{bag}"
     );
     assert!(!bag.contains("STUB"), "{bag}");
@@ -278,20 +282,20 @@ fn jf8_pr63_3_sheet_records_bind_by_the_typed_number() {
 
 /// Spec §5c's bag step in the card's form (spec PR 63 (4)(a)): `fp` the
 /// card's FP clause (", FP <fp> for seat @<i> …"), `None` on a card without
-/// fingerprints; `stub` the (0, 0) stub. Re-pinned by JF8 Part E (spec PR
-/// 67 (14), (15)): the stub filled in, FP filled in per seat, the copied
+/// fingerprints; `tie` the wallet's tie. Re-pinned by JF8 Part E (spec PR
+/// 67 (14), (15)): the tie filled in, FP filled in per seat, the copied
 /// plates after "; or".
-fn route(fp: Option<&str>, stub: &str) -> String {
+fn route(fp: Option<&str>, tie: &str) -> String {
     let (cmd, parts) = match fp {
         Some(f) => (
             format!(
-                "`mk encode --xpub XPUB --origin-fingerprint FP --origin-path \"PATH\" --policy-id-stub {stub}`"
+                "`mk encode --xpub XPUB --origin-fingerprint FP --origin-path \"PATH\" --tie {tie}`"
             ),
             format!("XPUB and PATH from the `[fingerprint/path]xpub` record each seed's signer exports at its seat's path (the hot seat's from the hot child's record at that path, as `--hot-key` takes it), {f}"),
         ),
         None => (
             format!(
-                "`mk encode --xpub XPUB --privacy-preserving --origin-path \"PATH\" --policy-id-stub {stub}`"
+                "`mk encode --xpub XPUB --privacy-preserving --origin-path \"PATH\" --tie {tie}`"
             ),
             "XPUB and PATH from the `[fingerprint/path]xpub` record each seed's signer exports at its seat's path (the hot seat's from the hot child's record at that path, as `--hot-key` takes it)".to_owned(),
         ),
@@ -306,11 +310,11 @@ fn jf8_pr63_4a_bag_step_route_with_fingerprints() {
     let c = c13::Cr::new(c13::MULTI).roles(&["alice=creator:A", "bob=cosigner:B", "carol=heir:C"]);
     let o = c.run();
     code(&o, 0);
-    let stub = crate::jf8_e_pr67::stub_of(&c13::card_strings(&o));
+    let tie = crate::jf8_b_advice::tie_of(&o);
     let fp = c.owners[0].seed().expect("seed").master_fingerprint();
     let bag = bag_step(&o, "alice", "carol");
     assert!(
-        bag.contains(&route(Some(&format!("FP {fp} for seat @0")), &stub)),
+        bag.contains(&route(Some(&format!("FP {fp} for seat @0")), &tie)),
         "{bag}"
     );
     assert!(!bag.contains("derived there"), "{bag}");
@@ -321,9 +325,9 @@ fn jf8_pr63_4a_bag_step_route_with_fingerprints() {
 fn jf8_pr63_4a_bag_step_route_without_fingerprints() {
     let o = nofp_kits().run();
     code(&o, 0);
-    let stub = crate::jf8_e_pr67::stub_of(&c13::card_strings(&o));
+    let tie = crate::jf8_b_advice::tie_of(&o);
     let bag = bag_step(&o, "alice", "carol");
-    assert!(bag.contains(&route(None, &stub)), "{bag}");
+    assert!(bag.contains(&route(None, &tie)), "{bag}");
     assert!(!bag.contains("--origin-fingerprint"), "{bag}");
 }
 

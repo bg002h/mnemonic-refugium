@@ -24,8 +24,27 @@ pub(super) fn record_matches(expected: &str, supplied: &str) -> bool {
             .map(|b| b.to_ascii_lowercase()))
 }
 
+/// The key plates of `keys` on `cards`, the tied ones and then the untied
+/// ones: a key's plate of either kind is the wallet's own.
+pub(super) fn both_plates(
+    cards: &[String],
+    keys: &[String],
+    network: Network,
+) -> std::result::Result<Vec<String>, mr_codec::api::Failure> {
+    use mr_codec::api::{PlateUse, record_plates};
+    let mut plates = record_plates(cards.to_vec(), keys.to_vec(), network, PlateUse::Cut)?;
+    plates.extend(record_plates(
+        cards.to_vec(),
+        keys.to_vec(),
+        network,
+        PlateUse::Read,
+    )?);
+    Ok(plates)
+}
+
 impl Session<'_, '_> {
-    /// Every `mk1` string the wallet's own key plates can be: each string of
+    /// Every `mk1` string the wallet's own key plates can be, tied and untied
+    /// (`mr create` offers both of a key): each string of
     /// `api::record_plates` of the passed I8's cards and the keys the desktop
     /// minted from (the I8's records, and this sitting's seat records); `None`
     /// when `record_plates` refuses them. It runs on the sitting's own thread
@@ -42,7 +61,7 @@ impl Session<'_, '_> {
                 ));
             }
         }
-        let plates = mr_codec::api::record_plates(i8.cards.clone(), keys, network).ok()?;
+        let plates = both_plates(&i8.cards, &keys, network).ok()?;
         Some(
             plates
                 .iter()

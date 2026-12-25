@@ -693,7 +693,7 @@ fn m11_address_flag_beyond_horizon() {
 }
 
 #[test]
-fn m11_address_flag_accept_stub_mismatch() {
+fn m11_address_flag_accept_tie_mismatch() {
     let fx = Fx::new(OH);
     let odd = fx.plate_of(1, &fx.owners[1].clone(), true, Some([1, 2, 3, 4]));
     let s = seeds(&fx, &[0]);
@@ -702,10 +702,10 @@ fn m11_address_flag_accept_stub_mismatch() {
     ];
     let o = address(&fx, &base);
     code(&o, 1);
-    has(&o, "--accept-stub-mismatch");
+    has(&o, "--accept-tie-mismatch");
     let mut w = base.to_vec();
     let v = fx.seat_check(1);
-    w.extend(["--accept-stub-mismatch", "--seat-check", &v]);
+    w.extend(["--accept-tie-mismatch", "--seat-check", &v]);
     code(&address(&fx, &w), 0);
 }
 
@@ -884,43 +884,6 @@ fn m11_address_migrating_no_rows_no_commands() {
     );
 }
 
-#[test]
-fn m11_address_stub_keyed_template_id() {
-    // A keyed card accepts a plate carrying its template id at (0, 0) (spec
-    // §2 "mk1 binding", §9 Q40, the owner's ruling); one carrying neither form is
-    // refused, the expected stub printed in both forms.
-    let fx = Fx::new(OH).keyed(&[0]);
-    assert_ne!(fx.stub(), fx.template_stub());
-    let base = ["--epoch", "0", "--slot", "0", "--index", "0", "--keys"];
-    for stub in [fx.stub(), fx.template_stub()] {
-        let plate = fx.plate_of(1, &fx.owners[1].clone(), true, Some(stub));
-        let mut a = base.to_vec();
-        let v = fx.seat_check(1);
-        a.extend([plate.as_str(), "--seat-check", &v]);
-        let o = address(&fx, &a);
-        code(&o, 0);
-        lacks(&o, "stub mismatch");
-    }
-    let odd = fx.plate_of(
-        1,
-        &fx.owners[1].clone(),
-        true,
-        Some([0xde, 0xad, 0xbe, 0xef]),
-    );
-    let mut a = base.to_vec();
-    a.push(&odd);
-    let o = address(&fx, &a);
-    code(&o, 1);
-    has(
-        &o,
-        &format!(
-            "its (0, 0) stub is {} (the `WalletPolicyId`) or {} (the template id); plate 1 carries deadbeef: pass `--accept-stub-mismatch` to `mr address` to use it",
-            mr_codec::plates::stub_hex(&fx.stub()),
-            mr_codec::plates::stub_hex(&fx.template_stub())
-        ),
-    );
-}
-
 /// The command a row line prints, its `L` replaced by `lead`, as arguments.
 fn printed_command(line: &str, lead: &str) -> Vec<String> {
     let cmd = line
@@ -1044,4 +1007,40 @@ fn m11_address_migrating_current_chunked() {
     let o = mr(&printed_command(&row_line(&o, 2), "30"));
     code(&o, 0);
     has(&o, "slot 2: epoch ");
+}
+
+#[test]
+fn m11_address_tie_keyed_card() {
+    // A keyed card: a plate that names its wallet is taken without a word of
+    // warning; one that names another is refused.
+    let fx = Fx::new(OH).keyed(&[0]);
+    let base = ["--epoch", "0", "--slot", "0", "--index", "0", "--keys"];
+    let t = mr_codec::ties::tie_hex(&fx.tie());
+    let plate = fx.plate(1);
+    let mut a = base.to_vec();
+    let v = fx.seat_check(1);
+    a.extend([plate.as_str(), "--seat-check", &v]);
+    let o = address(&fx, &a);
+    code(&o, 0);
+    has(
+        &o,
+        &format!("the key plates name this wallet: {t} (1 of 1)"),
+    );
+    lacks(&o, "names another wallet");
+    let odd = fx.plate_of(
+        1,
+        &fx.owners[1].clone(),
+        true,
+        Some([0xde, 0xad, 0xbe, 0xef]),
+    );
+    let mut a = base.to_vec();
+    a.push(&odd);
+    let o = address(&fx, &a);
+    code(&o, 1);
+    has(
+        &o,
+        &format!(
+            "mr: key plates of another wallet may be among these: the keys make {t}, and no plate names it: plate 1 names deadbeef. Do not make a plate again with {t}: it is the name of whatever these keys make, right or wrong. Compare each plate with the person who holds its seed. If you know that these keys belong together, pass --accept-tie-mismatch to mr address, and compare the first two addresses before you trust it."
+        ),
+    );
 }

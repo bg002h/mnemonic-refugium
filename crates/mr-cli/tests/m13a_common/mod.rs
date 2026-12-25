@@ -387,3 +387,43 @@ pub fn err_lines(o: &Output) -> Vec<String> {
         .map(str::to_owned)
         .collect()
 }
+
+/// Each shape's wallet tie and card seats, by md-codec from the printed card
+/// and the xpubs of the run's printed `mk encode` lines (every seat has one).
+pub fn shape_ties(o: &Output, network: mr_codec::Network) -> Vec<(String, Vec<u8>)> {
+    let card = mr_codec::chunked::decode_strings(&card_strings(o), network).expect("card decodes");
+    let keys: std::collections::BTreeMap<u8, bitcoin::bip32::Xpub> = lines(o)
+        .into_iter()
+        .filter_map(|l| {
+            let at = l.find("plate for seat @")? + "plate for seat @".len();
+            let seat = l[at..]
+                .split(|c: char| !c.is_ascii_digit())
+                .next()?
+                .parse()
+                .ok()?;
+            let x = l.split("--xpub ").nth(1)?.split(' ').next()?.parse().ok()?;
+            Some((seat, x))
+        })
+        .collect();
+    (0..card.shape_count())
+        .map(|k| {
+            let s = card.shape(k).expect("a shape");
+            let mut d = s.descriptor().clone();
+            let seats = s.seats();
+            d.tlv.pubkeys = Some(
+                (0u8..)
+                    .zip(&seats)
+                    .map(|(j, i)| {
+                        let x = keys[i];
+                        let mut b = [0u8; 65];
+                        b[..32].copy_from_slice(x.chain_code.as_bytes());
+                        b[32..].copy_from_slice(&x.public_key.serialize());
+                        (j, b)
+                    })
+                    .collect(),
+            );
+            let t = md_codec::compute_wallet_tie(&d).expect("a tie");
+            (mr_codec::ties::tie_hex(&t), seats)
+        })
+        .collect()
+}

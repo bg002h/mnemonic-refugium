@@ -1858,16 +1858,26 @@ fn p13s_at53_after_move_runs() {
     let mut plates = s3_kit_plates(&s_, "alice");
     plates.extend(s3_kit_plates(&sa2, "alice"));
     let without = plates.clone();
-    plates.push(n.plate(1));
-    let o = crate::fj1_kits::at53_run(
-        &s_,
-        "alice",
-        &sa2,
-        &[&s_, &n],
-        vec![words('B', 0), words('G', 3)],
-        plates,
-        &checks,
+    let with = |plate: String| {
+        crate::fj1_kits::at53_run(
+            &s_,
+            "alice",
+            &sa2,
+            &[&s_, &n],
+            vec![words('B', 0), words('G', 3)],
+            [plates.clone(), vec![plate]].concat(),
+            &checks,
+        )
+    };
+    // SA2's new key is her own seed's: no plate she holds names SA2's
+    // wallet, and one that names N's alone is refused beside it.
+    let o = with(n.plate(1));
+    exit(&o, 1);
+    holds(
+        &err(&o),
+        "mr: key plates of another wallet may be among these: ",
     );
+    let o = with(untied_of(&n.plate(1)));
     exit(&o, 0);
     has_line(&out(&o), "verify: passed");
     // Without N's plate for @1 (the architect's text, which left it out).
@@ -2280,17 +2290,6 @@ fn s4_md1(with_h: bool) -> Vec<String> {
     md1
 }
 
-/// U's printed stub (`mr_codec::plates::card_stubs` of U; measured
-/// 496ab8f2 by probe c).
-fn s4_u_stub(u: &[String]) -> String {
-    let refs: Vec<&str> = u.iter().map(String::as_str).collect();
-    let d = md_codec::reassemble(&refs).expect("U");
-    let s = mr_codec::plates::card_stubs(&d).expect("stubs").printed;
-    let hex = bitcoin::hex::DisplayHex::to_lower_hex_string(&s[..]);
-    assert_eq!(hex, "496ab8f2", "U's stub (probe c)");
-    hex
-}
-
 /// U's base `upgrade` (TRACE **Fixtures**) of `u` (U) and `w` (W, its
 /// witness), then `extra`.
 fn s4_base(u: &[String], w: &[String], extra: &[String]) -> Vec<String> {
@@ -2423,9 +2422,9 @@ fn p13s_help_md_network() {
         let got: Vec<String> = stdout.split_whitespace().map(str::to_owned).collect();
         assert_eq!(got, ok, "md-cli and the model differ");
         let (rc, _, stderr) = crate::jf8_pr64::run_tool(&bin, &on("main"));
-        assert_eq!(rc, 2, "{stderr}");
+        assert_eq!(rc, 64, "{stderr}");
         assert!(
-            stderr.contains("error: invalid value 'main' for '--network <NETWORK>'"),
+            stderr.contains("error: invalid value for '--network <NETWORK>' at position"),
             "{stderr}"
         );
     }
@@ -2461,10 +2460,9 @@ fn p13s_upgrade_zero_key_runs() {
     let fp_flag = s4_span(&t, "--origin-fingerprint ");
     let record = s4_span(&t, "[00000000/");
     let xpub = s4_xpub(&s4_seed(0x7f), "m/48'/1'/2'/2'", mr_codec::Network::Signet);
-    let stub = s4_u_stub(&u);
     // KEY its mk1 plate minted with the printed `--origin-fingerprint`.
     let plate = crate::fj1_common::plate_of(&format!(
-        "mk encode --xpub {xpub} {fp_flag} --origin-path \"m/{S4_PATH2}\" --policy-id-stub {stub}"
+        "mk encode --xpub {xpub} {fp_flag} --origin-path \"m/{S4_PATH2}\" --untied"
     ));
     // KEY the printed record, XPUB H's export.
     let rec = record.replacen("XPUB", &xpub.to_string(), 1);
@@ -2479,7 +2477,7 @@ fn p13s_upgrade_zero_key_runs() {
     }
     // RED, kept as a refusal pin: H's plate as minted.
     let real = crate::fj1_common::plate_of(&format!(
-        "mk encode --xpub {xpub} --origin-fingerprint 0d9250da --origin-path \"m/{S4_PATH2}\" --policy-id-stub {stub}"
+        "mk encode --xpub {xpub} --origin-fingerprint 0d9250da --origin-path \"m/{S4_PATH2}\" --untied"
     ));
     let o = crate::m11_common::mr(&s4_base(
         &u,
@@ -2504,12 +2502,11 @@ fn p13s_upgrade_witness_wrong_key_text() {
     crate::m11_common::code(&o, 1);
     assert_eq!(s4_line(&o, "mr: "), S4_UX_LINE);
     // The same seat given a plate (label "plate 1"): H with passphrase
-    // "stray", minted with `--origin-fingerprint 00000000` and U's stub.
+    // "stray", minted with `--origin-fingerprint 00000000`, untied.
     let h = s4_seed(0x7f).with_passphrase("stray").expect("passphrase");
     let x = s4_xpub(&h, "m/48'/1'/2'/2'", mr_codec::Network::Signet);
     let plate = crate::fj1_common::plate_of(&format!(
-        "mk encode --xpub {x} --origin-fingerprint 00000000 --origin-path \"m/{S4_PATH2}\" --policy-id-stub {}",
-        s4_u_stub(&u)
+        "mk encode --xpub {x} --origin-fingerprint 00000000 --origin-path \"m/{S4_PATH2}\" --untied"
     ));
     let o = crate::m11_common::mr(&s4_base(
         &u,

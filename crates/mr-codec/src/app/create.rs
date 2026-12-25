@@ -3929,28 +3929,32 @@ fn run_numbered(
     let (h, d, fps_added) = build_card()?;
     let funded =
         up.is_some_and(|u| matches!(u.witness, Some(mr_codec::upgrade::Witness::Funded { .. })));
-    // Any shape's stub passes a plate (spec §4 "the stubs are per shape").
-    let mut stub_shapes = vec![(&d, shape0_seats.clone())];
+    // The key plates given, against every shape of the card made and of the
+    // chain cards given.
     let later_ds = more_payloads()?;
-    stub_shapes.extend(
+    let mut new_shapes = vec![(&d, shape0_seats.clone())];
+    new_shapes.extend(
         later_ds
             .iter()
             .zip(&more)
             .map(|(d, x)| (d, x.mapping.clone())),
     );
-    for w in plates::check_stubs(
-        plates::CardStubSet::of_shapes(&stub_shapes)?,
+    let tie_lines = judge_plates(
+        new_shapes,
         &inputs,
+        hot_key.as_ref(),
+        chain.as_ref(),
+        seed_set.as_ref().map(|s| &s.seeds[..]),
         if up.is_some() {
             SeatVerb::Upgrade
         } else {
             SeatVerb::Create
         },
-        a.accept_stub_mismatch,
+        a.accept_tie_mismatch,
         funded,
-    )? {
-        r.warn(w);
-    }
+        network,
+        r,
+    )?;
     card::check_header_flags(&h)?;
 
     // Spec §7 `create`: the capacity refusal comes before any plate or kit
@@ -4516,20 +4520,14 @@ fn run_numbered(
             });
         }
     }
-    let stub = plates::stub_hex(&plates::card_stub(c.descriptor())?);
-    // The stubs of every shape: a seat's `mk encode` line carries those of
-    // the shapes that use it (spec §3 *Shapes*, "Plate stubs").
-    let card_stubs = plates::CardStubSet::of_card(&c)?;
-    // The bag step's commands carry the (0, 0) stub filled in (spec PR 67
-    // (14)), the kit-plate lines' S.
-    kc.stub = stub.clone();
-    // On a card of several shapes each seat's commands carry the stub of
-    // every shape that uses it (FOLLOWUPS `mr-mk-encode-stub-list`).
-    if c.shape_count() > 1 {
-        kc.seat_stubs = (0..seats.len() as u8)
-            .map(|i| plates::stub_flags(&card_stubs.for_seat(i)))
-            .collect();
-    }
+    // The tie of every shape, with the run's keys: a seat's `mk encode` line
+    // carries those of the shapes that use it.
+    let card_ties = mr_codec::ties::CardTies::of_card_with(&c, &|i| {
+        inputs.get(usize::from(i)).map(|k| k.xpub)
+    })?;
+    kc.seat_ties = (0..seats.len() as u8)
+        .map(|i| card_ties.for_seat(i))
+        .collect();
     let plate_keys: Vec<kitrun::PlateKey> = seats
         .iter()
         .enumerate()
@@ -4544,7 +4542,7 @@ fn run_numbered(
     kc.mk_encode = plate_keys
         .iter()
         .enumerate()
-        .map(|(i, pk)| kitrun::mk_encode_cmd(pk, &card_stubs.for_seat(i as u8)))
+        .map(|(i, pk)| kitrun::mk_encode_cmd(pk, &card_ties.for_seat(i as u8)))
         .collect();
     kc.card_length = Some(card_length.clone());
     let kits = mr_codec::kits::build_kits(&kc, &roles).map_err(Failure::from)?;
@@ -4636,8 +4634,7 @@ fn run_numbered(
         .collect::<Result<_, _>>()?;
 
     let refuge_views = mr_codec::kits::refuge_views(&kc, &roles)?;
-    let public_plates =
-        kitrun::plate_lines(&kits, &plate_keys, &card_stubs, &nb, kc.later.as_ref());
+    let public_plates = kitrun::plate_lines(&kits, &plate_keys, &card_ties, &nb, kc.later.as_ref());
     let typed_kits = kitrun::kit_views(
         &kits,
         &roles,
@@ -4923,7 +4920,8 @@ fn run_numbered(
     for s in &strings {
         r.line(format!("  {s}"));
     }
-    r.line(plates::stub_line(&card_stubs));
+    r.line(card_ties.line(public_plates.iter().any(|l| l.contains(" --untied`"))));
+    r.lines(tie_lines);
     r.line("(0, 0) md1 card:");
     for s in &md1.strings {
         r.line(format!("  {s}"));
@@ -5130,13 +5128,10 @@ fn run_numbered(
             hot_run.as_ref().and_then(|h| h.seed()),
         )?);
     }
-    r.lines(kitrun::mk_encode_lines(
-        &kits,
-        &plate_keys,
-        &card_stubs,
-        &nb,
-        kc.later.as_ref(),
-    ));
+    let mk_lines = kitrun::mk_encode_lines(&kits, &plate_keys, &card_ties, &nb, kc.later.as_ref());
+    let shorter = kitrun::shorter_plate_line(&mk_lines);
+    r.lines(mk_lines);
+    r.lines(shorter);
     r.line(kitrun::keep_old_extra_plates(!kits.extras.is_empty()));
     io.record_other_plate_lines(&kitrun::other_plate_lines(&kits, &public_plates));
     // A later card (spec §5d *`create` prints no address*, *The order of an
@@ -5679,6 +5674,111 @@ fn crosscard_impossible(given: &[sibling::Given], hot_child: bool) -> Vec<String
         .collect()
 }
 
+/// The verdict on the key plates given ([`mr_codec::ties`]) against every
+/// shape of the card made, `shapes`, whose seats' keys are `inputs`, and of
+/// the chain cards given. Returns the report's lines; a run without a key
+/// plate has none.
+#[allow(clippy::too_many_arguments)]
+fn judge_plates(
+    shapes: Vec<(&md_codec::Descriptor, Vec<u8>)>,
+    inputs: &[KeyInput],
+    hot_key: Option<&KeyInput>,
+    chain: Option<&chainrun::ChainRun>,
+    seeds: Option<&[mr_codec::seeds::Seed]>,
+    verb: SeatVerb,
+    accept: bool,
+    funded: bool,
+    network: Network,
+    r: &mut Report,
+) -> Result<Vec<String>, Failure> {
+    use crate::app::ties::{Given, Held, declared, keys_of};
+    use mr_codec::ties::{CardKeys, Judged};
+    // The keys as given: a derived key and a placeholder have no position.
+    let given: Vec<KeyInput> = inputs
+        .iter()
+        .chain(hot_key)
+        .filter(|k| k.position > 0)
+        .cloned()
+        .collect();
+    if !given.iter().any(KeyInput::is_plate) {
+        return Ok(Vec::new());
+    }
+    let used: BTreeSet<u8> = shapes.iter().flat_map(|(_, s)| s.iter().copied()).collect();
+    let at = |i: usize| used.contains(&(i as u8));
+    let first: Vec<Held> = inputs
+        .iter()
+        .enumerate()
+        .filter(|(i, _)| at(*i))
+        .map(|(i, k)| Held {
+            seat: i as u8,
+            path: k.path.clone(),
+            xpub: k.xpub,
+        })
+        .collect();
+    let cards: Vec<Card> = chain.map_or_else(Vec::new, |ch| {
+        ch.cards
+            .iter()
+            .enumerate()
+            .filter(|(i, _)| ch.chain.dup_of(*i).is_none())
+            .map(|(_, c)| c.card.clone())
+            .collect()
+    });
+    let scs: Vec<_> = (0..cards.len())
+        .map(|c| crate::app::common::chain_seating_card(&cards, c, network))
+        .collect();
+    let mut fps = declared(&scs);
+    fps.extend(
+        shapes
+            .iter()
+            .flat_map(|(d, _)| d.tlv.fingerprints.iter().flatten())
+            .map(|(_, f)| Fingerprint::from(*f))
+            .filter(|f| f.to_bytes() != [0u8; 4]),
+    );
+    let mut judged = Judged::new(&given, &fps);
+    judged.add_card(
+        &CardKeys {
+            card: 0,
+            digest: None,
+            shapes,
+            paths: inputs.iter().map(|k| k.path.clone()).collect(),
+            keys: inputs
+                .iter()
+                .enumerate()
+                .map(|(i, k)| at(i).then_some(k.xpub))
+                .collect(),
+        },
+        &given,
+    )?;
+    let all = Given {
+        keys: &given,
+        seeds,
+        verb,
+    };
+    for (c, sc) in scs.iter().enumerate() {
+        judged.add_card(
+            &CardKeys {
+                card: c + 1,
+                digest: Some(cards[c].digest().to_hex()),
+                shapes: sc.shapes(),
+                paths: sc.paths()?,
+                keys: keys_of(&cards, c, network, &first, all)?,
+            },
+            &given,
+        )?;
+    }
+    let said = judged.report(verb, &|_| true, accept, funded);
+    for n in said.notes {
+        r.note(n);
+    }
+    if let Some(e) = said.refusal {
+        return Err(e.into());
+    }
+    for w in said.warnings {
+        r.warn(w);
+    }
+    Ok(said.lines)
+}
+
 /// The run's inputs the kits' re-mint note names (spec §7 kit notes,
 /// journeys r4 R4-2): the slot preset's name, every `--role`, the seat map
 /// (as typed, else the letters the run seated, one per stored seat)
@@ -5743,7 +5843,7 @@ fn remint_inputs(
             // the note leaves them out (errata E55 R5-8 (b); journey J7
             // M-3).
             "--accept-12-word" | "--accept-seed-language" => false,
-            "--accept-stub-mismatch" => a.accept_stub_mismatch,
+            "--accept-tie-mismatch" => a.accept_tie_mismatch,
             "--hot-cold-seed" => a.hot_cold_seed,
             "--heir-holds-hot-path" => a.heir_holds_hot_path,
             _ => false,

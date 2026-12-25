@@ -1,7 +1,7 @@
 //! Spec PR 49 ("Journeys round 5 spec items, errata E55", §2, §5c, §6, §7)
 //! at the CLI: the R5-7 warning and §5c's no-passphrase line without
 //! "stop" (item (6)); and the Nits the build left to the spec (item (7)):
-//! the far-lock refusal's order, the stub remedy's plate count, the
+//! the far-lock refusal's order, the refused plate's name, the
 //! `--accept-typed-letter` texts, the unneeded row consents and `current`'s
 //! cap past the scan. Each test is one TRACE row (its name is the row's).
 //!
@@ -133,35 +133,6 @@ fn pr49_far_lock_refusal_leads_with_far_path() {
         &o,
         "the @1 path is estimated to open between 2040-08-07 and 2041-09-11 (block 1,575,360)",
     );
-}
-
-// ---- (7) J4 N2: the stub remedy counts its plates ------------------------------
-
-/// §2 (spec PR 49 (7), journeys r5 J4 N2): `member`'s stub-mismatch
-/// refusal naming one plate ends "to use it".
-#[test]
-fn pr49_member_stub_remedy_one_plate() {
-    let fx = Fx::new(c13::OH);
-    let odd = fx.plate_of(
-        1,
-        &fx.owners[1].clone(),
-        true,
-        Some([0xde, 0xad, 0xbe, 0xef]),
-    );
-    let mut a = args("member", &fx.strings(), &["--network", "testnet"]);
-    a.extend(tip_args());
-    a.extend(
-        ["--epoch", "0", "--slot", "0", "--keys", &odd]
-            .iter()
-            .map(|s| (*s).to_owned()),
-    );
-    let o = mr(&a);
-    code(&o, 1);
-    has(
-        &o,
-        "plate 1 carries deadbeef: pass `--accept-stub-mismatch` to `mr member` to use it",
-    );
-    lacks(&o, "to use them");
 }
 
 // ---- (7) J4 N7: `--accept-typed-letter` ----------------------------------------
@@ -464,4 +435,30 @@ fn pr49_current_slot_ending_strictly_before_ehi_refuses() {
     let o = current(&fx, &["--lead", "9999y"]);
     code(&o, 8);
     has(&o, "no epoch of slot 0 meets lead 9999y");
+}
+
+// ---- (7) J4 N2: the refusal names the one plate ---------------------------------
+
+/// `member`'s refusal of one plate that names another wallet.
+#[test]
+fn pr49_member_tie_mismatch_one_plate() {
+    let fx = Fx::new(c13::OH);
+    let odd = fx.plate_of(
+        1,
+        &fx.owners[1].clone(),
+        true,
+        Some([0xde, 0xad, 0xbe, 0xef]),
+    );
+    let mut a = args("member", &fx.strings(), &["--network", "testnet"]);
+    a.extend(tip_args());
+    let s = seeds_arg(&[&fx.owners[0]]);
+    a.extend(
+        ["--epoch", "0", "--slot", "0", "--seeds", &s, "--keys", &odd]
+            .iter()
+            .map(|s| (*s).to_owned()),
+    );
+    let o = mr(&a);
+    code(&o, 1);
+    has(&o, "no plate names it: plate 1 names deadbeef. ");
+    has(&o, "pass --accept-tie-mismatch to mr member, and compare");
 }

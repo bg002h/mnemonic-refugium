@@ -232,7 +232,7 @@ fn fj1_hot_record_run_no_fp_known_names_no_refused_flag() {
             *x = format!("@0={plate}");
         }
     }
-    v.push("--accept-stub-mismatch".into());
+    v.push("--accept-tie-mismatch".into());
     let o = create_output(&v);
     exit(&o, 2);
     holds(
@@ -1259,20 +1259,19 @@ fn fj1_hot_kit_sheet_new_kit_part() {
         }
     }
     // The lines right after HN1E's "kit mk1 plate" lines.
-    let sh = stubs_of(&hn);
-    let (h0, hs1) = (sh[0].clone(), sh[1].clone());
     let names = |v: &[&str]| v.iter().map(|x| (*x).to_owned()).collect::<Vec<_>>();
     let ls = hn1e.lines();
     let last_plate = ls
         .iter()
         .rposition(|l| l.starts_with("kit mk1 plate for seat"))
         .expect("a plate line");
+    // The run has no key of HN's hot seat, so no tie of HN is known.
     let cmd = |seat: u8, l: char| {
         format!(
             "`mk encode --xpub {} --origin-fingerprint {} --origin-path \"m/270028'/1'/{seat}'\" {}`",
             xpub_of(&rec(l, seat, 0)),
             fp(&seed(l, usize::from(seat))),
-            stub_flags(&[h0.clone(), hs1.clone()])
+            tie_flags(&[])
         )
     };
     let want = [
@@ -1283,7 +1282,6 @@ fn fj1_hot_kit_sheet_new_kit_part() {
             &hn.digest,
             &format!("--origin-fingerprint {}", fp(&x0)),
             "m/270028'/1'/2'",
-            &stub_flags(&[hs1.clone()]),
             KeySource::HotChild {
                 parent: 1,
                 len: 24,
@@ -1295,11 +1293,20 @@ fn fj1_hot_kit_sheet_new_kit_part() {
     assert_eq!(&ls[last_plate + 1..last_plate + 4], &want[..]);
     // Run what you print.
     let x0rec = record_of(&x0, "m/270028'/1'/2'", NET);
-    assert_eq!(mk_plate(&mk_cmd_of(&want[0]), None), hn.plate(0));
+    assert_eq!(
+        mk_plate(&mk_cmd_of(&want[0]), None),
+        untied_of(&hn.plate(0))
+    );
     // HN's kits hold no mk1 plate of seat @1 (bob's own seed D fills it); HNE
     // (same card) has eve's.
-    assert_eq!(mk_plate(&mk_cmd_of(&want[1]), None), hne(&hn).plate(1));
-    assert_eq!(mk_plate(&mk_cmd_of(&want[2]), Some(&x0rec)), hn.plate(2));
+    assert_eq!(
+        mk_plate(&mk_cmd_of(&want[1]), None),
+        untied_of(&hne(&hn).plate(1))
+    );
+    assert_eq!(
+        mk_plate(&mk_cmd_of(&want[2]), Some(&x0rec)),
+        untied_of(&hn.plate(2))
+    );
 }
 
 #[test]

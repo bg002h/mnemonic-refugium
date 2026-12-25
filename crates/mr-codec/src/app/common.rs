@@ -648,10 +648,8 @@ pub fn seating_card(
 
 /// The seating view of card `i` of a chain run (spec §5d *The stub check
 /// across a chain*, *Its unused parent seats*): [`seating_card`] of
-/// `cards[i]`, with `sc.chain.other_stubs` the stubs of every other card
-/// given in card `i`'s linked group
-/// (`Chain::read_all(cards).groups()`; in order, retired ones included);
-/// `sc.chain.parent_missing` true when `cards[i]` is an addendum and no
+/// `cards[i]`, with `sc.chain.parent_missing` true when `cards[i]` is an
+/// addendum and, in the group of cards linked with it, no
 /// other card given in that group is a base card (link `None` or
 /// `Successor`) whose set id is its `parent_set_id`; and, on an addendum
 /// whose card has a Fingerprints TLV, each unused parent seat taking the
@@ -672,12 +670,6 @@ pub fn chain_seating_card(
         .find(|g| g.contains(&i))
         .unwrap_or_default();
     let linked = |j: usize| j != i && group.contains(&j);
-    sc.chain.other_stubs = cards
-        .iter()
-        .enumerate()
-        .filter(|(j, _)| linked(*j))
-        .filter_map(|(_, c)| mr_codec::plates::CardStubSet::of_card(c).ok())
-        .collect();
     if let Some(CardLink::Addendum { parent_set_id, .. }) = card.header.link {
         sc.chain.parent_missing = !cards.iter().enumerate().any(|(j, c)| {
             linked(j)

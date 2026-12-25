@@ -13,7 +13,7 @@
 /// Everything requested was done and every check passed.
 pub const OK: u8 = 0;
 /// The input is well-formed, and a comparison against something else came
-/// out no (a verify mismatch, a stub that is not this card's).
+/// out no (a verify mismatch, key plates of another wallet).
 pub const NO: u8 = 1;
 /// An input is wrong for this verb whatever the flags.
 pub const INVALID: u8 = 2;

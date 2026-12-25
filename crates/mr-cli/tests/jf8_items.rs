@@ -54,15 +54,13 @@ fn stored_path(i: u8) -> String {
     mr_codec::card::path_text(&p)
 }
 
-/// An mk1 plate of `c`'s typed `@j` owner at `path`, on `card`'s stub, with
+/// An mk1 plate of `c`'s typed `@j` owner at `path`, untied, with
 /// its fingerprint.
-pub fn plate_at(card: &[String], c: &c13::Cr, j: u32, path: &str) -> String {
-    let cd = mr_codec::chunked::decode_strings(card, Network::Testnet).expect("card");
-    let stub = mr_codec::plates::card_stub(cd.descriptor()).expect("stub");
+pub fn plate_at(_card: &[String], c: &c13::Cr, j: u32, path: &str) -> String {
     let seed = c.owners[j as usize].seed().expect("seed");
     let path: bitcoin::bip32::DerivationPath = path.parse().expect("path");
     let xpub = seed.xpub_at(&path, Network::Testnet).expect("xpub");
-    let kc = mk_codec::KeyCard::new(vec![stub], Some(seed.master_fingerprint()), path, xpub);
+    let kc = mk_codec::KeyCard::new(Vec::new(), Some(seed.master_fingerprint()), path, xpub);
     mk_codec::encode(&kc).expect("mk1").join(" ")
 }
 

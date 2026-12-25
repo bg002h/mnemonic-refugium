@@ -3,7 +3,7 @@
 //! the role table, keys at the path convention and their rounds, the slot
 //! table, the epoch axis and its presence rules, the tip, the horizon, the
 //! letters, the Fingerprints TLV, the capacity refusal, the admitting
-//! encoder's check, and the set id, digest, stub and (0, 0) md1 card.
+//! encoder's check, and the set id, digest, wallet tie and (0, 0) md1 card.
 //!
 //! Every key is a record of a public test seed (see `m13a_common`); no test
 //! prints or snapshots seed words.
@@ -407,35 +407,6 @@ fn m13a_create_never_generates_seed() {
     for f in ["--generate", "--new-seed", "--random"] {
         code(&oh().with(&[f]).run(), 64);
     }
-}
-
-#[test]
-fn m13a_create_flag_accept_stub_mismatch() {
-    // A plate whose stub is not this card's is refused, unless the flag.
-    let c = oh();
-    let fx = Fx::new(OH); // another card's stub
-    let seed = c.owners[0].seed().unwrap();
-    let path: bitcoin::bip32::DerivationPath = c.path(0).parse().unwrap();
-    let xpub = seed.xpub_at(&path, Network::Testnet).unwrap();
-    let kc = mk_codec::KeyCard::new(
-        vec![[0xde, 0xad, 0xbe, 0xef]],
-        Some(seed.master_fingerprint()),
-        path,
-        xpub,
-    );
-    let plate = mk_codec::encode(&kc).unwrap().join(" ");
-    let _ = fx;
-    let mut a = c.args();
-    let k = a.iter().position(|x| x == "--keys").unwrap();
-    a[k + 1] = format!("@0={plate}");
-    let o = mr(&a);
-    code(&o, 1);
-    has(&o, "carries deadbeef");
-    has(&o, "`--accept-stub-mismatch`");
-    a.push("--accept-stub-mismatch".into());
-    let o = mr(&a);
-    ok(&o);
-    has(&o, "accepted by `--accept-stub-mismatch`");
 }
 
 // ---- the tip ----------------------------------------------------------------
@@ -931,7 +902,7 @@ fn m13a_create_seat_fp_required() {
     let mut a = c.args();
     let k = a.iter().position(|x| x == "--keys").unwrap();
     a[k + 1] = format!("@0={plate}");
-    a.push("--accept-stub-mismatch".into());
+    a.push("--accept-tie-mismatch".into());
     let o = mr(&a);
     code(&o, 8);
     has(
@@ -993,7 +964,7 @@ fn mr_a_mint_check_refuses_authoring_rules() {
     // but refused by md-codec's authoring check.
     let untyped = md_codec::decode_md1_string("md1pgfcu49nhed7d0ncqpsfv2z5wyk3r4k03dd9h")
         .expect("historical card");
-    assert!(md_codec::encode_payload(&untyped).is_ok());
+    assert!(md_codec::encode_payload_unadmitted(&untyped).is_ok());
     assert!(matches!(
         mr_codec::card::mint_check(&untyped),
         Err(mr_codec::Error::MintRefused(_))
@@ -1099,22 +1070,6 @@ fn m13a_create_print_digest() {
         ls[at + 1],
         format!("card digest: {}", card.digest().to_hex())
     );
-}
-
-#[test]
-fn m13a_create_print_stub_and_md1_00() {
-    let o = oh().run();
-    ok(&o);
-    let card = minted(&o, Network::Testnet);
-    let stub = mr_codec::plates::stub_hex(&mr_codec::plates::card_stub(card.descriptor()).unwrap());
-    has(
-        &o,
-        &format!("(0, 0) stub: {stub} (the `--policy-id-stub {stub}` of every `mk encode` line)"),
-    );
-    let md1 = card.md1_00().unwrap();
-    let ls = lines(&o);
-    let at = ls.iter().position(|l| l == "(0, 0) md1 card:").unwrap();
-    assert_eq!(ls[at + 1], format!("  {}", md1.strings[0]));
 }
 
 /// A template of 16 tap leaves, each `pk(@k)` under `locks` older() locks.
@@ -1228,6 +1183,7 @@ fn m13a_create_removed_flags_rejected() {
         &["--no-mk1"],
         &["--range", "0..1"],
         &["--accept-stub"],
+        &["--accept-stub-mismatch"],
         &["--accept-stubs"],
         &["--hot-on-lower"],
         &["--no-retired-child"],
@@ -1242,7 +1198,12 @@ fn m13a_create_removed_flags_rejected() {
                 "error: invalid value for '--accept-12-word <n>' at position",
             );
         } else {
-            has(&o, &format!("error: unexpected argument '{}' found", f[0]));
+            // A word near a flag of today is not echoed.
+            let t = match f[0] {
+                "--accept-stub-mismatch" => "error: unexpected argument at position".to_owned(),
+                f => format!("error: unexpected argument '{f}' found"),
+            };
+            has(&o, &t);
         }
     }
 }
@@ -1264,4 +1225,57 @@ fn m13a_create_flag_no_other_cards_on_these_paths() {
     // The attestation answers the sibling question.
     let o = oh().run();
     ok(&o);
+}
+
+#[test]
+fn m13a_create_flag_accept_tie_mismatch() {
+    // A plate that names another wallet, with none that names the one being
+    // made, is refused, unless the flag.
+    let c = oh();
+    let seed = c.owners[0].seed().unwrap();
+    let path: bitcoin::bip32::DerivationPath = c.path(0).parse().unwrap();
+    let xpub = seed.xpub_at(&path, Network::Testnet).unwrap();
+    let kc = mk_codec::KeyCard::new(
+        vec![[0xde, 0xad, 0xbe, 0xef]],
+        Some(seed.master_fingerprint()),
+        path,
+        xpub,
+    );
+    let plate = mk_codec::encode(&kc).unwrap().join(" ");
+    let mut a = c.args();
+    let k = a.iter().position(|x| x == "--keys").unwrap();
+    a[k + 1] = format!("@0={plate}");
+    let o = mr(&a);
+    code(&o, 1);
+    has(
+        &o,
+        "plate 1 names deadbeef. Do not make a plate again with ",
+    );
+    has(&o, "pass --accept-tie-mismatch to mr create, and compare");
+    a.push("--accept-tie-mismatch".into());
+    let o = mr(&a);
+    ok(&o);
+    has(&o, "Accepted by --accept-tie-mismatch.");
+}
+
+#[test]
+fn m13a_create_print_tie_and_md1_00() {
+    let c = oh();
+    let o = c.run();
+    ok(&o);
+    let card = minted(&o, Network::Testnet);
+    let ties = mr_codec::ties::CardTies::of_card_with(&card, &|i| {
+        let rec = c.record(u32::from(i));
+        rec.split_once(']')?.1.parse().ok()
+    })
+    .unwrap();
+    let t = mr_codec::ties::tie_hex(&ties.shapes[0].tie.known().unwrap());
+    has(
+        &o,
+        &format!("wallet tie: {t} (the --tie {t} of every mk encode line)"),
+    );
+    let md1 = card.md1_00().unwrap();
+    let ls = lines(&o);
+    let at = ls.iter().position(|l| l == "(0, 0) md1 card:").unwrap();
+    assert_eq!(ls[at + 1], format!("  {}", md1.strings[0]));
 }

@@ -75,14 +75,6 @@ fn id_digest(o: &Output) -> (String, String) {
     )
 }
 
-/// The stub `mr decode` prints for `card`: the advice's STUB.
-fn decode_stub(card: &[String]) -> String {
-    let o = mr(&args("decode", card, &["--network", "testnet"]));
-    code(&o, 0);
-    let l = c13::line_starting(&o, "(0, 0) stub: ");
-    l["(0, 0) stub: ".len().."(0, 0) stub: ".len() + 8].to_owned()
-}
-
 /// `mr verify` of `card` on testnet with `rest`.
 fn verify(card: &[String], rest: &[&str]) -> Output {
     let mut v = vec!["--network", "testnet"];
@@ -169,7 +161,7 @@ fn route_command(bag: &str) -> String {
 
 /// `cmd` with its XPUB, FP and PATH filled in from the record
 /// `[fingerprint/path]xpub` a seed's signer exports at the seat's path, as
-/// the line says; STUB is left for [`jf8_b_advice::follow`].
+/// the line says.
 fn fill_route(cmd: &str, record: &str) -> String {
     let (head, xpub) = record.split_once(']').expect("record");
     let (fp, path) = head
@@ -211,11 +203,11 @@ fn jf8_rp_b4a_bag_step_route_run_under_mk_mints_the_kit_plate_in_both_forms() {
     // Spec §5c bag step (spec PR 63 (4)(a)): "the mk1 plates of the seats
     // your seeds fill minted again from your seeds at an offline sitting
     // with `mk encode --xpub XPUB --origin-fingerprint FP --origin-path
-    // "PATH" --policy-id-stub STUB`, XPUB, FP and PATH from the
+    // "PATH" --tie T`, XPUB, FP and PATH from the
     // `[fingerprint/path]xpub` record each seed's signer exports at its
-    // seat's path, STUB the (0, 0) stub `mr decode` prints". Followed: the
-    // record of seed A at seat @0's path fills the line, STUB comes from `mr
-    // decode`, real `mk` runs it (the strings agree with mk-codec's), and
+    // seat's path". Followed: the
+    // record of seed A at seat @0's path fills the line,
+    // real `mk` runs it (the strings agree with mk-codec's), and
     // the plate is the one the kit's own `kit mk1 plate for seat @0` line
     // mints, so `mr verify` seats it. On a `--no-fingerprints` card the
     // `--privacy-preserving` form (XPUB and PATH only) does the same.
@@ -224,7 +216,6 @@ fn jf8_rp_b4a_bag_step_route_run_under_mk_mints_the_kit_plate_in_both_forms() {
         let o = c.run();
         code(&o, 0);
         let card = c13::card_strings(&o);
-        let stub = decode_stub(&card);
         let bag = kit_lines(&o, "alice")
             .into_iter()
             .find(|l| l.starts_with("heir carol's bag:"))
@@ -233,7 +224,7 @@ fn jf8_rp_b4a_bag_step_route_run_under_mk_mints_the_kit_plate_in_both_forms() {
         assert_eq!(route.contains("--origin-fingerprint FP"), fp, "{route}");
         assert_eq!(route.contains("--privacy-preserving"), !fp, "{route}");
         let plates: Vec<String> = (0..3u32)
-            .map(|j| crate::jf8_b_advice::follow(&fill_route(&route, &c.record(j)), &stub))
+            .map(|j| crate::jf8_b_advice::follow(&fill_route(&route, &c.record(j))))
             .collect();
         // The kit's own line for seat @0 mints the same plate.
         let line = c13::lines(&o)
@@ -241,7 +232,7 @@ fn jf8_rp_b4a_bag_step_route_run_under_mk_mints_the_kit_plate_in_both_forms() {
             .find(|l| l.starts_with("kit mk1 plate for seat @0"))
             .expect("kit line");
         let kit_cmd = spans(&line).remove(0);
-        assert_eq!(crate::jf8_b_advice::follow(&kit_cmd, ""), plates[0], "{fp}");
+        assert_eq!(crate::jf8_b_advice::follow(&kit_cmd), plates[0], "{fp}");
         let seed = ms1_of(&c.owners[0]);
         let mut a = vec!["--seeds", seed.as_str(), "--keys"];
         a.extend(plates.iter().map(String::as_str));
@@ -266,13 +257,12 @@ fn jf8_rp_b4b_create_missing_key_line_followed_with_record_and_with_plate_mints_
     // @1=KEY`, KEY its mk1 plate or the `[fingerprint/path]xpub` record its
     // signer exports at PATH". Followed twice with the PATH the line prints:
     // the record of seat 1's seed at that path, and the mk1 plate minted
-    // from that record on the card's stub; each mints the card that carries
+    // from that record; each mints the card that carries
     // every key (the same set id and digest).
     let mut c = c13::Cr::new(c13::OH).with(&["--delta-blocks", "52560"]);
     let full = c.run();
     code(&full, 0);
     let (id, digest) = id_digest(&full);
-    let card = c13::card_strings(&full);
     c.no_key.push(1);
     let o = c.run();
     code(&o, 2);
@@ -287,14 +277,13 @@ fn jf8_rp_b4b_create_missing_key_line_followed_with_record_and_with_plate_mints_
     let o = mr(&b);
     code(&o, 0);
     assert_eq!(id_digest(&o), (id.clone(), digest.clone()));
-    // The plate form: mint the plate at that path, on the card's stub.
-    let stub = decode_stub(&card);
+    // The plate form: mint the plate at that path, untied.
     let cmd = format!(
-        "mk encode --xpub {} --origin-fingerprint {} --origin-path \"{path}\" --policy-id-stub STUB",
+        "mk encode --xpub {} --origin-fingerprint {} --origin-path \"{path}\" --untied",
         record_at(&seed, &path).split_once(']').expect("record").1,
         seed.master_fingerprint()
     );
-    let plate = crate::jf8_b_advice::follow(&cmd, &stub);
+    let plate = crate::jf8_b_advice::follow(&cmd);
     let mut b = c.args();
     b.insert(k + 1, format!("@1={plate}"));
     let o = mr(&b);
@@ -677,7 +666,7 @@ pub(crate) fn kit_plates(o: &Output, name: &str) -> Vec<String> {
                 .split(',')
                 .any(|h| h.trim() == name)
         })
-        .map(|l| crate::jf8_b_advice::follow(&spans(&l).remove(0), ""))
+        .map(|l| crate::jf8_b_advice::follow(&spans(&l).remove(0)))
         .collect()
 }
 
@@ -1083,7 +1072,7 @@ fn jf8_rp_d8_the_record_offers_mk_encode_run_under_mk_gives_a_plate_the_verb_tak
     // Spec §7 `export` (journeys r8 R8-8): a record given as a key is refused
     // with "(`mk encode` mints it from the record, once its seat check matches
     // the seat holder's: …): `mk encode --xpub X --origin-fingerprint F
-    // --origin-path P --policy-id-stub S`" (`--privacy-preserving` in place of
+    // --origin-path P --untied`" (`--privacy-preserving` in place of
     // the fingerprint on a `--no-fingerprints` card). The command is run as
     // printed under mk; the plate it prints, given in the record's place,
     // makes `export` exit 0 with the plate at seat @1.
@@ -1116,7 +1105,7 @@ fn jf8_rp_d8_the_record_offers_mk_encode_run_under_mk_gives_a_plate_the_verb_tak
             .find(|s| s.starts_with("mk encode --xpub"))
             .unwrap_or_else(|| panic!("no mk encode offer: {}", text(&o)));
         assert_eq!(cmd.contains("--privacy-preserving"), nofp, "{cmd}");
-        let plate = crate::jf8_b_advice::follow(&cmd, "");
+        let plate = crate::jf8_b_advice::follow(&cmd);
         let o = export(&plate);
         code(&o, 0);
         has(&o, "plate 1");
@@ -1218,7 +1207,7 @@ fn jf8_rp_d25_the_pre_release_paths_remedy_followed_gives_a_plate_export_takes()
     // that path and mint its plate from that, the `mk encode` line `mr create`
     // prints for the seat". Followed: the key exported again at the path the
     // line names (a record at m/P'/1'/1'), its plate minted with `mk encode`
-    // under mk on the card's stub, given in the old record's place: `export`
+    // under mk, given in the old record's place: `export`
     // exits 0 with the plate at seat @1.
     let fx = Fx::new(OH);
     let seeds = m12_common::seeds(&fx, &[0]);
@@ -1241,11 +1230,11 @@ fn jf8_rp_d25_the_pre_release_paths_remedy_followed_gives_a_plate_export_takes()
     // The key exported again at that path, its plate minted from the record.
     let rec = record_at(&seed, &new);
     let cmd = format!(
-        "mk encode --xpub {} --origin-fingerprint {} --origin-path \"{new}\" --policy-id-stub STUB",
+        "mk encode --xpub {} --origin-fingerprint {} --origin-path \"{new}\" --untied",
         rec.split_once(']').expect("record").1,
         seed.master_fingerprint()
     );
-    let plate = crate::jf8_b_advice::follow(&cmd, &decode_stub(&fx.strings()));
+    let plate = crate::jf8_b_advice::follow(&cmd);
     let o = export(&plate);
     code(&o, 0);
     has(&o, "plate 1");

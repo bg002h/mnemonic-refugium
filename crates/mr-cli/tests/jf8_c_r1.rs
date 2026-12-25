@@ -273,13 +273,11 @@ fn jf8_c_r1_m3_a_pasted_seat_check_placeholder_names_the_seat_check_arguments() 
 
 /// The mk1 plate of `c`'s typed `@j` owner at its path, with its
 /// fingerprint.
-pub fn fx_plate(card: &[String], c: &c13::Cr, j: u32) -> String {
-    let cd = mr_codec::chunked::decode_strings(card, Network::Testnet).expect("card");
-    let stub = mr_codec::plates::card_stub(cd.descriptor()).expect("stub");
+pub fn fx_plate(_card: &[String], c: &c13::Cr, j: u32) -> String {
     let seed = c.owners[j as usize].seed().expect("seed");
     let path: bitcoin::bip32::DerivationPath = c.path(j).parse().expect("path");
     let xpub = seed.xpub_at(&path, Network::Testnet).expect("xpub");
-    let kc = mk_codec::KeyCard::new(vec![stub], Some(seed.master_fingerprint()), path, xpub);
+    let kc = mk_codec::KeyCard::new(Vec::new(), Some(seed.master_fingerprint()), path, xpub);
     mk_codec::encode(&kc).expect("mk1").join(" ")
 }
 

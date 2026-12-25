@@ -30,10 +30,9 @@ fn text(o: &Output) -> String {
     all(o).replace("\r\n", "\n")
 }
 
-/// The (0, 0) stub `mr decode` prints for a testnet card (the kit-plate
-/// lines' S).
-pub fn stub_of(card: &[String]) -> String {
-    jf8_b_advice::decode_stub(card)
+/// The wallet tie the run printed (the kit-plate lines' `--tie`).
+pub fn tie_of(o: &Output) -> String {
+    jf8_b_advice::tie_of(o)
 }
 
 /// The creator `creator`'s bag step for heir `heir` (the line that starts
@@ -54,7 +53,7 @@ fn kit_plate(o: &Output, i: u8) -> String {
     let l = c13::line_starting(o, &format!("kit mk1 plate for seat @{i}: "));
     let at = l.find("`mk encode ").expect("mk encode") + 1;
     let cmd = &l[at..at + l[at..].find('`').expect("`")];
-    jf8_b_advice::follow(cmd, "")
+    jf8_b_advice::follow(cmd)
 }
 
 // ---- (4) the rerun tail in `member` and `address` ---------------------------
@@ -460,35 +459,31 @@ fn jf8_e_pr67_13_has_no_key_names_plate_or_record_and_followed_issues() {
     code(&p.run(), 0);
 }
 
-// ---- (14) and (15) the bag step's stub and FP -------------------------------
+// ---- (14) and (15) the bag step's tie and FP -------------------------------
 
 #[test]
-fn jf8_e_pr67_14_bag_step_carries_the_stub_on_create_and_upgrade_cards() {
+fn jf8_e_pr67_14_bag_step_carries_the_tie_on_create_and_upgrade_cards() {
     // Spec §5c bag step (spec PR 67 (14)): the route's and the `upgrade`
-    // clause's commands carry the (0, 0) stub filled in, as the kit-plate
-    // lines' S; "STUB" and "STUB the (0, 0) stub `mr decode` prints" go.
+    // clause's commands carry the wallet's tie filled in, as the kit-plate
+    // lines do; "STUB" is gone.
     let o = c13::Cr::new(c13::MULTI)
         .roles(&["alice=creator:A", "bob=cosigner:B", "carol=heir:C"])
         .run();
     code(&o, 0);
-    let stub = stub_of(&c13::card_strings(&o));
+    let tie = tie_of(&o);
     let bag = bag_step(&o, "carol");
-    assert!(bag.contains(&format!("--policy-id-stub {stub}`")), "{bag}");
+    assert!(bag.contains(&format!("--tie {tie}`")), "{bag}");
     assert!(!bag.contains("STUB"), "{bag}");
     let kit = c13::line_starting(&o, "kit mk1 plate for seat @2: ");
-    assert!(kit.contains(&format!("--policy-id-stub {stub}")), "{kit}");
+    assert!(kit.contains(&format!("--tie {tie}")), "{kit}");
     let o = Up::new(m13b_common::OH)
         .roles(&["alice=creator:A", "bob=heir:B"])
         .fully_keyed()
         .run();
     code(&o, 0);
-    let stub = stub_of(&c13::card_strings(&o));
+    let tie = tie_of(&o);
     let bag = bag_step(&o, "bob");
-    assert_eq!(
-        bag.matches(&format!("--policy-id-stub {stub}`")).count(),
-        3,
-        "{bag}"
-    );
+    assert_eq!(bag.matches(&format!("--tie {tie}`")).count(), 3, "{bag}");
     assert!(!bag.contains("STUB"), "{bag}");
 }
 
@@ -505,7 +500,7 @@ fn follow_route(bag: &str, record: &str, fp: Fingerprint) -> String {
         .replace("XPUB", xpub)
         .replace("FP", &fp.to_string())
         .replace("PATH", path);
-    jf8_b_advice::follow(&filled, "")
+    jf8_b_advice::follow(&filled)
 }
 
 #[test]

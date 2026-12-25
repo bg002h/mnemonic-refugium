@@ -746,11 +746,14 @@ pub(crate) fn describe_card(records: &[String], network: mr_codec::Network) -> S
                     "Public key\nFingerprint: {fp}\nPath: {}\n{}",
                     key.path, key.xpub
                 );
-                if let mr_codec::plates::KeySource::Plate { stubs } = key.source {
-                    for stub in stubs {
+                if let mr_codec::plates::KeySource::Plate { ties } = key.source {
+                    if ties.is_empty() {
+                        text.push_str("\nNames no wallet");
+                    }
+                    for tie in ties {
                         text.push_str(&format!(
-                            "\nPolicy ID prefix: {}",
-                            mr_cli::common::hex(&stub)
+                            "\nNames wallet: {}",
+                            mr_codec::ties::tie_hex(&tie)
                         ));
                     }
                 }
@@ -1136,8 +1139,8 @@ fn kit_view_signal_status() {
 mod public_kit_tests {
     use super::*;
 
-    const MK_A: &str = "mk1qp2dwfpqqsqs464zafv744f5lcpue0vssqygrqyqsqygrqyqsqyqgdv8eu2ux9u88v3aen3m6wtl5kh2z5gapjuq0tvmy9swe3qw9c55k7sq";
-    const MK_B: &str = "mk1qpe88wpqqsqs464za2dx5fvqlcpue0vssqygrqyqsqygpqyqsqyqgdv8eutaeecz7qknq3hrhwuhnmh73lskjz9v2ghy7gyfjmqank3knfxx";
+    const MK_A: &str = "mk1ppys35pqp3wn3qmklcpue0vssqygrqyqsqygrqyqsqyqgdv8eucqhdw0x6u65620g08tmhcu86w4a6jz8xu7j2jq4ujh5zq5mwuqjcx7faql";
+    const MK_B: &str = "mk1ppftf6pqpjdx5fvqlcpue0vssqygrqyqsqygpqyqsqyqgdv8eutaeecz7qknq3hrhwuhnmh73lskjz9v2ghy7sunj7vf7rlrrece3ewtw3r0";
 
     fn titles(kit: &str) -> Vec<String> {
         public_shown(kit.as_bytes())
@@ -1162,6 +1165,33 @@ mod public_kit_tests {
             }
         }
         assert!(count > 0);
+    }
+
+    /// A key plate shows each wallet it names, or that it names none.
+    #[test]
+    fn kit_view_shows_what_a_key_plate_names() {
+        let (m, _) = crate::creator_verify::tests::fixture();
+        let shown = |ties: Vec<[u8; 4]>| {
+            let plate =
+                crate::native_restore::tests::plates_naming(&m, |_, _| ties.clone()).remove(0);
+            let (_, strings) = plate.split_once('=').unwrap();
+            let records: Vec<String> = strings.split(' ').map(str::to_owned).collect();
+            on_codec_stack(|| describe_card(&records, mr_codec::Network::Signet)).unwrap()
+        };
+        let one = shown(vec![[0x7c, 0xb2, 0x7e, 0xbf]]);
+        assert!(one.contains("\nNames wallet: 7cb27ebf"), "{one}");
+        assert!(!one.contains("Names no wallet"), "{one}");
+        let two = shown(vec![[1, 2, 3, 4], [5, 6, 7, 8]]);
+        assert!(
+            two.contains("\nNames wallet: 01020304\nNames wallet: 05060708"),
+            "{two}"
+        );
+        let none = shown(Vec::new());
+        assert!(none.contains("\nNames no wallet"), "{none}");
+        assert!(!none.contains("Names wallet"), "{none}");
+        for t in [&one, &two, &none] {
+            assert!(!t.contains("Policy ID prefix"), "{t}");
+        }
     }
 
     #[test]

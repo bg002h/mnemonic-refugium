@@ -1779,3 +1779,94 @@ fn ms_approval_with_receipt_states_is_taken() {
     assert!(!items.is_empty());
     assert!(items.iter().all(|i| i["state"] == "verified"), "{items:?}");
 }
+
+/// The key plate of one seat of the inventory, made again from its key card
+/// as `edit` leaves it: its items' strings replaced.
+fn plate_again(inv: &mut Inv, edit: fn(&mut mk_codec::KeyCard)) {
+    let is = |label: &str, seat: &str| label.starts_with(&format!("Key plate (mk1) seat {seat} "));
+    let (kit, label, _) = inv
+        .1
+        .iter()
+        .find(|(_, l, _)| l.starts_with("Key plate (mk1) seat "))
+        .expect("a key plate")
+        .clone();
+    let seat = label
+        .trim_start_matches("Key plate (mk1) seat ")
+        .split(' ')
+        .next()
+        .expect("a seat")
+        .to_owned();
+    let at = inv
+        .1
+        .iter()
+        .position(|(k, l, _)| *k == kit && is(l, &seat))
+        .expect("the plate");
+    let strings: Vec<String> = inv
+        .1
+        .iter()
+        .filter(|(k, l, _)| *k == kit && is(l, &seat))
+        .map(|(_, _, v)| v.clone())
+        .collect();
+    inv.1.retain(|(k, l, _)| !(*k == kit && is(l, &seat)));
+    let refs: Vec<&str> = strings.iter().map(String::as_str).collect();
+    let mut card = mk_codec::decode(&refs).expect("the plate reads");
+    edit(&mut card);
+    let made = mk_codec::encode(&card).expect("mk1");
+    assert_ne!(made, strings, "another plate");
+    let n = made.len();
+    for (i, s) in made.into_iter().enumerate() {
+        let label = format!("Key plate (mk1) seat {seat} part {} of {n}", i + 1);
+        inv.1.insert(at + i, (kit.clone(), label, s));
+    }
+}
+
+/// The closing check takes a kit's key plate that names no wallet (`mr
+/// create` offers it for every seat) when its key is the wallet's own, and
+/// refuses a plate of another key, as before.
+#[test]
+fn sitting_inventory_takes_untied_plate() {
+    for own in [true, false] {
+        let m: common::finalize::Mutate = Box::new(move |v| {
+            let s = v["core"]["inventory"]
+                .as_str()
+                .expect("an inventory string");
+            let mut inv: Inv = serde_json::from_str(s).expect("inventory");
+            plate_again(&mut inv, |c| {
+                assert!(
+                    !c.wallet_ties.is_empty(),
+                    "the kit's plate names the wallet"
+                );
+                c.wallet_ties = Vec::new();
+            });
+            if !own {
+                // A key of nobody here: the same card with another chain code.
+                plate_again(&mut inv, |c| {
+                    c.xpub.chain_code = [7; 32].into();
+                });
+            }
+            inv.2 = Vec::new();
+            v["core"]["inventory"] = serde_json::json!(serde_json::to_string(&inv).expect("json"));
+        });
+        let (rt, mut p) = to_check(m);
+        p.wait_body("SI-6 pass", |r| has(r, SI6_PASS));
+        p.send("\r");
+        if own {
+            p.wait_body("the backups list", |r| has(r, "· Key plate (mk1) seat"));
+            let t = text(&p);
+            assert!(
+                !t.contains("This kit inventory could not be matched"),
+                "{t}"
+            );
+            continue;
+        }
+        let code = p.finish();
+        let t = text(&p);
+        let flat = t.split_whitespace().collect::<Vec<_>>().join(" ");
+        assert!(
+            flat.contains("This kit inventory could not be matched to the wallet."),
+            "{t}"
+        );
+        assert_eq!(code, 2, "{t}");
+        assert!(!rt.0.join("hb").exists());
+    }
+}

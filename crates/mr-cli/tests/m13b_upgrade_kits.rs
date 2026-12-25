@@ -155,12 +155,14 @@ fn m13b_upgrade_mints_extra_plates() {
     let o = u.run();
     ok(&o);
     has(&o, "0 kit mk1 plates + 2 extra plates");
-    let stub = mr_codec::plates::stub_hex(&mr_codec::plates::card_stub(&u.descriptor()).unwrap());
+    let tie = mr_codec::ties::tie_hex(
+        &md_codec::compute_wallet_tie(&u.clone().fully_keyed().descriptor()).unwrap(),
+    );
     for i in 0..2u8 {
         has(
             &o,
             &format!(
-                "extra plate for seat @{i}: `mk encode --xpub {} --origin-fingerprint {} --origin-path \"m/{}\" --policy-id-stub {stub}`",
+                "extra plate for seat @{i}: `mk encode --xpub {} --origin-fingerprint {} --origin-path \"m/{}\" --tie {tie}`",
                 u.xpub(i),
                 u.seed(i).master_fingerprint(),
                 u.path(i)

@@ -6,7 +6,7 @@
 use crate::fj1_common::{
     Cmd, DEVICE, Made, N_ROLES, NET, NO_SEAT, a, a_args, child, create, fp, hand, has_line, key,
     lacks, made_from, ms1, n, np, path, plate_of, rec, record_at, record_of, roles, s, seed,
-    shapes, sheet_value, stubs_of, swap, tip, uk, word1, words, x, xpub_bytes, xpub_of,
+    shapes, sheet_value, swap, ties_of, tip, uk, word1, words, x, xpub_bytes, xpub_of,
 };
 use crate::m11_common::{Fx, all, args, code, err, mr, out, scratch};
 use crate::m12_common::MULTI;
@@ -536,14 +536,26 @@ fn wrong(l: char, seat: u8, round: u32) -> String {
     format!("{head}]{}", xpub_of(&rec('K', seat, round)))
 }
 
+/// What a plate of `card`'s first shape names, as `mk encode` flags: nothing
+/// where the card's own text knows no tie.
+fn names(card: &Made) -> String {
+    let t = card
+        .stdout
+        .lines()
+        .find_map(|l| l.strip_prefix("wallet tie: "))
+        .and_then(|l| l.split([' ', ',']).next())
+        .filter(|t| t.len() == 8);
+    t.map_or("--untied".to_owned(), |t| format!("--tie {t}"))
+}
+
 /// The plate of `card`'s set that carries `record`'s key for seed `l`'s seat.
 fn plate(card: &Made, l: char, seat: u8, record: &str) -> String {
     plate_of(&format!(
-        "mk encode --xpub {} --origin-fingerprint {} --origin-path \"{}\" --policy-id-stub {}",
+        "mk encode --xpub {} --origin-fingerprint {} --origin-path \"{}\" {}",
         xpub_of(record),
         fp(&seed(l, usize::from(seat))),
         path(seat, 0),
-        stubs_of(card)[0],
+        names(card),
     ))
 }
 
@@ -906,11 +918,11 @@ fn verify_unbound_record_on_a_shared_path_refused_as_a_plate() {
         }
         for (l, bad) in bads {
             let plate = plate_of(&format!(
-                "mk encode --xpub {} --origin-fingerprint {} --origin-path \"{}\" --policy-id-stub {}",
+                "mk encode --xpub {} --origin-fingerprint {} --origin-path \"{}\" {}",
                 xpub_of(&bad),
                 fp(&seed(l, 1)),
                 path(1, 0),
-                stubs_of(&p)[0],
+                names(&p),
             ));
             let of_plate = refusal(&chain(&[&p]).keys(&[plate, f.clone()]).go());
             let at = path(1, 0);
@@ -1641,10 +1653,10 @@ fn verify_chain_plate_without_fingerprint_refused_as_alone() {
     let (uk, ak, _) = three();
     let bare = |card: &Made, l: char, seat: u8| {
         [plate_of(&format!(
-            "mk encode --xpub {} --origin-path \"{}\" --policy-id-stub {}",
+            "mk encode --xpub {} --origin-path \"{}\" --tie {}",
             xpub_of(&rec(l, seat, 0)),
             path(seat, 0),
-            stubs_of(card)[0],
+            ties_of(card)[0],
         ))]
     };
     // A seat the first card does not have: nothing else reads the plate.
@@ -1674,21 +1686,14 @@ fn verify_stray_key_beside_a_compared_seat_check() {
 /// keeps the refusal it had.
 #[test]
 fn verify_plate_of_a_parent_not_given_asks_for_the_parent() {
-    let asks = |o: &Output, lead: &str, seat: u8| {
+    let asks = |o: &Output, lead: &str| {
         code(o, 2);
         lacks(&all(o), "re-mint");
         has_line(
             &err(o),
             &format!(
-                "mr: {lead}seat @{seat}'s plate carries no stub of this addendum's shapes: check the plate and wallet. If this seat came from the parent card, give that card with `--card`"
+                "mr: {lead}no plate names this addendum's wallets: the plates were made for the parent card; give the parent card with --card"
             ),
-        );
-    };
-    let not_bound = |o: &Output| {
-        let r = refusal(o);
-        assert!(
-            r.contains("verify fails: the mk1 plates are not bound to this card"),
-            "{r}"
         );
     };
     let (uk, ak, _) = three();
@@ -1697,22 +1702,31 @@ fn verify_plate_of_a_parent_not_given_asks_for_the_parent() {
     for (l, i) in [('B', 0), ('C', 1)] {
         let k = [right(l, i)];
         for (cards, lead) in [([&ak, &sk], ""), ([&sk, &ak], "card 2: ")] {
-            asks(&chain(&cards).keys(&k).go(), lead, i);
+            asks(&chain(&cards).keys(&k).go(), lead);
             // As advised.
             let o = chain(&[cards[0], cards[1], &uk]).keys(&k).go();
             code(&o, 0);
         }
     }
-    // Beside another key's plate the right one is still not to be minted
-    // again.
+    // Beside another key's plate the wrong key is named, by its seat.
     let bad = plate(&uk, 'C', 1, &wrong('C', 1, 0));
     let both = [right('B', 0), bad.clone()];
-    asks(&chain(&[&sk, &ak]).keys(&both).go(), "card 2: ", 0);
+    const OTHERS_PLATE: &str = "most likely another wallet's plate";
+    let derives = |r: &str, k: usize| {
+        assert!(
+            r.contains(&format!(
+                "seat 1: the card carries its xpub and plate {k} derives another"
+            )),
+            "{r}"
+        );
+    };
+    derives(&refusal(&chain(&[&sk, &ak]).keys(&both).go()), 2);
     // Another key's plate, with the seat's fingerprint and with its own.
     let foreign = plate(&uk, 'K', 1, &foreign());
     for k in [bad, foreign.clone()] {
         for cards in [[&ak, &sk], [&sk, &ak]] {
-            not_bound(&chain(&cards).keys(std::slice::from_ref(&k)).go());
+            let r = refusal(&chain(&cards).keys(std::slice::from_ref(&k)).go());
+            derives(&r, 1);
         }
     }
     // The right key's plate without an origin fingerprint is refused for that
@@ -1720,10 +1734,10 @@ fn verify_plate_of_a_parent_not_given_asks_for_the_parent() {
     // for where they do not.
     let bare = |p: &Made, l: char, i: u8| {
         plate_of(&format!(
-            "mk encode --xpub {} --origin-path \"{}\" --policy-id-stub {}",
+            "mk encode --xpub {} --origin-path \"{}\" --tie {}",
             xpub_of(&rec(l, i, 0)),
             path(i, 0),
-            stubs_of(p)[0],
+            ties_of(p)[0],
         ))
     };
     for i in [0, 1] {
@@ -1736,15 +1750,26 @@ fn verify_plate_of_a_parent_not_given_asks_for_the_parent() {
     let (un, an) = no_fingerprints();
     let next = keyless_successor(&un, false);
     let k = [bare(&un, 'B', 0)];
-    asks(&chain(&[&an, &next]).keys(&k).go(), "", 0);
-    asks(&chain(&[&next, &an]).keys(&k).go(), "card 2: ", 0);
+    asks(&chain(&[&an, &next]).keys(&k).go(), "");
+    // The successor first: it has no key for its other seats, which it asks
+    // for before the plates' names are judged.
+    let wants_keys = |o: &Output| {
+        code(o, 2);
+        assert!(
+            err(o).contains(": no seed and no plate given"),
+            "{}",
+            all(o)
+        );
+    };
+    wants_keys(&chain(&[&next, &an]).keys(&k).go());
     // Cards without xpubs that declare fingerprints: the plate's is the
     // seat's, or it is not.
     let (a, next) = (keyless_addendum(&uk, true), keyless_successor(&uk, true));
     let k = [right('C', 1)];
-    asks(&chain(&[&a, &next]).keys(&k).go(), "", 1);
-    asks(&chain(&[&next, &a]).keys(&k).go(), "card 2: ", 1);
-    not_bound(&chain(&[&next, &a]).keys(&[foreign]).go());
+    wants_keys(&chain(&[&a, &next]).keys(&k).go());
+    wants_keys(&chain(&[&next, &a]).keys(&k).go());
+    let r = refusal(&chain(&[&next, &a]).keys(&[foreign]).go());
+    assert!(r.contains(OTHERS_PLATE), "{r}");
 }
 
 /// The same run given the parent's plate and the successor's plate of one
@@ -1759,7 +1784,17 @@ fn verify_parents_plate_beside_a_given_plate_is_surplus() {
         plate(&sk, 'C', 1, &rec('C', 1, 0)),
     ];
     for cards in [[&ak, &sk], [&sk, &ak]] {
-        code(&chain(&cards).keys(&keys).go(), 0);
+        let o = chain(&cards).keys(&keys).go();
+        code(&o, 2);
+        assert!(
+            err(&o).contains(
+                "plate 1 and plate 2 carry the same key: the same key is given twice; drop one"
+            ),
+            "{}",
+            all(&o)
+        );
+        // The parent's own, dropped: the other plate stands for the key.
+        code(&chain(&cards).keys(&keys[1..]).go(), 0);
     }
 }
 

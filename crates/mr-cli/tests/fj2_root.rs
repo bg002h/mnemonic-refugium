@@ -1689,17 +1689,31 @@ fn fj2_newroot_carry_over_runs() {
     exit(&o, 0);
     let e_words = child_of_words(&e, 'E').words_text().to_string();
     has_line(&err(&o), &e_words);
-    // Carol's and dan's mk1 plates as RB's kit sheet mints them.
+    // Carol's and dan's mk1 plates as RB's kit sheet mints them: they name
+    // RB's wallet, and the new card's is named by none.
+    let go = |plates: Vec<String>| {
+        run(&fill(
+            &span_args(&t20, "mr verify MR1_CARD"),
+            &[
+                ("MR1_CARD", m.strings.clone()),
+                ("SEEDS_YOU_HOLD", vec![e_words.clone()]),
+                ("KEY_1", vec![wrec(&e, 'E', 0, 1)]),
+                ("KEY_2", plates),
+            ],
+        ))
+    };
     let plates = vec![rb.plate(1), rb.plate(2)];
-    let verify = fill(
-        &span_args(&t20, "mr verify MR1_CARD"),
-        &[
-            ("MR1_CARD", m.strings.clone()),
-            ("SEEDS_YOU_HOLD", vec![e_words]),
-            ("KEY_1", vec![wrec(&e, 'E', 0, 1)]),
-            ("KEY_2", plates),
-        ],
+    let o = go(plates.clone());
+    exit(&o, 1);
+    holds(
+        &err(&o),
+        "mr: key plates of another wallet may be among these: ",
     );
-    let o = run(&verify);
-    exit(&o, 0);
+    // The records they were minted from, or the plates untied: it passes.
+    for keys in [
+        vec![rec('C', 1, 0), rec('D', 2, 0)],
+        plates.iter().map(|p| untied_of(p)).collect(),
+    ] {
+        exit(&go(keys), 0);
+    }
 }

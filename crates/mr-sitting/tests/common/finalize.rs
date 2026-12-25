@@ -306,7 +306,9 @@ pub fn reference(approval: &Value, handback: &str) -> Value {
         .enumerate()
         .map(|(j, (_, r))| format!("@{j}={r}"))
         .collect();
-    let plates = mr_codec::api::record_plates(cards.clone(), keys, network).expect("record plates");
+    let plates =
+        mr_codec::api::record_plates(cards.clone(), keys, network, mr_codec::api::PlateUse::Cut)
+            .expect("record plates");
     let mk1_of = |seat: u8| -> Vec<String> {
         plates
             .iter()

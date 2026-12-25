@@ -566,7 +566,7 @@ fn fj3_nofp_letter_no_fp_plate_no_flag_lever() {
         true,
         true,
         &[
-            "--accept-stub-mismatch",
+            "--accept-tie-mismatch",
             "--accept-typed-letter",
             "@0",
             "--accept-typed-letter",
@@ -614,7 +614,7 @@ fn fj3_nofp_letter_no_fp_known_lever_withheld_where_letter_refusal_follows() {
         true,
         false,
         &[
-            "--accept-stub-mismatch",
+            "--accept-tie-mismatch",
             "--accept-typed-letter",
             "@0",
             "--accept-typed-letter",

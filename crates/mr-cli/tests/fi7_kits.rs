@@ -1365,50 +1365,32 @@ fn fi_kits_j3_remint_from_sheet_same_digest() {
 
 // ---- carried into FI-7 -------------------------------------------------------------
 
-/// The `--policy-id-stub` values of `text`, in order.
-fn stubs_in(text: &str) -> Vec<String> {
+/// The `--tie` values of `text`, in order.
+fn ties_in(text: &str) -> Vec<String> {
     let mut out = Vec::new();
     let mut words = text.split_whitespace();
     while let Some(w) = words.next() {
-        if w == "--policy-id-stub" {
-            let v = words.next().expect("a stub follows the flag");
+        if w == "--tie" {
+            let v = words.next().expect("a tie follows the flag");
             out.push(v.trim_end_matches(['`', ')', ',', ';', '.']).to_owned());
         }
     }
     out
 }
 
-/// J3's per-shape stubs and seats, from the printed card.
-fn j3_shapes(o: &Output) -> Vec<(String, Vec<u8>)> {
-    let card =
-        mr_codec::chunked::decode_strings(&crate::m13a_common::card_strings(o), Network::Main)
-            .expect("the card decodes");
-    (0..card.shape_count())
-        .map(|k| {
-            let s = card.shape(k).expect("a shape");
-            (
-                mr_codec::plates::stub_hex(
-                    &mr_codec::plates::card_stub(s.descriptor()).expect("a stub"),
-                ),
-                s.seats(),
-            )
-        })
-        .collect()
-}
-
 #[test]
-fn fi_kits_mk_encode_commands_carry_every_shape_stub() {
+fn fi_kits_mk_encode_commands_carry_every_shape_tie() {
     // FOLLOWUPS `mr-mk-encode-stub-list` (FI-5's remainder): the kit notes'
-    // own `mk encode` commands (the bag step) carry the stub of every shape
+    // own `mk encode` commands (the bag step) carry the tie of every shape
     // that uses the seat they mint, as `create`'s own plate lines do. J3's
     // seat @0 is in shapes 0 and 1.
     let o = run_main(root_fixtures::j3(), "");
-    let shapes = j3_shapes(&o);
+    let shapes = crate::m13a_common::shape_ties(&o, Network::Main);
     let want = |seat: u8| -> Vec<String> {
         let mut v: Vec<String> = Vec::new();
-        for (stub, seats) in &shapes {
-            if seats.contains(&seat) && !v.contains(stub) {
-                v.push(stub.clone());
+        for (tie, seats) in &shapes {
+            if seats.contains(&seat) && !v.contains(tie) {
+                v.push(tie.clone());
             }
         }
         v
@@ -1422,7 +1404,7 @@ fn fi_kits_mk_encode_commands_carry_every_shape_stub() {
     assert!(!bag.is_empty(), "{}", n.join("\n"));
     for l in bag {
         // The route's commands, one per seat the creator's seeds fill ("`mk
-        // encode …` for seat @i"): each seat's own stubs, in shape order.
+        // encode …` for seat @i"): each seat's own ties, in shape order.
         let marker = "` for seat @";
         let mut found = 0;
         let mut rest = l.as_str();
@@ -1435,55 +1417,12 @@ fn fi_kits_mk_encode_commands_carry_every_shape_stub() {
                 .collect::<String>()
                 .parse()
                 .expect("a seat number");
-            assert_eq!(stubs_in(cmd), want(seat), "seat {seat}: {l}");
+            assert_eq!(ties_in(cmd), want(seat), "seat {seat}: {l}");
             found += 1;
             rest = &rest[at + 1..];
         }
         assert_eq!(found, 7, "{l}");
     }
-}
-
-#[test]
-fn fi_kits_stub_lines_of_decode_and_create_carry_every_stub() {
-    // FOLLOWUPS `mr-mk-encode-stub-list`: "the (0, 0) stub lines of `decode`
-    // and `create`" printed shape 0's stub alone. On a K = 3 card the line
-    // carries every shape's; on a K = 1 card it is unchanged.
-    let o = run_main(root_fixtures::j3(), "");
-    let shapes = j3_shapes(&o);
-    let line = out(&o)
-        .lines()
-        .find(|l| l.starts_with("(0, 0) stub: "))
-        .expect("a stub line")
-        .to_owned();
-    for (stub, _) in &shapes {
-        assert!(line.contains(stub.as_str()), "{stub} not in {line}");
-    }
-    let card = crate::m13a_common::card_strings(&o);
-    let d = run_with_stdin(
-        &crate::m11_common::args("decode", &card, &["--network", "main"]),
-        "",
-    );
-    code(&d, 0);
-    let dline = out(&d)
-        .lines()
-        .find(|l| l.starts_with("(0, 0) stub: "))
-        .expect("decode's stub line")
-        .to_owned();
-    for (stub, _) in &shapes {
-        assert!(dline.contains(stub.as_str()), "{stub} not in {dline}");
-    }
-    // One shape: today's line.
-    let o = run_main(root_fixtures::j1(), "");
-    let line = out(&o)
-        .lines()
-        .find(|l| l.starts_with("(0, 0) stub: "))
-        .expect("a stub line")
-        .to_owned();
-    let s = line.split_whitespace().nth(3).unwrap().to_owned();
-    assert_eq!(
-        line,
-        format!("(0, 0) stub: {s} (the `--policy-id-stub {s}` of every `mk encode` line)")
-    );
 }
 
 #[test]
@@ -1553,4 +1492,44 @@ fn fi_root_hot_parent_root_plate_note() {
         &format!("seed B's plate alone spends the hot path (child 24/0): {tail}"),
     );
     lacks_note(&n, "root 1's plate (seed B is its child)");
+}
+
+#[test]
+fn fi_kits_tie_lines_of_decode_and_create_carry_every_tie() {
+    // On a K = 3 card `create`'s line carries every shape's tie; `decode` has
+    // no keys but the card's own, and says so; one shape: one tie.
+    let o = run_main(root_fixtures::j3(), "");
+    let shapes = crate::m13a_common::shape_ties(&o, Network::Main);
+    let of = |o: &Output| {
+        out(o)
+            .lines()
+            .find(|l| l.starts_with("wallet tie: "))
+            .expect("a tie line")
+            .to_owned()
+    };
+    let ties: Vec<String> = shapes
+        .iter()
+        .enumerate()
+        .map(|(k, (t, _))| format!("{t} (shape {k}'s)"))
+        .collect();
+    assert_eq!(
+        of(&o),
+        format!(
+            "wallet tie: {}; each mk encode line carries the --tie of every shape that uses its seat",
+            ties.join(", ")
+        )
+    );
+    let card = crate::m13a_common::card_strings(&o);
+    let d = run_with_stdin(
+        &crate::m11_common::args("decode", &card, &["--network", "main"]),
+        "",
+    );
+    code(&d, 0);
+    assert_eq!(of(&d), "wallet tie: not known, it needs every seat's key");
+    let o = run_main(root_fixtures::j1(), "");
+    let s = &crate::m13a_common::shape_ties(&o, Network::Main)[0].0;
+    assert_eq!(
+        of(&o),
+        format!("wallet tie: {s} (the --tie {s} of every mk encode line)")
+    );
 }

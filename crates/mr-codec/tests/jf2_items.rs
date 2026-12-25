@@ -215,7 +215,7 @@ fn jf2_3_record_depth_child_checked() {
 
 // ---- R2-5: an mk1 plate's checksum verifies, never corrects ----
 
-/// A one-stub mk1 plate of the test seed at `path`: its strings.
+/// An mk1 plate that names one wallet of the test seed at `path`: its strings.
 fn plate_at(path: &str) -> Vec<String> {
     let (fp, x) = key_at(path);
     let kc = mk_codec::KeyCard::new(

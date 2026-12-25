@@ -81,7 +81,7 @@ normative text is [SPEC_mr_sitting.md](../../design/SPEC_mr_sitting.md).
 **Identity.** The set id excludes horizon, bundle, seat-letter and own-wallet
 metadata; the card digest covers every field. Equal set ids do not prove identical
 plates. Filling a seat with a public key is likewise not the same as tying that key to
-the intended wallet: seating, seat checks, policy stubs, fingerprints and optional
+the intended wallet: seating, seat checks, wallet ties, fingerprints and optional
 seed evidence each play a part.
 
 **Repair and verify.** Repair finds checksum-clean strings and then explains the card;

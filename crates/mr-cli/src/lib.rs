@@ -811,7 +811,7 @@ fn pr41_faulty(
 }
 
 /// Seat j's mk1 plate (the test seed `m13a` of letter j, with its
-/// fingerprint and the card's (0, 0) stub).
+/// fingerprint, untied).
 #[cfg(test)]
 fn pr41_plate(j: u8) -> String {
     use std::str::FromStr;
@@ -821,12 +821,7 @@ fn pr41_plate(j: u8) -> String {
     let path =
         bitcoin::bip32::DerivationPath::from_str(&format!("m/270028'/1'/{j}'")).expect("path");
     let xpub = seed.xpub_at(&path, Network::Testnet).expect("xpub");
-    let kc = mk_codec::KeyCard::new(
-        vec![[0x3f, 0x24, 0xd9, 0xcc]],
-        Some(seed.master_fingerprint()),
-        path,
-        xpub,
-    );
+    let kc = mk_codec::KeyCard::new(Vec::new(), Some(seed.master_fingerprint()), path, xpub);
     mk_codec::encode(&kc).expect("mk1").join(" ")
 }
 

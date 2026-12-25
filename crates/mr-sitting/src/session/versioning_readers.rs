@@ -365,7 +365,7 @@ fn versioning_series_photo_damaged() {
             "{damaged}: {alone}"
         );
     }
-    let mk1 = "mk1qp2dwfpqqsqs464zafv744f5lcpue0vssqygrqyqsqygrqyqsqyqgdv8eu2ux9u88v3aen3m6wtl5kh2z5gapjuq0tvmy9swe3qw9c55k7sq";
+    let mk1 = "mk1ppys35pqp3wn3qmklcpue0vssqygrqyqsqygrqyqsqyqgdv8eucqhdw0x6u65620g08tmhcu86w4a6jz8xu7j2jq4ujh5zq5mwuqjcx7faql";
     let screen = series_photo_screen(&[good.as_str(), mk1]);
     assert!(screen.contains("ALL SEED BACKUPS MATCHED"), "{screen}");
 }
@@ -437,9 +437,9 @@ fn versioning_series_photo_public_cards() {
         match id {
             "mr1-content-version-2"
             | "mr1-carried-md1-version-2"
-            | "mk1-content-version-1"
-            | "mk1-content-reserved-1"
-            | "mk1-single-content-version-1" => {
+            | "mk1-content-version-2"
+            | "mk1-content-reserved-09"
+            | "mk1-single-content-version-0" => {
                 let screen = series_photo_screen(&payloads);
                 assert!(!screen.contains("ALL SEED BACKUPS MATCHED"), "{screen}");
                 assert!(screen.contains(sentence), "{sentence}: {screen}");
@@ -449,7 +449,7 @@ fn versioning_series_photo_public_cards() {
             "mr1-old-1"
             | "mr1-content-chunk-flag"
             | "mr1-content-version-2-three-slices"
-            | "mk1-content-version-1-hash-wrong" => {
+            | "mk1-content-version-2-hash-wrong" => {
                 let screen = series_photo_screen(&payloads);
                 assert!(
                     !screen.contains("ALL SEED BACKUPS MATCHED"),

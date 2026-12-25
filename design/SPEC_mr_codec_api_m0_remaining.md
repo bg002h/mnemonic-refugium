@@ -680,22 +680,18 @@ shows it.
 `api::record_plates` (`api.rs` L288-L375) already reads a card and keys
 and applies the seat rule to a record. The pieces: `app::common::read_card`
 (`app/common.rs` L206), `app::common::seating_card` (L604),
-`SeatingCard::paths`, `stubs`, `fingerprint` (`seating.rs` L244, L181,
-L254), `app::seat::slots` (`app/seat.rs` L450), `app::keys::read`
+`SeatingCard::paths`, `fingerprint` (`seating.rs` L244, L254), `app::seat::slots` (`app/seat.rs` L450), `app::keys::read`
 (`app/keys.rs` L634), `plates::satisfies` (`plates.rs` L1236),
-`plates::check_satisfies_in` (L1260), `CardStubSet::matched_by` (L964) and
-`shown` (L971), `plates::stub_hex` (L1088), `plates::show_path` (L1364).
+`plates::check_satisfies_in` (L1260), `plates::show_path` (L1364).
+
+One plate shows nothing on the wallet that it names: that takes the keys of
+every seat. So the check says nothing on ties, and `api::verify`, which has
+the set, judges them (errata E153; before it, `PlateCheck.stub`, a
+`StubVerdict` and `PlateProblem::StubMismatch` compared a stub).
 
 ### 5.2 Types and call
 
 ```rust
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum StubVerdict {
-    NoStub,                     // a key record: it carries none
-    Matches,                    // the plate carries one of the card's stubs
-    Mismatch { expected: String, carried: Vec<String>, another_card: bool },
-}
-
 /// What the card itself says of the key at a seat it fits.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SeatTie {
@@ -716,7 +712,6 @@ pub enum PlateProblem {
     NoSeatFingerprint,                        // at its path, no seat declares its fingerprint
     Binding { seat: u8, why: String },        // given `@i=` and seat i is absent, not satisfied, or the card keys another seat it fits with this key
     KeyMismatch { seat: u8 },                 // the card keys the seat it fits with a different key
-    StubMismatch,                             // a plate with none of the card's stubs
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -727,7 +722,6 @@ pub struct PlateCheck {
     pub bound: Option<u8>,                    // the `@i=` given
     pub at_path: Vec<(u8, Option<String>)>,   // each card seat at this path, its declared fingerprint
     pub seats: Vec<SeatFit>,                  // the card seats the key satisfies (mr1 §4), each with its tie
-    pub stub: StubVerdict,
     pub problem: Option<PlateProblem>,        // `None`: no problem found; read `seats[..].tie` for what the card confirms
     pub warnings: Vec<String>,                // what reading the value warned
 }
@@ -749,7 +743,7 @@ or one `[fingerprint/path]xpub` record, with or without `@i=`.
 
 1. `app::common::read_card(&card, network)?`: a card that does not read is
    the call's `Err`, the `Failure` `mr` gives for it, passed on (H8). Then
-   `seating_card`, `paths()?`, `stubs()?`, `app::seat::slots(&sc)?`, as
+   `seating_card`, `paths()?`, `app::seat::slots(&sc)?`, as
    `record_plates` L294-L298.
 2. `app::keys::read("--keys", &[plate], None, &mut report)`: an `Err(f)`
    is `Ok(Unreadable { text: f.message })` (the `Failure` is read, not
@@ -771,19 +765,10 @@ or one `[fingerprint/path]xpub` record, with or without `@i=`.
    `--seat-check` value. mr1 §4 (L12844-L12847):
 
    > "A plate the rule seats at a seat the card does not key, by path or
-   > by fingerprint, whatever its stub, fills an untied seat, not a
+   > by fingerprint, whatever wallet it names, fills an untied seat, not a
    > confirmed one"
 
-4. `stub`: for a record, `NoStub`. For a plate with stubs S: `Matches`
-   when `set.matched_by(S)`, else `Mismatch` with `expected =
-   set.shown()`, `carried` = S through `stub_hex`, and `another_card` by
-   the rule of `plates::check_stubs_on` (L1152-L1166): the card declares
-   at least one fingerprint other than `00000000` and the plate's is none
-   of them. mr1 §2 (L10895-L10899):
-
-   > "a mismatched plate whose fingerprint is none the card declares
-   > (`00000000` left out; never on a card without the Fingerprints TLV) is
-   > called another card's"
+4. (Withdrawn, errata E153: the stub verdict.)
 
 5. `problem`, the first that holds: `NoSeatPath` (`at_path` empty);
    `KeyGap` (`plates::xpub_gap(&k.xpub, &k.path, network, k.fingerprint)`
@@ -808,8 +793,7 @@ or one `[fingerprint/path]xpub` record, with or without `@i=`.
    `@i=` given: seat i's tie is `OtherKey`, `seat` = i; with none given:
    every entry of `seats` is `OtherKey`, `seat` = the lowest; a key that
    also fits a seat the card confirms or does not key has no
-   `KeyMismatch`, and its `OtherKey` seats still show in `seats`);
-   `StubMismatch`.
+   `KeyMismatch`, and its `OtherKey` seats still show in `seats`).
 
 ### 5.4 What it is not
 
@@ -818,11 +802,10 @@ ties no seat the card does not key: at an `Untied` seat a plate with no
 problem can still be another seed's key at the same path, on a card
 without fingerprints. Only `Confirmed` says the card holds this key. A
 caller shows a tick for `Confirmed` and something weaker for `Untied`.
-The set-level check stays `api::verify`, and mr1's rule stands (§2,
-L10893-L10894): "`verify` **fails** on it (a mismatched plate must be
-re-minted before engraving, §7 minting check)". The doc comment says so
-in these words: "no problem by path, fingerprint, the card's key where it
-has one, and stub; an untied seat is not confirmed; run `api::verify` on
+The set-level check stays `api::verify`, which also judges the wallets
+that the plates name (mr1 §2 "mk1 binding"). The doc comment says so
+in these words: "no problem by path, fingerprint and the card's key where
+it has one; an untied seat is not confirmed; run `api::verify` on
 the whole set before a deposit". Typed failing seats and plates from `api::verify` itself
 are not in this round (section 9, L10).
 

@@ -885,12 +885,6 @@ pub struct KitCard<'a> {
     /// executor's kit holds (spec §5c *Heir card modes*, journeys r6 J7
     /// §4). Empty by default: no line.
     pub mk_encode: Vec<String>,
-    /// The (0, 0) stub, as the kit-plate lines' S print it: the bag step's
-    /// commands carry it filled in (spec §5c, spec PR 67 (14)). Empty by
-    /// default. (JF8 B advice review M-3's `md1_no_fingerprint`, the seats
-    /// a printed md1 keys with no fingerprint, is gone with the mixed md1,
-    /// which `upgrade` refuses: spec PR 67 (8), (10).)
-    pub stub: String,
     /// The run's card length, the words after "card length: " that
     /// `create` and `upgrade` print ([`card_length_words`]): every kit's
     /// digest line ends with them (spec §3 *Card length*, journeys round 6
@@ -914,11 +908,12 @@ pub struct KitCard<'a> {
     /// take the forms of ST-RR-07, ST-RR-09, ST-RR-10, ST-RR-13 and
     /// ST-RR-15 … ST-RR-18; `None` in every other run.
     pub root_record: Option<Vec<bool>>,
-    /// Each seat's `--policy-id-stub` flags, one per distinct stub of the
-    /// shapes that use the seat (FOLLOWUPS `mr-mk-encode-stub-list`): the
-    /// bag step's commands carry them. Empty on a one-shape card, whose
-    /// commands carry [`KitCard::stub`].
-    pub seat_stubs: Vec<String>,
+    /// Each card seat's ties, one per distinct tie of the shapes that use
+    /// it ([`crate::ties::CardTies::for_seat`]), as the kit-plate lines
+    /// carry them: the bag step's commands carry the same. Empty by default,
+    /// and for a seat of a shape whose keys the run does not have: the
+    /// command says `--untied`.
+    pub seat_ties: Vec<Vec<[u8; 4]>>,
     /// The card's shapes k ≥ 1 (empty on a one-shape card): every heir and
     /// hot-path test, hand-out consent and first-receivable line runs over
     /// each of them as over [`KitCard::ev`] (spec §6 *Per shape*).
@@ -1032,8 +1027,9 @@ pub struct ChainKey {
     pub fingerprint: Option<Fingerprint>,
     /// The key, when the run holds it at this path.
     pub xpub: Option<Xpub>,
-    /// The stubs of the shapes that use it, in order, each once.
-    pub stubs: Vec<[u8; 4]>,
+    /// The ties of the shapes that use it, in order, each once; empty when
+    /// the run lacks a key of one of them.
+    pub ties: Vec<[u8; 4]>,
     /// The digest of the first chain card given whose shape uses it.
     pub first_card: String,
     /// Where its record comes from.
@@ -1250,7 +1246,7 @@ pub const REMINT_CONSENT_FLAGS: [&str; 18] = [
     "--accept-typed-letter",
     "--accept-12-word",
     "--accept-seed-language",
-    "--accept-stub-mismatch",
+    "--accept-tie-mismatch",
     "--hot-cold-seed",
     "--heir-holds-hot-path",
     "--accept-late-unlock",
@@ -1366,13 +1362,12 @@ impl<'a> KitCard<'a> {
             seat_map_letters: None,
             untied_possible: BTreeSet::new(),
             mk_encode: Vec::new(),
-            stub: String::new(),
             card_length: None,
             root_made: BTreeSet::new(),
             roots: Vec::new(),
             root_label_set_id: false,
             root_record: None,
-            seat_stubs: Vec::new(),
+            seat_ties: Vec::new(),
             more_shapes: Vec::new(),
             chain_hot: None,
             chain_shapes: Vec::new(),
@@ -3793,15 +3788,11 @@ fn root_tail_notes(
     out
 }
 
-/// Seat `i`'s `--policy-id-stub` flags in the kit notes' own `mk encode`
-/// commands: the stub of every shape that uses the seat on a card of
-/// several shapes ([`KitCard::seat_stubs`]), else the card's (0, 0) stub.
-fn seat_stub_flags(card: &KitCard, i: u8) -> String {
-    card.seat_stubs
-        .get(usize::from(i))
-        .filter(|f| !f.is_empty())
-        .cloned()
-        .unwrap_or_else(|| format!("--policy-id-stub {}", card.stub))
+/// What the kit notes' own `mk encode` commands say of the wallet for seat
+/// `i`: `--tie` for every shape that uses it, or `--untied`
+/// ([`KitCard::seat_ties`]).
+fn seat_tie_flags(card: &KitCard, i: u8) -> String {
+    crate::ties::mk_flags(card.seat_ties.get(usize::from(i)).map_or(&[], |t| t))
 }
 
 /// The creator's bag-serial line for sealed heir `heir`, with the step
@@ -3809,8 +3800,8 @@ fn seat_stub_flags(card: &KitCard, i: u8) -> String {
 /// §4): the `upgrade` clauses on an `upgrade` set, and the sheet's
 /// `--seat-check` values clause when the heir's kit notes give any
 /// ([`seat_check_values`]). The route's FP is filled in for each seat
-/// `creator`'s seeds fill (spec PR 67 (15)), and every command carries the
-/// (0, 0) stub ([`KitCard::stub`], spec PR 67 (14)).
+/// `creator`'s seeds fill (spec PR 67 (15)), and every command carries its
+/// seat's ties ([`KitCard::seat_ties`]).
 fn bag_step(
     card: &KitCard,
     creator: &RoleDecl,
@@ -3829,7 +3820,7 @@ fn bag_step(
     // `mk encode` needs the seat's xpub: only a seat the (0, 0) md1 keys
     // has one to mint from there (journeys r7 R7-21: on a keyless md1 the
     // clause was a dead end). Spec PR 64 (9) (journeys r8 R8-13, J5 M1):
-    // the command is filled in for each such seat, `--policy-id-stub STUB`
+    // the command is filled in for each such seat, the seat's ties
     // in place of `--from-md1 MD1` (mk-cli reads no md1 chunk set, and every
     // keyed md1 is one; `md decode` prints no xpub), PATH quoted for its
     // apostrophes. FP is the fingerprint the card carries for the seat, the
@@ -3865,7 +3856,7 @@ fn bag_step(
         commands.push(format!(
             "`mk encode --xpub {xpub} {origin} --origin-path \"{}\" {}` for seat @{i}",
             card.seat_path(i)?,
-            seat_stub_flags(card, i)
+            seat_tie_flags(card, i)
         ));
     }
     let from_md1 = if upgrade && !commands.is_empty() {
@@ -3880,20 +3871,19 @@ fn bag_step(
     };
     // The route for the creator's own seats (spec §5c, spec PR 63 (4)(a)):
     // the signer's record, as `mk encode` takes it, in the card's form, the
-    // (0, 0) stub filled in (spec PR 67 (14): one value for the set, which
-    // the run knows), and FP filled in for each seat the creator's seeds
+    // seats' ties filled in (the run knows them,
+    // else `--untied`), and FP filled in for each seat the creator's seeds
     // fill, the hot seat included, the fingerprint the card carries for it,
     // as the kit-plate lines print it (spec PR 67 (15), FOLLOWUPS
     // `mr-bag-own-seed-zero-fingerprint`: a seat whose card keeps a declared
     // `00000000` is filled only by a plate that carries it, §4 step (1)).
-    // Every command carries the stub of each shape that uses its seat (spec
-    // §3 *Shapes*, "Plate stubs"; FOLLOWUPS `mr-mk-encode-stub-list`): one
-    // command for all the creator's seats when they share their stubs (every
+    // Every command carries the tie of each shape that uses its seat: one
+    // command for all the creator's seats when they share their ties (every
     // one-shape card), else one command per seat.
     let creator_seats: Vec<u8> = card.covered(creator).into_iter().collect();
     let flags: Vec<String> = creator_seats
         .iter()
-        .map(|&i| seat_stub_flags(card, i))
+        .map(|&i| seat_tie_flags(card, i))
         .collect();
     let origin_form = if card.fingerprints {
         "--origin-fingerprint FP"
@@ -3906,7 +3896,7 @@ fn bag_step(
             flags
                 .first()
                 .cloned()
-                .unwrap_or_else(|| format!("--policy-id-stub {}", card.stub))
+                .unwrap_or_else(|| crate::ties::mk_flags(&[]))
         )
     } else {
         creator_seats
@@ -4553,7 +4543,7 @@ enum SetCardsAt {
 }
 
 /// An addendum's `mr export` line takes the set's other cards: a seat plate
-/// minted for an earlier card carries no stub of the addendum's shapes, and is
+/// minted for an earlier card names none of the addendum's wallets, and is
 /// refused without that card. The ` --card "CHAIN_CARD"` flags and their
 /// gloss; both empty on any other card.
 fn set_cards(card: &KitCard, at: SetCardsAt) -> (String, String) {

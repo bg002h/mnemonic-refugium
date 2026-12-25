@@ -1,7 +1,7 @@
 //! M12 stage 5: `mr export` on keyed cards and the remaining vectors (spec
 //! §7 `export`, §5c (a0), §2, §5a): a keyed seat filled from the card with
 //! a mismatching input set aside, never refused; a letter with a keyed
-//! seat never collides; the stub-mismatch warning; the keyed-card, epoch-21
+//! seat never collides; the tie-mismatch warning; the keyed-card, epoch-21
 //! and r21 I3 child-seating vectors.
 //!
 //! Every card is built from public test seeds (see `m11_common`); no test
@@ -80,18 +80,6 @@ fn m12_export_keyed_letter_no_collision() {
     );
     has(&o, "rule: @0=plate 1, @1=plate 2, @2=the card's xpub");
     lacks(&o, "seating 1 of");
-}
-
-#[test]
-fn m12_export_stub_mismatch_warn() {
-    // A plate minted for another card's stub: `export` warns and goes on.
-    let fx = Fx::new(OH);
-    let odd = fx.plate_of(0, &fx.owners[0].clone(), true, Some([1, 2, 3, 4]));
-    let o = export_tip(&fx, &["--keys", &odd, &fx.plate(1)]);
-    code(&o, 0);
-    has(&o, "stub mismatch: this card's (0, 0) stub is");
-    has(&o, "plate 1 carries 01020304");
-    assert!(!lines_with(&out(&o), "member (0, 0)").is_empty());
 }
 
 #[test]
@@ -229,35 +217,49 @@ fn m12_export_vec_r21i3_child_seating() {
     assert_eq!(a, b);
 }
 
-// ---- spec PR 24 (journeys r3 R2-X4, §9 Q40, owner: "Accept both") ----------------------
+/// Spec section 18 item 6's warning (architect P3 ruling).
+const W6: &str = "warning: nothing on this card checks these seeds: a wrong seed or passphrase gives descriptors that find nothing; check with `mr verify MR1_CARD --network testnet --seeds - --keys \"KEY_1\" \"KEY_2\"` (at its seeds prompt, THESE_SEEDS), KEY_1, KEY_2 and so on a record or plate for each seat those seeds fill, one quoted value each";
+
+// ---- key plates that name another wallet ----------------------------------------
+
+/// `export`'s warning on plates none of which names the wallet `t`.
+fn wrong(t: &str, plates: &str) -> String {
+    format!(
+        "warning: key plates of another wallet may be among these: the keys make {t}, and no plate names it: {plates}. Do not make a plate again with {t}: it is the name of whatever these keys make, right or wrong. Compare each plate with the person who holds its seed."
+    )
+}
 
 #[test]
-fn m12_export_stub_keyed_template_id() {
-    // A keyed card (seat 0 keyed): a plate carrying its template id draws
-    // no stub warning, as one carrying its `WalletPolicyId` (spec §2 "mk1
-    // binding"); one carrying neither form draws the loud warning, the
-    // expected stub in both forms.
+fn m12_export_tie_mismatch_warn() {
+    // Plates that name another wallet: `export` warns and goes on.
+    let fx = Fx::new(OH);
+    let odd = |i: u8| {
+        let owner = fx.owners[usize::from(i)].clone();
+        fx.plate_of(i, &owner, true, Some([1, 2, 3, 4]))
+    };
+    let o = export_tip(&fx, &["--keys", &odd(0), &odd(1)]);
+    code(&o, 0);
+    let t = mr_codec::ties::tie_hex(&fx.tie());
+    has(
+        &o,
+        &wrong(&t, "plate 1 names 01020304; plate 2 names 01020304"),
+    );
+    lacks(&o, "--accept-tie-mismatch");
+    assert!(!lines_with(&out(&o), "member (0, 0)").is_empty());
+}
+
+#[test]
+fn m12_export_tie_keyed_card() {
+    // A keyed card (seat 0 keyed): the plate at seat @1 names the wallet of
+    // both keys and draws no warning; one that names another draws it.
     let fx = Fx::new(OH).keyed(&[0]);
-    assert_ne!(fx.stub(), fx.template_stub());
-    for stub in [fx.stub(), fx.template_stub()] {
-        let p = fx.plate_of(1, &fx.owners[1].clone(), true, Some(stub));
-        let o = export_tip(&fx, &["--keys", &p]);
-        code(&o, 0);
-        lacks(&o, "stub mismatch");
-        assert!(!lines_with(&out(&o), "member (0, 0)").is_empty());
-    }
+    let o = export_tip(&fx, &["--keys", &fx.plate(1)]);
+    code(&o, 0);
+    lacks(&o, "plates of another wallet");
+    assert!(!lines_with(&out(&o), "member (0, 0)").is_empty());
     let odd = fx.plate_of(1, &fx.owners[1].clone(), true, Some([1, 2, 3, 4]));
     let o = export_tip(&fx, &["--keys", &odd]);
     code(&o, 0);
-    has(
-        &o,
-        &format!(
-            "warning: stub mismatch: this card's (0, 0) stub is {} (the `WalletPolicyId`) or {} (the template id); plate 1 carries 01020304",
-            mr_codec::plates::stub_hex(&fx.stub()),
-            mr_codec::plates::stub_hex(&fx.template_stub())
-        ),
-    );
+    let t = mr_codec::ties::tie_hex(&fx.tie());
+    has(&o, &wrong(&t, "plate 1 names 01020304"));
 }
-
-/// Spec section 18 item 6's warning (architect P3 ruling).
-const W6: &str = "warning: nothing on this card checks these seeds: a wrong seed or passphrase gives descriptors that find nothing; check with `mr verify MR1_CARD --network testnet --seeds - --keys \"KEY_1\" \"KEY_2\"` (at its seeds prompt, THESE_SEEDS), KEY_1, KEY_2 and so on a record or plate for each seat those seeds fill, one quoted value each";

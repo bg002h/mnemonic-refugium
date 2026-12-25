@@ -13,5 +13,6 @@ pub mod member;
 pub mod request;
 pub mod root;
 pub mod seat;
+pub mod ties;
 pub mod verify;
 pub mod vocab;

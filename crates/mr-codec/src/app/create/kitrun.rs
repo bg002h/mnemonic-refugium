@@ -516,7 +516,7 @@ pub fn kit_views(
 pub fn plate_lines(
     k: &Kits,
     keys: &[PlateKey],
-    stubs: &plates::CardStubSet,
+    ties: &mr_codec::ties::CardTies,
     nb: &Numbering,
     later: Option<&kits::LaterKits>,
 ) -> Vec<String> {
@@ -528,9 +528,21 @@ pub fn plate_lines(
                 .map(|name| format!("`--heir-holds-hot-path` hands the hot path to heir {name}")),
         );
     }
-    out.extend(mk_encode_lines(k, keys, stubs, nb, later));
+    let mk_lines = mk_encode_lines(k, keys, ties, nb, later);
+    let shorter = shorter_plate_line(&mk_lines);
+    out.extend(mk_lines);
+    out.extend(shorter);
     out.push(keep_old_extra_plates(!k.extras.is_empty()));
     out
+}
+
+/// How to make a shorter plate, under `mk encode` lines of which one names a
+/// wallet.
+pub fn shorter_plate_line(mk_lines: &[String]) -> Option<String> {
+    mk_lines
+        .iter()
+        .any(|l| l.contains(" --tie "))
+        .then(|| mr_codec::ties::SHORTER_PLATE.to_owned())
 }
 
 /// Preserve ordering and duplicates while taking the ownership complement.
@@ -554,7 +566,7 @@ pub struct PlateKey<'a> {
 
 /// One seat's `mk encode` command, in backticks, as [`mk_encode_lines`]
 /// prints it.
-pub fn mk_encode_cmd(pk: &PlateKey, stubs: &[[u8; 4]]) -> String {
+pub fn mk_encode_cmd(pk: &PlateKey, ties: &[[u8; 4]]) -> String {
     let origin = match pk.fingerprint {
         Some(f) => format!("--origin-fingerprint {f}"),
         None => "--privacy-preserving".to_owned(),
@@ -563,23 +575,23 @@ pub fn mk_encode_cmd(pk: &PlateKey, stubs: &[[u8; 4]]) -> String {
         "`mk encode --xpub {} {origin} --origin-path \"{}\" {}`",
         pk.xpub,
         plates::show_path(pk.path),
-        plates::stub_flags(stubs)
+        mr_codec::ties::mk_flags(ties)
     )
 }
 
 /// Spec §7 `create` (L9140, "the `mk encode` command for every plate";
 /// errata E51 item 2): one command per seat that a kit holds an mk1 plate
 /// of, naming its kits (the plate is the same in each), then each extra
-/// plate's command (§5c). A seat's command carries the stub of every shape
-/// that uses the seat (spec §3 *Shapes*, "Plate stubs").
+/// plate's command (§5c). A seat's command carries the tie of every shape
+/// that uses the seat, or `--untied` ([`mr_codec::ties::mk_flags`]).
 pub fn mk_encode_lines(
     k: &Kits,
     keys: &[PlateKey],
-    stubs: &plates::CardStubSet,
+    ties: &mr_codec::ties::CardTies,
     nb: &Numbering,
     later: Option<&mr_codec::kits::LaterKits>,
 ) -> Vec<String> {
-    let cmd = |seat: u8| mk_encode_cmd(&keys[usize::from(seat)], &stubs.for_seat(seat));
+    let cmd = |seat: u8| mk_encode_cmd(&keys[usize::from(seat)], &ties.for_seat(seat));
     let plated: BTreeSet<u8> = k.kits.iter().flat_map(|x| x.mk1.iter().copied()).collect();
     let mut out: Vec<String> = plated
         .into_iter()
@@ -630,7 +642,7 @@ pub fn mk_encode_lines(
                             path: &ck.path,
                             fingerprint: ck.fingerprint,
                         },
-                        &ck.stubs,
+                        &ck.ties,
                     ),
                     &names,
                 ),
@@ -644,7 +656,6 @@ pub fn mk_encode_lines(
                         &ck.first_card,
                         &origin,
                         &plates::show_path(&ck.path),
-                        &plates::stub_flags(&ck.stubs),
                         ck.source,
                         &names,
                     )

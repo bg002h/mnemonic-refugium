@@ -83,7 +83,7 @@ fn count_line(text: &str) -> Vec<(u128, u128)> {
 fn labels(text: &str) -> Vec<String> {
     text.replace("\r\n", "\n")
         .split('\n')
-        .filter(|l| l.starts_with("seating "))
+        .filter(|l| l.starts_with("seating ") && !l.contains(": the key plates "))
         .map(str::to_owned)
         .collect()
 }
@@ -93,8 +93,7 @@ fn labels(text: &str) -> Vec<String> {
 fn plate_at(spec: &SeedSpec, path: &DerivationPath, sc: &SeatingCard) -> String {
     let seed = spec.seed().expect("seed");
     let xpub = seed.xpub_at(path, sc.network).expect("xpub");
-    let stub = mr_codec::plates::card_stub(&sc.descriptor).expect("stub");
-    let kc = mk_codec::KeyCard::new(vec![stub], None, path.clone(), xpub);
+    let kc = mk_codec::KeyCard::new(Vec::new(), None, path.clone(), xpub);
     mk_codec::encode(&kc).expect("mk1").join(" ")
 }
 

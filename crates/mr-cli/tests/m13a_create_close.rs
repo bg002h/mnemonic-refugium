@@ -1,6 +1,6 @@
 //! M13a stage 7: `mr create`'s closing prints (spec §6 "Unengraved sets",
 //! §7 `create`): the closing list (set id, card digest, role table, md1
-//! card and stub) and the closing checklist (the `verify` steps, the extra
+//! card and wallet tie) and the closing checklist (the `verify` steps, the extra
 //! plates' read-back per seed, the non-English seeds' consent and rehearsal
 //! lines, the signer check, the Jade registration cap, the Coldcard line,
 //! migrate on spend).
@@ -104,7 +104,7 @@ fn m13a_create_print_closing_list() {
         pos("card digest: "),
         pos("role table ("),
         pos("card:"),
-        pos("(0, 0) stub: "),
+        pos("wallet tie: "),
         pos("(0, 0) md1 card:"),
         pos("closing checklist:"),
     ];

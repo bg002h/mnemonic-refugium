@@ -51,7 +51,9 @@ pub(crate) fn wallet_records(
         return Err(INVALID.into());
     }
     // record_plates validates each explicit binding's path and card-origin requirements.
-    mr_codec::api::record_plates(cards.to_vec(), records.to_vec(), network).map_err(|_| INVALID)?;
+    use mr_codec::api::{PlateUse, record_plates};
+    record_plates(cards.to_vec(), records.to_vec(), network, PlateUse::Read)
+        .map_err(|_| INVALID)?;
     // A card can embed the actual public key and chain code for a seat.
     // Its fingerprint and path alone cannot establish that key's identity.
     let assigned = card.card_seats();
@@ -279,14 +281,14 @@ impl Session<'_, '_> {
             .find(|(p, r, _, _)| p == person && r == role)
             .ok_or(MISSING)?;
         let creator = self.creator_wallet_records()?;
-        let keys = creator
+        let keys: Vec<String> = creator
             .iter()
             .filter(|r| r.starts_with('@'))
             .cloned()
             .collect();
-        let plates = mr_codec::api::record_plates(
-            wallet.cards.clone(),
-            keys,
+        let plates = super::backups::both_plates(
+            &wallet.cards,
+            &keys,
             self.inp.network.parse().map_err(|_| INVALID)?,
         )
         .map_err(|_| INVALID)?;

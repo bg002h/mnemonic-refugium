@@ -77,9 +77,9 @@ pub struct UpgradeArgs {
     /// Accept a delta below 16,384 blocks or 9,830,400 s.
     #[arg(long)]
     pub small_delta: bool,
-    /// Take a plate whose policy-id stub is not this card's.
+    /// Take key plates that name another wallet than the one the keys make.
     #[arg(long)]
-    pub accept_stub_mismatch: bool,
+    pub accept_tie_mismatch: bool,
     /// Accept a tip whose height and time disagree with this release's
     /// anchor by more than 180 days.
     #[arg(long)]
@@ -300,7 +300,7 @@ impl UpgradeArgs {
             min_lead: self.min_lead,
             accept_deadline: self.accept_deadline,
             small_delta: self.small_delta,
-            accept_stub_mismatch: self.accept_stub_mismatch,
+            accept_tie_mismatch: self.accept_tie_mismatch,
             accept_tip: self.accept_tip,
             slots: take(&mut self.slots),
             preset: take(&mut self.preset),

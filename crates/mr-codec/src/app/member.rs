@@ -339,7 +339,12 @@ pub fn run(
             keys: &keys,
             seeds: seeds.as_ref(),
             verb,
-            accept_stub_mismatch: a.accept_stub_mismatch,
+            accept_tie_mismatch: a.accept_tie_mismatch,
+            given: crate::app::ties::Given {
+                keys: &keys.inputs,
+                seeds: seeds.as_ref().map(|s| &s.seeds[..]),
+                verb: verb,
+            },
             accept_unconfirmed: a.accept_unconfirmed_seeds,
             seat_checks: Some(&checks),
             ties: &ties,
@@ -432,7 +437,8 @@ pub fn run(
             if let Some(w) = md1.warning() {
                 r.warn(w);
             }
-            let (command, note) = md_lines(&md1.strings, network, &order, &sc, &seating, &keys);
+            let (command, note) =
+                md_lines(&d, &md1.strings, network, &order, &sc, &seating, &keys)?;
             output.extend(command);
             if let Some(n) = note {
                 r.note(n);
@@ -771,7 +777,7 @@ const SEEDS_NOTE: &str = "this output carries your seeds' keys: never keep it be
 
 /// The consent flags of this run that a rerun needs (review r1 M-3):
 /// `--open-slot` (still required under `--for-spend`),
-/// `--accept-stub-mismatch` and `--accept-unconfirmed-seeds`, then the run's
+/// `--accept-tie-mismatch` and `--accept-unconfirmed-seeds`, then the run's
 /// `--seed-language n=lang` and `--accept-seed-language n` exactly as given
 /// (review r2 M-1), each with its leading space. The other guard consents
 /// are skipped under `--for-spend` (spec §7). A seed this run read in
@@ -781,7 +787,7 @@ fn consent_flags(a: &MemberRequest, read_as: &[(usize, SeedLanguage)]) -> String
     let mut s = String::new();
     for (on, flag) in [
         (a.guards.open_slot, " --open-slot"),
-        (a.accept_stub_mismatch, " --accept-stub-mismatch"),
+        (a.accept_tie_mismatch, " --accept-tie-mismatch"),
         (a.accept_unconfirmed_seeds, " --accept-unconfirmed-seeds"),
     ] {
         if on {
@@ -820,13 +826,14 @@ fn consent_flags(a: &MemberRequest, read_as: &[(usize, SeedLanguage)]) -> String
 ///   no command, and a note naming the keyed seats; with no plate seated,
 ///   neither.
 fn md_lines(
+    d: &md_codec::Descriptor,
     md1: &[String],
     network: Network,
     order: &[u8],
     sc: &mr_codec::seating::SeatingCard,
     seating: &mr_codec::seating::Seating,
     keys: &crate::app::keys::Keys,
-) -> (Option<String>, Option<String>) {
+) -> Result<(Option<String>, Option<String>), Failure> {
     use mr_codec::seating::Filler;
     let seats_list = |v: &[usize]| -> String {
         let at: Vec<String> = v.iter().map(|mi| format!("@{mi}")).collect();
@@ -843,13 +850,13 @@ fn md_lines(
         .map(|(mi, _)| mi)
         .collect();
     if keyed.len() == order.len() {
-        return (
+        return Ok((
             Some(format!(
                 "md descriptor {} --network {md_network}",
                 md1.join(" ")
             )),
             None,
-        );
+        ));
     }
     let is_plate = |pos: usize| keys.inputs.get(pos - 1).is_some_and(|k| k.is_plate());
     let mut plated = 0usize;
@@ -869,16 +876,16 @@ fn md_lines(
     let see = "(`mr member --as descriptor` prints this member's descriptor)";
     if !keyed.is_empty() {
         if plated == 0 {
-            return (None, None);
+            return Ok((None, None));
         }
-        return (
+        return Ok((
             None,
             Some(format!(
                 "no `md descriptor` command: md seats mk1 plates only into an md1 that keys no seat, and this card keys seat{} {} {see}",
                 if keyed.len() == 1 { "" } else { "s" },
                 seats_list(&keyed)
             )),
-        );
+        ));
     }
     if !other.is_empty() {
         let seats: Vec<usize> = other.iter().map(|(mi, _)| *mi).collect();
@@ -894,9 +901,9 @@ fn md_lines(
                 mr_codec::seeds::and_list(&by)
             )
         };
-        return (None, Some(note));
+        return Ok((None, Some(note)));
     }
-    (md_command(md1, network, order, seating, keys), None)
+    Ok((md_command(d, md1, network, order, seating, keys)?, None))
 }
 
 /// The `md descriptor` command that seats the member's md1 card with the
@@ -912,16 +919,22 @@ fn md_lines(
 /// pins). `None` when no plate filled a key. One line of single-quoted
 /// words: it pastes into bash, zsh, dash and fish alike. Called by
 /// [`md_lines`] only for a keyless card whose every seat a plate fills.
+///
+/// A plate names the wallet of member (0, 0) on the first chain pair. Where
+/// the plates name wallets and none names this member's, md would refuse
+/// them: the command then carries md's own consent, since this run has
+/// judged the same plates against (0, 0).
 fn md_command(
+    d: &md_codec::Descriptor,
     md1: &[String],
     network: Network,
     order: &[u8],
     seating: &mr_codec::seating::Seating,
     keys: &crate::app::keys::Keys,
-) -> Option<String> {
+) -> Result<Option<String>, Failure> {
     let directives = seat_directives(order, seating, keys);
     if directives.is_empty() {
-        return None;
+        return Ok(None);
     }
     let mut plates: Vec<usize> = Vec::new();
     for (_, pos) in &directives {
@@ -937,8 +950,26 @@ fn md_command(
         Network::Main => "mainnet",
         n => n.as_str(),
     };
-    Some(format!(
-        "md descriptor {} --network {md_network} --from-mk1 {} {}",
+    let named: Vec<[u8; 4]> = plates
+        .iter()
+        .filter_map(|pos| match &keys.inputs.get(pos - 1)?.source {
+            mr_codec::plates::KeySource::Plate { ties } => Some(ties.clone()),
+            mr_codec::plates::KeySource::Record => None,
+        })
+        .flatten()
+        .collect();
+    let own = mr_codec::ties::shape_tie(d, order, &|i| {
+        seating
+            .seats
+            .get(usize::from(i))
+            .and_then(|f| f.as_ref().map(|f| f.xpub))
+    })?;
+    let consent = match own.known() {
+        Some(t) if !named.is_empty() && !named.contains(&t) => " --accept-tie-mismatch",
+        _ => "",
+    };
+    Ok(Some(format!(
+        "md descriptor {} --network {md_network} --from-mk1 {} {}{consent}",
         md1.join(" "),
         strings.join(" "),
         directives
@@ -946,7 +977,7 @@ fn md_command(
             .map(|(d, _)| format!("--seat '{d}'"))
             .collect::<Vec<_>>()
             .join(" ")
-    ))
+    )))
 }
 
 /// Each `@i=<chunk-set-id>[#k]` directive with the position of the plate

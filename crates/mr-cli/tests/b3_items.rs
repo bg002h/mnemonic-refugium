@@ -127,7 +127,7 @@ fn at5_value_route(cona: &Made, rec_b: &str, pp: &str) -> Output {
     let f2 = rec('F', 2, 0);
     let f_xpub = f2.rsplit_once(']').expect("record").1;
     let f_plate = plate_of(&format!(
-        "mk encode --xpub {f_xpub} --privacy-preserving --origin-path \"m/270028'/1'/2'\" --policy-id-stub a235ee75"
+        "mk encode --xpub {f_xpub} --privacy-preserving --origin-path \"m/270028'/1'/2'\" --untied"
     ));
     let mut v = clause_verify_args(&line, &seeds, &[f_plate.clone(), format!("@0={rec_b}")]);
     v.extend(flag.iter().cloned());
@@ -438,7 +438,7 @@ fn b3_at5_unchecked_runs() {
     assert_eq!(
         cmd,
         format!(
-            "mk encode --xpub {RB_TPUB} --privacy-preserving --origin-path \"m/270028'/1'/0'\" --policy-id-stub a235ee75"
+            "mk encode --xpub {RB_TPUB} --privacy-preserving --origin-path \"m/270028'/1'/0'\" --untied"
         )
     );
     let t = out(&o);
@@ -759,12 +759,12 @@ fn b3_extra_plate_later_card_guards() {
         assert!(m.starts_with(wallet_half), "{verb} (e): {m:?}");
     }
     // (f) (a)'s command without `--card <CO>`: the value names no card
-    // given, and the plate carries no stub of COA's shapes (today's lines).
+    // given, and the plate names none of COA's wallets (AT10).
     let o = f.address(&f.xp0, &f.l, true);
     exit(&o, 2);
     let e = err(&o);
     let warn = "warning: `--seat-check` value 1 names no card given here, so it checks nothing";
-    let refuse = "mr: seat @0's plate carries no stub of this addendum's shapes: check the plate and wallet. If this seat came from the parent card, give that card with `--card`";
+    let refuse = "mr: no plate names this addendum's wallets: the plates were made for the parent card; give the parent card with --card";
     let (w, r) = (
         e.lines().position(|l| l == warn),
         e.lines().position(|l| l == refuse),

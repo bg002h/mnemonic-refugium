@@ -203,7 +203,7 @@ fn kit_plate(o: &Output, i: u8) -> String {
     let l = c13::line_starting(o, &format!("kit mk1 plate for seat @{i}: "));
     let at = l.find("`mk encode ").expect("mk encode") + 1;
     let cmd = &l[at..at + l[at..].find('`').expect("`")];
-    jf8_b_advice::follow(cmd, "")
+    jf8_b_advice::follow(cmd)
 }
 
 /// A printed `mr verify` line followed literally: MR1_CARD the card,

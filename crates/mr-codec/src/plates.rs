@@ -2,19 +2,13 @@
 //! binding", "Records and surplus plates"; §4 "Key seating must be
 //! unambiguous"; plan M10a).
 //!
-//! - A **plate** is an mk1 card, decoded with mk-codec 0.5; it carries its
-//!   policy-id stubs, its origin fingerprint (optional), its origin path and
+//! - A **plate** is an mk1 card, decoded with mk-codec; it carries the ties
+//!   of the wallets it names (none: an untied plate, [`crate::ties`]), its
+//!   origin fingerprint (optional), its origin path and
 //!   its full xpub (real depth, parent fingerprint and child number).
 //! - A **record** is `[fingerprint/path]xpub`, as `mk encode` takes it; it is
 //!   a key only in `create`, `upgrade`, `decode` and `verify`, and in
 //!   `member` and `address` only the confirmation of a seed's seat.
-//! - The **stub** of a card is md-codec's form-aware (0, 0) identity: the
-//!   first 4 bytes of the `WalletPolicyId` of a keyed md1, else of its
-//!   `WalletDescriptorTemplateId` (mk-cli 0.12.1 `derive_stub_from_md1`),
-//!   printed as 8 lower-case hex digits, the form `mk encode
-//!   --policy-id-stub` takes. On a keyed card the stub check also accepts
-//!   the template id ([`card_stubs`], spec §9 Q40, the owner's ruling
-//!   "Accept both", 2026-10-04).
 //! - [`seat_keys`] is §4's heir rule: set-aside by path, steps (1) to (3),
 //!   and the named failure; in the recovery verbs it leaves undecided origin
 //!   groups for `--try-seatings` instead of trusting canonical order.
@@ -85,10 +79,10 @@ impl SeatVerb {
 /// Where a key came from.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum KeySource {
-    /// An mk1 plate, with its policy-id stubs.
+    /// An mk1 plate, with the wallets it names.
     Plate {
-        /// Its stubs.
-        stubs: Vec<[u8; 4]>,
+        /// Their ties, in ascending order; empty on an untied plate.
+        ties: Vec<[u8; 4]>,
     },
     /// A `[fingerprint/path]xpub` record.
     Record,
@@ -498,7 +492,7 @@ fn read_key_text(position: usize, strings: &[&str], flag: KeyFlag) -> Result<Key
             Ok(KeyInput {
                 position,
                 source: KeySource::Plate {
-                    stubs: kc.policy_id_stubs,
+                    ties: kc.wallet_ties,
                 },
                 fingerprint: kc.origin_fingerprint,
                 path: kc.origin_path,
@@ -856,371 +850,6 @@ fn path_shown(p: &DerivationPath) -> String {
     } else {
         format!("m/{p}")
     }
-}
-
-/// The card's stub: md-codec's form-aware identity of its (0, 0) md1 `d`
-/// (spec §2), the stub `create`, `upgrade` and `decode` print for minting.
-pub fn card_stub(d: &Descriptor) -> Result<[u8; 4], Error> {
-    Ok(card_stubs(d)?.printed)
-}
-
-/// The stubs the (0, 0) stub check accepts on a card (spec §2 "mk1
-/// binding"): the printed one, and on a keyed card its template id beside
-/// its `WalletPolicyId`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct CardStubs {
-    /// The stub printed for minting: the `WalletPolicyId` of a keyed card,
-    /// else the template id.
-    pub printed: [u8; 4],
-    /// The template id a keyed card also accepts; `None` on a keyless card,
-    /// whose printed stub is its template id.
-    pub template: Option<[u8; 4]>,
-}
-
-impl CardStubs {
-    /// Whether a plate carrying `stub` matches.
-    pub fn accepts(&self, stub: &[u8; 4]) -> bool {
-        *stub == self.printed || self.template.as_ref() == Some(stub)
-    }
-
-    /// Whether a plate carrying `stubs` matches (any of them).
-    pub fn matched_by(&self, stubs: &[[u8; 4]]) -> bool {
-        stubs.iter().any(|s| self.accepts(s))
-    }
-
-    /// The expected stub as the refusals and warnings print it: one form on
-    /// a keyless card; both on a keyed card, "\<policy\> (the
-    /// `WalletPolicyId`) or \<template\> (the template id)" (spec §2:
-    /// `--accept-stub-mismatch` "prints the expected stub (both forms on a
-    /// keyed card)"; this message naming both stubs stays *default*, the
-    /// acceptance being the owner's, §9 Q40).
-    pub fn shown(&self) -> String {
-        match self.template {
-            None => stub_hex(&self.printed),
-            Some(t) => format!(
-                "{} (the `WalletPolicyId`) or {} (the template id)",
-                stub_hex(&self.printed),
-                stub_hex(&t)
-            ),
-        }
-    }
-}
-
-impl From<[u8; 4]> for CardStubs {
-    /// One accepted stub.
-    fn from(printed: [u8; 4]) -> CardStubs {
-        CardStubs {
-            printed,
-            template: None,
-        }
-    }
-}
-
-/// One shape's stubs and the card seats it uses (spec §3 *Shapes*,
-/// "Plate stubs").
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ShapeStubs {
-    /// The shape's stubs ([`card_stubs`] of its payload).
-    pub stubs: CardStubs,
-    /// The card seats the shape uses (shape 0: 0 … n₀ − 1); `None` for a
-    /// stub given alone, which stands for every seat.
-    pub seats: Option<Vec<u8>>,
-}
-
-/// The stubs of a card: one [`ShapeStubs`] per shape (spec §3 *Shapes*,
-/// "Plate stubs": a plate passes the stub check when any stub it carries is
-/// any shape's, and a seat's plate is minted with the distinct stubs of the
-/// shapes that use the seat). A one-shape card's set is its shape 0's, the
-/// (0, 0) md1's.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct CardStubSet {
-    /// Shape 0 first.
-    pub shapes: Vec<ShapeStubs>,
-}
-
-impl CardStubSet {
-    /// The stubs of the shapes given as (payload, card seats used), shape 0
-    /// first.
-    pub fn of_shapes(shapes: &[(&Descriptor, Vec<u8>)]) -> Result<CardStubSet, Error> {
-        shapes
-            .iter()
-            .map(|(d, seats)| {
-                Ok(ShapeStubs {
-                    stubs: card_stubs(d)?,
-                    seats: Some(seats.clone()),
-                })
-            })
-            .collect::<Result<Vec<_>, Error>>()
-            .map(|shapes| CardStubSet { shapes })
-    }
-
-    /// The stubs of a decoded card, every shape's: shape k's from its
-    /// payload P⁺_k ([`crate::card::CardShape::descriptor`]) and the card
-    /// seats it uses.
-    pub fn of_card(card: &crate::card::Card) -> Result<CardStubSet, Error> {
-        let shapes = (0..card.shape_count())
-            .map(|k| card.shape(k).map(|s| (s.descriptor(), s.seats())))
-            .collect::<Result<Vec<_>, Error>>()?;
-        CardStubSet::of_shapes(&shapes)
-    }
-
-    /// Whether a plate carrying `stubs` matches: when any stub it carries
-    /// is any shape's.
-    pub fn matched_by(&self, stubs: &[[u8; 4]]) -> bool {
-        self.shapes.iter().any(|s| s.stubs.matched_by(stubs))
-    }
-
-    /// The expected stubs as the refusals and warnings print them: one
-    /// shape's as [`CardStubs::shown`]; several shapes' joined by " or ",
-    /// each distinct form once, shape 0's first.
-    pub fn shown(&self) -> String {
-        let mut forms: Vec<String> = Vec::new();
-        for s in &self.shapes {
-            let f = s.stubs.shown();
-            if !forms.contains(&f) {
-                forms.push(f);
-            }
-        }
-        forms.join(" or ")
-    }
-
-    /// The distinct stubs a plate of the card seats `seats` is minted with:
-    /// each using shape's printed stub, in shape order (spec §3 *Shapes*).
-    pub fn for_seats(&self, seats: &[u8]) -> Vec<[u8; 4]> {
-        let mut out: Vec<[u8; 4]> = Vec::new();
-        for s in &self.shapes {
-            let uses = s
-                .seats
-                .as_ref()
-                .is_none_or(|used| seats.iter().any(|i| used.contains(i)));
-            if uses && !out.contains(&s.stubs.printed) {
-                out.push(s.stubs.printed);
-            }
-        }
-        out
-    }
-
-    /// [`CardStubSet::for_seats`] of one card seat.
-    pub fn for_seat(&self, seat: u8) -> Vec<[u8; 4]> {
-        self.for_seats(&[seat])
-    }
-
-    /// Every distinct printed stub, in shape order.
-    pub fn printed(&self) -> Vec<[u8; 4]> {
-        let mut out: Vec<[u8; 4]> = Vec::new();
-        for s in &self.shapes {
-            if !out.contains(&s.stubs.printed) {
-                out.push(s.stubs.printed);
-            }
-        }
-        out
-    }
-}
-
-impl From<CardStubs> for CardStubSet {
-    /// One shape's stubs, standing for every seat.
-    fn from(stubs: CardStubs) -> CardStubSet {
-        CardStubSet {
-            shapes: vec![ShapeStubs { stubs, seats: None }],
-        }
-    }
-}
-
-impl From<[u8; 4]> for CardStubSet {
-    /// One accepted stub.
-    fn from(printed: [u8; 4]) -> CardStubSet {
-        CardStubs::from(printed).into()
-    }
-}
-
-/// The stubs of `d`'s (0, 0) stub check, the one place that decides the
-/// accepted set (spec §2 "mk1 binding"; §9 Q40, ruled by the owner,
-/// "Accept both", 2026-10-04; journeys r3 R2-X4): a keyless card's template id; a keyed card's `WalletPolicyId`,
-/// printed for minting, or its template id, which md computes from the
-/// template alone, so plates minted from the keyless md1 of the same
-/// wallet carry it.
-pub fn card_stubs(d: &Descriptor) -> Result<CardStubs, Error> {
-    let md = |e: md_codec::Error| Error::Md(e.to_string());
-    let first4 = |b: &[u8; 16]| [b[0], b[1], b[2], b[3]];
-    let template = first4(
-        md_codec::identity::compute_wallet_descriptor_template_id(d)
-            .map_err(md)?
-            .as_bytes(),
-    );
-    if d.is_wallet_policy() {
-        let policy = first4(
-            md_codec::identity::compute_wallet_policy_id(d)
-                .map_err(md)?
-                .as_bytes(),
-        );
-        Ok(CardStubs {
-            printed: policy,
-            template: Some(template),
-        })
-    } else {
-        Ok(CardStubs {
-            printed: template,
-            template: None,
-        })
-    }
-}
-
-/// The "(0, 0) stub" line of `create` and `decode` (spec §2): a one-shape
-/// card's is shape 0's stub, the `--policy-id-stub` of every `mk encode`
-/// line; a card of several shapes lists every shape's, since a seat's `mk
-/// encode` line carries the stub of each shape that uses it (FOLLOWUPS
-/// `mr-mk-encode-stub-list`; the spec words no line for several shapes, so
-/// this is the plainest).
-pub fn stub_line(stubs: &CardStubSet) -> String {
-    let printed = stubs.printed();
-    if stubs.shapes.len() == 1 || printed.len() == 1 {
-        let s = stub_hex(&printed[0]);
-        return format!("(0, 0) stub: {s} (the `--policy-id-stub {s}` of every `mk encode` line)");
-    }
-    let parts: Vec<String> = stubs
-        .shapes
-        .iter()
-        .enumerate()
-        .map(|(k, sh)| format!("{} (shape {k}'s)", stub_hex(&sh.stubs.printed)))
-        .collect();
-    format!(
-        "(0, 0) stub: {}; each `mk encode` line carries the `--policy-id-stub` of every shape that uses its seat",
-        parts.join(", ")
-    )
-}
-
-/// A stub as `mk encode --policy-id-stub` takes it: 8 lower-case hex digits.
-pub fn stub_hex(stub: &[u8; 4]) -> String {
-    bitcoin::hex::DisplayHex::to_lower_hex_string(&stub[..])
-}
-
-/// The advice of a refusing verb's stub-mismatch refusal
-/// ([`Error::StubMismatch`]), naming only flags the verb has (review M11
-/// m-6): every refusing verb takes `--accept-stub-mismatch`; only `upgrade`
-/// takes a funded witness (`--funded-address`, spec §7 `upgrade`). The
-/// remedy counts the `plates` the refusal names: "to use it" for one, "to
-/// use them" for more (spec §2, PR 49 (7), journeys r5 J4 N2).
-pub fn stub_advice(verb: SeatVerb, plates: usize) -> String {
-    let them = if plates == 1 { "it" } else { "them" };
-    let name = match verb {
-        SeatVerb::Create => "mr create",
-        SeatVerb::Upgrade => {
-            return format!(
-                "pass `--accept-stub-mismatch` to `mr upgrade` to use {them}, or confirm the keys with `--funded-address ADDRESS --index I`"
-            );
-        }
-        SeatVerb::Member => "mr member",
-        SeatVerb::Address => "mr address",
-        SeatVerb::ForSpend => "mr member --for-spend",
-        SeatVerb::Decode | SeatVerb::Verify | SeatVerb::Export => {
-            return "re-mint the plates for this card".to_owned();
-        }
-    };
-    format!("pass `--accept-stub-mismatch` to `{name}` to use {them}")
-}
-
-/// The stub check at (0, 0) (spec §2). A plate that carries none of
-/// `expected`'s stubs ([`CardStubSet`]: every shape's, [`card_stubs`]: on a
-/// keyed shape its `WalletPolicyId` or its template id) is a mismatch: refused in `create`, `upgrade`, `member`,
-/// `address` and `member --for-spend` unless `accept`
-/// (`--accept-stub-mismatch`) or `witness` (a funded witness) downgrades it
-/// to a loud warning; a loud warning in `export` (and `decode`, which takes
-/// no plates); in `verify` a failure with no override
-/// ([`Error::StubMismatchVerify`], r43 I-3, r44 M-3: the plate must be
-/// re-minted). A surplus plate is set aside before this check (the
-/// seating's). Records carry no stub and are not checked. Returns the
-/// warning lines.
-pub fn check_stubs(
-    expected: impl Into<CardStubSet>,
-    keys: &[KeyInput],
-    verb: SeatVerb,
-    accept: bool,
-    witness: bool,
-) -> Result<Vec<String>, Error> {
-    check_stubs_on(expected, keys, verb, accept, witness, &[])
-}
-
-/// [`check_stubs`] on a card that declares `card_fps` (its Fingerprints
-/// TLV, `00000000` left out; empty without one): a mismatched plate whose
-/// fingerprint is none of them looks like another card's plate, and the
-/// warning, or `verify`'s refusal, says so (errata E52 R2-17, journey J7
-/// N5). The seating itself is as spec §4 L4532-4550 has it.
-pub fn check_stubs_on(
-    expected: impl Into<CardStubSet>,
-    keys: &[KeyInput],
-    verb: SeatVerb,
-    accept: bool,
-    witness: bool,
-    card_fps: &[Fingerprint],
-) -> Result<Vec<String>, Error> {
-    let expected: CardStubSet = expected.into();
-    let foreign: Vec<String> = keys
-        .iter()
-        .filter_map(|k| match (&k.source, k.fingerprint) {
-            (KeySource::Plate { stubs }, Some(f))
-                if !expected.matched_by(stubs) && !card_fps.is_empty() && !card_fps.contains(&f) =>
-            {
-                Some(format!(
-                    "{} looks like another card's plate (stub {}, fp {f}): check that you hold this card's kit",
-                    k.label(),
-                    stubs.iter().map(stub_hex).collect::<Vec<_>>().join(", ")
-                ))
-            }
-            _ => None,
-        })
-        .collect();
-    let bad: Vec<String> = keys
-        .iter()
-        .filter_map(|k| match &k.source {
-            KeySource::Plate { stubs } if !expected.matched_by(stubs) => Some(format!(
-                "{} carries {}",
-                k.label(),
-                stubs.iter().map(stub_hex).collect::<Vec<_>>().join(", ")
-            )),
-            _ => None,
-        })
-        .collect();
-    if bad.is_empty() {
-        return Ok(Vec::new());
-    }
-    let plates = bad.join("; ");
-    let count = bad.len();
-    if verb == SeatVerb::Verify {
-        return Err(Error::StubMismatchVerify {
-            expected: expected.shown(),
-            plates,
-            foreign: foreign.join("; "),
-        });
-    }
-    let refusing = matches!(
-        verb,
-        SeatVerb::Create
-            | SeatVerb::Upgrade
-            | SeatVerb::Member
-            | SeatVerb::Address
-            | SeatVerb::ForSpend
-    );
-    if refusing && !accept && !witness {
-        return Err(Error::StubMismatch {
-            expected: expected.shown(),
-            plates,
-            advice: stub_advice(verb, count),
-            foreign: foreign.join("; "),
-        });
-    }
-    let why = if witness {
-        ": the funded witness confirms the keys"
-    } else if accept {
-        ": accepted by `--accept-stub-mismatch`"
-    } else {
-        ""
-    };
-    let mut lines = vec![format!(
-        "stub mismatch: this card's (0, 0) stub is {}; {plates}{why}",
-        expected.shown()
-    )];
-    lines.extend(foreign);
-    Ok(lines)
 }
 
 /// One slot of the §4 rule: a seat, its resolved origin path and the
@@ -2542,17 +2171,17 @@ pub fn keys_for(
     keys: &[KeyInput],
     verb: SeatVerb,
 ) -> Result<(Vec<&KeyInput>, Vec<&KeyInput>), Error> {
-    keys_for_card(keys, verb, None, &[], true)
+    keys_for_card(keys, verb, &[], true)
 }
 
-/// [`keys_for`] with the card's (0, 0) stub, so that the refusal of a record
-/// carries the ready `mk encode` command that mints its plate (errata E53
-/// batch N1, M-j); `fingerprints` is whether the card carries any, a plate
-/// of a card without them carrying none.
+/// [`keys_for`] for a card whose seats sit at `paths`, so that the refusal of
+/// a record carries the ready `mk encode` command that mints its plate (errata
+/// E53 batch N1, M-j). The plate is untied: no verdict was given on the keys
+/// of this run, so the command names no wallet. `fingerprints` is whether the
+/// card carries any, a plate of a card without them carrying none.
 pub fn keys_for_card<'k>(
     keys: &'k [KeyInput],
     verb: SeatVerb,
-    stub: Option<&CardStubSet>,
     paths: &[DerivationPath],
     fingerprints: bool,
 ) -> Result<(Vec<&'k KeyInput>, Vec<&'k KeyInput>), Error> {
@@ -2571,11 +2200,8 @@ pub fn keys_for_card<'k>(
                 // seat paths: a plate minted elsewhere is refused in turn
                 // (journeys r7 R7-12).
                 mint: if paths.is_empty() || paths.contains(&k.path) {
-                    stub.map(|set| {
-                        let (fp, stubs) = record_mint(k, set, paths, fingerprints);
-                        mint_command(&k.xpub, fp, &k.path, &stubs)
-                    })
-                    .unwrap_or_default()
+                    let fp = if fingerprints { k.fingerprint } else { None };
+                    mint_command(&k.xpub, fp, &k.path, &[])
                 } else {
                     off_seat_note(&k.path, paths)
                 },
@@ -2583,33 +2209,6 @@ pub fn keys_for_card<'k>(
         }
     }
     Ok((seat, confirm))
-}
-
-/// What `mk encode` takes, beside the record's xpub and path, to mint the
-/// plate of record `k` on a card whose seats sit at `paths`: its
-/// fingerprint (none on a card without fingerprints, journeys r8 R8-8) and
-/// the stubs of every shape that uses a seat at its path (spec §3
-/// *Shapes*, "Plate stubs"). The one source of [`Error::RecordNotAKey`]'s
-/// command and of `api::record_plates`.
-pub fn record_mint(
-    k: &KeyInput,
-    set: &CardStubSet,
-    paths: &[DerivationPath],
-    fingerprints: bool,
-) -> (Option<Fingerprint>, Vec<[u8; 4]>) {
-    let fp = if fingerprints { k.fingerprint } else { None };
-    let seats: Vec<u8> = paths
-        .iter()
-        .enumerate()
-        .filter(|(_, p)| **p == k.path)
-        .map(|(i, _)| i as u8)
-        .collect();
-    let stubs = if seats.is_empty() {
-        set.printed()
-    } else {
-        set.for_seats(&seats)
-    };
-    (fp, stubs)
 }
 
 /// What a record at no seat path of the card is (journeys r7 R7-12): a
@@ -2685,18 +2284,15 @@ fn off_seat_note(path: &DerivationPath, paths: &[DerivationPath]) -> String {
 }
 
 /// The ready `mk encode` command that mints the mk1 plate of `xpub` at
-/// `path` with `stubs` (the distinct stubs of the shapes that use the seat,
-/// [`CardStubSet::for_seats`]; a one-shape card's is its (0, 0) stub), one
-/// `--policy-id-stub` each, in order (mk-cli reads the flag repeated and the
-/// order is on the wire; spec §3 *Shapes*, FOLLOWUPS `mr-mk-encode-stub-list`):
-/// the fingerprint as the key declares it, or `--privacy-preserving` when it
-/// declares none. The same command `create` prints for its kit plates
-/// (spec §7 `create`, L9140).
+/// `path`, naming the wallets `ties` ([`crate::ties::mk_flags`]; none:
+/// `--untied`): the fingerprint as the key declares it, or
+/// `--privacy-preserving` when it declares none. The same command `create`
+/// prints for its kit plates (spec §7 `create`).
 pub fn mint_command(
     xpub: &Xpub,
     fingerprint: Option<Fingerprint>,
     path: &DerivationPath,
-    stubs: &[[u8; 4]],
+    ties: &[[u8; 4]],
 ) -> String {
     let origin = match fingerprint {
         Some(f) => format!("--origin-fingerprint {f}"),
@@ -2705,17 +2301,8 @@ pub fn mint_command(
     format!(
         "`mk encode --xpub {xpub} {origin} --origin-path \"{}\" {}`",
         show_path(path),
-        stub_flags(stubs)
+        crate::ties::mk_flags(ties)
     )
-}
-
-/// `--policy-id-stub S` for each of `stubs`, in order, separated by spaces.
-pub fn stub_flags(stubs: &[[u8; 4]]) -> String {
-    stubs
-        .iter()
-        .map(|s| format!("--policy-id-stub {}", stub_hex(s)))
-        .collect::<Vec<_>>()
-        .join(" ")
 }
 
 /// The hint for a key bound to seat `seat` that sits at another seat's

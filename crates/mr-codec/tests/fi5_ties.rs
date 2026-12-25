@@ -1,13 +1,13 @@
-//! Fold I, phase FI-5: seating and per-shape stubs (plan
+//! Fold I, phase FI-5: seating and per-shape wallet ties (plan
 //! `design/IMPLEMENTATION_PLAN_mr_fold_I.md` §3 FI-5; spec §3 *Shapes*,
-//! "Plate stubs" L10121–10133 and canonical rule 11 L10106–10110).
+//! "Plate ties" and canonical rule 11 L10106–10110).
 //!
 //! Every card here is a K = 3 card over three card seats, written by
 //! `encode_card_shapes` from payloads built in this file: shape 0 J1 on
 //! seats @0, @1; shape 1 a wait-4320 template on seats @0, @2; shape 2 a
 //! wait-1000 template on seats @1, @0. Seat @2 is used by shape 1 alone.
-//! The expected stubs are computed from the shapes' templates as the test
-//! built them (md-codec's identity of the payload before it was encoded),
+//! The expected ties are computed from the shapes' templates as the test
+//! built them (md-codec's tie of the payload before it was encoded),
 //! never from the decoded card.
 
 use md_codec::Descriptor;
@@ -17,12 +17,13 @@ use mr_codec::corpus_m6 as c6;
 use mr_codec::corpus_m10a::SeedSpec;
 use mr_codec::eval::EpochAxis;
 use mr_codec::header::{Header, SeatMap, ShapeHeader, SlotTable};
-use mr_codec::plates::{self, CardStubSet, KeyInput, KeySource, SeatVerb};
+use mr_codec::plates::{self, KeyInput, KeySource, SeatVerb};
 use mr_codec::rows::Preset;
 use mr_codec::seating::{self, Filler, SeatingCard, SeatingInputs};
+use mr_codec::ties::{CardKeys, CardTies, Judged, ShapeTie, Verdict, tie_hex};
 use mr_codec::{Error, Network};
 
-use bitcoin::bip32::Fingerprint;
+use bitcoin::bip32::{Fingerprint, Xpub};
 
 const T: Network = Network::Testnet;
 
@@ -122,31 +123,9 @@ fn card_of(ds: &[Descriptor]) -> Card {
     chunked::decode_strings(&strings, T).expect("the card decodes")
 }
 
-fn first4(b: &[u8; 16]) -> [u8; 4] {
-    [b[0], b[1], b[2], b[3]]
-}
-
-/// md-codec's template id of `d`, first 4 bytes.
-fn template_stub(d: &Descriptor) -> [u8; 4] {
-    first4(
-        md_codec::identity::compute_wallet_descriptor_template_id(d)
-            .expect("template id")
-            .as_bytes(),
-    )
-}
-
-/// md-codec's `WalletPolicyId` of `d`, first 4 bytes.
-fn policy_stub(d: &Descriptor) -> [u8; 4] {
-    first4(
-        md_codec::identity::compute_wallet_policy_id(d)
-            .expect("policy id")
-            .as_bytes(),
-    )
-}
-
 // ---- plates ----------------------------------------------------------------
 
-fn plate(position: usize, seat: u8, sc: &SeatingCard, stubs: Vec<[u8; 4]>) -> KeyInput {
+fn plate(position: usize, seat: u8, sc: &SeatingCard, ties: Vec<[u8; 4]>) -> KeyInput {
     let path = sc.paths().expect("paths")[usize::from(seat)].clone();
     let xpub = match sc.keyed_xpub(seat) {
         Some(x) => x,
@@ -158,7 +137,7 @@ fn plate(position: usize, seat: u8, sc: &SeatingCard, stubs: Vec<[u8; 4]>) -> Ke
     };
     KeyInput {
         position,
-        source: KeySource::Plate { stubs },
+        source: KeySource::Plate { ties },
         fingerprint: Some(Fingerprint::from(fp(seat))),
         path,
         xpub,
@@ -166,7 +145,7 @@ fn plate(position: usize, seat: u8, sc: &SeatingCard, stubs: Vec<[u8; 4]>) -> Ke
 }
 
 /// A plate at `seat`'s path whose key is not the card's.
-fn other_plate(position: usize, seat: u8, sc: &SeatingCard, stubs: Vec<[u8; 4]>) -> KeyInput {
+fn other_plate(position: usize, seat: u8, sc: &SeatingCard, ties: Vec<[u8; 4]>) -> KeyInput {
     let path = sc.paths().expect("paths")[usize::from(seat)].clone();
     let xpub = SeedSpec::tag(seat, "someone-else")
         .seed()
@@ -175,7 +154,7 @@ fn other_plate(position: usize, seat: u8, sc: &SeatingCard, stubs: Vec<[u8; 4]>)
         .unwrap();
     KeyInput {
         position,
-        source: KeySource::Plate { stubs },
+        source: KeySource::Plate { ties },
         fingerprint: Some(Fingerprint::from(fp(seat))),
         path,
         xpub,
@@ -184,106 +163,142 @@ fn other_plate(position: usize, seat: u8, sc: &SeatingCard, stubs: Vec<[u8; 4]>)
 
 // ---- rows ------------------------------------------------------------------
 
-#[test]
-fn fi_stubs_per_shape_template_id() {
-    // Spec L10121: "shape k's stub is md's template id of P⁺_k, the shape's
-    // template at /<0;1>/* as rebuilt". A keyless card: each shape's printed
-    // stub is the template id of its payload as built, and no shape has a
-    // second accepted form.
-    let ds = payloads(false);
-    let card = card_of(&ds);
-    let set = CardStubSet::of_card(&card).expect("stubs");
-    assert_eq!(set.shapes.len(), 3, "one entry per shape");
-    for (k, d) in ds.iter().enumerate() {
-        let want = template_stub(d);
-        assert_eq!(set.shapes[k].stubs.printed, want, "shape {k}");
-        assert_eq!(set.shapes[k].stubs.template, None, "shape {k} is keyless");
-        // The template alone, as the standalone keyless template has it.
-        assert_eq!(want, template_stub(&c6::keyless([J1, WAIT, LATER][k])));
-    }
-    // Three templates, three stubs.
-    let all = set.printed();
-    assert_eq!(all.len(), 3);
-    assert_ne!(all[0], all[1]);
-    assert_ne!(all[1], all[2]);
-    assert_ne!(all[0], all[2]);
+// ---- ties ------------------------------------------------------------------
+
+/// The seats of the three shapes, by card seat.
+const SEATS: [&[u8]; 3] = [&[0, 1], &[0, 2], &[1, 0]];
+
+/// The key of `seat`: the card's own, else its owner's.
+fn seat_key(sc: &SeatingCard, seat: u8) -> Xpub {
+    sc.keyed_xpub(seat).unwrap_or_else(|| {
+        let path = sc.paths().expect("paths")[usize::from(seat)].clone();
+        SeedSpec::tag(seat, "owner")
+            .seed()
+            .unwrap()
+            .xpub_at(&path, T)
+            .unwrap()
+    })
+}
+
+/// md-codec's tie of `d` with every seat's key filled in from `key`.
+fn md_tie(d: &Descriptor, seats: &[u8], key: impl Fn(u8) -> Xpub) -> [u8; 4] {
+    let mut full = d.clone();
+    full.tlv.pubkeys = Some(
+        seats
+            .iter()
+            .enumerate()
+            .map(|(j, &s)| {
+                let x = key(s);
+                let mut b = [0u8; 65];
+                b[..32].copy_from_slice(x.chain_code.as_bytes());
+                b[32..].copy_from_slice(&x.public_key.serialize());
+                (j as u8, b)
+            })
+            .collect(),
+    );
+    md_codec::compute_wallet_tie(&full).expect("a tie")
+}
+
+/// `ds`'s expected ties, one per shape.
+fn md_ties(ds: &[Descriptor], sc: &SeatingCard) -> Vec<[u8; 4]> {
+    ds.iter()
+        .zip(SEATS)
+        .map(|(d, seats)| md_tie(d, seats, |s| seat_key(sc, s)))
+        .collect()
 }
 
 #[test]
-fn fi_stubs_keyed_shape_wallet_policy_id_and_template_id() {
-    // Spec L10121–10124: "or on a keyed shape the `WalletPolicyId` Q40
-    // prints for that shape, the template id also accepted". Shape 1 holds
-    // a Pubkeys TLV entry (card seat @2): its printed stub is its
-    // `WalletPolicyId`, its template id also accepted; the keyless shapes 0
-    // and 2 keep the template id alone.
+fn fi_ties_per_shape() {
+    // One tie per shape: md-codec's tie of the shape's payload as built, with
+    // every seat's key. A keyless card alone has none, and a shape one key of
+    // which is missing neither.
+    let ds = payloads(false);
+    let card = card_of(&ds);
+    let sc = SeatingCard::of(&card, T);
+    let want = md_ties(&ds, &sc);
+    let ties = CardTies::of_card_with(&card, &|s| Some(seat_key(&sc, s))).expect("ties");
+    let got: Vec<_> = ties.shapes.iter().map(|s| s.tie.known().unwrap()).collect();
+    assert_eq!(got, want);
+    assert!(want[0] != want[1] && want[1] != want[2] && want[0] != want[2]);
+    let alone = CardTies::of_card(&card).expect("ties");
+    assert_eq!(
+        alone.shapes.iter().map(|s| s.tie).collect::<Vec<_>>(),
+        vec![
+            ShapeTie::KeyMissing(0),
+            ShapeTie::KeyMissing(0),
+            ShapeTie::KeyMissing(1)
+        ]
+    );
+    let no2 = CardTies::of_card_with(&card, &|s| (s != 2).then(|| seat_key(&sc, s))).unwrap();
+    assert_eq!(no2.shapes[0].tie, ShapeTie::Known(want[0]));
+    assert_eq!(no2.shapes[1].tie, ShapeTie::KeyMissing(2));
+    assert_eq!(no2.shapes[2].tie, ShapeTie::Known(want[2]));
+    assert_eq!(no2.for_seat(1), vec![want[0], want[2]]);
+    assert_eq!(no2.for_seat(0), Vec::<[u8; 4]>::new());
+    // The tie is of the template with its keys: the paths and fingerprints
+    // that the card writes beside them change nothing.
+    let mut bare = c6::keyless(J1);
+    bare.tlv.fingerprints = None;
+    assert_eq!(md_tie(&bare, SEATS[0], |s| seat_key(&sc, s)), want[0]);
+}
+
+#[test]
+fn fi_ties_keyed_shape_takes_its_own_keys() {
+    // Shape 1 holds a Pubkeys TLV entry (card seat @2): its tie takes that
+    // key, so the run needs seat @0's alone.
     let ds = payloads(true);
     let card = card_of(&ds);
-    let set = CardStubSet::of_card(&card).expect("stubs");
-    let s1 = &set.shapes[1].stubs;
-    assert_eq!(s1.printed, policy_stub(&ds[1]));
-    assert_eq!(s1.template, Some(template_stub(&ds[1])));
-    assert_ne!(s1.printed, template_stub(&ds[1]));
-    assert!(s1.accepts(&policy_stub(&ds[1])));
-    assert!(s1.accepts(&template_stub(&ds[1])));
-    for k in [0, 2] {
-        assert_eq!(
-            set.shapes[k].stubs.printed,
-            template_stub(&ds[k]),
-            "shape {k}"
-        );
-        assert_eq!(set.shapes[k].stubs.template, None, "shape {k}");
-    }
+    let sc = SeatingCard::of(&card, T);
+    let want = md_ties(&ds, &sc);
+    let ties = CardTies::of_card_with(&card, &|s| (s == 0).then(|| seat_key(&sc, s))).unwrap();
+    assert_eq!(ties.shapes[1].tie, ShapeTie::Known(want[1]));
+    assert_eq!(ties.shapes[0].tie, ShapeTie::KeyMissing(1));
+    assert_eq!(ties.for_seat(2), vec![want[1]]);
+    assert_eq!(ties.for_seat(1), Vec::<[u8; 4]>::new());
+    // Another key at @2 makes another wallet.
+    let other = payloads(false);
+    let x = SeatingCard::of(&card_of(&other), T);
+    assert_ne!(md_ties(&other, &x)[1], want[1]);
 }
 
 #[test]
-fn fi_stubs_plate_minted_with_the_seats_shapes_stubs() {
-    // Spec L10126–10127: "a seat's mk1 plate is minted with the distinct
-    // stubs of the shapes that use the seat (1 … 255 stubs)".
+fn fi_ties_plate_minted_with_the_seats_shapes_ties() {
+    // A seat's mk1 plate names the wallet of each shape that uses the seat.
     let ds = payloads(false);
     let card = card_of(&ds);
-    let set = CardStubSet::of_card(&card).expect("stubs");
-    let (s0, s1, s2) = (
-        template_stub(&ds[0]),
-        template_stub(&ds[1]),
-        template_stub(&ds[2]),
-    );
-    // Seat @0 is in all three shapes, @1 in shapes 0 and 2, @2 in shape 1.
-    assert_eq!(set.for_seat(0), vec![s0, s1, s2]);
-    assert_eq!(set.for_seat(1), vec![s0, s2]);
-    assert_eq!(set.for_seat(2), vec![s1]);
-    // Distinct: two shapes with one stub give it once.
-    let twin = CardStubSet {
-        shapes: vec![set.shapes[0].clone(), set.shapes[0].clone()],
-    };
-    assert_eq!(twin.for_seat(0), vec![s0]);
-    // The command carries every one, `--policy-id-stub` each, in order.
     let sc = SeatingCard::of(&card, T);
+    let ties = CardTies::of_card_with(&card, &|s| Some(seat_key(&sc, s))).expect("ties");
+    let [t0, t1, t2] = md_ties(&ds, &sc)[..] else {
+        panic!("three ties");
+    };
+    // Seat @0 is in all three shapes, @1 in shapes 0 and 2, @2 in shape 1.
+    assert_eq!(ties.for_seat(0), vec![t0, t1, t2]);
+    assert_eq!(ties.for_seat(1), vec![t0, t2]);
+    assert_eq!(ties.for_seat(2), vec![t1]);
+    // Two shapes with one tie give it once.
+    let twin = CardTies {
+        shapes: vec![ties.shapes[0].clone(), ties.shapes[0].clone()],
+    };
+    assert_eq!(twin.for_seat(0), vec![t0]);
+    // The command carries every one, `--tie` each, in order.
     let path = sc.paths().unwrap()[0].clone();
-    let xpub = SeedSpec::tag(0, "owner")
-        .seed()
-        .unwrap()
-        .xpub_at(&path, T)
-        .unwrap();
-    let cmd = plates::mint_command(&xpub, None, &path, &set.for_seat(0));
-    let flags: Vec<&str> = cmd.matches("--policy-id-stub ").collect();
-    assert_eq!(flags.len(), 3, "{cmd}");
-    let want = format!(
-        "--policy-id-stub {} --policy-id-stub {} --policy-id-stub {}`",
-        plates::stub_hex(&s0),
-        plates::stub_hex(&s1),
-        plates::stub_hex(&s2)
-    );
-    assert!(cmd.ends_with(&want), "{cmd}");
-    // A one-stub seat's line is the single-stub line the build printed.
-    let cmd2 = plates::mint_command(&xpub, None, &path, &set.for_seat(2));
+    let xpub = seat_key(&sc, 0);
+    let cmd = plates::mint_command(&xpub, None, &path, &ties.for_seat(0));
     assert!(
-        cmd2.ends_with(&format!("--policy-id-stub {}`", plates::stub_hex(&s1))),
-        "{cmd2}"
+        cmd.ends_with(&format!(
+            " --tie {} --tie {} --tie {}`",
+            tie_hex(&t0),
+            tie_hex(&t1),
+            tie_hex(&t2)
+        )),
+        "{cmd}"
     );
-    assert_eq!(cmd2.matches("--policy-id-stub ").count(), 1);
-    // The refusal of a record (`export` takes plates only) names the same
-    // command, with the stubs of the shapes that use the record's seat.
-    for (seat, want) in [(0u8, vec![s0, s1, s2]), (2, vec![s1])] {
+    assert_eq!(cmd.matches("--tie ").count(), 3, "{cmd}");
+    let cmd = plates::mint_command(&xpub, None, &path, &[]);
+    assert!(cmd.ends_with(" --untied`"), "{cmd}");
+    // The refusal of a record (`export` takes plates only) names an untied
+    // plate: what the run knows of the wallet is not what it was made for.
+    for seat in [0u8, 2] {
         let mut rec = plate(1, seat, &sc, Vec::new());
         rec.source = KeySource::Record;
         let mut inputs = SeatingInputs::new(SeatVerb::Export);
@@ -293,24 +308,96 @@ fn fi_stubs_plate_minted_with_the_seats_shapes_stubs() {
         let Error::RecordNotAKey { mint, .. } = err else {
             panic!("want RecordNotAKey, got {err}");
         };
-        let flags = want
-            .iter()
-            .map(|s| format!("--policy-id-stub {}", plates::stub_hex(s)))
-            .collect::<Vec<_>>()
-            .join(" ");
-        assert!(mint.ends_with(&format!("{flags}`")), "seat {seat}: {mint}");
+        assert!(mint.ends_with(" --untied`"), "seat {seat}: {mint}");
+        assert!(!mint.contains("--tie "), "seat {seat}: {mint}");
     }
 }
 
-/// The K = 1 control of the keyed-seat row: J1 with card seat @1 keyed, its
-/// plates minted with its stub.
-fn control() -> (SeatingCard, Vec<[u8; 4]>) {
+#[test]
+fn fi_ties_plate_may_name_any_shape() {
+    // A plate at a seat of several shapes is right for each shape it names;
+    // the verdict is each shape's own.
+    let ds = payloads(false);
+    let card = card_of(&ds);
+    let sc = SeatingCard::of(&card, T);
+    let [t0, t1, t2] = md_ties(&ds, &sc)[..] else {
+        panic!("three ties");
+    };
+    let odd = [9, 9, 9, 9];
+    let judge = |ties: [Vec<[u8; 4]>; 3]| {
+        let keys: Vec<KeyInput> = ties
+            .into_iter()
+            .enumerate()
+            .map(|(i, t)| plate(i + 1, i as u8, &sc, t))
+            .collect();
+        let mut j = Judged::new(&keys, &[]);
+        j.add_card(
+            &CardKeys {
+                card: 0,
+                digest: None,
+                shapes: ds.iter().zip(SEATS).map(|(d, s)| (d, s.to_vec())).collect(),
+                paths: sc.paths().unwrap().to_vec(),
+                keys: (0..3).map(|s| Some(seat_key(&sc, s))).collect(),
+            },
+            &keys,
+        )
+        .expect("the ties");
+        j.judge()
+    };
+    use Verdict::{Group, Right, Untied, Wrong};
+    assert_eq!(
+        judge([vec![t0, t1, t2], vec![t0, t2], vec![t1]]),
+        vec![Right(2), Right(2), Right(2)]
+    );
+    // Shape 1's plates name shape 0's wallet and none: seat @2 is in no shape
+    // that is right, so shape 1 is wrong, by the plate at @0.
+    assert_eq!(
+        judge([vec![t0], vec![t0], vec![]]),
+        vec![Right(2), Wrong, Group]
+    );
+    assert_eq!(
+        judge([vec![t0, t1], vec![odd], vec![]]),
+        vec![Right(1), Right(1), Group]
+    );
+    assert_eq!(judge([vec![], vec![], vec![]]), vec![Untied; 3]);
+    assert_eq!(
+        judge([vec![], vec![], vec![odd]]),
+        vec![Untied, Wrong, Untied]
+    );
+}
+
+#[test]
+fn fi_ties_shape_0_equals_the_md1() {
+    // Shape 0's tie equals that of the (0, 0) md1 `mr` hands out, read back
+    // with the keys, on a one-shape card and on a K = 3 card.
+    let ds = payloads(false);
+    let multi = card_of(&ds);
+    let single = {
+        let h = card_h(&ds[0], Vec::new());
+        let strings = chunked::encode_card_shapes(&h, &ds[..1], T).unwrap();
+        chunked::decode_strings(&strings, T).unwrap()
+    };
+    let mut got = Vec::new();
+    for card in [&single, &multi] {
+        let sc = SeatingCard::of(card, T);
+        let key = |s: u8| seat_key(&sc, s);
+        let md1 = card.md1_00().expect("the (0, 0) md1");
+        let from_md1 = md_codec::decode_md1_string(&md1.strings[0]).expect("md1 reads");
+        let ties = CardTies::of_card_with(card, &|s| Some(key(s))).expect("ties");
+        assert_eq!(
+            ties.shapes[0].tie,
+            ShapeTie::Known(md_tie(&from_md1, SEATS[0], key))
+        );
+        got.push(ties.shapes[0].tie);
+    }
+    assert_eq!(got[0], got[1]);
+}
+/// The K = 1 control of the keyed-seat row: J1 with card seat @1 keyed.
+fn control() -> SeatingCard {
     let d = shape_d(J1, &[0, 1], &[(1, tlv_key())]);
     let h = card_h(&d, Vec::new());
     let strings = chunked::encode_card_shapes(&h, std::slice::from_ref(&d), T).unwrap();
-    let card = chunked::decode_strings(&strings, T).unwrap();
-    let sc = SeatingCard::of(&card, T);
-    (sc, vec![policy_stub(&d)])
+    SeatingCard::of(&chunked::decode_strings(&strings, T).unwrap(), T)
 }
 
 #[test]
@@ -321,18 +408,20 @@ fn fi_card_seating_keyed_seat_only_in_shape_1_pubkeys_tlv() {
     let ds = payloads(true);
     let card = card_of(&ds);
     let sc = SeatingCard::of(&card, T);
-    let s1 = policy_stub(&ds[1]);
-    let set = CardStubSet::of_card(&card).expect("stubs");
-    assert_eq!(set.for_seat(2), vec![s1], "shape 1's stub alone");
+
+    let want = md_ties(&ds, &sc);
+    let s1 = want[1];
+    let ties = CardTies::of_card_with(&card, &|s| Some(seat_key(&sc, s))).expect("ties");
+    assert_eq!(ties.for_seat(2), vec![s1], "shape 1's tie alone");
     assert!(sc.keyed_xpub(2).is_some(), "the card keys seat @2");
     assert!(sc.keyed_xpub(0).is_none() && sc.keyed_xpub(1).is_none());
 
-    // The plates of seats @0 and @1 carry the stubs of the shapes that use
+    // The plates of seats @0 and @1 name the wallets of the shapes that use
     // them; the plate at @2 is the card's key.
     let run = |third: KeyInput, verb: SeatVerb| {
         let keys = [
-            plate(1, 0, &sc, set.for_seat(0)),
-            plate(2, 1, &sc, set.for_seat(1)),
+            plate(1, 0, &sc, ties.for_seat(0)),
+            plate(2, 1, &sc, ties.for_seat(1)),
             third,
         ];
         let mut inputs = SeatingInputs::new(verb);
@@ -361,10 +450,10 @@ fn fi_card_seating_keyed_seat_only_in_shape_1_pubkeys_tlv() {
             input: "plate 3".into()
         }
     );
-    let (csc, cstubs) = control();
+    let csc = control();
     let ckeys = [
-        plate(1, 0, &csc, cstubs.clone()),
-        other_plate(2, 1, &csc, cstubs.clone()),
+        plate(1, 0, &csc, Vec::new()),
+        other_plate(2, 1, &csc, Vec::new()),
     ];
     let mut cin = SeatingInputs::new(SeatVerb::Verify);
     cin.keys = &ckeys;
@@ -381,71 +470,6 @@ fn fi_card_seating_keyed_seat_only_in_shape_1_pubkeys_tlv() {
         cerr.to_string()
             .replace("seat 1:", "seat 2:")
             .replace("plate 2", "plate 3")
-    );
-}
-
-#[test]
-fn fi_stubs_check_passes_any_stub_of_any_shape() {
-    // Spec L10132: "the stub check passes a plate when any stub it carries
-    // is any shape's".
-    let ds = payloads(true);
-    let card = card_of(&ds);
-    let set = CardStubSet::of_card(&card).expect("stubs");
-    let (s0, s1, s2) = (
-        template_stub(&ds[0]),
-        policy_stub(&ds[1]),
-        template_stub(&ds[2]),
-    );
-    let t1 = template_stub(&ds[1]);
-    let sc = SeatingCard::of(&card, T);
-    let check = |stubs: Vec<[u8; 4]>| {
-        let keys = [plate(1, 0, &sc, stubs)];
-        plates::check_stubs(set.clone(), &keys, SeatVerb::Member, false, false)
-    };
-    // Any one shape's stub, alone: shape 0's, shape 1's `WalletPolicyId`,
-    // its template id (the keyed shape accepts both), shape 2's.
-    for stubs in [vec![s0], vec![s1], vec![t1], vec![s2]] {
-        assert_eq!(check(stubs.clone()), Ok(vec![]), "{stubs:02x?}");
-    }
-    // Several stubs, one of them a shape's.
-    assert_eq!(check(vec![[9, 9, 9, 9], s2]), Ok(vec![]));
-    assert_eq!(check(vec![s0, s1, s2]), Ok(vec![]));
-    // None of them: refused, the expected stubs named.
-    let err = check(vec![[9, 9, 9, 9], [8, 8, 8, 8]]).expect_err("no shape's stub");
-    let Error::StubMismatch { expected, .. } = err else {
-        panic!("want StubMismatch, got {err}");
-    };
-    for s in [s0, s2] {
-        assert!(expected.contains(&plates::stub_hex(&s)), "{expected}");
-    }
-    assert!(expected.contains(&plates::stub_hex(&s1)), "{expected}");
-}
-
-#[test]
-fn fi_stubs_shape_0_equals_the_md1() {
-    // Spec L10133 (guard): "shape 0's stub equals the (0, 0) md1's, so
-    // upgraded plates keep matching". A one-shape card, and shape 0 of a
-    // K = 3 card: the stub of the (0, 0) md1 `mr` hands out, read back as
-    // `mk encode --from-md1` reads it.
-    let ds = payloads(false);
-    let multi = card_of(&ds);
-    let single = {
-        let h = card_h(&ds[0], Vec::new());
-        let strings = chunked::encode_card_shapes(&h, &ds[..1], T).unwrap();
-        chunked::decode_strings(&strings, T).unwrap()
-    };
-    for card in [&single, &multi] {
-        let md1 = card.md1_00().expect("the (0, 0) md1");
-        let from_md1 = md_codec::decode_md1_string(&md1.strings[0]).expect("md1 reads");
-        assert_eq!(
-            plates::card_stub(&from_md1).unwrap(),
-            plates::card_stub(card.descriptor()).unwrap()
-        );
-    }
-    // Shape 0 of the K = 3 card is the one-shape card's.
-    assert_eq!(
-        plates::card_stub(single.descriptor()).unwrap(),
-        plates::card_stub(multi.descriptor()).unwrap()
     );
 }
 

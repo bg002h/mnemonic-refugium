@@ -178,25 +178,24 @@ fn fj1_succ_kit_sheet_new_kit_retired_seat() {
         .iter()
         .position(|l| l.starts_with("kit mk1 plate for seat @2:"))
         .expect("seat @2's plate line");
-    let sn = stubs_of(&n);
     let names = |v: &[&str]| v.iter().map(|x| (*x).to_owned()).collect::<Vec<_>>();
-    let cmd = |seat: u8, seed_l: char, sn: &[String]| {
+    // The run has no key of retired seat @2, so no tie of N is known.
+    let cmd = |seat: u8, seed_l: char| {
         format!(
             "`mk encode --xpub {} --origin-fingerprint {} --origin-path \"m/270028'/1'/{seat}'\" {}`",
             xpub_of(&rec(seed_l, seat, 0)),
             fp(&seed(seed_l, usize::from(seat))),
-            stub_flags(sn)
+            tie_flags(&[])
         )
     };
     let want = [
-        chain_key_filled(&key(0, 1), &cmd(0, 'B', &sn), &names(&["erin", "carol"])),
-        chain_key_filled(&key(1, 2), &cmd(1, 'C', &sn), &names(&["alice", "carol"])),
+        chain_key_filled(&key(0, 1), &cmd(0, 'B'), &names(&["erin", "carol"])),
+        chain_key_filled(&key(1, 2), &cmd(1, 'C'), &names(&["alice", "carol"])),
         chain_key_copy_or_mint(
             &key(2, 5),
             &n.digest,
             &format!("--origin-fingerprint {}", fp(&seed('F', 2))),
             "m/270028'/1'/2'",
-            &stub_flags(&sn[..1]),
             KeySource::Seed(5),
             &names(&["alice", "erin", "carol"]),
         ),
@@ -207,14 +206,14 @@ fn fj1_succ_kit_sheet_new_kit_retired_seat() {
             .any(|l| l.starts_with("if new to this set") && l.contains("m/270028'/1'/34'")),
         "no line for seat @2 at round 1"
     );
-    // Run what you print: seat @0's command prints N's plate; seat @2's
-    // with F2r0's xpub does.
+    // Run what you print: seat @0's command prints N's plate without
+    // its ties; seat @2's with F2r0's xpub does.
     let p0 = mk_plate(&mk_cmd_of(&want[0]), None);
-    assert_eq!(p0, n.plate(0));
+    assert_eq!(p0, untied_of(&n.plate(0)));
     let p1 = mk_plate(&mk_cmd_of(&want[1]), None);
-    assert_eq!(p1, n.plate(1));
+    assert_eq!(p1, untied_of(&n.plate(1)));
     let p2 = mk_plate(&mk_cmd_of(&want[2]), Some(&rec('F', 2, 0)));
-    assert_eq!(p2, n.plate(2));
+    assert_eq!(p2, untied_of(&n.plate(2)));
     // Erin's kit so made: C's words, the two round-0 plates, the round-1 @2
     // plate, cards N and SE.
     let o = Cmd::new("export")
@@ -1557,7 +1556,7 @@ fn fj1_later_card_no_fp_known_names_no_refused_flag() {
 
 /// `args` with seat `@2`'s key record replaced by a privacy-preserving mk1
 /// plate of the same key (no origin fingerprint), as `mk encode
-/// --privacy-preserving` mints it, and `--accept-stub-mismatch`.
+/// --privacy-preserving` mints it, and `--accept-tie-mismatch`.
 fn with_plate_for_seat_2(mut args: Vec<String>, rec: &str) -> Vec<String> {
     use std::str::FromStr;
     let r = rec.strip_prefix("@2=").expect("seat 2's record").to_owned();
@@ -1579,7 +1578,7 @@ fn with_plate_for_seat_2(mut args: Vec<String>, rec: &str) -> Vec<String> {
             *x = format!("@2={plate}");
         }
     }
-    args.push("--accept-stub-mismatch".to_owned());
+    args.push("--accept-tie-mismatch".to_owned());
     args
 }
 

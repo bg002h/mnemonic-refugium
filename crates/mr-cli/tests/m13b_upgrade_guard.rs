@@ -297,27 +297,6 @@ fn m13b_upgrade_flag_accept_tip() {
     ok(&u.with(&["--accept-tip"]).run());
 }
 
-#[test]
-fn m13b_upgrade_flag_accept_stub_mismatch() {
-    // A plate whose stub is not the card's is refused, unless the flag.
-    let mut u = oh();
-    let kc = mk_codec::KeyCard::new(
-        vec![[0xde, 0xad, 0xbe, 0xef]],
-        Some(u.seed(0).master_fingerprint()),
-        u.path(0),
-        u.xpub(0),
-    );
-    u.record_over
-        .insert(0, mk_codec::encode(&kc).unwrap().join(" "));
-    let o = u.run();
-    code(&o, 1);
-    has(&o, "carries deadbeef");
-    has(&o, "`--accept-stub-mismatch`");
-    let o = u.with(&["--accept-stub-mismatch"]).run();
-    ok(&o);
-    has(&o, "accepted by `--accept-stub-mismatch`");
-}
-
 // ---- the table ---------------------------------------------------------------
 
 #[test]
@@ -629,68 +608,6 @@ fn m13b_upgrade_flag_bundle_card() {
     let _ = line_starting(&o, "set id: ");
 }
 
-// ---- spec PR 24 (journeys r3) -----------------------------------------------------
-
-#[test]
-fn m13b_upgrade_stub_keyed_template_id() {
-    // A keyed md1 (seat 0 keyed): the card's printed stub stays its
-    // `WalletPolicyId`, and a plate carrying the template id (minted from
-    // the keyless md1 of the same wallet, journeys r3 J5) is accepted at
-    // (0, 0) with no override (spec §2 "mk1 binding", §9 Q40, the owner's ruling).
-    let mut u = oh();
-    u.keyed = vec![0];
-    let tid = template_id(&u.descriptor())[..8].to_owned();
-    let pid = policy_id(&u.descriptor())[..8].to_owned();
-    assert_ne!(tid, pid);
-    let plate = |u: &Up, stub: [u8; 4]| {
-        let kc = mk_codec::KeyCard::new(
-            vec![stub],
-            Some(u.seed(1).master_fingerprint()),
-            u.path(1),
-            u.xpub(1),
-        );
-        mk_codec::encode(&kc).unwrap().join(" ")
-    };
-    let bytes = |h: &str| -> [u8; 4] {
-        let v: Vec<u8> = (0..4)
-            .map(|i| u8::from_str_radix(&h[2 * i..2 * i + 2], 16).unwrap())
-            .collect();
-        [v[0], v[1], v[2], v[3]]
-    };
-    for stub in [&pid, &tid] {
-        let mut v = u.clone();
-        v.record_over.insert(1, plate(&u, bytes(stub)));
-        let o = v.run();
-        ok(&o);
-        lacks(&o, "stub mismatch");
-        // The printed stub for minting stays the `WalletPolicyId`.
-        has(
-            &o,
-            &format!("(0, 0) stub: {pid} (the `--policy-id-stub {pid}` of every `mk encode` line)"),
-        );
-    }
-    // A plate carrying neither form is refused; `--accept-stub-mismatch`
-    // prints the expected stub in both forms and the plate's.
-    let mut v = u.clone();
-    v.record_over.insert(1, plate(&u, [0xde, 0xad, 0xbe, 0xef]));
-    let o = v.run();
-    code(&o, 1);
-    has(
-        &o,
-        &format!(
-            "its (0, 0) stub is {pid} (the `WalletPolicyId`) or {tid} (the template id); plate 1 carries deadbeef: pass `--accept-stub-mismatch` to `mr upgrade` to use it"
-        ),
-    );
-    let o = v.with(&["--accept-stub-mismatch"]).run();
-    ok(&o);
-    has(
-        &o,
-        &format!(
-            "stub mismatch: this card's (0, 0) stub is {pid} (the `WalletPolicyId`) or {tid} (the template id); plate 1 carries deadbeef: accepted by `--accept-stub-mismatch`"
-        ),
-    );
-}
-
 /// LONG_SLEEP (the owner, a waiting heir @1, a deadline heir @2), Δ =
 /// 52,560 blocks, row 1 `keep keep shift:+1`, `--min-lead 70` (10,080
 /// blocks), at `tip` (m9_guard_upgrade_epoch0_checks at the CLI).
@@ -816,4 +733,69 @@ fn m13b_upgrade_epoch0_far_lock_cross_kind() {
     lacks(&o, "years later than at slot 0");
     lacks(&o, "override: --far-slot");
     lacks(&o, ", epoch 0");
+}
+
+// ---- key plates that name another wallet --------------------------------------------
+
+/// The seat's plate, naming the wallet `tie`.
+fn tied_plate(u: &Up, i: u8, tie: [u8; 4]) -> String {
+    let kc = mk_codec::KeyCard::new(
+        vec![tie],
+        Some(u.seed(i).master_fingerprint()),
+        u.path(i),
+        u.xpub(i),
+    );
+    mk_codec::encode(&kc).unwrap().join(" ")
+}
+
+#[test]
+fn m13b_upgrade_flag_accept_tie_mismatch() {
+    // A plate that names another wallet, with none that names the one being
+    // made, is refused, unless the flag.
+    let mut u = oh();
+    let odd = tied_plate(&u, 0, [0xde, 0xad, 0xbe, 0xef]);
+    u.record_over.insert(0, odd);
+    let o = u.run();
+    code(&o, 1);
+    has(
+        &o,
+        "plate 1 names deadbeef. Do not make a plate again with ",
+    );
+    has(
+        &o,
+        "pass --accept-tie-mismatch to mr upgrade, and compare the first two addresses before you trust it; or confirm the keys with --funded-address ADDRESS --index I.",
+    );
+    let o = u.with(&["--accept-tie-mismatch"]).run();
+    ok(&o);
+    has(&o, "Accepted by --accept-tie-mismatch.");
+}
+
+#[test]
+fn m13b_upgrade_tie_keyed_card() {
+    // A keyed md1 (seat 0 keyed) and the keyless one of the same keys make
+    // one wallet: its plate is taken by both without a word of warning.
+    let mut u = oh();
+    let o = u.run();
+    ok(&o);
+    let line = crate::m13a_common::line_starting(&o, "wallet tie: ");
+    let t = line["wallet tie: ".len()..][..8].to_owned();
+    let tie: [u8; 4] =
+        std::array::from_fn(|i| u8::from_str_radix(&t[2 * i..2 * i + 2], 16).unwrap());
+    let plate = tied_plate(&u, 1, tie);
+    u.record_over.insert(1, plate);
+    for keyed in [vec![], vec![0]] {
+        u.keyed = keyed;
+        let o = u.run();
+        ok(&o);
+        lacks(&o, "plates of another wallet");
+        lacks(&o, "names another wallet");
+        has(
+            &o,
+            &format!("the key plates name this wallet: {t} (1 of 1)"),
+        );
+        has(
+            &o,
+            &format!("wallet tie: {t} (the --tie {t} of every mk encode line)"),
+        );
+    }
 }

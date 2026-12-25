@@ -10825,106 +10825,105 @@ The new card carries the template plus the rule that derives each member,
 per shape (fold I: a card carries K shapes over one seat list, §3
 *Shapes*).
 
-**mk1 binding.** The mk1 plates of a set carry the **stub that
-`mk encode --from-md1` mints from the (0, 0) md1 card**: md's template id
-for a keyless card, its `WalletPolicyId` for a keyed one. That is exactly
-what an upgraded md1 wallet's plates already carry, so upgrading never
-invalidates a plate (except when the upgrade adds fingerprints to a keyed
-md1: that changes its `WalletPolicyId`, so plates minted from the keyed
-md1 are re-minted, §7 `upgrade`, while plates carrying the template id,
-which also matches, below, keep matching). **On a keyed card the
-template id also matches** (owner, 2026-10-04, §9 Q40; journeys r3
-R2-X4): the stub check at (0, 0) accepts a plate carrying the card's
-`WalletPolicyId` or its template id. md's template id is computed from
-the template alone (not the origin paths, Fingerprints TLV or Pubkeys
-TLV, md-codec `identity.rs`), so a keyed md1 and the keyless md1 of
-the same wallet share it, and a holder may have minted plates from the
-keyless form (journeys r3 J5). On an unkeyed seat of a keyed card a
-plate carrying the template id is therefore checked only as strongly
-as on a keyless card; a keyed seat takes its key from the Pubkeys TLV
-and no plate. Wherever this spec tests a plate against "the card's
-stub" or "the (0, 0) stub" (the stub check, `verify`, the surplus-plate
-set-aside), either form matches on a keyed card. **A template-id stub ties
-a plate to the template, not to the wallet** (journeys r6 R6-1): every
-keyless card of one template (one preset's, say) has the same (0, 0) stub,
-so on a card with neither the Fingerprints TLV nor the Pubkeys TLV another
-wallet's plate of that template, at a seat's path, passes the stub check
-and fills the seat. Nothing on such a card ties a plate to this wallet:
-such a seat is an **untied seat** (§5c), reported **filled**, never
-confirmed; `verify` does not pass it without saying so (§7 `verify`),
-`member` and `address` refuse it without its `--seat-check` (§7), and
-only its seat check, compared with the seat holder's (§7 `member`), ties
-it (*default*); the same holds for any plate at an unkeyed seat of a keyed
-card, whichever stub it carries (a partly keyed card's `WalletPolicyId`
-hashes no xpub of an unkeyed seat, md-codec `identity.rs`), at a seat that
-declares `00000000`, and for a record that fills such a seat in `verify`,
-which carries no stub (*default*, review r197 I-2, I-3, M-1, r198 I-1,
-M-4). A declared fingerprint ties no plate either: it confirms a seed,
-which derives it with its own passphrase, while a plate or record carries
-it as a free 4-byte label beside any xpub, so on a card with the
-Fingerprints TLV too a seat the card does not key, filled by a plate or
-record that no given seed agrees with, is an untied seat (*default*,
-journeys r7 R7-1, as agreed with the fix-list thread, as built, errata E57
-R7-1 (a): a plate carrying the card's fingerprint and
-another wallet's xpub had been confirmed). A later card
-version could tie plates to a keyless card (§9
-Q48); this one adds no field. `create`, `upgrade` and `decode` print the
-(0, 0) stub for minting, the `WalletPolicyId` on a keyed card, in the form
-`mk encode --policy-id-stub` accepts, and print the (0, 0) md1 card
-itself, so the plates can be minted after the card with `--from-md1` when
-that md1 is one string, else with `--policy-id-stub` and the printed stub
-(*default*, journeys r8 R8-13: mk-cli 0.12.1 reads no chunk set, and every
-keyed md1 is one, an xpub alone passing md1's 40-byte single-string
-payload, §5c *Heir card modes*). *(default for a keyless card's form; a
-keyed card's `WalletPolicyId` and the binding to (0, 0) are the
-operator's, 2026-09-27; the template id beside it on a keyed card is the
-owner's, 2026-10-04, §9 Q40.)* `mr` seats keys against member (0, 0),
-checks the stubs there, then derives the requested member; it never runs
-md's per-member stub check on another member, where every correct card
-would warn. A stub mismatch at (0, 0) is a **refusal** in every verb that
-emits a member or address (`create`, `upgrade`, `member`, `address`),
-overridable with `--accept-stub-mismatch`, which prints the expected stub
-(both forms on a keyed card, "<p> (the `WalletPolicyId`) or <t> (the
-template id)", as every stub-mismatch message on a keyed card names the
-two stubs it accepts; accepting both is the owner's, 2026-10-04, §9
-Q40; the message naming both is *default*, journeys r3 R2-X4, built
-on the build branch at `8617ef9`, status)
-and each card's stub; it is a loud warning in `export`, so an heir can
-still try; `verify` **fails** on it (a mismatched plate must be
-re-minted before engraving, §7 minting check), except that a
-mismatched plate whose fingerprint is none the card declares
-(`00000000` left out; never on a card without the Fingerprints TLV) is
-called another card's: the refusal, the failure and `export`'s warning
-say "plate <k> looks like another card's plate (stub <s>, fp <fp>):
-check that you hold this card's kit", the refusal and the failure
-putting "a plate of another card, or minted wrong: " before it,
-`verify` ending "; re-mint a plate only if it is this card's" and every
-refusing verb (`create`, `upgrade`, `member`, `member --for-spend`,
-`address`) "; if it is this card's, pass `--accept-stub-mismatch` to
-`mr <verb>` to use them", `upgrade`'s adding ", or confirm the keys
-with `--funded-address ADDRESS --index I`" (*default*, E52 R2-17,
-Minors M1 review r1 N-1), "to use it" when the refusal names one
-plate (*default*, journeys r5 J4 N2, as `verify`'s remedy counts its
-plates since errata E54 R4-3); and except on a surplus
-plate set aside below (r44 M-3), and `decode`, which takes
-no plates, has none (*default*, E29 amended by r43 I-3, N-2: a change to
-the build's E29 default, which only warned in `verify`; `member
---for-spend` is `member` and refuses). The refusal is **downgraded to a loud warning**, printing the
-same stubs, when something stronger than the stub confirms the keys: a
-funded witness that the member derives (`--funded-address <addr> --index
-I`; in `upgrade` only this witness, the one that shows no descriptor,
-not `--witness-md1` or `--witness-descriptor`, *default*, E48). (The key
-check that was a second such confirmation is removed, §5c.) (A plate
-kept from an earlier card of the set passes by the stub check across a
-chain, §5d, when that card is given with `--card`.) This is
-md's own disposition (a stub is a mix-up
-guard, and md-cli warns on an unconfirmed stub).
+**mk1 binding.** A mk1 plate of a set names the wallet it was made for,
+or none (errata E153; mk1 content version 1). The name is the **wallet
+tie** of a shape: md-codec's `compute_wallet_tie` of the shape's (0, 0)
+md1 with every seat's key filled in, four bytes. It depends on every key
+and on the script, and on no origin path, fingerprint or keyed form, so a
+keyed card, the keyless card of the same keys and the md1 it was upgraded
+from have one tie. It needs every key: a card alone, without its keys,
+has none. A plate carries the tie of each shape that uses its seat (§3
+*Shapes*), or none: an **untied** plate, which names no wallet.
+
+A tie is a name and no proof. A plate that carries it was made for that
+wallet, or by someone who knows its keys; it chooses no seat and confirms
+none. At a seat the card does not key, a plate or record that no given
+seed agrees with is an **untied seat** (§5c), reported **filled**, never
+confirmed, whatever its plate names: `verify` does not pass it without
+saying so (§7 `verify`), `member` and `address` refuse it without its
+`--seat-check` (§7), and only its seat check, compared with the seat
+holder's (§7 `member`), ties it (*default*). A declared fingerprint ties
+no plate either: it confirms a seed, which derives it with its own
+passphrase, while a plate or record carries it as a free 4-byte label
+beside any xpub (*default*, journeys r7 R7-1, as agreed with the fix-list
+thread, as built, errata E57 R7-1 (a): a plate carrying the card's
+fingerprint and another wallet's xpub had been confirmed).
+
+*What is printed.* Every `mk encode` line that `mr` prints carries
+`--tie T` for each shape that uses the seat, in shape order, or, where
+the run lacks a key of one of these shapes, `--untied` and no `--tie`.
+After `create`'s and `upgrade`'s lines, when at least one has `--tie`:
+"For a shorter plate that names no Refugium: in a line that has --tie,
+leave out every --tie and the value after it, and add --untied once. A
+line that already has --untied stays as it is." `create`, `upgrade` and
+`decode` print the ties: "wallet tie: T (the --tie T of every mk encode
+line)" for one tie, "(the --tie T of each mk encode line that carries
+one)" where the same run also prints a line with `--untied`; "wallet tie:
+T0 (shape 0's), T1 (shape 1's); each mk encode line carries the --tie of
+every shape that uses its seat" for several; a shape without all its keys
+reads "not known (shape 1's: it needs every seat's key)" there, and the
+line ends "a mk encode line carries --tie only when the tie of every shape
+that uses its seat is known, else --untied"; and "wallet tie: not known,
+it needs every seat's key" where no shape has all its keys. They also
+print the (0, 0) md1 card.
+
+*The verdict.* `mr` seats keys against member (0, 0) and works out each
+shape's tie T from the keys at its seats, whatever they came from (plates,
+records, seeds, the card). For a shape only the plates on its own seats
+count, and records are no plates: a run without a plate says nothing on
+ties. No plate is set aside, or preferred, for what it names. With every
+key of the shape known:
+
+- **Right**: a plate names T. On stdout "the key plates name this wallet:
+  T (k of n)", k the plates that name it and n the shape's plates; no
+  verdict on a seat changes. A plate there none of whose ties is the tie
+  of a shape of any card given draws "warning: key plate k names another
+  wallet (TIES), not one that these keys make. Compare the first two
+  addresses with ones you know before you trust it." An untied plate gets
+  no line of its own.
+- **Wrong**: no plate names T and one names another wallet: "key plates of
+  another wallet may be among these: the keys make T, and no plate names
+  it: plate 1 names TIES; plate 2 names no wallet. Do not make a plate
+  again with T: it is the name of whatever these keys make, right or
+  wrong. Compare each plate with the person who holds its seed." A plate
+  whose fingerprint is none the card declares (`00000000` left out; never
+  on a card without the Fingerprints TLV) adds "Plate k looks like another
+  card's plate (names TIES, fp FP): check that you hold this card's kit."
+  It is a **refusal**, exit 1, in `create`, `upgrade`, `member`, `member
+  --for-spend`, `address` and `verify`. All but `verify`, which has no
+  override, go on "If you know that these keys belong together, pass
+  --accept-tie-mismatch to mr VERB, and compare the first two addresses
+  before you trust it.", `upgrade` ending "before you trust it; or confirm
+  the keys with --funded-address ADDRESS --index I." With the flag, or
+  with a funded witness that the member derives (`--funded-address`, in
+  `upgrade` only this witness, the one that shows no descriptor, *default*,
+  E48), it is a warning. In `export` it is a warning, so an heir can still
+  try. A `--seat-check` value that differs, and in `verify` an `--against`
+  md1 that does, is refused first: that refusal names the seat, and a wrong
+  seed or passphrase leads to it (*default*, errata E153).
+- **None named**: every plate of the shape is untied. On stdout "the key
+  plates name no wallet: nothing on them shows that they are this
+  Refugium's", or, when this holds for some shapes only, "the key plates
+  of shape 1 name no wallet: …" for each of them. No verdict on a seat
+  changes.
+
+On a shape whose card carries the key of every seat, a plate's key is
+compared with the card's, and that decides: neither *Wrong* nor *None named*
+arises there. A plate that names no wallet of a card given still draws its
+warning.
+
+With a key of the shape missing there is no verdict; where a verb goes on
+and a plate there names a wallet: "note: the wallet that the key plates
+name was not compared: the key of seat @1 is missing". In a run with other
+cards of the set §5d decides (*Ties across a chain*). `decode` takes no
+plates. No text of `mr` calls an untied plate checked, or advises to make
+a plate again with T.
 
 **Sibling key versions.** For `upgrade --sibling-keys`, a record or mk1
 plate supplies comparison evidence only. Its key version is not checked
 against the selected network. It supplies no output card or address.
 
-**Records and surplus plates** (r31 N-7: "surplus", since an "extra plate" is §5c's C1 plate). `[fingerprint/path]xpub` records carry no stub and prove nothing
+**Records and surplus plates** (r31 N-7: "surplus", since an "extra plate" is §5c's C1 plate). `[fingerprint/path]xpub` records name no wallet and prove nothing
 about the plates, so they are accepted only by `create`, `upgrade` and
 `verify` as keys (`decode` takes no keys, E45). Every record a verb
 reads (`--keys`, `--keys-file`, `--sibling-keys`, in every verb) is
@@ -11029,31 +11028,15 @@ owner ruling, §9 Q38), but not at a seat an `upgrade`'s md1 declares
 `00000000` for, where the card keeps that value and a key must carry it
 (§7 `upgrade`; *default*, not yet built, prescription check of spec PR
 67 I-3: the warning contradicted the record that refusal asks for).
-Engrave those same cards: the stub binds the
-(0, 0) card, not the xpub, so a card minted from a wrong record still
-passes the stub check.
-When the heir holds surplus plates, a plate whose stub does not match
-the card's (0, 0) stub is set aside before seating, when another plate
-at the same origin path carries the card's stub; otherwise the stub
-check above decides (*default*, E29). On a card with shapes (§3 *Shapes*;
-fold I) the stubs are per shape: the stub check passes a plate when any
-stub it carries is any shape's, and the surplus-plate test sets aside a
-plate that carries no shape's stub.
+Engrave those same cards: a card minted from a wrong record names the
+wallet that the wrong key makes, so what it names is no check of the key.
+A second plate at a seat's path is never set aside for the wallet it
+names: §4's rule decides, as for any second plate.
 *(operator, 2026-09-27; the downgrade is the bundle review's, B2 F3)*
 
-**Stub form is pinned for Refugium plates** (owner, 2026-09-28, closing
-§9 Q19): mk1 plates for Refugium carry **template-id stubs**. The
-keyless stub is md's template id, which excludes origin paths and the
-Fingerprints TLV (md-codec `identity.rs`), so it does not depend on the
-keys. md-codec's open follow-up `stub-keyed-wallet-binding-at-mint`
-would have mk mint xpub-sensitive stubs for keyless cards; Refugium
-plates do not use that form, and fold J's chains, whose plates are kept
-across a set's cards and pass the stub check across a chain (§5d), rely
-on the template-id form. `create`, `upgrade` and `decode` print the template-id stub for
-minting on a keyless card (Q19 asked about keyless cards; a keyed
-card's printed stub is its `WalletPolicyId`, above, and the template id
-also matches there).
-
+**The value pinned for Refugium plates** is the wallet tie (errata E153;
+it replaces the template-id stub of §9 Q19 and the `WalletPolicyId` beside
+it on a keyed card, Q40).
 **Recovery from seeds** (§5c) needs no mk1 plate for a letter whose seed
 the holder gives, and the stub check does not apply to keys derived from
 seeds. Each kit holds mk1 plates for exactly the seats whose seeds it
@@ -11311,16 +11294,13 @@ their own seed and those plates.
   predecessor's, and an addendum has its own set id; the digest's H is
   every field on the card, so it covers the link fields; B_k is
   unchanged, an addendum's shape 0 using its written mapping in B_k
-  (and its card seats there in place of 0 … n₀ − 1). **Plate stubs** (§9 Q40, per shape): shape k's stub
-  is md's template id of P⁺_k, the shape's template at `/<0;1>/*` as
-  rebuilt, or on a keyed shape the `WalletPolicyId` Q40 prints for that
-  shape, the template id also accepted; a seat's mk1 plate is minted
-  with the distinct stubs of the shapes that use the seat (1 … 255
-  stubs; the printed `mk encode` line must carry them all, FOLLOWUPS
-  `mr-mk-encode-stub-list`); the stub check passes a plate when any stub
-  it carries is any shape's; shape 0's stub equals the (0, 0) md1's, so
-  upgraded plates keep matching; shape k ≥ 1's stub matches no md1 `mr`
-  hands out (stated in the manual). §9 Q19 and Q48 are untouched.
+  (and its card seats there in place of 0 … n₀ − 1). **Plate ties** (errata
+  E153, per shape): shape k's tie is md-codec's `compute_wallet_tie` of the
+  shape's template at `/<0;1>/*` as rebuilt, with the key of every seat it
+  uses; a seat's mk1 plate is minted with the distinct ties of the shapes
+  that use the seat, or untied (§2); the printed `mk encode` line carries
+  them all. Shape 0's tie equals the (0, 0) md1's with its keys, so plates
+  minted for that md1 keep naming the wallet.
   **What bytes change** (fold I): the flag regrouping; K, S_total, shape
   blocks, mappings and lengths; m from all payloads; the set-id and
   digest preimages; the S cap. So every card's bytes, set id and digest
@@ -11889,7 +11869,7 @@ with shapes, the card seat, §3 *Shapes*); and **r**
   md-codec's strict `decode_payload` and applies the canonical rule above
   to it. P⁺ is an ordinary md1 payload with explicit origins, so
   everything computed from the decoded payload sees the real paths: the
-  (0, 0) md1 card and its stub (§2), `member --as md1`, the (0, 0)
+  (0, 0) md1 card and its wallet tie (§2), `member --as md1`, the (0, 0)
   policy id, seating (§4) and every derivation. So mk1 plates minted with
   `mk encode --from-md1` carry the convention's paths. P⁺ depends on the
   network; the card does not: a mainnet and a signet card with the same
@@ -12859,7 +12839,7 @@ slots, then epoch-0 validity.
     a fingerprint other than `00000000`, the path decides (with, at a seat
     declaring `00000000`, step (1)'s carried `00000000`). A plate the rule
     seats at a seat the card does not key, by path or by fingerprint,
-    whatever its stub, fills an untied seat, not a confirmed one, unless a
+    whatever wallet it names, fills an untied seat, not a confirmed one, unless a
     given seed derives its key (§2, §5c; journeys r6 R6-1, review r197
     I-3, r198 I-1, M-3; for a seat that declares a fingerprint, *default*,
     journeys r7 R7-1, as agreed with the fix-list thread, as built, errata
@@ -12867,7 +12847,7 @@ slots, then epoch-0 validity.
     as a label beside any xpub, so it confirms no key).
     First, a key whose origin path equals no slot's is
     **set aside** and printed ("plate at <path>:
-    no seat of this card"), as §2's stub set-aside is (r18 M3): an old
+    no seat of this card") (r18 M3): an old
     set's plates at an earlier round, given together with the new set's,
     never make the rule fail. On a card every seat of which is at this
     release's purpose 270028', a key whose path begins 499', a pre-release
@@ -13253,7 +13233,7 @@ slots, then epoch-0 validity.
     --for-spend` given a seed beside a plate with another key adds "seed
     <n> signs nothing here: a wrong seed or a wrong passphrase?" (M-h). A
     passphrase seat's refusals print the ready `mk encode --xpub …
-    --origin-fingerprint … --origin-path … --policy-id-stub …` line for
+    --origin-fingerprint … --origin-path … --tie …` line for
     its holder (M-j; the passphrase prompt stays open, batch N1 choice
     4). **Bindings**
     (*default*, E29): an `@i=` binding that names no given key, no slot
@@ -13340,7 +13320,7 @@ slots, then epoch-0 validity.
     fingerprint or key TLVs, so at (0, 0) it is byte-identical to the
     (0, 0) md1 card of P⁺ (under the path convention; without it, to the
     embedded P; never to the carried path-less run, §3, r19 M1), and
-    every check against the md1 (the mk1 stubs' policy id, `verify
+    every check against the md1 (the plates' wallet tie, `verify
     --against`'s per-seat compare, `upgrade`) still holds (wording,
     *default*, journeys r5 review r163 N-1). Seating reaches stock `md`
     as one printed command, `md descriptor <md1 strings> --network
@@ -13391,8 +13371,8 @@ slots, then epoch-0 validity.
     print the keys `mr` derived, no independent seating check, and is not
     shown to read a member's `<c;c+1>` past (0, 0)). For members other
     than
-    (0, 0), stock `md` reports the plates' stubs as unconfirmed; that is
-    expected, because the stubs bind (0, 0).
+    (0, 0), stock `md` says that the plates name another wallet; that is
+    expected, because a plate names the wallet of (0, 0).
   - `export --try-seatings` (§7) is the heir's escape when the rule fails;
     the seating that finds funds is then used through explicit `@i=`
     bindings in `export` and `member --for-spend`, which accept a binding
@@ -13428,7 +13408,7 @@ slots, then epoch-0 validity.
     carries neither keys nor fingerprints, only seed letters, so new
     seeds with the same letters at the old paths give a card
     **byte-identical** to the old one, with the
-    same set id, digest and mk1 stub, and an heir could then neither
+    same set id and digest, and an heir could then neither
     tell the two key sets apart nor seat them. So the sibling question
     covers every card on these origin paths, whatever its keys, and
     `create` refuses a card whose set id equals a sibling's, with no
@@ -16522,7 +16502,7 @@ the header cleaner than a must-be-0 flag would. With it goes
     heir's and an executor's notes, carry `--card "CHAIN_CARD"` for each
     other card given to the run, glossed with those cards' digests and set
     ids and where the reader finds them: a plate minted for an earlier card
-    carries no stub of the addendum's shapes and is refused without that
+    names none of the addendum's wallets and is refused without that
     card),
     and, in the creator's kit notes, "heir <name>'s
     bag: seal it after your `mr verify` runs, write its serial here
@@ -16532,7 +16512,7 @@ the header cleaner than a must-be-0 flag would. With it goes
     bag (the card from your kit; the mk1 plates of the seats your seeds
     fill minted again from your seeds at an offline sitting with `mk
     encode --xpub XPUB --origin-fingerprint FP --origin-path "PATH"
-    --policy-id-stub <stub>`, XPUB and PATH from the
+    --tie <tie>`, XPUB and PATH from the
     `[fingerprint/path]xpub` record each seed's signer exports at its
     seat's path (the hot seat's from the hot child's record at that
     path, as `--hot-key` takes it), FP <fp> for seat @<i> and <fp′> for
@@ -16542,7 +16522,7 @@ the header cleaner than a must-be-0 flag would. With it goes
     set, the
     plate of <seats>, which that set's (0, 0) md1 keys, with `mk encode
     --xpub <xpub> --origin-fingerprint <fp> --origin-path "<path>"
-    --policy-id-stub <stub>` for seat @<i> and … for seat @<k>, filled
+    --tie <tie>` for seat @<i> and … for seat @<k>, filled
     in from that md1; a
     new re-mint sheet, with the values
     the kit notes give that heir's kit (each untied-possible seat it holds
@@ -16586,7 +16566,7 @@ the header cleaner than a must-be-0 flag would. With it goes
     fingerprint there fails `mr verify`, and wherever the card carries one
     it is the one the seat's slot declares, so the one a plate there must
     carry, a record's `00000000` that `create` took with no seed given
-    included; <stub> the (0, 0) stub filled in, as the kit-plate lines' S,
+    included; <tie> the seat's ties filled in, as the kit-plate lines' T,
     *default*, not yet built, one value for the set, which the run knows
     and which a placeholder beside the filled-in `upgrade` commands
     would read as a second value (as built, the route and those commands
@@ -16622,15 +16602,14 @@ the header cleaner than a must-be-0 flag would. With it goes
     keyed seat once); mk-cli 0.12.1 refuses `--privacy-preserving` only
     beside `--origin-fingerprint`, and with both left out it mints a plate
     with no fingerprint, a follow-up against E57, FOLLOWUPS
-    `mr-r7-spec-thread-items`; `--policy-id-stub
-    <stub>` in place of `--from-md1 MD1`, and the command filled in by
-    `upgrade`, *default*, as built but for <stub>, above, errata E58 Part
+    `mr-r7-spec-thread-items`; `--tie
+    <tie>` in place of `--from-md1 MD1`, and the command filled in by
+    `upgrade`, *default*, as built but for <tie>, above, errata E58 Part
     B advice-lens fold I-1, journeys r8 R8-13, J5
     M1: mk-cli 0.12.1 reads one md1 string per `--from-md1` value, with no
     chunk set, and every keyed md1 is a chunk set, an xpub alone passing
     md1's 40-byte single-string payload (md-codec 0.34.0, which mk-cli
-    0.12.1 pins, `chunk.rs` `SINGLE_STRING_PAYLOAD_BIT_LIMIT`); mk's stub
-    for a keyed md1 is its `WalletPolicyId`, the stub `mr` prints; `md
+    0.12.1 pins, `chunk.rs` `SINGLE_STRING_PAYLOAD_BIT_LIMIT`); `md
     decode` prints no xpub, `md descriptor` refuses an md1 that keys only
     some seats, "missing xpub for @<i>; …", and prints no origin for a
     seat the md1 declares no fingerprint for, so PATH had no source there
@@ -17699,7 +17678,7 @@ the header cleaner than a must-be-0 flag would. With it goes
     unconfirmed, except an **untied seat** (*default*, journeys r6 R6-1,
     review r197 I-2, I-3, M-1, r198 I-1): a seat a plate or, in `verify`,
     a record fills, no given seed deriving its key and no funded witness
-    confirming it, when the card does not key the seat, whatever stub the
+    confirming it, when the card does not key the seat, whatever tie the
     plate carries (the template id is every keyless card's of the
     template, and a partly keyed card's `WalletPolicyId` hashes no xpub of
     an unkeyed seat, md-codec `identity.rs` `compute_wallet_policy_id`)
@@ -20081,10 +20060,9 @@ the header cleaner than a must-be-0 flag would. With it goes
      the md1's own key, below), never by typing a value:
      - a plate or record: give the export in its place, or mint the mk1
        plate again from it with `mk encode --xpub XPUB
-       --origin-fingerprint FP --origin-path "PATH" --policy-id-stub
-       STUB`, XPUB and PATH the export's, FP the export's or the
-       `00000000` the card declares for the seat, STUB the one `mr
-       decode` prints for the card (on a card without fingerprints,
+       --origin-fingerprint FP --origin-path "PATH" --untied`, XPUB and
+       PATH the export's, FP the export's or the `00000000` the card
+       declares for the seat (on a card without fingerprints,
        `--privacy-preserving` in place of `--origin-fingerprint FP`);
      - an md1 whose fingerprint for the seat is missing or differs from
        the export's: encode the md1 again with md, `md encode "TEMPLATE"
@@ -21297,7 +21275,7 @@ O7; review r1 C1):
   `--seat-check` value that a wrong seed there makes differ (the
   parent's wallet half hashes that seat's key, and the value is checked
   at the parent, *`--seat-check` in a chain run*, below), and a plate's
-  stub check and AT10. So a run needs nothing at such a seat, a kit that
+  ties across the chain and AT10. So a run needs nothing at such a seat, a kit that
   gives what it holds runs as before, and every command printed for an
   addendum's kit (AT4, AT5, AT53 and the check line, each with the
   parent given) needs keys only at the seats the addendum's shapes use;
@@ -21839,8 +21817,8 @@ I-3).
   the kit label carries (AT14).
 - **What the chain is for in each verb.** `member`, `address`,
   `current` and `child --check` read the positional card as today; the
-  cards given with `--card` serve the chain checks below, the stub
-  check across a chain, AT6 and the room signal. `decode` prints the
+  cards given with `--card` serve the chain checks below, the ties
+  across a chain, AT6 and the room signal. `decode` prints the
   positional card as today, plus the link line below and, when the
   positional card is a successor and a card it names is given, AT8 and
   AT9. `verify` and `export` are below. J2 adds `child --check`'s rule
@@ -21961,41 +21939,26 @@ I-3).
   checks over the chain with the new card in it and refuse a card that
   would break any of them (each text naming the new card by its
   digest), so a successor can always absorb (R-Q8).
-- **The stub check across a chain** (owner 2026-10-12, O6; review r1
-  I8). A seat's mk1 plate carries the stubs of the shapes that used the
+- **Ties across a chain** (owner 2026-10-12, O6; review r1 I8; errata
+  E153). A seat's mk1 plate names the wallets of the shapes that used the
   seat when it was minted (§3 *Shapes*), so a plate minted for the base
-  card carries none of an addendum's shapes' stubs. In a chain run the
-  stub check passes a plate when it carries any stub of any shape of any
-  card given, retired cards included, and the surplus-plate test sets
-  aside only a plate that carries no stub of any shape of any card
-  given (a retired card's dropped shape may still hold funds, and its
-  plates must still seat). A run on an addendum without its parent card
-  among the cards given (the base card whose set id is the addendum's
-  `parent_set_id`: no `--card`, or `--card` with only other cards of the
-  chain, such as the parent's successor) is refused, exit 2 (**AT10**),
-  when a plate at a seat's path fails the stub check: "seat @<i>'s plate
-  carries no stub of this addendum's shapes: check the plate and wallet. If this seat came from the
-  parent card, give that card with `--card`", <i> the lowest card
-  seat of the addendum whose plate fails the stub check, in one line
-  however many seats' plates fail and whatever order the plates are
-  given in (a new seat needs its own correct plate; a plate the
-  surplus-plate test sets aside, because another plate at the same
-  origin path passes, does not count; a plate at no seat's path is §4's
-  set-aside, "no seat of this card", and never meets AT10). With the
-  parent card given, a plate that fails the stub check meets §2's stub
-  check, not AT10. `verify` given an addendum and its parent's successor,
-  in either order, but not the parent, refuses with AT10 before it
-  compares any key: a plate that fails the stub check at the path of a
-  seat of the addendum is the parent's, and right, when its key is the
-  one a card given carries for a seat at that path or, where no card
-  given carries one there, its master fingerprint is the one a card given
-  declares there. AT10 then names the lowest seat with such a plate, led
-  by "card <n>: ", <n> the addendum's place in the run, when the addendum
-  is not the positional card. Another plate that fails the stub check
-  there, and, where a card given declares fingerprints, a plate without
-  an origin fingerprint (§4), is refused as without this rule. New
-  seats' plates are minted with the stubs of the shapes that use them.
-  Every other rule of §2's stub check stands.
+  card names none of an addendum's shapes. In a chain run the tie of
+  every shape of every card given is worked out, retired cards included
+  (a retired card's dropped shape may still hold funds, and its plates
+  must still seat). A shape is right when a plate names its tie. Shapes
+  that are right and share a key form a group, and a shape all whose keys
+  lie in one group is right too, since its plates were cut before it
+  existed; it adds no line. Only a shape that is not right in this way can
+  be wrong (§2 "mk1 binding"). A refusal for another card than the
+  positional one is led by "card <n>: ", <n> its place in the run. A run
+  on an addendum without its parent card among the cards given (the base
+  card whose set id is the addendum's `parent_set_id`: no `--card`, or
+  `--card` with only other cards of the chain, such as the parent's
+  successor) is refused, exit 2 (**AT10**), when at least one plate names
+  a wallet and none names one of the addendum's: "no plate names this
+  addendum's wallets: the plates were made for the parent card; give the
+  parent card with --card". With untied plates only, the line for plates
+  that name no wallet holds instead (§2). Every other rule of §2 stands.
 - **Reports** (R-Q7; review r1 N2). `decode SUCC --card PRED …` and
   `create --supersedes` print, on stdout, one line per shape of the
   successor and per chain shape it drops, in the successor's shape order
@@ -22079,7 +22042,7 @@ r2 M-F).
   addendum's parent seat that no shape of it uses, as *Its unused parent
   seats* says, above); a plate or
   record when its origin path is that seat's at that card's round and
-  the chain-wide stub check passes it), after AT11's lines, in ascending
+  the ties across the chain hold), after AT11's lines, in ascending
   seat order; within a seat, the "still live" lines first, in the order
   the cards were given (the positional card first), then the "replaced"
   lines, in the order their <d old> cards were given; a line identical
@@ -22797,9 +22760,9 @@ network, a usage error, exit 2, as printed):
 role (§5c) for the new card, with one change: a sheet lists only the
 plates of the new card's **new seats** (an addendum) or **changed
 seats** (a successor; every seat of a room successor), each minted with
-the stubs of the new card's shapes that use it, and its extra plates
+the ties of the new card's shapes that use it, and its extra plates
 (§5c C1) at today's places; every other plate a kit holds stays in it
-and keeps passing the stub check across a chain. Whether a kit held
+and keeps holding under the ties across a chain. Whether a kit held
 this set's cards before the run is not known to `mr` (a card holds no
 roles, and `--role` is typed afresh on every run); so
 each sheet also lists, under the heading "if this kit is new to this
@@ -22837,11 +22800,11 @@ encode --phrase -`), by a holder of those words; `create` prints no line
 for them. Its plates go where today's sheet puts that role's mk1 plates
 (a sealed heir's in the bag). A sheet whose kit holds no card and no mk1
 plate by §5c *Heir card modes* (an executor-mode heir's) prints none of
-them. Each such plate carries one stub for each shape that uses the seat
+them. Each such plate carries one tie for each shape that uses the seat
 at that path: the chain cards in the order they were given to the run,
-then the new card, shapes ascending within a card, each stub once, where
-it first comes (shapes of one template on a keyless card print one stub,
-§2). `create` prints one line per chain key that some sheet's part
+then the new card, shapes ascending within a card, each tie once, where
+it first comes; where the run lacks a key of one of these shapes the line
+carries `--untied` and no tie (§2). `create` prints one line per chain key that some sheet's part
 lists, ascending by seat, then by round, right after its "kit mk1 plate
 for seat @<i>" lines and before its "extra plate for seat @<i>" lines; a
 run that prints neither prints them right before its line "if this set
@@ -22851,27 +22814,27 @@ the run holds that key's xpub at <path> (a `--keys` or `--hot-key` value
 at that path, or, when the run derives the new card's hot child from its
 parent seed in `--seeds`, that child's key at <path>), the line reads
 "if new to this set, mk1 plate for seat @<i> (letter <L>, round <r>):
-`mk encode --xpub <xpub> <origin> --origin-path "<path>" <stubs>`
+`mk encode --xpub <xpub> <origin> --origin-path "<path>" <ties>`
 (<kits>)". For any other key, the line reads "if new to this set, mk1
 plate for seat @<i> (letter <L>, round <r>): copy seat @<i>'s mk1 plate
 of card <d> from a kit of this set that holds one, or mint it: `mk
-encode --xpub XPUB <origin> --origin-path "<path>" <stubs>`, XPUB the
+encode --xpub XPUB <origin> --origin-path "<path>" --untied`, XPUB the
 xpub of the `[fingerprint/path]xpub` record <source> exports at <path>
 (<kits>)". The other keys are: a parent seat no shape of an addendum
 uses, a retired card's replaced seat or earlier round, an older hot
 child (even where `--seeds` would derive it), and a seat a Pubkeys TLV
 keys with no `--keys` given for it. <origin> is `--origin-fingerprint
 <fp>`, <fp> the master fingerprint the cards carry for that seat at that
-path, or `--privacy-preserving` where they carry none; <stubs> the
-plate's stubs, each as `--policy-id-stub <stub>`; <d> the digest of the
+path, or `--privacy-preserving` where they carry none; <ties> the
+plate's ties, each as `--tie <tie>`, or `--untied`; <d> the digest of the
 first chain card given, in the run's order, whose shape uses the key;
 <source> "seed <L>'s signer", or, for a hot seat, "hot child
 <P>/<len>/<j>'s signer (the hot device, or that child loaded on a signer
 from seed <P>)", from that card's hot entry; <kits> "kit <name>" for one
 kit and "kits <name>, <name>…: one plate each" for several, naming the
 kits whose part lists the plate, in `--role` order, as today's lines
-name them. A copy carries its own card's stubs and a minted plate the
-stubs above; both pass *The stub check across a chain*, and where one
+name them. A copy carries its own card's ties and a minted plate the
+ties above; both hold under *Ties across a chain*, and where one
 card's shapes alone use the key the two are the same string. A kit that
 already holds this set's cards and plates sets the part aside (review r1
 C-1: §5c *Kits by role*'s one rule, since an address needs every xpub of
@@ -27976,7 +27939,7 @@ Under that ruling, the build's bounds and mechanisms are adopted as
   --time T --keys @j=… … [--round <r> | --round @j=<r> …]
   (--sibling <mr1|md1> [--sibling-keys …] … |
   --no-other-cards-on-these-paths) [--min-lead L]
-  [--accept-deadline] [--small-delta] [--accept-stub-mismatch]
+  [--accept-deadline] [--small-delta] [--accept-tie-mismatch]
   [--accept-tip] (--slots <file> | --preset none|classic)
   [--anchor-height A] [--anchor-time A] [--seat-map <letters>]
   [--word1 @j=<word> …] [--accept-typed-letter @j …] [--same-seed] [--lockup-slot]
@@ -29305,7 +29268,7 @@ register the `-tr` members
   in an executor-mode heir's kit, §5c); and the
   hot-wallet note of each kit that cannot restore it (above, r20 I5,
   r21 I3). Prints the card length (§3, review r223 N-3), the
-  set id and the **card digest** (§3), the role table, the (0, 0) md1 card and stub for minting mk1
+  set id and the **card digest** (§3), the role table, the (0, 0) md1 card and the wallet tie for minting mk1
   plates, the default and
   exhaustive scan sizes, and each deadline of the first receivable
   epoch; a path with a relative lock adds "for a deposit at the tip:
@@ -29508,7 +29471,7 @@ register the `-tr` members
   `--accept-deadline`, `--small-delta`, `--accept-tip`, `--same-seed`,
   `--lockup-slot`, `--lockup-no-window`, `--reorder-slot`, `--far-slot`,
   `--accept-set-end`, `--accept-anchor`, `--accept-typed-letter`,
-  `--accept-12-word`, `--accept-seed-language`, `--accept-stub-mismatch`,
+  `--accept-12-word`, `--accept-seed-language`, `--accept-tie-mismatch`,
   `--hot-cold-seed`, `--heir-holds-hot-path` and (W-14 stage 2)
   `--accept-late-unlock` (errata E62 item 12), each with its values
   (`--heir-holds-hot-path` only for a role the run needed it for, as the
@@ -29747,13 +29710,13 @@ register the `-tr` members
   guardrail; the one-template hot/cold guardrail and the hot-slot
   warnings, each of
   which depends on the child the own-card answers choose. Then the
-  payload, the stub check, the capacity refusal, the admitting
+  payload, the verdict on the plates' ties, the capacity refusal, the admitting
   encoder's check (§3), and the set-id refusal, checked on the card
   without its bundle list, so a `--bundle-card` equal to the new card
   is refused by the text above, not by decode's self-reference rule;
   the kits (a role refusal prints no card; W-14 stage 2's refuges the creator holds no seat of print
   W-LOUD's or W-REGROW's warning, §5c); and what the report
-  computes (the role table, the (0, 0) stub and md1 card, the hot
+  computes (the role table, the wallet tie and (0, 0) md1 card, the hot
   child's prints, words and cheap hot wallet, `--compromised`'s ids).
   Only then the report. So **every refusal comes before the report's
   first line**: a refused run prints no card, kit, `mk encode` command
@@ -29881,7 +29844,7 @@ register the `-tr` members
     before the extra plates' commands, one line per seat any kit holds:
     "kit mk1 plate for seat @j: `mk encode --xpub X
     --origin-fingerprint F|--privacy-preserving --origin-path "P"
-    --policy-id-stub S` (kit NAME)", or "(kits A, B: one plate each)"
+    --tie T` (kit NAME)", or "(kits A, B: one plate each)"
     for a seat in several kits (an executor-mode heir's kit holds none,
     and the total counts none for it, §5c *Heir card modes*), with
     `--privacy-preserving` on a card without fingerprints, as for an
@@ -29890,7 +29853,7 @@ register the `-tr` members
     mk1 plate for seat @0 (typed @1): …" (§4's " (typed @j)" form, E47).
   - *Extra plates* (§5c). "extra plate for seat @j: `mk encode --xpub X
     --origin-fingerprint F|--privacy-preserving --origin-path "P"
-    --policy-id-stub S`", with `--privacy-preserving` on a card without
+    --tie T`", with `--privacy-preserving` on a card without
     fingerprints.
   - *Siblings.* The collision refusal "this card's seat @i collides with
     set X's seat @j (<how>): one key on two cards; bump the colliding
@@ -30126,7 +30089,7 @@ register the `-tr` members
   [--keys-file <file>]
   (--sibling <mr1|md1> [--sibling-keys …] … |
   --no-other-cards-on-these-paths) [--min-lead L]
-  [--accept-deadline] [--small-delta] [--accept-stub-mismatch]
+  [--accept-deadline] [--small-delta] [--accept-tie-mismatch]
   [--accept-tip] [--witness-md1 <keyed md1> | --witness-descriptor <desc> |
   --funded-address <addr> --index I [--change]] (--slots <file> | --preset
   none|classic) [--anchor-height A] [--anchor-time A] [--seat-map …]
@@ -30348,7 +30311,7 @@ register the `-tr` members
   the convention written out (§3); when P differs from the input bits (e.g. an
   old card
   with a non-minimal varint), `upgrade` says so. The template id and the
-  keyless stub are computed over the canonical form, so they are
+  wallet tie are computed over the canonical form, so they are
   unchanged; the policy id changes exactly when `upgrade` adds
   fingerprints (above), and then `upgrade` prints "re-mint every mk1
   plate with its origin fingerprint: this card declares fingerprints, and
@@ -30377,11 +30340,11 @@ register the `-tr` members
   names what is ambiguous; the fix is a new md1 card or `create` on a new
   account, never a guess. Re-encoding a live keyless md1 with a
   fingerprint per slot counts as that new md1 card: it moves no funds and
-  changes no address. Its template id, and so the keyless stub, does
+  changes no address. Its template id does
   **not** change: md-codec's template id excludes the Fingerprints TLV and
   origin paths (`identity.rs`, test
-  `wdt_id_invariant_to_fingerprint_addition`). Its P and its
-  `WalletPolicyId` do change. The mk1 plates keep a valid stub; they are
+  `wdt_id_invariant_to_fingerprint_addition`), and neither does its wallet
+  tie (§2). Its P and its `WalletPolicyId` do change. The mk1 plates keep naming their wallet; they are
   re-minted only so each carries its origin fingerprint, which a card
   that declares fingerprints needs for seating (§4) (operator,
   2026-09-27; corrected in the bundle fold, B2 F7). A
@@ -30393,9 +30356,8 @@ register the `-tr` members
   (§5c precedence (a0), r33 I-1), the unkeyed seats need their xpubs
   from seeds or mk1 plates as on a keyless card, and a creator who lists every seed
   gets an extra plate for each unkeyed seat (§5c). Either way it is
-  larger, and its (0, 0) stub is the `WalletPolicyId` (operator,
-  2026-09-27), beside which the template id also matches (§2 "mk1
-  binding", owner, 2026-10-04, §9 Q40).
+  larger, and its wallet tie is that of the keyless card of the same keys
+  (§2 "mk1 binding").
   **How `upgrade` runs** (*default*, E48). `upgrade` is `create` over
   the md1 card's descriptor in the stored numbering: the numbering is
   the identity, the template, rounds and origin paths are the md1's, and
@@ -30574,7 +30536,7 @@ register the `-tr` members
     Fingerprints TLV, and without it member (0, 0) would have another
     policy id than the md1's wallet; `upgrade` keeps the md1's
     fingerprints (§7)".
-  - *The stub refusal* (§2) is relaxed only by `--funded-address`, the
+  - *The refusal of plates of another wallet* (§2) is relaxed only by `--funded-address`, the
     one witness that shows no descriptor.
   - *The role table* has no typed column (the numbering is the
     identity) and is the run's final table.
@@ -30892,12 +30854,12 @@ register the `-tr` members
   <n> …] [--passphrase-stdin <n> …] [--passphrase-file <n>=<path> …]] [--seat-check [<set-id>:]@<i>=sc:<32 hex> …] [--card <mr1> …]` —
   **later cards** (fold J, slice J1, §5d): `--card` gives the other
   cards of the chain; AT11 on every run with `--seeds` or `--keys`;
-  AT12, the not-linked refusal, AT7, AT74, the chain checks and the stub
-  check across a chain in a chain run; AT1 or AT2 on stdout. Otherwise —
+  AT12, the not-linked refusal, AT7, AT74, the chain checks and the
+  ties across a chain in a chain run; AT1 or AT2 on stdout. Otherwise —
   re-reads an engraved card and prints the set id, the card digest (§3)
   and (0, 0) policy id;
-  with `--keys`, checks each mk1 card's stub against the (0, 0) stub (§2;
-  no stub and no declared fingerprint ties a plate or record to the key
+  with `--keys`, judges what the mk1 plates name (§2;
+  no tie and no declared fingerprint ties a plate or record to the key
   of a seat the card does not key, so such a seat, filled by a plate or
   a record that no given seed agrees with, is an untied seat, §5c,
   reported filled, below; journeys r7 R7-1),
@@ -30950,13 +30912,8 @@ register the `-tr` members
   the passphrase" (*default*, journeys r6 review r201 I-1, M-6, r202 M-1,
   r203 M-3: printed only, never kept in a kit, as `member --as policy`
   printed the same hash before);
-  it fails when a stub differs from the (0, 0) stub (§2: re-mint that
-  plate before engraving, or, for a plate that looks like another
-  card's, check the kit, E52 R2-17; *default*, r43 I-3, a change to the build's
-  E29 default, which warned), except a surplus plate §2 sets aside (one
-  whose stub differs while another plate at the same origin path
-  carries the card's stub), which is printed as set aside and fails
-  nothing (*default*, r44 M-3), any card lacks an origin
+  it fails when the plates of a shape name other wallets and none names
+  the one that its keys make (§2 "mk1 binding"; no override), when any card lacks an origin
   fingerprint the card declares, the rule fails, or two seats share an
   origin path (§4, a warning for a card `upgrade` issued, none when the
   card declares the two seats different fingerprints). With `--seeds`,
@@ -31705,7 +31662,7 @@ register the `-tr` members
   [--seed-language <n>=<lang> …] [--accept-seed-language <n> …]
   [--passphrase-stdin <n> …] [--passphrase-file <n>=<path> …])] --height H --time T
   [--as descriptor|md1|policy] [--open-slot] [--accept-deadline]
-  [--beyond-horizon] [--for-spend [--next <k>]] [--min-lead L] [--accept-stub-mismatch]
+  [--beyond-horizon] [--for-spend [--next <k>]] [--min-lead L] [--accept-tie-mismatch]
   [--accept-clamped] [--lockup-slot] [--lockup-no-window]
   [--accept-unconfirmed-seeds]
   [--seat-check [<set-id>:]@<i>=sc:<32 hex> …]
@@ -32232,7 +32189,7 @@ register the `-tr` members
   [--passphrase-stdin <n> …] [--passphrase-file <n>=<path> …])] --height H
   --time T [--change] [--open-slot] [--accept-clamped] [--lockup-slot]
   [--lockup-no-window] [--min-lead L] [--accept-deadline]
-  [--beyond-horizon] [--accept-stub-mismatch]
+  [--beyond-horizon] [--accept-tie-mismatch]
   [--accept-unconfirmed-seeds]
   [--seat-check [<set-id>:]@<i>=sc:<32 hex> …]
   [--reorder-slot] [--accept-tip] [--min-deposit <sats>] [--compromised]
@@ -34057,7 +34014,7 @@ instead, and the heir decides how hard to look (operator, 2026-09-27):
   `SEED_1`, a seed by its position, reads like the kits' `SEED_B`, a seed
   by its letter), and
   the run's `--compromised`, `--open-slot`,
-  `--accept-stub-mismatch`, `--accept-unconfirmed-seeds`,
+  `--accept-tie-mismatch`, `--accept-unconfirmed-seeds`,
   `--seed-language` and `--accept-seed-language` as given), then `tr -d
   '\n' < import.json | bitcoin-cli … -rpcwallet=WALLET_NAME -stdin
   importdescriptors` (`-stdin` reads one argument per line); (2)
@@ -34624,9 +34581,8 @@ instead, and the heir decides how hard to look (operator, 2026-09-27):
 18. (Closed, owner 2026-09-28: **warn**. When a template path has no
     lock and some row adds one, `create` and `upgrade` warn, as §6
     states; no refusal flag.)
-19. (Closed, owner 2026-09-28: mk1 plates for Refugium use
-    **template-id stubs**, §2. md-codec's follow-up
-    `stub-keyed-wallet-binding-at-mint` does not apply to them.)
+19. (Closed, owner 2026-09-28, on template-id stubs; replaced by errata
+    E153: mk1 plates for Refugium name the wallet by its tie, or none, §2.)
 20. (Closed 2026-09-28 by a source recon of ms-codec 0.10.0 (per the
     recon; 0.9.0 is the published crate whose source was checked, with
     the same decode surface, and `mr` depends on a published release,
@@ -34875,8 +34831,8 @@ instead, and the heir decides how hard to look (operator, 2026-09-27):
     `mr-fold-j-rotation-loss`. Successor and addendum cards, their link
     fields, `--kits-updated` and the retirement rule are §3 *Shapes* and
     §5d; the horizon floor stays reserved (§3); no accepted predecessor
-    stub is needed, since plates kept across a chain pass the stub check
-    across a chain (§5d). `design/DRAFT_refugium_rotation.md` and its
+    tie is needed, since a kept plate names the shape it was made for and
+    the rule across a chain takes it (§5d). `design/DRAFT_refugium_rotation.md` and its
     `REVIEW-mr1-r17.md` findings are superseded. Successor mode, a
     must-have before v1.0 (owner, 2026-09-28), is specified; replacing
     seats after a loss is §5e's and §5f's.)
@@ -34983,24 +34939,11 @@ instead, and the heir decides how hard to look (operator, 2026-09-27):
     them to the hot child (§5c)"; the condition "on a run given no
     seeds" and the words "no seat letters … no `--seeds`" are dropped.
     A build change (status, the E47 amendment's Build impact (4)).
-40. (Closed, owner 2026-10-04: **accept both**; journeys r3 R2-X4.)
-    **A keyed card's stub.** The operator's 2026-09-27 rule makes a
-    keyed card's (0, 0) stub its `WalletPolicyId`; Q19's template-id
-    ruling asked about keyless cards. Plates minted from the keyless md1
-    of the same wallet carry the template id and were refused by the
-    keyed card (journeys r3 J5). Ruled (the owner's pick on the
-    decision card, 2026-10-04 14:43 UTC): the stub check on a keyed card
-    also accepts the template id, and the printed stub stays the
-    `WalletPolicyId` (§2 "mk1 binding"); a stub-mismatch message on a
-    keyed card names both accepted stubs, "<p> (the `WalletPolicyId`)
-    or <t> (the template id)" (*default*, build note of 2026-10-04 at
-    the E50 to E52 fold; built at `8617ef9`, status). As the
-    decision card said, on an unkeyed seat of a keyed card a
-    template-id plate is checked only as on a keyless card. Not chosen:
-    print the template id instead of the `WalletPolicyId` on a keyed
-    card, or keep refusing (re-mint at the printed `WalletPolicyId`).
-    Built on the build branch at `8617ef9`, after `65f45c0` (status,
-    the journeys round 3 fold's Build impact (2)).
+40. (Without object since errata E153.) It asked which of two values a
+    keyed card's plates carry, its `WalletPolicyId` or the template id, and
+    was ruled "accept both" (owner, 2026-10-04). Plates carry neither now:
+    they name the wallet by its tie, which is one value for the keyed card,
+    the keyless card and the md1 of the same keys (§2 "mk1 binding").
 41. (Closed, owner 2026-10-04: **keep option A**, the residual shown;
     E50 to E52 fold, r89a M-1.) **The residual of E50 option A.** The
     owner's ruling (2026-10-01 10:28, "Warn,
@@ -35141,29 +35084,20 @@ instead, and the heir decides how hard to look (operator, 2026-09-27):
     vectors; no other verb prints an address or an importable descriptor from
     a TLV key.
 
-48. (Deferred to a later card version, journeys r6 R6-1.) **Tying
-    plates to a keyless card.** A keyless card's (0, 0) stub is md's
-    template id (§2, Q19), which every keyless card of one template
-    shares, a keyed card's `WalletPolicyId` hashes no unkeyed seat's
-    xpub, and a declared fingerprint is a label a plate carries beside
-    any xpub (journeys r7 R7-1), so at any seat the card does not key
-    nothing on the card ties a plate to the wallet: this version reports
-    such an untied seat filled, never confirmed, and `member` and
-    `address` refuse it without its `--seat-check` (§5c, §7 `verify`,
-    §7 `member`), and adds no field. Since journeys round 7 (R7-2) the
-    seat check's wallet half hashes every seat's key under the set id
-    (§7 `member`), so a kit note's value ties a seat only to the wallet
-    whose keys it was printed for, unless the note itself is forged (§7
-    `member`, review r233 N-5); it is kit-note text, not card wire, and
-    changes no engraving. A later card version could carry a
-    short per-wallet value (a hash over the seats' xpubs, say) that a
-    plate or a kit note repeats; what it would show whoever holds the
-    card, beside what `--no-fingerprints` chose to hide, is for that
-    design and the owner. A plate-side value reopens Q19's pinned
-    template-id stub and fold J's chains' reliance on it (§5d); a
-    card-only value, compared with a kit note, would not (review
-    r197 M-10, r198 N-1). `--seat-check` already ties a seat per run from
-    a kit note.
+48. (Closed, errata E153; journeys r6 R6-1.) **Tying
+    plates to a keyless card.**
+    Until then a keyless card's plates carried md's template id, which
+    every keyless card of one template shares. A plate now names the wallet
+    that all its keys make (§2 "mk1 binding"), so the plates of another
+    wallet on the same seat paths are refused when none of them names the
+    one their keys make. A tie names and does not prove, so a seat the card
+    does not key stays an untied seat, filled and never confirmed, and
+    `member` and `address` refuse it without its `--seat-check` (§5c, §7
+    `verify`, §7 `member`). Since journeys round 7 (R7-2) the seat check's
+    wallet half hashes every seat's key under the set id (§7 `member`), so
+    a kit note's value ties a seat only to the wallet whose keys it was
+    printed for, unless the note itself is forged (§7 `member`, review r233
+    N-5); it is kit-note text, not card wire, and changes no engraving.
 
 **Mandatory follow-ups** (each must be done before `mr1` v1.0):
 
