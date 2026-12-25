@@ -78,6 +78,8 @@ fn m12_export_heir_file() {
     assert!(main > 0 && main == probe, "{t}");
     assert!(!ranges(&t).contains(&[2000, 2999]));
     // The window rule, in a form that needs no tool.
+    assert!(t.contains("not proof of absence"), "{t}");
+    assert!(t.contains("out of order"), "{t}");
     assert!(t.contains(&ex::window_rule(false)), "{t}");
     assert!(!t.contains("mr export SAME_ARGUMENTS"), "{t}");
     // With --history: both history outputs, and the rule's history part.

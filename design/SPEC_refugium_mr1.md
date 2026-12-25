@@ -33255,7 +33255,9 @@ at slot 0 draws none (*default*, E53 M-v, batch N3 choice 3). Without
   same output to a file as a pre-exported fallback that needs no `mr`
   tool, headed by the set id, card digest, tip, horizon and epoch range
   it covers. It holds window 0's main and probe calls (and, with
-  `--history`, both history outputs), and states the window rule in a
+  `--history`, both history outputs). Before the history advice, it warns that
+  an empty scan can miss coins received far out of order beyond the
+  windows searched. It states the window rule in a
   form that needs no tool (r23 M2, r24 N1; E114): "if a probe call
   returns any unspent output, or the window is empty (no main or probe
   call returns one: higher indexes may still hold funds), search the

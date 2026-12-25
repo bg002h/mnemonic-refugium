@@ -1486,6 +1486,7 @@ pub fn run(
         }
         // `export`'s `--history` advice, and where this file's reader finds
         // what `--history` gives (errata E114; review heir-window s1 I1, I2).
+        f.line("An empty scan is not proof of absence. Coins received far out of order beyond the windows you searched can be missed.".to_owned());
         f.line(ex::heir_history_advice(
             a.history,
             epochless,
