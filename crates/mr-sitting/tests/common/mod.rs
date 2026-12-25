@@ -56,22 +56,41 @@ pub fn mr_bin() -> &'static Path {
     })
 }
 
+// A PID is not unique across containers sharing the same parent directory.
+// Reserve a fresh path atomically. RuntimeDir and Seam own cleanup.
+fn fresh_workspace(parent: &Path, prefix: &str) -> PathBuf {
+    use std::os::unix::fs::PermissionsExt;
+    tempfile::Builder::new()
+        .prefix(prefix)
+        .permissions(std::fs::Permissions::from_mode(0o700))
+        .tempdir_in(parent)
+        .expect("reserve private test workspace")
+        .keep()
+}
+
+#[test]
+fn harness_unique_workspace() {
+    use std::os::unix::fs::PermissionsExt;
+    let parent = tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).unwrap();
+    for prefix in ["seam-", "mr-sitting-test-"] {
+        let stale = parent.path().join(format!("{prefix}{}-0", std::process::id()));
+        std::fs::create_dir(&stale).unwrap();
+        let a = fresh_workspace(parent.path(), prefix);
+        let b = fresh_workspace(parent.path(), prefix);
+        assert_ne!(a, stale);
+        assert_ne!(a, b);
+        assert_eq!(a.metadata().unwrap().permissions().mode() & 0o777, 0o700);
+        assert!(stale.is_dir());
+    }
+}
+
 /// A fresh `XDG_RUNTIME_DIR` under `/dev/shm` (tmpfs), removed on drop.
 pub struct RuntimeDir(pub PathBuf);
 
 impl RuntimeDir {
     /// A new, empty, mode-0700 folder.
     pub fn new() -> RuntimeDir {
-        use std::sync::atomic::{AtomicU32, Ordering};
-        static N: AtomicU32 = AtomicU32::new(0);
-        let p = PathBuf::from(format!(
-            "/dev/shm/mr-sitting-test-{}-{}",
-            std::process::id(),
-            N.fetch_add(1, Ordering::Relaxed)
-        ));
-        std::fs::create_dir_all(&p).expect("make the runtime dir");
-        use std::os::unix::fs::PermissionsExt;
-        std::fs::set_permissions(&p, std::fs::Permissions::from_mode(0o700)).expect("chmod");
+        let p = fresh_workspace(Path::new("/dev/shm"), "mr-sitting-test-");
         RuntimeDir(p)
     }
 }
@@ -1696,14 +1715,7 @@ pub fn seam() -> Seam {
 /// [`seam`] with `mutate` over every computed response.
 pub fn seam_with(mutate: Option<finalize::Mutate>) -> Seam {
     use std::os::unix::fs::PermissionsExt;
-    use std::sync::atomic::{AtomicU32, Ordering};
-    static N: AtomicU32 = AtomicU32::new(0);
-    let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!(
-        "seam-{}-{}",
-        std::process::id(),
-        N.fetch_add(1, Ordering::Relaxed)
-    ));
-    std::fs::create_dir_all(&dir).expect("make the seam folder");
+    let dir = fresh_workspace(Path::new(env!("CARGO_TARGET_TMPDIR")), "seam-");
     let bin = dir.join("mr-sitting");
     if std::fs::hard_link(sitting_bin(), &bin).is_err() {
         std::fs::copy(sitting_bin(), &bin).expect("copy the binary");
