@@ -1426,6 +1426,7 @@ mod tests {
             },
         )
         .unwrap();
+        mr_codec::seeds::read_ms1(1, &ms).expect("a plate that `mr` reads");
         let e = scanner_batch(&ms).err().unwrap();
         assert!(e.contains("is intact") && e.contains("`mr export`"), "{e}");
     }

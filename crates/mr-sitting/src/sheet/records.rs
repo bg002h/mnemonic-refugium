@@ -110,9 +110,7 @@ pub(super) fn unread_seed_line(row: usize, line: &str, manifest: bool) -> String
             "Line {row} needs a fresh scan. Replace it with Ctrl-K. Keep the other lines."
         );
     }
-    let read =
-        mr_codec::seeds::read_seeds(&[line], &mr_codec::seeds::SeedOptions::default()).is_ok();
-    if read {
+    if mr_codec::seeds::read_ms1(row, line).is_ok() {
         return format!(
             "Line {row}: this ms1 plate is intact, but its seed is in another word list, and this reader takes English seeds only. Use `mr export` with the same card and plates."
         );
