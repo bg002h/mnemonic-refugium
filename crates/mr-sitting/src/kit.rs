@@ -85,7 +85,7 @@ fn stopped(done: &str) -> Option<u8> {
     }
     let _ = writeln!(
         std::io::stderr(),
-        "mr-sitting: stopped by a signal before picotool ran: the SeedHammer was not {done}"
+        "mr-sitting: stopped by a signal before changing the device: the SeedHammer was not {done}. Check the connected device and repeat the intended command."
     );
     crate::wipe::raise_default(sig);
     Some(128u8.saturating_add(u8::try_from(sig).unwrap_or(0)))

@@ -1410,7 +1410,7 @@ fn ms_kit_signal_unlinks_device_file() {
         assert_eq!(
             r.err.trim_end(),
             format!(
-                "mr-sitting: stopped by a signal before picotool ran: the SeedHammer was not {done}"
+                "mr-sitting: stopped by a signal before changing the device: the SeedHammer was not {done}. Check the connected device and repeat the intended command."
             ),
             "{args:?}"
         );

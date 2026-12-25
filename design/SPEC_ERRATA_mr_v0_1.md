@@ -16117,7 +16117,7 @@ entry (FOLLOWUPS `mr-exit-codes-spec-text`).
   of --root …") is 8: the choice is the operator's, made by `--root`, `--key` or `--hot` (ruling 7;
   final review M3). ST-BR-07's letter
   conflict is 2 and ST-BR-09's refused 12-word seed is 8. `kit`'s device, picotool, random-byte and
-  read failures are 32 and its packer self-check 101; a signal before picotool ran (ST-KIT-14)
+  read failures are 32 and its packer self-check 101; a signal before the device change (ST-KIT-14)
   ends the command by that signal (128+N); `practice`'s unknown case and an unknown glossary term
   are 64, a missing `--dir` 32 and an existing output file 8; a hand-back that exists is 8, one of
   another plan 1; another session holding the lock (ST-START-02) is 32 (a system state: §7h, ruling
