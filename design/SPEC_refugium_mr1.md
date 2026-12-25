@@ -27814,8 +27814,6 @@ stdin. Otherwise only one reader can keep `-`.
 
 arguments (for naming a value's position) is held zeroizing (*default*,
 E47).
-On Unix, `--keys-file /dev/stdin` and `--keys-file /proc/self/fd/0`
-mean `--keys-file -`, including the single-reader checks before input.
 
 **What `mr` quotes: an allowlist** (**owner ruling, Brian 2026-09-30
 04:19**, E47). In every verb, on stdout and on stderr (a refusal, a

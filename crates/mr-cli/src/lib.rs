@@ -1224,25 +1224,6 @@ fn pr48_export_written_form_note_tagged_per_card() {
 /// errata E106: at the same turn, the seeds of `--seeds-file` from their
 /// files instead.
 fn seeds_from_stdin(c: &mut Command) -> Result<(), Failure> {
-    // Count standard input before any read, including the conventional Unix
-    // aliases. Use the same reader for the actual input and the D4/D5 checks.
-    #[cfg(unix)]
-    {
-        let keys = match c {
-            Command::Create(a) => Some(&mut a.keys),
-            Command::Upgrade(a) => Some(&mut a.keys),
-            Command::Verify(a) => Some(&mut a.keys),
-            Command::Member(a) => Some(&mut a.keys),
-            Command::Address(a) => Some(&mut a.keys),
-            Command::Export(a) => Some(&mut a.keys),
-            _ => None,
-        };
-        if let Some(path) = keys.and_then(|k| k.keys_file.as_mut()) {
-            if path.as_os_str() == "/dev/stdin" || path.as_os_str() == "/proc/self/fd/0" {
-                *path = "-".into();
-            }
-        }
-    }
     // The read verbs' passphrase flags (spec §18 item 2): their syntax and
     // the missing `--seeds` are refused before any question.
     let mut plan = passphrase::Plan::default();
