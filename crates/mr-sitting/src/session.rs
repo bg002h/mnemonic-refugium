@@ -76,6 +76,37 @@ type R<T> = Result<T, Stop>;
 pub(crate) static PASSPHRASE_EXACT: std::sync::atomic::AtomicBool =
     std::sync::atomic::AtomicBool::new(false);
 
+fn same_finalized_card(core: Option<&serde_json::Value>, cards: &[String]) -> bool {
+    core.and_then(|v| v["card"].as_array())
+        .is_some_and(|parts| {
+            parts
+                .iter()
+                .map(|part| part.as_str())
+                .eq(cards.iter().map(|part| Some(part.as_str())))
+        })
+}
+
+#[test]
+fn finalized_card_requires_every_part_in_order() {
+    use serde_json::json;
+    let expected = ["first".to_owned(), "second".to_owned()];
+    assert!(same_finalized_card(
+        Some(&json!({"card":["first","second"]})),
+        &expected
+    ));
+    for bad in [
+        json!({}),
+        json!({"card":["second","first"]}),
+        json!({"card":["first"]}),
+        json!({"card":["first","different"]}),
+        json!({"card":["first","second","extra"]}),
+        json!({"card":["first",null]}),
+    ] {
+        assert!(!same_finalized_card(Some(&bad), &expected));
+    }
+    assert!(!same_finalized_card(None, &expected));
+}
+
 /// The line that refuses `pass` for a space at an end (ST-PP-10), unless
 /// [`PASSPHRASE_EXACT`]; `may_be_empty` as the question allows none.
 fn edge_line(pass: &str, may_be_empty: bool) -> Option<String> {
@@ -2540,17 +2571,7 @@ impl Session<'_, '_> {
         // SI-6 must check the exact ordered card that SI-9 will deliver. The
         // closing input and the result are separate finalizer fields. Refuse
         // before the worker can record a successful check for a different card.
-        if self.r2()
-            && !self.finalized.as_ref().is_some_and(|core| {
-                core["card"].as_array().is_some_and(|parts| {
-                    parts.iter().map(|part| part.as_str()).eq(loaded
-                        .i8
-                        .cards
-                        .iter()
-                        .map(|part| Some(part.as_str())))
-                })
-            })
-        {
+        if self.r2() && !same_finalized_card(self.finalized.as_ref(), &loaded.i8.cards) {
             self.say("The finalized wallet card does not match the card supplied for its check.");
             return Ok(false);
         }
