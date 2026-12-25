@@ -575,6 +575,9 @@ per answer (a multi-line draw ends at an empty line, as base §9's draws do):
    ceil(N/8) bytes, the first N bits; on its error, ST-PW-11 (`<os error>` the error) and ST-PW-03 again (the hand
    sources need no random source). Sources `1` … `4`: base §9's readers with this N (§T19.6), on an unnamed screen;
    ST-PL-17 is not shown and ST-D-17 is not applied (no published table exists for the password).
+   In an approved owner-heir sitting, hand-checkable dice for the plates password use the same lead line as seed dice
+   ("Hand-checkable dice: roll one die and type each result, 1 to 6, as it lands."). The last required roll advances
+   immediately, with no opportunity to take back that roll.
 4. **Show.** A secret screen (§T2's buffers), cleared first: ST-PW-06, then the words in base §11.2 step 1's layout
    (four to a line, each number right-aligned in 2, a space, the word left-aligned in 8, two spaces between, trailing
    spaces cut), then ST-UI-01.
