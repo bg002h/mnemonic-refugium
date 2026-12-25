@@ -363,6 +363,8 @@ fn ms_w1b_sit_locked_at_start() {
         &o,
     );
     assert!(live.wait_tui_or_end(), "the start screen");
+    // Entering the alternate screen precedes the first completed prompt.
+    live.wait_body("first sitting prompt", |r| r.join(" ").contains("test sitting"));
     let seen = String::from_utf8_lossy(live.bytes()).into_owned();
     let status = std::fs::read_to_string(format!("/proc/{}/status", live.pid())).expect("status");
     let lck: u64 = status
