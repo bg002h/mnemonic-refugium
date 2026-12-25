@@ -330,7 +330,7 @@ fn at43_line(card: &Card, k: usize, shape: &str, o: Option<&Opening>) -> String 
     };
     let after = |r: Rel| match r {
         Rel::Blocks(n) => lost_text::at43_after_blocks(n),
-        Rel::Time { days, .. } => lost_text::at43_after_days(days),
+        Rel::Time { .. } => lost_text::rel_text(&r),
     };
     match o.form {
         Form::Now => lost_text::at43_now(shape, &letters, &path),

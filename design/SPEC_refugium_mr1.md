@@ -24509,7 +24509,8 @@ card `c`:
   <date>)**) when its latest absolute lock is unreached and it has no
   relative lock; **<n> blocks after each deposit** (or **<d> days after
   each deposit** for a time lock, `v · 512 s` rounded down to days, as
-  §7 `current` rounds) when it has a relative lock and its absolute
+  §7 `current` rounds, except that a positive wait below a day reads
+  as the exact number of seconds throughout §5f) when it has a relative lock and its absolute
   locks are reached; and **at height <h>, and <n> blocks after each
   deposit** when it has both and the absolute one is unreached (each
   part in its axis's form). Its **until** form is the same with "at "
