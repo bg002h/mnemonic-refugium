@@ -615,6 +615,13 @@ fn ms_kit_seed_texts() {
         start_files(&r, &c).err(),
         Some((k43(&c, "it already exists; name a new file"), 8))
     );
+    let dangling = b.p("dangling");
+    std::os::unix::fs::symlink(&missing, &dangling).unwrap();
+    assert_eq!(
+        start_files(&r, &dangling).err(),
+        Some((k43(&dangling, "it already exists; name a new file"), 8))
+    );
+    assert!(!missing.exists());
     let nowhere = b.p("no/check.txt");
     assert_eq!(
         start_files(&r, &nowhere).err(),
@@ -948,6 +955,13 @@ fn ms_kit_seed_bad_plate() {
         (b, code, ui)
     };
     let typed = |s: &str| vec![l(s), l("")];
+    // Words do not count as reading the new steel. Uppercase ms1 is normalized.
+    let mut retry = typed(&words(&[0x22; 16]));
+    retry.extend(typed(&ms1(&e).to_ascii_uppercase()));
+    let (_, _, accepted) = go(retry);
+    assert!(accepted.said_line(sealed_io::ST_SH_09));
+    assert_eq!(accepted.count("KS-18"), 2);
+    assert!(accepted.has("KS-19"));
     // `a`: type it again.
     let mut t1 = typed(&ms1(&wrong));
     t1.push(l("a"));
