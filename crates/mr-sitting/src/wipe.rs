@@ -816,7 +816,8 @@ pub fn clear_stop_for_test() {
     reset_typed_stop();
 }
 
-/// Test accessor: clears the mark.
+/// Test accessor: clears the mark. Use nextest process isolation for rows that reset
+/// this process-global state. Concurrent tests in one process may race.
 #[cfg(test)]
 pub fn reset_end_printed() {
     END_PRINTED.store(false, std::sync::atomic::Ordering::SeqCst);
