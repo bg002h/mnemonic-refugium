@@ -22671,7 +22671,7 @@ network, a usage error, exit 2, as printed):
   a co-signer" `for-a-co-signer`). `mr procedure <name>` prints that
   page: its title, an empty line, its body, exactly as `mr --help`
   prints that section; exit 0. An unknown name is a usage error, exit
-  2: "no procedure page is named \"<name>\": run `mr procedure` for the
+  64: "no procedure page has the name given (argument 1, not echoed): run `mr procedure` for the
   list". `mr --help` prints every page `mr procedure` lists, in the
   same order, after its list of verbs. A pointer that a fold J text
   prints to a page reads "see `mr procedure <name>`"; the pointers fold
@@ -24308,7 +24308,7 @@ the next runs):
    value beginning `mr1`:
    "give the card's strings: `mr lost-or-stolen MR1_CARD … ITEM …`, with
    every other card of this set as `--card`"; an ITEM that is none of
-   the forms above, plain or as a `--destroyed` value: "`<value>` is not
+   the forms above, plain or as a `--destroyed` value (name it by `ITEM` value <n> or `--destroyed` value <n>, counting from 1): "<position> (not echoed) is not
    an item: name `root`, `@<i>`, `ms1@<i>`, `signer@<i>`, `hot`,
    `mk1@<i>`, `card` or `journal` (<i> a seat number, as `@2`), or the
    hot seat's parent by its letter as `@<L>`, `ms1@<L>` or `signer@<L>`";
@@ -30818,7 +30818,7 @@ register the `-tr` members
   after its list of verbs, from the same text. A read verb with no
   card, no key and no `--network` use (the global `--network` is
   accepted and ignored). **Exit codes**: 0 a page or the list printed;
-  2 an unknown name ("no procedure page is named \"<name>\": run `mr
+  64 an unknown name ("no procedure page has the name given (argument 1, not echoed): run `mr
   procedure` for the list") or a second name (clap's own text).
 - `mr lost-or-stolen <mr1>… [ITEM …] [--card <mr1> …] [--sibling <mr1>
   …] [--destroyed ITEM …] [--root-letters <[N:]L,…> …] [--grown none] [--held <seats>…|none]
