@@ -461,7 +461,7 @@ pub fn g1_line(seat: u8, letter: char, root: usize, index: u32) -> String {
     format!("seat @{seat} (letter {letter}): grown from root {root} at BIP-85 index {index}")
 }
 
-/// **G5** (W-14 stage 3, section 3.3; exit 1, overridable): a co-signer's seat
+/// **G5** (W-14 stage 3, section 3.3; exit 8, overridable): a co-signer's seat
 /// made by a root.
 pub fn g5_refusal(seat: u8, letter: char, name: &str, root: usize) -> String {
     format!(
@@ -476,7 +476,7 @@ pub fn g5_override_warning(name: &str, seat: u8, root: usize) -> String {
     )
 }
 
-/// **G11** (usage, exit 2): the override given and no co-signer's seat grown.
+/// **G11** (invalid input, exit 2): the override given and no co-signer's seat grown.
 pub const G11_TEXT: &str = "`--accept-grown-cosigner`: no co-signer's seat is grown in this run";
 
 /// **G6** (stderr): an executor's seat made by a root.
@@ -1794,7 +1794,7 @@ pub enum Error {
 
     /// `--compromised` or `--hot-on` given a given card's card digest
     /// (prefix), which `export` prints as `[card <digest>]`, where the set id
-    /// goes (errata E55 nits; journey J6 F5; exit 1).
+    /// goes (errata E55 nits; journey J6 F5; exit 2).
     #[error("`{flag} {id}` is the card digest of the given set {set}: `{flag}` takes the set id")]
     FlagGivenCardDigest {
         /// The flag.
@@ -2102,7 +2102,7 @@ pub enum Error {
     /// fingerprint, or equal ones): it is byte for byte another wallet's
     /// card with those keys in other seats, so it is neither set aside as
     /// the md1 nor read as another wallet (spec §7 `upgrade`: "refuses
-    /// otherwise … never a guess"; review M13b r10 I-1; exit 1). `flag` is
+    /// otherwise … never a guess"; review M13b r10 I-1; exit 2). `flag` is
     /// `--sibling` or `--bundle-card`, `id` the md1's 32-bit id prefix.
     #[error(
         "`{flag}` md1 {id} has the payload of the md1 being upgraded, but its `--sibling-keys` fill its seats {seats} at {path} unbound, so nothing tells it from another wallet with those keys in other seats: leave the card out, or {}",
@@ -2125,7 +2125,7 @@ pub enum Error {
     /// fill, unbound, seats at one origin path: nothing tells it from
     /// another wallet with those keys in other seats, so it is neither set
     /// aside nor read as a collision to move away from (errata E55 R5-15
-    /// (a); journey J5 M4; exit 1). `flag` is `--sibling` or
+    /// (a); journey J5 M4; exit 2). `flag` is `--sibling` or
     /// `--bundle-card`.
     #[error(
         "`{flag}` md1 {id} has the md1 being upgraded's template and origin paths and declares no fingerprints, and its `--sibling-keys` fill its seats {seats} at {path} unbound, so nothing tells it from another wallet with those keys in other seats: leave the card out, or {}",

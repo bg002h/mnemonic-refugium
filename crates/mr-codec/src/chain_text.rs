@@ -532,7 +532,7 @@ pub fn at89_kept_fingerprint(seat: u8, fp: &str, letter: u8, fp_seat: &str) -> S
 }
 
 /// A predecessor without the path convention and no `--room` (spec §5d
-/// L20544-20546), exit 1.
+/// L20544-20546), exit 2.
 pub fn no_path_convention(d: &str) -> String {
     format!(
         "card {d} has no path convention: its successor is a full move, every seat at a new round; give `--room 16 --shapes <file>` in place of every shape or field flag given but `--horizon` (<file> every shape you keep, in card seats, keys at the new round's paths; 16 keeps the default room)"
@@ -1148,7 +1148,7 @@ pub fn at77_hot_kept(h: u8, child: &str, p: char, x: char, r: u32) -> String {
 // passed already joined by `crate::seeds::and_list`.
 
 /// AT3 (spec §5d *The `--kits-updated` gate*, L21280-21289), `<d>` the
-/// positional card's digest. Refusal, exit 1 (the CLI adds "mr: ").
+/// positional card's digest. Refusal, exit 8 (the CLI adds "mr: ").
 pub fn at3_gate(d: &str) -> String {
     format!(
         "every kit must hold the card with digest {d} before an address is taken from it: an heir whose kit lacks it never finds these funds. Give `--kits-updated {d}` only after every holder has told you that `mr verify --digest {d}` passed at their kit; mailing the card is not enough. To register this card on a signer to sign, run `mr member` with `--for-spend --as policy` instead: it needs no `--kits-updated`. To watch this card's funds, import the descriptors `mr export` prints, given every card of this set with `--card`: your node hands out no address from them, so that needs no `--kits-updated`"
@@ -1390,7 +1390,7 @@ pub fn procedure_list_line(name: &str, title: &str) -> String {
     format!("{name}: {title}")
 }
 
-/// `mr procedure`'s unknown-name refusal, usage, exit 2 (spec §5d,
+/// `mr procedure`'s unknown-name refusal, usage, exit 64 (spec §5d,
 /// L21689-21691). The name is never printed (§7's output allowlist, E47:
 /// it may be pasted seed words), so the spec's "\<name\>" is named by its
 /// position.
@@ -2216,7 +2216,7 @@ fn roots_named(roots: usize) -> String {
     }
 }
 
-/// **AT23** (T25), usage, exit 2 (spec §5e *`--root-first-card`*): a `--root
+/// **AT23** (T25), refused, exit 8 (spec §5e *`--root-first-card`*): a `--root
 /// -` run without `--root-first-card`; `roots` the number of `--root -`
 /// given, `network` the run's network as `mr` prints it.
 pub fn at23(roots: usize, network: &str) -> String {
@@ -2263,7 +2263,7 @@ pub const ROOT_LETTERS_NEEDED: &str = "`--root` on `--supersedes` needs `--root-
 /// (`Some(n)`), `n` 1 … 15 in decimal digits with no sign, no space and no
 /// leading zero; the letters B … P, comma-separated, either case, each item
 /// trimmed of spaces, a letter given twice counted once (1 … 15). Any other
-/// value is the parser's refusal (usage, exit 2): its reason
+/// value is the parser's refusal (invalid input, exit 2): its reason
 /// [`ROOT_LETTERS_NONE`] when the letters part (the whole value, or what
 /// follows its first `:`) is `none` in any case, spaces around it ignored,
 /// else [`ROOT_LETTERS_VALUE`].
@@ -2457,7 +2457,7 @@ pub enum GrownValue {
 
 /// `--grown`'s value parser (spec §5e *`--grown none`*): `none` in any
 /// case, spaces around it ignored; any other value is the parser's refusal
-/// (usage, exit 2), its reason [`GROWN_VALUE`].
+/// (invalid input, exit 2), its reason [`GROWN_VALUE`].
 pub fn parse_grown(text: &str) -> Result<GrownValue, String> {
     if text.trim().eq_ignore_ascii_case("none") {
         Ok(GrownValue::None)

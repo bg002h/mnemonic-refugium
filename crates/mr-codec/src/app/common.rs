@@ -577,7 +577,7 @@ pub fn chain_handout_steps(
 pub enum ChainUse {
     /// `verify`, `child --check`, `member` and `address` in their hand-out
     /// forms: the not-linked refusal, AT7, AT74 and the chain-wide checks
-    /// each refuse, exit 1, with the first of `Chain::warnings()`.
+    /// each refuse, exit 2, with the first of `Chain::warnings()`.
     Refuse,
     /// `decode`, `current`, `member --for-spend`: the not-linked refusal
     /// refuses; every finding of `Chain::warnings()` is printed with
@@ -718,7 +718,7 @@ pub fn chain_seating_card(
 /// values.
 pub static SEAT_CHECK_POSITIONS: std::sync::OnceLock<Vec<usize>> = std::sync::OnceLock::new();
 
-/// The parser form's usage error (exit 2) for the `--seat-check` value at
+/// The parser form's input error (exit 2) for the `--seat-check` value at
 /// `p` among the `--seat-check` values (from 1): "invalid value for
 /// '--seat-check <\[SET_ID:\]@I=sc:HEX>' at position P (not echoed):
 /// REASON" (spec §7).
@@ -750,7 +750,7 @@ pub struct Report {
     /// Lines for stderr printed after everything else (spec §7 `member`:
     /// the reminder "after its output").
     pub trailer: Vec<String>,
-    /// The trailer lines a usage error (exit 2) drops ([`Report::trailer_unless_usage`]).
+    /// The trailer lines a usage error (exit 64) drops ([`Report::trailer_unless_usage`]).
     usage_quiet: Vec<String>,
 }
 
@@ -839,7 +839,7 @@ impl Report {
         self.notes.extend(rest);
     }
 
-    /// Adds a trailer line that a run ending in a usage error (exit 2)
+    /// Adds a trailer line that a run ending in a usage error (exit 64)
     /// does not print, as clap's usage errors, which never reach a verb,
     /// print none: `member`'s Coldcard line (spec PR 24; review PR24 r4
     /// M-r4-1). Every other trailer line, and all other output, still

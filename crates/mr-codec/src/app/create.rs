@@ -2142,7 +2142,7 @@ fn run_numbered(
     }
 
     // The mandatory arguments.
-    // A missing tip is a usage error (exit 2), as the parser makes it in
+    // A missing tip is a missing input (exit 2), as the parser makes it in
     // `member`, `current` and `address`, where the flags are required
     // (errata E51 "fix-list Minors and Nits": added to spec L8596's closed
     // list); checked here, after the mainnet and template refusals.

@@ -1274,7 +1274,7 @@ impl RecordFile {
 
 /// Reads the hand-back (spec §14.2): ST-RR-01 (cannot read), ST-RR-02 (does
 /// not parse), ST-RR-03 (another network), ST-RR-04 (no root), ST-RR-05
-/// (does not hold together), in this order, each exit 1.
+/// (does not hold together), in this order, exits 32, 2, 8, 2 and 2 respectively.
 fn read_record(path: &std::path::Path, network: Network) -> Result<RecordFile, Failure> {
     let shown = path.display().to_string();
     let bytes = if shown == "-" {

@@ -232,7 +232,7 @@ pub fn run(
         // Spec §7 `--network` (§9 Q47, *default*, build review M-4 of the
         // PR 34/35 build): `export`'s descriptors are what a watch-only
         // wallet imports, inactive, to watch, so a path-convention card that
-        // fills a seat from its Pubkeys TLV needs `--network` given, exit 1,
+        // fills a seat from its Pubkeys TLV needs `--network` given, exit 8,
         // before any seat is filled.
         mr_codec::network::check_tlv_handout(&card, crate::app::common::network_given()).map_err(
             |e| {

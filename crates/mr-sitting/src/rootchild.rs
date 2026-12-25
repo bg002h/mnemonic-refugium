@@ -134,7 +134,7 @@ pub fn root(
 }
 
 /// §9.2 with N = 237: the rolls as a coins string (`1` -> `H`, `0` -> `T`).
-/// Refusals (exit 1): ST-D-16 by position, ST-D-07, ST-D-08, and `mr
+/// Refusals (exit 2): ST-D-16 by position, ST-D-07, ST-D-08, and `mr
 /// root`'s all-one-digit refusal.
 pub(crate) fn dice_hand_coins(rolls: &str) -> Result<Zeroizing<String>, Failure> {
     let chars: Zeroizing<Vec<char>> =

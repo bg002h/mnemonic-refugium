@@ -33,7 +33,7 @@ pub fn run(
     }
     // Spec §7 `--network` (spec PR 35): a hand-out from a path-convention
     // card that fills a seat from its Pubkeys TLV needs `--network` given,
-    // exit 1, before any seat is filled.
+    // exit 8, before any seat is filled.
     mr_codec::network::check_tlv_handout(&card, crate::app::common::network_given())?;
     for w in &card.warnings {
         r.warn(w.to_string());
