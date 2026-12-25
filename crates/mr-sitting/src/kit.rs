@@ -891,7 +891,8 @@ pub fn kit_view(kit: &Path, network: Option<mr_codec::Network>) -> u8 {
         match tui.public_backup(&item.title, &item.text, &description) {
             Exit::Previous => index = index.saturating_sub(1),
             Exit::Next => index = (index + 1).min(items.len() - 1),
-            Exit::Close | Exit::Stop | Exit::Eof => return 0,
+            Exit::Stop => return kit_stop_status(),
+            Exit::Close | Exit::Eof => return 0,
         }
     }
 }
@@ -1104,6 +1105,20 @@ pub fn erase_sealed() -> u8 {
             );
             0
         }
+    }
+}
+
+fn kit_stop_status() -> u8 {
+    crate::wipe::stop_code()
+}
+
+#[test]
+fn kit_view_signal_status() {
+    for sig in [libc::SIGTERM, libc::SIGQUIT, libc::SIGUSR1] {
+        crate::wipe::signal_for_test(sig);
+        let code = kit_stop_status();
+        crate::wipe::clear_stop_for_test();
+        assert_eq!(i32::from(code), 128 + sig);
     }
 }
 
