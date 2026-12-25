@@ -52,3 +52,28 @@ jobs:
           persist-credentials: false
       - uses: dtolnay/rust-toolchain@1.85.0
       - run: cargo check --workspace --all-targets --locked
+
+  manual-mr:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@1.85.0
+      - run: cargo build --locked --bin mr --bin mr-sitting
+      - uses: actions/checkout@v6
+        with:
+          repository: bg002h/mnemonic-toolkit
+          ref: master
+          fetch-depth: 0
+          persist-credentials: false
+          path: toolkit
+      - name: Check the pinned first-parent manual against both programs
+        run: |
+          set -euo pipefail
+          pin=$(grep -Ev '^(#|$)' ci/toolkit-manual.rev)
+          [[ "$pin" =~ ^[0-9a-f]{40}$ ]]
+          git -C toolkit rev-list --first-parent HEAD | grep -Fx "$pin"
+          git -C toolkit checkout --detach "$pin"
+          python3 ci/check-manual.py target/debug toolkit/docs/manual/src/40-cli-reference
