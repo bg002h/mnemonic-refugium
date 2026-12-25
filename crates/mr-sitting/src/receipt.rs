@@ -243,6 +243,18 @@ mod tests {
             crate::finalize::reference(&serde_json::json!({"names": {}}), hb)["core"].clone();
         let (_, inv, _): (String, Vec<(String, String, String)>, Vec<String>) =
             serde_json::from_str(core["inventory"].as_str().expect("inventory")).expect("json");
+        let named =
+            crate::finalize::reference(&serde_json::json!({"names":{"alice":"Alice Example"}}), hb);
+        let (_, renamed, _): (String, Vec<(String, String, String)>, Vec<String>) =
+            serde_json::from_str(named["core"]["inventory"].as_str().unwrap()).unwrap();
+        let mut expected = inv.clone();
+        assert!(expected.iter().any(|(name, _, _)| name == "alice"));
+        for (name, _, _) in &mut expected {
+            if name == "alice" {
+                *name = "Alice Example".into();
+            }
+        }
+        assert_eq!(renamed, expected);
         let creator = inv
             .iter()
             .find(|(_, _, v)| v.starts_with("root "))
