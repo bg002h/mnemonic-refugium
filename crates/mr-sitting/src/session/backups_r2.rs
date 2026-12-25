@@ -209,18 +209,6 @@ impl Session<'_, '_> {
 
     /// SI-7: every backup is listed, made and read back; `Ok` when every item has a copy.
     pub(super) fn backups_r2(&mut self, inventory: Inventory) -> R<()> {
-        // The optional descriptor is rebuilt separately from the checked card.
-        if inventory
-            .1
-            .iter()
-            .any(|(_, _, value)| value.starts_with("md1"))
-        {
-            self.ui
-                .say_final("The finalized kit inventory cannot be read. Kit preparation stopped.");
-            self.report = Some(Report::R2Stop(wipe::Stage::B, wipe::device_end04()));
-            self.ended = Some(mr_cli::exit_codes::INVALID);
-            return Err(Stop);
-        }
         self.at(crate::steps::Id::Backups);
         self.build_plates();
         let (_, items, plans) = inventory;
