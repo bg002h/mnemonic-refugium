@@ -295,4 +295,4 @@ pub(super) fn auto_to(d: &mut Driver, stop: impl Fn(&Driver) -> bool) {
     panic!("the stop never held:\n{}", d.rows_text());
 }
 
-// ---- RED row, architect-walk1205-rulings F7 (scratch only) ----
+// ---- RED row, architect-walk1205-rulings F7 ----
