@@ -224,6 +224,13 @@ impl Ui1 {
             }
             A::L(s) => {
                 match s.as_str() {
+                    "{wrong-last}" => {
+                        let six = self.six();
+                        let (first, last) = six.rsplit_once(' ').unwrap();
+                        let other = if last == "apple" { "away" } else { "apple" };
+                        Some(format!("{first} {other}").into())
+                    }
+                    "{prefix}" => self.code().map(|c| c[..4].to_owned().into()),
                     "{six}" => Some(self.six().into()),
                     // No check file: the input ends here.
                     "{code}" => self.code().map(Into::into),
@@ -1009,9 +1016,9 @@ fn ms_kit_seed_bad_plate() {
     let b = Box1::new();
     let mut a = lines(&["bob", "steel"]);
     a.extend([l(&ms1(&e)), l("")]);
-    a.extend(lines(&["away", "one two", ""]));
+    a.extend(lines(&["away", "one two", "{wrong-last}", ""]));
     let (_, ui) = b.run(&req, &a);
-    assert_eq!((ui.count("KS-16"), ui.count("KS-15")), (2, 3));
+    assert_eq!((ui.count("KS-16"), ui.count("KS-15")), (3, 4));
     // KS-07: the reason without "type it again", and no second KS-06.
     let b = Box1::new();
     let mut a = lines(&["bob", "have"]);
@@ -1346,7 +1353,10 @@ fn ms_kit_seed_check_file() {
     WRITES.store(0, Ordering::SeqCst);
     b.write = other_once;
     std::fs::write(b.p("out/keep"), "keep").unwrap();
-    let (code, ui) = b.run(&req, &answers(vec![l(""), l("wrong"), l("{code}")]));
+    let (code, ui) = b.run(
+        &req,
+        &answers(vec![l(""), l("wrong"), l("{prefix}"), l("{code}")]),
+    );
     assert_eq!(code, 0, "{:#?}", ui.said);
     assert!(ui.text("KS-22").contains("it read back different bytes"));
     assert!(b.check_text().unwrap().ends_with("end\n"));
@@ -1355,7 +1365,7 @@ fn ms_kit_seed_check_file() {
         ui.text("KS-23")
             .contains(&kf::check_code(b.check_text().unwrap().as_bytes()))
     );
-    assert_eq!((ui.count("KS-25"), ui.count("KS-24")), (1, 2));
+    assert_eq!((ui.count("KS-25"), ui.count("KS-24")), (2, 3));
     // The code in small letters with a space for the dash.
     let b = Box1::new();
     let text_code = {
@@ -1699,10 +1709,22 @@ fn ms_kit_seed_paper_after_failed_load() {
     let mut a = lines(&["1", "steel"]);
     a.extend([l(&ms1(&e)), l("")]);
     // KS-17 Enter (the load fails), KS-17 paper, the erase, KS-29, KS-33, the type-back.
-    a.extend(lines(&["away", "{six}", "", "paper", "", "destroyed", ""]));
+    a.extend(lines(&[
+        "away",
+        "{six}",
+        "wait",
+        "",
+        "paper",
+        "",
+        "destroyed",
+        "wait",
+        "",
+    ]));
     a.extend([l(&ms1(&e)), l(""), l("{code}")]);
     let (code, ui) = b.run(&req, &a);
     assert_eq!(code, 0, "{:#?}", ui.said);
+    assert_eq!(ui.count("KS-17"), 3);
+    assert_eq!(ui.count("KS-33"), 2);
     assert_eq!(b.ran("erase"), 1);
     let at = |id: &str| ui.ids().iter().position(|x| *x == id).expect("said");
     assert!(at("KS-29") < at("KS-33"));
