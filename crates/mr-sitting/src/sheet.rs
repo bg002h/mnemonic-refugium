@@ -920,11 +920,15 @@ pub(crate) fn probe_refusal(e: &str, st17: bool) -> Option<String> {
     })
 }
 
+fn photo_budget(size: usize) -> usize {
+    MAX_PIXELS as usize * 16 + size
+}
+
 /// W9 (SI-PHOTO erratum): whether a photo read of the largest accepted image could run now.
 /// Best-effort mode always can (and probes nothing, so no refusal is left pending); otherwise the
 /// kernel is asked as `Prepared::try_new` asks, at the largest pixel count and file size.
 pub(crate) fn photo_check_fits() -> bool {
-    crate::valve::best_effort() || crate::valve::probe(MAX_PIXELS as usize * 16 + MAX_BYTES).is_ok()
+    crate::valve::best_effort() || crate::valve::probe(photo_budget(MAX_BYTES)).is_ok()
 }
 
 pub(crate) fn photo(path: &Path) -> Result<Prepared> {
@@ -1100,7 +1104,7 @@ impl Prepared {
         // is allocated only after the consent, for the same reason.
         // In default mode (E-SIT-71) a refusal refuses this read alone: nothing is unlocked and
         // nothing is read (the sentinel [`PROBE_REFUSED`]; each caller shows ST-HARD-16, -17 or -11).
-        if crate::valve::probe(MAX_PIXELS as usize * 16 + size).is_err() {
+        if crate::valve::probe(photo_budget(size)).is_err() {
             return Err(PROBE_REFUSED);
         }
         Ok(Self {
