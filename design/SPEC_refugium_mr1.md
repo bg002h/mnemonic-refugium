@@ -39054,6 +39054,11 @@ printed):
    the bytes up to and including the first LF, or up to the end of input.
 5. Each `--passphrase-file` value, in command-line order: the whole
    file (a file that cannot be read: item 3 (g)); a value `<n>=-` reads one line from stdin here, as step 4 does.
+   For a named file on Unix, warn on stderr if the opened regular file
+   belongs to another user or has group or other permission bits, or if
+   metadata is unavailable. Off Unix, note that ownership and permissions
+   were not checked. Identify only the seed selector, never the path or
+   value. These warnings do not change the result or exit code.
 6. Each value read, in that order, by the convention's byte rule (rule
    3): (a) it must be UTF-8 (item 3 (d)); (b) exactly one trailing
    `\n`, or one trailing `\r\n`, is removed, and nothing else (spaces

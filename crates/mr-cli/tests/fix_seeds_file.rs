@@ -572,6 +572,19 @@ fn gs_passphrase_file_counts_across_files() {
         "{}",
         all(&o)
     );
+    assert!(!all(&o).contains("warning: `--passphrase-file 2`"));
+    use std::os::unix::fs::PermissionsExt;
+    std::fs::set_permissions(&p, std::fs::Permissions::from_mode(0o640)).unwrap();
+    let shared = run("2");
+    assert_eq!(code(&shared), code(&o));
+    assert_eq!(shared.stdout, o.stdout);
+    let warning = String::from_utf8_lossy(&shared.stderr);
+    assert!(
+        warning
+            .contains("warning: `--passphrase-file 2` has group or other permissions (mode 640)")
+    );
+    assert!(!warning.contains(&p) && !warning.contains("pw"));
+    std::fs::set_permissions(&p, std::fs::Permissions::from_mode(0o600)).unwrap();
     let o = run("3");
     assert_eq!(code(&o), 2, "{}", all(&o));
     assert!(
