@@ -351,6 +351,18 @@ pub(crate) fn run(r: &Request, check: &Path, ui: &mut dyn Ui, env: &Env) -> u8 {
     run.end(result.is_ok())
 }
 
+fn copy_stop_text(wrote: bool, blank: bool, matched: bool) -> &'static str {
+    if wrote && !blank {
+        t::KS_35
+    } else if matched {
+        t::KS_36
+    } else if !wrote {
+        t::KS_34
+    } else {
+        t::KS_38
+    }
+}
+
 impl<'a> Run<'a> {
     /// 4.6: the valve's text, a RAM file that could not be wiped, one text of the table (or
     /// KS-26), KS-45; the code of 4.8.
@@ -394,14 +406,8 @@ impl<'a> Run<'a> {
             t::KS_37
         } else if self.at_marker || (self.earlier && !self.wrote) {
             t::KS_39
-        } else if !self.wrote {
-            t::KS_34
-        } else if !self.blank {
-            t::KS_35
-        } else if self.matched {
-            t::KS_36
         } else {
-            t::KS_38
+            copy_stop_text(self.wrote, self.blank, self.matched)
         }
     }
 

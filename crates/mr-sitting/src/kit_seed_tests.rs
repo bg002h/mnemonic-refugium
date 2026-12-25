@@ -1414,7 +1414,7 @@ fn place(b: &Box1, ui: &Ui1, started_at_ks30: bool) -> String {
         return t::KS_39.to_owned();
     }
     if b.ran("load") == 0 {
-        return t::KS_34.to_owned();
+        return if ui.has("KS-19") { t::KS_36 } else { t::KS_34 }.to_owned();
     }
     if !ui.said_line("erased and reads back blank") {
         return l(t::KS_35);
@@ -1734,4 +1734,29 @@ fn ms_kit_seed_paper_after_failed_load() {
         "{c}"
     );
     assert_eq!(b.marker(), "loaded\nerased\n");
+}
+
+#[test]
+fn kit_stop_claim_is_scoped_to_this_run() {
+    assert!(t::KS_34.contains("in this run"));
+    assert!(t::KS_34.contains("earlier load"));
+}
+
+#[test]
+fn kit_plate_prompts_allow_a_root_source() {
+    assert!(t::KS_08.contains("matches your wallets"));
+    assert!(!t::KS_08.starts_with("This is SEED"));
+    assert!(!t::KS_14.contains("looks exactly the same"));
+}
+
+#[test]
+fn copy_retry_names_the_stop_key() {
+    assert!(t::KS_21.contains("Ctrl-C"));
+}
+
+#[test]
+fn matched_copy_without_a_load_is_kept() {
+    assert_eq!(super::copy_stop_text(true, false, true), t::KS_35);
+    assert_eq!(super::copy_stop_text(false, false, false), t::KS_34);
+    assert_eq!(super::copy_stop_text(false, false, true), t::KS_36);
 }
