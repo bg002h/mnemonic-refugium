@@ -591,11 +591,11 @@ mod g6 {
                 // 8 idle connections: a ninth is closed at once with no response. The server
                 // notices a closed connection only after a while, so one of the 8 may be
                 // refused while it still counts the two above: replace it, until the server
-                // holds all 8. No clock read: a thread says when 60 s are over.
+                // holds all 8. No clock read: a thread says when 40 s are over.
                 let late = || {
                     let (tx, rx) = std::sync::mpsc::channel();
                     std::thread::spawn(move || {
-                        std::thread::sleep(std::time::Duration::from_secs(60));
+                        std::thread::sleep(std::time::Duration::from_secs(40));
                         let _ = tx.send(());
                     });
                     rx
