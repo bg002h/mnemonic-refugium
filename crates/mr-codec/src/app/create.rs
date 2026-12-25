@@ -2393,7 +2393,7 @@ fn run_numbered(
     };
 
     // `--compromised` and `--hot-on` values that name no given card, or a
-    // card's digest, are refused before any seed or passphrase is asked for
+    // card's digest, are refused before derivation. Standard input passphrases may already be collected
     // (errata E56 "Nits batch B"; journey J6 F6).
     if a.hot_child.is_some()
         && !(a.compromised.is_empty() && a.hot_on.is_empty() && a.accept_disproved_card.is_empty())

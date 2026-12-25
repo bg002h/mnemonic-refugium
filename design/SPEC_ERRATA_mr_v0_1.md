@@ -13838,7 +13838,7 @@ under `crates/mr-codec/src`.
   rules of `hot_on_plan` that need the given cards alone, in its order:
   `--compromised` (`HotOnCompromised`) and no hot seat (`HotOnNoHotSeat`, with
   `--hot` or when the card has no child entry). `create` calls it where the
-  unknown-id refusals already were, before any seed or passphrase is asked for.
+  unknown-id refusals already were, before derivation (stdin passphrases may already have been read).
 - **R8-17.** `keys.rs` `file_keys` reads a groups-only line as `merged` reads
   a `--keys` value: after an mk1 start (`m`, `mk`) or a plate, a group joins
   the string unless that string already verifies or the line starts the next

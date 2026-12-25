@@ -18831,7 +18831,7 @@ the header cleaner than a must-be-0 flag would. With it goes
     not given: it accepts only a card given as `--sibling` or
     `--bundle-card`"; a given card's digest gets the `--compromised`
     digest refusal with this flag's name), on a run with `--hot-child`
-    both before any seed or passphrase is asked for, and, after the
+    both before derivation (stdin passphrases may already have been read), and, after the
     refusal above, naming a
     given card the parent does not disprove, which with a public record
     (§9 Q43) is every card: "`--accept-disproved-card <id>`: set <id> is

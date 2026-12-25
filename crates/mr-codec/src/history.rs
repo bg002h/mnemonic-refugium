@@ -712,12 +712,12 @@ fn digest_set(history: &HotHistory, id: &str) -> Option<String> {
 /// values that name no given card (or a given card's digest), and of
 /// `--accept-disproved-card` without `--first-hot-child` (errata E113),
 /// which need no seed and no passphrase:
-/// `create` makes them before it asks for one (errata E56 "Nits batch B";
+/// `create` makes them before derivation (errata E56 "Nits batch B";
 /// journey J6 F6). Only on a run with `--hot-child`, whose other rules
 /// come first without one. `hot_seat` is whether the new card has a hot seat
 /// (`--hot`): the facts about a `--hot-on` card that the given cards alone
-/// decide (compromised, no hot seat) are refused here too, before a passphrase
-/// is asked for (journeys r8 R8-16, J6 M3).
+/// decide (compromised, no hot seat) are refused here too. A stdin passphrase may already
+/// have been collected (journeys r8 R8-16, J6 M3).
 pub fn check_flag_ids(history: &HotHistory, hot_seat: bool) -> Result<(), Error> {
     if history.first_hot_child.is_none() {
         if let Some(id) = history.accept_disproved.first() {
