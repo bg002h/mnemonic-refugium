@@ -663,3 +663,33 @@ pub(crate) fn creator_photo(photo: &crate::sheet::Sheet) -> Result<(), String> {
     });
     out.map_err(|e| format!("{e}\n{said}"))
 }
+
+#[test]
+fn kit_card_too_many_choices_and_first_sentence() {
+    let mut group = hostile(7);
+    group.push(body(&group[0], 2));
+    assert!(
+        crate::kit::unread_card(&group)
+            .unwrap()
+            .contains("too many different strings")
+    );
+    for (first, second) in [(2, 3), (3, 2)] {
+        let mut inputs = row(&format!("mr1-version-{first}-single"));
+        inputs.extend(row(&format!("mr1-version-{second}-single")));
+        let expected = format!("mr1 version {first} is not one this release reads (it reads 1)");
+        assert_eq!(
+            crate::kit::unread_card(&inputs).as_deref(),
+            Some(expected.as_str())
+        );
+    }
+}
+
+#[test]
+fn separate_chunk_sets_do_not_create_conflicting_slots() {
+    let a = hostile(7);
+    let b = hostile(8);
+    // Each partial set has a single part at index zero. Combining them
+    // would create a duplicate position and blame both.
+    assert_eq!(crate::sheet::unread_cards(&[&a[0], &b[0]]), (vec![], None));
+    assert_eq!(crate::sheet::unread_cards(&[&a[0], &a[1]]).0.len(), 2);
+}

@@ -894,7 +894,7 @@ pub fn kit_view(kit: &Path, network: Option<mr_codec::Network>) -> u8 {
 /// The version rule's sentence (`SPEC_versioning_v0_1.md` T1 to T5) for a plan's card that this
 /// release does not read, or `None`. Any other fault of a card is not judged here.
 /// The strings are put together from any choice of the ones given (R49).
-fn unread_card(card: &[String]) -> Option<String> {
+pub(crate) fn unread_card(card: &[String]) -> Option<String> {
     let card: Vec<&str> = card.iter().map(String::as_str).collect();
     on_codec_stack(|| crate::sheet::unread_cards(&card).1)
         .unwrap_or_else(|| Some("there is no memory to read it".to_owned()))
