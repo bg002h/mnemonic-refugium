@@ -423,8 +423,8 @@ impl<'a> Run<'a> {
             _ => Err(Stop),
         }
     }
-    fn ask(&mut self) -> R<String> {
-        let a = self.ui.ask();
+    fn ask(&mut self) -> R<Zeroizing<String>> {
+        let a = self.ui.ask_z();
         Self::got(a)
     }
     /// The valve's consent before a secret is read (4.1 item 6).

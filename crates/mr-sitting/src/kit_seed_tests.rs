@@ -1774,3 +1774,11 @@ fn matched_copy_without_a_load_is_kept() {
     assert_eq!(super::copy_stop_text(false, false, false), t::KS_34);
     assert_eq!(super::copy_stop_text(false, false, true), t::KS_36);
 }
+
+#[test]
+fn named_answers_have_a_wiping_owner() {
+    fn check(answer: R<Zeroizing<String>>) -> R<Zeroizing<String>> {
+        answer
+    }
+    let _typed = |run: &mut Run<'_>| check(run.ask());
+}
