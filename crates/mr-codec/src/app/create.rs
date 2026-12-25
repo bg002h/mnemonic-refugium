@@ -2890,6 +2890,20 @@ fn run_numbered(
         _ => Vec::new(),
     };
 
+    // The decoder always rejects mixed paths. No owner consent can
+    // override that, even if an earlier shape has an overridable warning.
+    if card::template_mixes_timelocks(&t.descriptor.tree) {
+        return Err(mr_codec::Error::TimelockMixing.into());
+    }
+    for shape in &more {
+        if card::template_mixes_timelocks(&shape.template.descriptor.tree) {
+            return Err(Failure::invalid(format!(
+                "shape {}: {}",
+                shape.k,
+                mr_codec::Error::TimelockMixing
+            )));
+        }
+    }
     // The guardrails (spec §4, §5, §6), before anything is minted.
     let marks = policy::own_wallet(spec0.map_or(&a.own_wallet, |x| &x.own_wallet), s_count)?;
     // Shape 0's lines name card seats too: its own `@j` are the card seats,
@@ -3987,8 +4001,13 @@ fn run_numbered(
         // `upgrade` embeds P, never the admitting encoder's bytes (spec §3);
         // every shape's.
         card::mint_check(&d)?;
-        for x in &more_ds {
-            card::mint_check(x)?;
+        for (shape, x) in more.iter().zip(&more_ds) {
+            card::mint_check(x).map_err(|e| match e {
+                mr_codec::Error::MintRefused(why) => {
+                    mr_codec::Error::MintRefused(format!("shape {}: {why}", shape.k))
+                }
+                other => other,
+            })?;
         }
     }
     if !given.is_empty() {
