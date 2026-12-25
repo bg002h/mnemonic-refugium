@@ -35,7 +35,7 @@
 | KS-31 | Is the SeedHammer lost, or was it already erased with mr-sitting erase-sealed? If it is lost, destroy the old paper with the six words. Go on without erasing? (y/n) |
 | KS-32 | This computer cannot remember that the SeedHammer is loaded. If this run stops, run mr-sitting erase-sealed before anything else. |
 | KS-33 | Write this down exactly, with the title. Seen by no one, no photo. Press Enter when it is written; this program then clears the screen. |
-| KS-34 | Stopped. Nothing was put on the SeedHammer in this run. An earlier load may still be on it. No check file was written. Your wallets and your backup are as they were. If you wrote a new copy on paper in this run, destroy that new paper only. Keep every plate and paper you had before this run. |
+| KS-34 | Stopped. Nothing was put on the SeedHammer in this run. An earlier load may still be on it. No check file was written. Your wallets and your backup are as they were. If you wrote a new copy on paper in this run and it was not answered matches, destroy that new paper only. Keep every plate and paper you had before this run. |
 | KS-35 | Stopped. Your wallets and your backup are as they were, but the SeedHammer may still hold SEED <L>, locked. Connect it with BOOTSEL held and run: mr-sitting erase-sealed. Then destroy the paper with the six words. A new plate that was not answered matches: cut through every line. |
 | KS-36 | Stopped. The copy matched, but no check file was written. Keep the matching copy safe. Run this command again and choose have. |
 | KS-37 | Stopped after the check file was written: <path>. Its code is <code>. The new copy is good. |
