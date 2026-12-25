@@ -983,6 +983,15 @@ mod tests {
         }
     }
 
+    #[test]
+    fn printed_skip_needs_the_specific_receipt_state() {
+        let mut o = approval("template wsh(pk(@0))");
+        o.value["receipt_states"] = json!(["verified"]);
+        assert!(!o.takes_printed_not_read_back());
+        o.value["receipt_states"] = json!(["verified", "printed-not-read-back"]);
+        assert!(o.takes_printed_not_read_back());
+    }
+
     fn approval(policy: &str) -> Offline {
         Offline::for_test(
             json!({"format":"refugium-offline-sitting-1","network":"signet",
