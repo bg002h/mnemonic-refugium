@@ -2939,3 +2939,15 @@ fn ms_kit_public_pack_vectors() {
         );
     }
 }
+
+#[test]
+fn coverage_requires_plan_order_for_keys_and_children() {
+    let p = mr_codec::sitting::plan::parse(b"refugium-plan 1\nnetwork signet\nplan-id 00000001\n\nroot 1\nletters B,D\nperson alice\nrole creator\n\nkey B\nperson alice\nrole creator\nmake grown root 1\nseat @0 m/270028h/1h/0h\n\nkey D\nperson bob\nrole heir\nmake grown root 1\nseat @1 m/270028h/1h/1h\n").unwrap();
+    let mut h = handback::parse(J1.as_bytes()).unwrap();
+    h.check_plan_coverage(&p).unwrap();
+    h.keys.reverse();
+    assert!(h.check_plan_coverage(&p).is_err());
+    h.keys.reverse();
+    h.roots[0].children.reverse();
+    assert!(h.check_plan_coverage(&p).is_err());
+}

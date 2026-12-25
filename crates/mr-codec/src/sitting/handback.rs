@@ -128,16 +128,17 @@ impl HandBack {
                 return Err(format!("key {} occurs more than once", key.letter));
             }
         }
-        for pk in &plan.keys {
+        for (position, pk) in plan.keys.iter().enumerate() {
             // Seats are unique across the plan, including keys declared with
-            // a letter of '?'. Do not assume keys arrive in plan order.
+            // a letter of '?'. Check plan order after identifying each key.
             let first = pk.seats.first().ok_or("a planned key has no seat")?;
             let key = self
                 .keys
                 .iter()
                 .find(|k| k.records.iter().any(|r| r.seat == first.seat))
                 .ok_or_else(|| format!("no key covers planned seat @{}", first.seat))?;
-            if pk.letter.is_some_and(|l| l != key.letter)
+            if key.letter != self.keys[position].letter
+                || pk.letter.is_some_and(|l| l != key.letter)
                 || pk.person != key.person
                 || pk.role != key.role
                 || key.records.len() != pk.seats.len()
@@ -156,17 +157,16 @@ impl HandBack {
             }
         }
         for (pr, hr) in plan.roots.iter().zip(&self.roots) {
-            let expected: BTreeSet<_> = plan
+            let expected: Vec<_> = plan
                 .keys
                 .iter()
                 .filter(|k| k.make == Make::GrownRoot(pr.number))
                 .filter_map(|k| k.letter)
                 .collect();
-            let actual: BTreeSet<_> = hr.children.iter().map(|c| c.letter).collect();
+            let actual: Vec<_> = hr.children.iter().map(|c| c.letter).collect();
             if pr.number != hr.number
                 || pr.letters != hr.letters
                 || actual != expected
-                || actual.len() != hr.children.len()
                 || !hr.children.iter().all(|c| {
                     self.keys
                         .iter()
