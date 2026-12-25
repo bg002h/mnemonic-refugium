@@ -386,6 +386,14 @@ mod tests {
         format!("seed {}", (b'A' + i) as char)
     }
 
+    #[test]
+    fn ms_receipt_keyless_path() {
+        let facts = refuge(Quorum::Over, &[]);
+        let rows = recovery_rows(&facts, &name, &slots(0), &[], &[], false);
+        assert_eq!(rows.len(), 1);
+        assert!(!rows[0].restorable);
+    }
+
     /// Pm25 (4.4): holders by quorum kind. `Sets` takes the first set, `Groups` the mandatory seats
     /// and the first k of each group, `Over` every seat; under the skip nothing is restorable.
     #[test]
