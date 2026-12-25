@@ -37,6 +37,25 @@ pub enum Selector {
 /// Why `verify` ends: the text printed on stderr and the exit code.
 pub struct Stop(pub String, pub u8);
 
+fn backup_title(plate: &mr_codec::sitting::payload::Plate, letter: char) -> String {
+    let steel = crate::titles::steel_title(plate, letter);
+    let paper = crate::titles::page_title(plate, letter);
+    format!("{steel} (paper: {paper})")
+}
+
+#[test]
+fn backup_title_names_both_media() {
+    use mr_codec::sitting::payload::Plate;
+    assert_eq!(
+        backup_title(&Plate::Key('C'), 'C'),
+        "SEED C: DEVICE (paper: SEED C: SIGNING DEVICE ONLY)"
+    );
+    assert_eq!(
+        backup_title(&Plate::Root(10), '-'),
+        "ROOT: OFFLINE PC (paper: ROOT 10: OFFLINE COMPUTER ONLY)"
+    );
+}
+
 fn letter_char(l: u8) -> char {
     char::from(b'A' + l)
 }
@@ -400,7 +419,7 @@ pub fn run(
             let (fp, rs) = records_of(&typed, &pass, &key.records, network);
             (
                 fp == key.fingerprint && rs == key.records,
-                crate::titles::steel_title(&mr_codec::sitting::payload::Plate::Key(*l), *l),
+                backup_title(&mr_codec::sitting::payload::Plate::Key(*l), *l),
                 format!("key {l}"),
                 key.fingerprint.clone(),
             )
@@ -458,7 +477,7 @@ pub fn run(
                 .collect();
             (
                 ok,
-                crate::titles::steel_title(&mr_codec::sitting::payload::Plate::Root(*n), '-'),
+                backup_title(&mr_codec::sitting::payload::Plate::Root(*n), '-'),
                 format!("root {n}"),
                 fps.join(","),
             )
@@ -522,8 +541,13 @@ pub fn run(
         return Err(Stop(mismatch(p, h, &block, lc), 1));
     }
     // ST-V-02, ST-V-03: stdout, printed by the caller after the TUI is left.
+    let label = if matches!(block, Block::Hot) {
+        format!("its title must read \"{title}\"")
+    } else {
+        format!("check the title on your backup: {title}")
+    };
     let out = format!(
-        "plate {title} is {}: matches; its title must read \"{title}\"\nverify code {}\n",
+        "plate {title} is {}: matches; {label}\nverify code {}\n",
         block_name(p, h, &block),
         mr_codec::sitting::verify_code(&h.plan_sha256, &id, &fp_field)
     );
