@@ -1337,6 +1337,10 @@ fn jf6_s50_1_untied_refusal_prints_seed_lines_and_note() {
     has(&o, &untied_refusal(2, 3, &id, &fsc(&fx, 2)));
     has(&o, &format!("seat @0: filled by seed 1, {}", fsc(&fx, 0)));
     has(&o, KEEP_APART);
+    has(
+        &o,
+        "Copying these values back into this command confirms nothing",
+    );
 }
 
 #[test]
@@ -5489,4 +5493,20 @@ fn jf6_s55_r2_f_m2_mr1_and_a_hyphen_is_not_called_mr1_alone() {
     code(&o, 2);
     has(&o, "the string has 0 symbols after mr1");
     lacks(&o, "a space after mr1");
+}
+
+#[test]
+fn keyed_seat_reports_unbound_record_disagreement() {
+    let mut fx = Fx::new(MULTI).keyed(&[0, 1, 2]);
+    fx.owners.swap(0, 1);
+    let wrong = fx.record(0);
+    fx.owners.swap(0, 1);
+    for verb in ["member", "address"] {
+        let o = mr(&hand(verb, &fx, &["--keys", &wrong]));
+        assert!(
+            err(&o).contains("the card carries its xpub and record 1 derives another"),
+            "{verb}: {}",
+            all(&o)
+        );
+    }
 }

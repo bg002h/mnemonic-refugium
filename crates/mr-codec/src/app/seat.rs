@@ -1232,6 +1232,7 @@ fn untied_refusal(card: &Card, network: Network, seating: &Seating) -> Failure {
     let any = !seeds.is_empty();
     lines.extend(seeds);
     if any {
+        lines.push("Copying these values back into this command confirms nothing. Compare them with the independent checks in your kit.".to_owned());
         lines.push(KEEP_APART.to_owned());
     }
     Failure::invalid(lines.join("\n"))

@@ -18147,7 +18147,9 @@ the header cleaner than a must-be-0 flag would. With it goes
     allowlist; a card's key is the authority at a keyed seat); the refusal
     also prints the seat check of each seat a given seed fills, "seat
     @<j>: filled by seed <n>, sc:<x>", then, when it printed any such
-    line, `verify`'s line "your seats' seat checks are printed for
+    line, "Copying these values back into this command confirms nothing.
+    Compare them with the independent checks in your kit." followed by
+    `verify`'s line "your seats' seat checks are printed for
     comparison where a kit asks for them; never keep them beside your
     seed: with the seed they test the passphrase" (review r201 M-6, r202
     M-1, N-2) (*default*, journeys r6 R6-1, review r197 I-1, r198 I-3,
