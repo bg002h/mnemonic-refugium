@@ -379,7 +379,7 @@ mod tests {
             source: LeadSource::RefusalAtMost,
         };
         assert_eq!(
-            window_lead_of(Ok(Some(offered.clone())), 45 * 86_400),
+            window_lead_of(Ok(Some(offered)), 45 * 86_400),
             WindowLead::Longer(offered)
         );
     }
