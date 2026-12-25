@@ -374,6 +374,15 @@ fn wipe_failed(
     remove: &dyn Fn(&Path) -> std::io::Result<()>,
     say: &mut dyn FnMut(&str),
 ) -> bool {
+    wipe_listing(dir, remove, say, |path| std::fs::read_dir(path))
+}
+
+fn wipe_listing<I: Iterator<Item = std::io::Result<std::fs::DirEntry>>>(
+    dir: &Path,
+    remove: &dyn Fn(&Path) -> std::io::Result<()>,
+    say: &mut dyn FnMut(&str),
+    list: impl FnOnce(&Path) -> std::io::Result<I>,
+) -> bool {
     let mut failed = false;
     // An entry the wipe does not zero (not a regular file, or unreadable) keeps the
     // folder; the folder is then named even after a file was.
@@ -411,7 +420,7 @@ fn wipe_failed(
         Ok(_) => Some(dir.to_path_buf()),
         Err(_) => None,
     };
-    if let Some(Ok(rd)) = via.as_ref().map(std::fs::read_dir) {
+    if let Some(Ok(rd)) = via.as_deref().map(list) {
         let via = via.as_deref().unwrap_or(dir);
         for e in rd {
             let Ok(e) = e else {
@@ -1866,11 +1875,7 @@ mod emergency_tests {
             .output()
             .expect("the child");
         let err = String::from_utf8_lossy(&out.stderr);
-        assert!(
-            err.contains("Refugium page"),
-            "{:?}: {err}",
-            out.status
-        );
+        assert!(err.contains("Refugium page"), "{:?}: {err}", out.status);
     }
 
     /// The emergency stop says an untracked print job of a seed page, after its report.
@@ -2278,6 +2283,32 @@ mod tests {
             )]
         );
         assert_eq!(code, 33, "a failed wipe adds 32 (R10)");
+    }
+
+    #[test]
+    fn ms_hard_wipe_entry_error_names_folder_even_after_file_failure() {
+        let dir = PathBuf::from(format!("wipe-entry-error-{}", std::process::id()));
+        std::fs::create_dir(&dir).expect("private test directory");
+        let file = dir.join("plate");
+        std::fs::write(&file, b"fixture").expect("test file");
+        let mut said = Vec::new();
+        let failed = super::wipe_listing(
+            &dir,
+            &|_| Err(std::io::Error::from_raw_os_error(libc::EPERM)),
+            &mut |t| said.push(t.to_owned()),
+            |p| {
+                Ok(std::fs::read_dir(p)?.chain(std::iter::once(Err(
+                    std::io::Error::from_raw_os_error(libc::EIO),
+                ))))
+            },
+        );
+        std::fs::remove_file(&file).expect("clean fixture");
+        std::fs::remove_dir(&dir).expect("clean folder");
+        assert!(failed);
+        assert_eq!(said.len(), 2);
+        assert!(said[0].contains(file.to_str().expect("utf8")));
+        assert!(said[1].contains(dir.to_str().expect("utf8")));
+        assert!(!said[1].contains(file.to_str().expect("utf8")));
     }
 
     /// w1-wipe-unreported-nonfile-survivor (architect-secmn-stops-mr-1206): an entry that
