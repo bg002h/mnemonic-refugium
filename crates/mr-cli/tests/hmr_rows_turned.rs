@@ -367,14 +367,19 @@ fn hmr_turned_shape_says_so_and_prints_the_stored_one() {
     assert_eq!(rows, ["keep add-wait:4320"]);
     // The sheet's `slots` line names that file, not the one the run read.
     let given = b.lines().nth(1).expect("a slots line");
-    assert!(file.contains(&format!("{given}.stored1")), "{file:?}");
+    let stored = format!("{given}.stored1");
+    assert!(file.contains(&stored), "{file:?}");
     assert!(!file.iter().any(|l| l == given), "{file:?}");
     let rows = write_shapes_file(&(rows.join("\n") + "\n"));
+    // Matched as a whole line: the path starts with a drive letter on Windows.
     let file: Vec<String> = file
         .iter()
-        .map(|l| match l.strip_prefix("slots /") {
-            Some(_) => format!("slots {rows}"),
-            None => l.clone(),
+        .map(|l| {
+            if *l == stored {
+                format!("slots {rows}")
+            } else {
+                l.clone()
+            }
         })
         .collect();
     let mut again = args.clone();
