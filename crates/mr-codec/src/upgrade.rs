@@ -1002,9 +1002,10 @@ pub fn check_witness(
 }
 
 /// Refuses a master fingerprint that the seats' own keys and paths disprove
-/// (errata E135): no seed is needed to see it. `seats` holds each seat's
-/// origin path, its key and the fingerprint the new card would declare for
-/// it (`None` on a card without fingerprints). In order, by seat:
+/// (errata E135; `create` too, E150): no seed is needed to see it.
+/// `seats` holds each seat's origin path, its key and the fingerprint the new
+/// card would declare for it (`None` on a card without fingerprints, and in
+/// `create` at a seat kept from an earlier card). In order, by seat:
 ///
 /// - the fingerprint is the seat's own xpub's, at a path below the master
 ///   key ([`Error::UpgradeFingerprintOfXpub`]);

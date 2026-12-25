@@ -2888,12 +2888,16 @@ pub enum Error {
         "no given seed fills a seat of this card or agrees with what fills it: a wrong seed, a wrong passphrase, or another card's seed? verify each card with the seeds of its own seats"
     )]
     NoSeedChecked,
-    /// A given seed that fills no seat but derives a filled seat's key, the
-    /// card giving that seat another letter, outside `export` and `member
-    /// --for-spend` (spec §5c "a seat map that swaps two letters"; errata
-    /// E50).
+    /// A given seed that derives a filled seat's key, the card giving that
+    /// seat another letter, outside `export` and `member --for-spend` (spec
+    /// §5c "a seat map that swaps two letters"; errata E50, and E152 for
+    /// a seed that fills the seat of its own letter too).
     #[error(
-        "seed {seed} (letter {letter}, fp {fingerprint}) derives seat {seat}'s key, but the card gives seat {seat} letter {card_letter}: the card's seat map is wrong for this seat; re-engrave the card before any deposit"
+        "seed {seed} (letter {letter}, fp {fingerprint}) derives seat {seat}'s key, but the card gives seat {seat} letter {card_letter}: {}",
+        match of {
+            Some(of) => format!("the plate or record given for seat {seat} is seat {of}'s, or the card's seat map is wrong for seat {seat}; run this again with seat {seat}'s own plate or record, given as `@{seat}=`, and if it says the same, re-engrave the card before any deposit"),
+            None => "the card's seat map is wrong for this seat; re-engrave the card before any deposit".to_owned(),
+        }
     )]
     SeedLetterNotSeat {
         /// The seed's position.
@@ -2906,6 +2910,9 @@ pub enum Error {
         seat: u8,
         /// The card's letter for that seat.
         card_letter: char,
+        /// The seat of the seed's letter at the same path, when a plate or
+        /// record filled `seat`: it may be that seat's.
+        of: Option<u8>,
     },
     /// `member` or `address`: a seed-supplied seat nothing confirms (spec
     /// §5c).
@@ -4990,8 +4997,8 @@ pub enum Error {
         fix: &'static str,
     },
 
-    /// `upgrade`: a seat's fingerprint is its own xpub's, although its path
-    /// is below the master key (errata E135;
+    /// `upgrade`, `create`: a seat's fingerprint is its own xpub's, although its
+    /// path is below the master key (errata E135, E150;
     /// [`crate::upgrade::check_card_fingerprints`]).
     #[error(
         "seat @{seat}: this card would declare master fingerprint {fingerprint}, but that is the fingerprint of the seat's own xpub, which is not the master key: its path is {path}. A signer finds its key by the master fingerprint; {pointer}",

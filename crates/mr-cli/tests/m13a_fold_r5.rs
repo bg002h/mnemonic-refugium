@@ -24,6 +24,11 @@
 //! without it the rows compare.
 //! Snapshots the W-14 stage 2 S2 build re-expected hold `8f00416`'s output plus
 //! only that build's added lines (its `re-expect:` commit).
+//!
+//! Errata E150 added one line to each `create` snapshot, above the letter
+//! line of each seat whose seed is not given: "seat N: the key given for it
+//! says fingerprint F, and nothing in this run checks that: its holder's
+//! check below is the only check". Nothing else differs.
 
 use crate::m11_common;
 use crate::m13a_common;

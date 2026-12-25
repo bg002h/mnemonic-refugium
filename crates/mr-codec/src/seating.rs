@@ -3050,13 +3050,44 @@ impl<'c, 'i> Seater<'c, 'i> {
     /// Whether `key`, at the path of keyed seat `i`, is placed there by its
     /// fingerprint (spec §4 step (1)). Several seats can declare `00000000`,
     /// so that value places no key that is exactly another keyed seat's at
-    /// the same path: that seat takes it (§5c (a0); errata E137).
-    fn placed_by_fp(&self, i: usize, key: &KeyInput) -> bool {
-        key.fingerprint.is_some()
-            && key.fingerprint == self.seat_fp[i]
-            && !(key.fingerprint == Some(Fingerprint::from([0u8; 4]))
-                && other_keyed_seat(self.card, i, &key.xpub, self.n)
-                    .is_some_and(|j| self.paths[usize::from(j)] == self.paths[i]))
+    /// the same path: that seat takes it (§5c (a0); errata E137). Nor does
+    /// it place one bound `@j=` to another seat, or one that a given seed of
+    /// another letter derives, the letter of a seat there that the card does
+    /// not key and declares `00000000` for too: (a) seats those (E151). A
+    /// key with no such evidence stays here, and is refused.
+    fn placed_by_fp(&self, i: usize, key: &KeyInput) -> Result<bool, Error> {
+        let zero = Some(Fingerprint::from([0u8; 4]));
+        if key.fingerprint.is_none() || key.fingerprint != self.seat_fp[i] {
+            return Ok(false);
+        }
+        if key.fingerprint != zero {
+            return Ok(true);
+        }
+        if other_keyed_seat(self.card, i, &key.xpub, self.n)
+            .is_some_and(|j| self.paths[usize::from(j)] == self.paths[i])
+        {
+            return Ok(false);
+        }
+        if let Some((&j, _)) = self
+            .inputs
+            .bindings
+            .and_then(|b| b.iter().find(|(_, p)| **p == key.position))
+        {
+            return Ok(usize::from(j) == i);
+        }
+        for si in self.live_seeds() {
+            let l = self.seeds[si].letter();
+            let free = (0..self.n).any(|j| {
+                self.letter(j) == l
+                    && self.paths[j] == self.paths[i]
+                    && self.seat_fp[j] == zero
+                    && self.card.keyed_xpub(j as u8).is_none()
+            });
+            if l != self.letter(i) && free && same_key(&self.xpub(self.seeds[si], i)?, &key.xpub) {
+                return Ok(false);
+            }
+        }
+        Ok(true)
     }
 
     /// (a0): each seat the Pubkeys TLV keys.
@@ -3095,7 +3126,7 @@ impl<'c, 'i> Seater<'c, 'i> {
                     continue;
                 }
                 let same = same_key(&key.xpub, &tlv);
-                if !(unique || same || self.placed_by_fp(iu, key)) {
+                if !(unique || same || self.placed_by_fp(iu, key)?) {
                     continue;
                 }
                 self.consumed.insert(k);
@@ -3144,7 +3175,7 @@ impl<'c, 'i> Seater<'c, 'i> {
                     continue;
                 }
                 let same = same_key(&r.xpub, &tlv);
-                if !(unique || same || self.placed_by_fp(iu, r)) {
+                if !(unique || same || self.placed_by_fp(iu, r)?) {
                     self.skipped_records.insert(r.position);
                     continue;
                 }
@@ -5337,6 +5368,52 @@ impl<'c, 'i> Seater<'c, 'i> {
         self.out.retie(card, &BTreeSet::new());
     }
 
+    /// The refusal of seed `si` when it derives a filled seat's key and the
+    /// card gives that seat another letter; `others` leaves out the seats of
+    /// the seed's own letter. At a seat a plate or record filled, on a path
+    /// that a seat of the seed's letter shares, the plate or record may be
+    /// that seat's (errata E152).
+    fn letter_not_seat(&self, si: usize, others: bool) -> Result<Option<Error>, Error> {
+        let l = self.seeds[si].letter();
+        for i in 0..self.n {
+            if others && self.letter(i) == l {
+                continue;
+            }
+            let of = (0..self.n)
+                .find(|&j| j != i && self.letter(j) == l && self.paths[j] == self.paths[i]);
+            let mut known: Vec<Xpub> = self.out.seats[i].iter().map(|f| f.xpub).collect();
+            // A device record at the seat's path confirms and never
+            // supplies in `member` and `address`, yet a seed that
+            // derives its key shows the card's seat map wrong for that
+            // seat, as `verify` says it (errata E53 batch N1, M-d;
+            // journey J4 M2). At a path that a seat of the seed's letter
+            // shares, the record is that seat's own.
+            known.extend(
+                self.confirmers
+                    .iter()
+                    .filter(|r| r.path == self.paths[i] && !(others && of.is_some()))
+                    .map(|r| r.xpub),
+            );
+            if known.is_empty() {
+                continue;
+            }
+            let mine = self.xpub(self.seeds[si], i)?;
+            if !known.iter().any(|x| same_key(&mine, x)) {
+                continue;
+            }
+            let keyed = self.card.keyed_xpub(i as u8).is_some();
+            return Ok(Some(Error::SeedLetterNotSeat {
+                seed: self.pos(si),
+                letter: letter_char(l),
+                fingerprint: self.fp(si).to_string(),
+                seat: i as u8,
+                card_letter: letter_char(self.letter(i)),
+                of: of.filter(|_| !keyed).map(|j| j as u8),
+            }));
+        }
+        Ok(None)
+    }
+
     /// The given seeds that fill no seat and agree with none (errata E50;
     /// spec §5c precedence (a), §7 `verify`: "It fails when a seed does not
     /// derive the plate's or record's xpub for a seat it fills"), in this
@@ -5357,13 +5434,25 @@ impl<'c, 'i> Seater<'c, 'i> {
     /// --for-spend` warn and keep the seed (`export` derives `held` accounts
     /// and child discovery from it). Then [`Seater::no_seed_checked`]. A
     /// seed set aside (its own set-aside line, L6201) or already warned of
-    /// as disagreeing with a plate is not named again.
+    /// as disagreeing with a plate is not named again. Before them, in the
+    /// three verbs that refuse: any given seed, whatever it fills, against
+    /// the seats of the other letters, for 1.
     fn extra_seeds(&mut self, extras: &[usize]) -> Result<(), Error> {
         if self.verb == SeatVerb::Decode
             || self.verb == SeatVerb::Create
             || self.verb == SeatVerb::Upgrade
         {
             return Ok(());
+        }
+        // A seed that fills or confirms the seat of its letter, or was set
+        // aside, can derive the key of a seat of another letter as well
+        // (errata E152).
+        if self.hands_out() {
+            for si in 0..self.seeds.len() {
+                if let Some(e) = self.letter_not_seat(si, true)? {
+                    return Err(e);
+                }
+            }
         }
         for &si in extras {
             if self.aside.contains(&si) || self.disagreed.contains(&si) {
@@ -5374,37 +5463,7 @@ impl<'c, 'i> Seater<'c, 'i> {
                 self.seeds[si].letter(),
                 self.fp(si).to_string(),
             );
-            let mut derived = None;
-            for i in 0..self.n {
-                let mut known: Vec<Xpub> = self.out.seats[i].iter().map(|f| f.xpub).collect();
-                // A device record at the seat's path confirms and never
-                // supplies in `member` and `address`, yet a seed that
-                // derives its key shows the card's seat map wrong for that
-                // seat, as `verify` says it (errata E53 batch N1, M-d;
-                // journey J4 M2).
-                known.extend(
-                    self.confirmers
-                        .iter()
-                        .filter(|r| r.path == self.paths[i])
-                        .map(|r| r.xpub),
-                );
-                if known.is_empty() {
-                    continue;
-                }
-                let mine = self.xpub(self.seeds[si], i)?;
-                if known.iter().any(|x| same_key(&mine, x)) {
-                    derived = Some(i);
-                    break;
-                }
-            }
-            if let Some(i) = derived {
-                let e = Error::SeedLetterNotSeat {
-                    seed: n,
-                    letter: letter_char(l),
-                    fingerprint: f,
-                    seat: i as u8,
-                    card_letter: letter_char(self.letter(i)),
-                };
+            if let Some(e) = self.letter_not_seat(si, false)? {
                 if self.hands_out() {
                     return Err(e);
                 }
@@ -6218,9 +6277,15 @@ pub fn create_letters(seats: &[CreateSeat], inputs: &LetterInputs) -> Result<Cre
         if let Some(c) = seats[i].fingerprint.filter(|c| {
             inputs.fingerprints
                 && *c != zero
-                && u8::try_from(i).is_ok_and(|i| inputs.md1_keyed.contains(&i))
+                && (!inputs.upgrade || inputs.md1_keyed.contains(&(i as u8)))
         }) {
-            prints.push(if inputs.md1_declared.contains(&(i as u8)) {
+            prints.push(if !inputs.upgrade {
+                // The card takes the fingerprint its key gives (errata
+                // E150).
+                format!(
+                    "seat {i}: the key given for it says fingerprint {c}, and nothing in this run checks that: its holder's check below is the only check"
+                )
+            } else if inputs.md1_declared.contains(&(i as u8)) {
                 format!(
                     "seat {i}: the md1 declares fingerprint {c} here and nothing in this run checks its key: its holder's check below is the only check"
                 )

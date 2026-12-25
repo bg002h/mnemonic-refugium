@@ -3428,15 +3428,20 @@ fn run_numbered(
         .collect();
     if let Some(u) = up {
         uprun::rule_on_card(u, &inputs, &card_fps, hot_seat, a.no_fingerprints, network)?;
-        // A fingerprint the seats' own keys and paths disprove (errata
-        // E135).
-        let own: Vec<_> = seats
-            .iter()
-            .zip(&card_fps)
-            .map(|(s, f)| (s.path.clone(), s.xpub, *f))
-            .collect();
-        mr_codec::upgrade::check_card_fingerprints(&own)?;
     }
+    // A fingerprint the seats' own keys and paths disprove (errata E135;
+    // `create` E150). A seat a chain run keeps takes the one the card
+    // given declares, and an unused one has a placeholder key: not tested.
+    let own: Vec<_> = seats
+        .iter()
+        .zip(&card_fps)
+        .enumerate()
+        .map(|(i, (s, f))| {
+            let f = f.filter(|_| !chain_kept.contains(&(i as u8)));
+            (s.path.clone(), s.xpub, f)
+        })
+        .collect();
+    mr_codec::upgrade::check_card_fingerprints(&own)?;
     // The fingerprint each seat's printed lines carry (the role table, its
     // `--keys` records and the `mk encode` lines): the one the card declares,
     // so a plate minted as printed satisfies §4's seating rule on it; an

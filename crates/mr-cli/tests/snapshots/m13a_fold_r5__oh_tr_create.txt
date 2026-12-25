@@ -37,7 +37,9 @@ role table (stored @i, typed @j, letter, fingerprint, pubkey, path, spending pat
     alice | alone, any time | alone, estimated to open between 2034-11-27 and 2035-05-26 (block 1,260,000)
 from now on, in the stored numbering, for `mr verify` and `mr upgrade` (`member`, `address` and `export` take each seat's key from its mk1 plate or seed; `member` and `address` take a record only to confirm a seed): --keys "@0=[f422b5bc/270028'/1'/0']tpubDCDUUaCzmJGyctuK4uyBnXxisFq32rYLtwnuGFekBSQAzfBk5C8KtvjctpLTKWr4o8yGXRb5cbcdN6LGrH5eftHezZGjGB9bA3A45CpBgrm" "@1=[4b79d969/270028'/1'/1']tpubDCMLKeDRw9ZHEdtWZU5LmBbqM3BeBcndjqrhbXkepvygEhjtsMBeTge65woiXGLVfLCkviFrB8sruz7puaUmNkSNzwA9fndwufx5L35kNo1"
 seat map unverified
+seat 0: the key given for it says fingerprint f422b5bc, and nothing in this run checks that: its holder's check below is the only check
 seat 0: letter A typed, not checked against a seed (block `abandon` … `avocado`): the holder of that seed must run `mr verify MR1_CARD --network testnet --seeds - THEIR_KIT_SEAT_CHECKS` (at its seeds prompt, THEIR_SEED) at their kit before the first deposit
+seat 1: the key given for it says fingerprint 4b79d969, and nothing in this run checks that: its holder's check below is the only check
 seat 1: letter B typed, not checked against a seed (block `avoid` … `cable`): the holder of that seed must run `mr verify MR1_CARD --network testnet --seeds - THEIR_KIT_SEAT_CHECKS` (at its seeds prompt, THEIR_SEED) at their kit before the first deposit
 seed letters (a seed's letter is its word 1's block of 128 in the English list):
   A: abandon … avocado

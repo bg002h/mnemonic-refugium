@@ -190,7 +190,7 @@ fn stdio_r28d_create_question_kept_at_tty_after_keys_file_dash() {
     if !have_script("stdio_r28d") {
         return;
     }
-    values(&row("R28d"), "rc=0\n2\n223\n");
+    values(&row("R28d"), "rc=0\n2\n224\n");
 }
 
 // ---------------------------------------------------------------- J7
@@ -340,7 +340,7 @@ fn stdio_r33_dot_slash_dash_is_a_file() {
 
 #[test]
 fn stdio_r28c_create_question_kept_with_keys_file_path() {
-    values(&row("R28c"), "rc=0\n2\n223\n");
+    values(&row("R28c"), "rc=0\n2\n224\n");
 }
 
 // ---------------------------------------------------------------- J4

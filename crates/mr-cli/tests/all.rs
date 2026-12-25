@@ -36,6 +36,8 @@ mod b1_items;
 mod b3_items;
 #[path = "b3n_nits.rs"]
 mod b3n_nits;
+#[path = "create_fp_checks.rs"]
+mod create_fp_checks;
 #[path = "current_chain_address.rs"]
 mod current_chain_address;
 #[path = "current_chain_current.rs"]

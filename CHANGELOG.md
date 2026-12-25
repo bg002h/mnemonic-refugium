@@ -6,11 +6,19 @@
   fingerprint of a seat's own xpub, which is not the master key's, and one fingerprint for two seats that have one path
   and two keys. It made a card with them. Where the md1 card gives a seat's xpub but no fingerprint, and the new card
   takes the fingerprint of the key you give for that seat, one line now says that nothing in the run checked it.
+- `mr create` refuses, exit status 2, a key that gives the fingerprint of its own xpub as its master fingerprint. It made a
+  card with it. For each seat whose seed you do not give, one more line now says that nothing in the run checked the
+  fingerprint its key gives; the line below it names the check its holder must run.
 - `mr verify` told the holder of a right card to engrave it again, "the card's seat map is wrong for this seat", when the
   card carries a seat's xpub, declares `00000000` as its fingerprint, and the seat's plate and seed were both given. It
   now passes.
 - `mr verify` refused the very `--keys` records that `mr upgrade` prints for it, "bind it `@1=`" of a record bound `@1=`,
-  when the card carries the xpubs of two seats that have one path and declares `00000000` for both. It now passes.
+  when the card carries the xpubs of two seats that have one path and declares `00000000` for both. It now passes. So do
+  those records when the card carries the xpub of only one of the two, where it said "the card is wrong: deposit nothing
+  to it".
+- `mr verify`, `mr member` and `mr address` refuse a card, exit status 1, when a seed you give derives the key of a seat
+  that the card gives another letter. They passed it when that seed also fitted the seat of its own letter, or when it was
+  set aside for another seed of the same letter.
 - The help text of `--accept-typed-letter` says what the consent costs: where it is asked for, a wrong letter cannot be
   corrected at recovery.
 - Library: `mr_codec::api::input_weights` counts the 1 weight unit that Bitcoin Core counts for an input without a

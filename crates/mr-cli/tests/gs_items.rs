@@ -15,6 +15,9 @@
 //! check its first `mr address --shape 0` on the screen", spec §7 `create`
 //! *Root mode: day-0 checks*). Nothing else differs.
 //!
+//! Errata E150 added one line above the letter line of each seat whose
+//! seed `create` was not given; nothing else differs.
+//!
 //! The last line of the verify stdout snapshot was re-pinned again: a card
 //! compared with nothing now says that only the card was read.
 //!

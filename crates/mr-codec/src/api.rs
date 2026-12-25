@@ -478,6 +478,10 @@ pub struct InputWeight {
 /// largest standard one; with a hash lock its 32-byte preimage counts too.
 /// A signer that does not make low-S ECDSA signatures needs 1 weight unit
 /// more per signature (4 at a `pkh` or `sh(multi)` member).
+/// The input signed can be lighter: each byte a signature is shorter takes 1
+/// weight unit off, 4 at a `pkh` or `sh(multi)` member. Bitcoin Core's own
+/// ECDSA signatures are a byte shorter, so an `sh(multi)` input with 6 of them
+/// is at least 24 below its figure, and the fee paid is higher by as much.
 /// The caller picks the path it signs by, or the largest entry when it does
 /// not know: a smaller one than the path used pays too little fee.
 ///

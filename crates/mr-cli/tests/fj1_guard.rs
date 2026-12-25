@@ -824,8 +824,19 @@ pub(crate) fn g_drop_questions(text: &str) -> String {
         .join("\n")
 }
 
+/// Errata E150: the line `create` prints above a seat's letter line for a
+/// fingerprint that nothing in the run checks. The bases have none.
+fn g_unchecked_fp_line(line: &str) -> bool {
+    line.starts_with("seat ")
+        && line.contains(": the key given for it says fingerprint ")
+        && line.ends_with(
+            ", and nothing in this run checks that: its holder's check below is the only check",
+        )
+}
+
 pub(crate) fn g_unstage_e88(text: &str) -> String {
     text.split('\n')
+        .filter(|l| !g_unchecked_fp_line(l))
         .map(|l| g_unstage_e88_line(&g_unstage_e119_line(l)))
         .collect::<Vec<_>>()
         .join("\n")

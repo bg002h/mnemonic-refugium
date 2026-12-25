@@ -15860,6 +15860,15 @@ the header cleaner than a must-be-0 flag would. With it goes
   line in its place is "seat <i>: the md1 declares no fingerprint here, the
   key given for it says <c>, and nothing in this run checks that: its
   holder's check below is the only check" (errata E135).
+  In `create`, on a card with the Fingerprints TLV, a seat that gets the
+  "typed, not checked against a seed" line and whose key gives a master
+  fingerprint <c> other than `00000000` gets, immediately above that line
+  and on the same stream, "seat <i>: the key given for it says fingerprint
+  <c>, and nothing in this run checks that: its holder's check below is the
+  only check"; and a key that gives the fingerprint of its own xpub as its
+  master fingerprint is refused there as `upgrade` refuses it (§7
+  `upgrade`), exit 2, before any card or kit line, but at a seat a chain
+  run keeps, whose fingerprint the card given declares (errata E150).
 - **Kits by role** (owner, 2026-09-28, closing §9 Q26; replaces the
   bundle review's seeds-only default, B1 F2, and r9 I4's per-template
   mk1 rule). **Only the creator holds every seed; the heir never does.**
@@ -17288,7 +17297,7 @@ the header cleaner than a must-be-0 flag would. With it goes
   origin path the keyed seat shares with other seats, the plates placed
   at it are the one carrying the card's key (by (a0)) and the one §4
   step (1) places by the seat's declared fingerprint, r43 M-9; each is compared,
-  and the others are left to (a); `00000000` places there no key that is exactly another keyed seat's at that path, errata E137; *default*, E29), and a
+  and the others are left to (a); `00000000` places there no key that is exactly another keyed seat's at that path, errata E137, none that `@j=` binds to another seat, and none that a given seed of another letter derives, the letter of a seat at that path that the card does not key and declares `00000000` for, errata E151; *default*, E29), and a
   given seed that (b), (c), (d) or (e) would seat there must derive it
   at the seat's origin path (r34 N-8); either is then that seat's key,
   used once and confirmed by the card. **Same key** (r34 M-2) means the same
@@ -17454,7 +17463,7 @@ the header cleaner than a must-be-0 flag would. With it goes
   filled seat's key (a card without a Fingerprints TLV, or a keyed
   seat) is refused there ("seed <n> (letter <L>, fp <F>) derives seat
   <i>'s key, but the card gives seat <i> letter <M>: the card's seat
-  map is wrong for this seat; re-engrave the card before any deposit")
+  map is wrong for this seat; re-engrave the card before any deposit"; so is, in `verify`, `member` and `address`, one that fills or confirms the seat of its own letter, or that was set aside, when it derives the key of a filled seat of another letter too; at a seat that the card does not key and whose path a seat <j> of the seed's letter shares, the text ends "the plate or record given for seat <i> is seat <j>'s, or the card's seat map is wrong for seat <i>; run this again with seat <i>'s own plate or record, given as `@<i>=`, and if it says the same, re-engrave the card before any deposit", errata E152)
   and warned of in the recovery verbs; without a Fingerprints TLV a
   swapped pair is already (a)'s seed/plate disagreement. When a keyed
   seat's own seed is not given but a given seed of its card letter has
