@@ -336,7 +336,7 @@ fn moh_b3_edit_asks_and_doubts() {
     assert_eq!(confirm(&mut ui, &A, TEMPLATE_POLICY), None);
 }
 
-/// M-4 (B3w): one instruction line per warning; `?` shows today's full text and the added
+/// M-4 (B3w): one instruction line per warning; `?` shows today's full text without a repeated
 /// sentence; `KEEP APPROVED LOCKS` goes on (upper case only, anything else asks again); `stop`
 /// ends as a typed stop (exit 130) with nothing delivered.
 #[test]
@@ -348,15 +348,12 @@ fn moh_b3w_stale_and_soon_lines() {
     assert_eq!(t.matches(stale).count(), 2, "{t}");
     assert!(!t.contains("WARNING"), "{t}");
     assert!(ui.answers.is_empty(), "{:?}", ui.answers);
-    // `?`: today's full text, then the sentence.
+    // `?`: today's full text, once.
     let mut ui = Script::new(&["e", "860000", "2030-05-26", "?", ACK]);
     assert_eq!(confirm(&mut ui, &A, OWNER_HEIR_POLICY), Some(()));
     let t = ui.text();
     assert!(t.contains("WARNING: THIS APPROVAL IS 10,000 BLOCKS OLD. The wallet's locks were set from block height 850,000."), "{t}");
-    assert!(
-        t.contains("Then approve the wallet again on the desktop; no backup exists yet."),
-        "{t}"
-    );
+    assert!(t.matches("no backup exists yet.").count() == 1, "{t}");
     // The height lock and the time lock.
     // 19,900 blocks on: the stale line, then the soon line, each asked on its own.
     let mut ui = Script::new(&["e", "869900", "2030-08-04", ACK, ACK]);
