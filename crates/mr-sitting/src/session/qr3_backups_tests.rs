@@ -1487,7 +1487,7 @@ fn skipped_paper_is_distinct_from_checked_steel() {
             inventory
                 .2
                 .push(format!("digest 1111\ncard 1 mr1\nrecord {MR1_A}\nend\n"));
-            answers.extend(s(&["", MR1_A, "y"]));
+            answers.extend(s(&["", "", MR1_A, "y"]));
         }
         let mut ui = t(true, &answers, &[], Some(parent.path()));
         let mut x = r2(&mut ui, Some(parent.path()));
