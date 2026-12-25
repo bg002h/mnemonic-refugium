@@ -517,6 +517,8 @@ impl Offline {
         f.write_all(bytes)
             .and_then(|_| f.as_file().sync_all())
             .map_err(|e| e.to_string())?;
+        #[cfg(test)]
+        tests::publication_probe(path, f.path());
         if let Err(e) = f.persist_noclobber(path) {
             if e.error.kind() != std::io::ErrorKind::AlreadyExists
                 || read_regular(path, bytes.len()).ok().as_deref() != Some(bytes)
@@ -610,6 +612,30 @@ pub(crate) fn read_regular(path: &Path, limit: usize) -> std::io::Result<Vec<u8>
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    thread_local! {
+        static EXPECT_STAGING: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    }
+
+    pub(super) fn publication_probe(target: &Path, staged: &Path) {
+        if EXPECT_STAGING.replace(false) {
+            assert_eq!(staged.parent(), target.parent());
+            assert!(!target.exists());
+            assert_eq!(std::fs::read(staged).unwrap(), b"complete");
+        }
+    }
+
+    #[test]
+    fn complete_public_file_precedes_publication() {
+        let dir = tempfile::tempdir().unwrap();
+        let target = dir.path().join("transfer");
+        EXPECT_STAGING.set(true);
+        Offline::write(&target, b"complete").unwrap();
+        assert!(!EXPECT_STAGING.get());
+        assert_eq!(std::fs::read(&target).unwrap(), b"complete");
+        assert!(Offline::write(&target, b"conflict").is_err());
+        assert_eq!(std::fs::read(target).unwrap(), b"complete");
+    }
 
     /// architect-handback-no-typed-hash-1208 MR-1: the result check the desktop also shows:
     /// the first 16 hex of SHA-256 of the result JSON, in four groups of four.
