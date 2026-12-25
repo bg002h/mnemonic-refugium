@@ -322,6 +322,20 @@ mod tests {
         }
     }
 
+    #[test]
+    fn viewer_control_keys_request_stop() {
+        for key in [Key::CtrlC, Key::CtrlQ] {
+            let mut screen = Screen {
+                frames: vec![],
+                keys: vec![key].into(),
+            };
+            assert!(matches!(
+                view(&mut screen, "kit", "abc", "public", None),
+                Exit::Stop
+            ));
+        }
+    }
+
     // Capture only deterministic, publicly known test entropy.
     #[test]
     fn paper_seed_matrix_and_every_hand_copy_cell_agree() {
@@ -457,7 +471,7 @@ mod tests {
             let record = mr_codec::root::entropy_plate_string(&entropy).unwrap();
             let mut screen = Big(Screen {
                 frames: Vec::new(),
-                keys: vec![Key::Byte(b'f'), Key::Esc].into(),
+                keys: vec![Key::Byte(b'f'), Key::Byte(b'f'), Key::Esc].into(),
             });
             view(&mut screen, "t", &record, "w", Some(&entropy));
             let screen = screen.0;
@@ -467,6 +481,7 @@ mod tests {
                 want,
                 "CompactSeedQR is not the entropy"
             );
+            assert_eq!(modules(&screen.frames[2], want.len()), want);
             let want = expect(record.as_bytes());
             assert_eq!(
                 modules(&screen.frames[1], want.len()),
