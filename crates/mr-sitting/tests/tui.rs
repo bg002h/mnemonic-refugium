@@ -146,7 +146,9 @@ fn ms_tui_screen_layout() {
     p.settle();
     let rows = p.term().body();
     assert!(
-        rows.iter().any(|r| r.trim_end() == NAME_C),
+        rows.iter()
+            .enumerate()
+            .any(|(i, r)| r.trim_end() == NAME_C && (i == 0 || rows[i - 1].trim().is_empty())),
         "method screen:\n{}",
         rows.join("\n")
     );
@@ -170,7 +172,9 @@ fn ms_tui_screen_layout() {
     p.settle();
     let rows = p.term().body();
     assert!(
-        rows.iter().any(|r| r.trim_end() == NAME_C),
+        rows.iter()
+            .enumerate()
+            .any(|(i, r)| r.trim_end() == NAME_C && (i == 0 || rows[i - 1].trim().is_empty())),
         "passphrase screen:\n{}",
         rows.join("\n")
     );
