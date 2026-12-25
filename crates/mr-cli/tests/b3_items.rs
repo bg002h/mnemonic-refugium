@@ -764,7 +764,7 @@ fn b3_extra_plate_later_card_guards() {
     exit(&o, 2);
     let e = err(&o);
     let warn = "warning: `--seat-check` value 1 names no card given here, so it checks nothing";
-    let refuse = "mr: seat @0's plate carries no stub of this addendum's shapes: it was minted for the parent card; give the parent card with `--card`";
+    let refuse = "mr: seat @0's plate carries no stub of this addendum's shapes: check the plate and wallet. If this seat came from the parent card, give that card with `--card`";
     let (w, r) = (
         e.lines().position(|l| l == warn),
         e.lines().position(|l| l == refuse),

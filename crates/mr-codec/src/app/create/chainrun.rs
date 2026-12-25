@@ -1350,7 +1350,13 @@ fn successor(
             let path = mr_codec::plates::show_path(&want);
             at76_lines.push(chain_text::at76(i, l, &path));
             if let Some(l) = l.filter(|&l| at29_seat(i, l)) {
-                at76_lines.push(chain_text::at29(i, l, &path, network));
+                at76_lines.push(chain_text::at29_for_roots(
+                    i,
+                    l,
+                    &path,
+                    network,
+                    root_letters.as_ref(),
+                ));
             }
         }
     }

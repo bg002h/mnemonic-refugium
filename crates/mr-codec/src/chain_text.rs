@@ -144,7 +144,7 @@ pub fn at9_not_given(k: usize, id: &str) -> String {
 /// AT10 (spec §5d *The stub check across a chain*, L21115-21117).
 pub fn at10(seat: u8) -> String {
     format!(
-        "seat @{seat}'s plate carries no stub of this addendum's shapes: it was minted for the parent card; give the parent card with `--card`"
+        "seat @{seat}'s plate carries no stub of this addendum's shapes: check the plate and wallet. If this seat came from the parent card, give that card with `--card`"
     )
 }
 
@@ -1645,9 +1645,27 @@ pub fn at18_hot_line(h: u8, j: u32, c: &HotClauseIn) -> String {
 /// and on no signer of the creator's; `path` as in AT76, `network` printed
 /// even when it is main.
 pub fn at29(seat: u8, letter: u8, path: &str, network: Network) -> String {
+    at29_for_roots(seat, letter, path, network, None)
+}
+
+pub(crate) fn at29_for_roots(
+    seat: u8,
+    letter: u8,
+    path: &str,
+    network: Network,
+    roots: Option<&RootLetters>,
+) -> String {
+    let plate = match roots {
+        Some(RootLetters::PerRoot(map)) => map
+            .iter()
+            .find(|(_, ls)| ls.contains(&letter))
+            .map(|(n, _)| format!("root {n} plate")),
+        _ => None,
+    };
+    let plate = plate.as_deref().unwrap_or("root plate");
     let l = letter_char(letter);
     format!(
-        "seat @{seat} (letter {l}) is root-made and on no signer of yours: get its key at {path} in one of two ways: take the root plate out, run `mr child --network {network} --letters {l}`, load the words on a signer at this sitting with the passphrase that seed was given when it was made, or with none if it was given none, export the key, and wipe that signer; or ask its holder to export it from their own plate"
+        "seat @{seat} (letter {l}) is root-made and on no signer of yours: get its key at {path} in one of two ways: take the {plate} out, run `mr child --network {network} --letters {l}`, load the words on a signer at this sitting with the passphrase that seed was given when it was made, or with none if it was given none, export the key, and wipe that signer; or ask its holder to export it from their own plate"
     )
 }
 
@@ -1725,7 +1743,13 @@ pub fn at18(x: &At18In) -> String {
         );
         lines.push(at76(e.seat, e.letter, &e.path));
         if let (true, Some(l)) = (e.at29, e.letter) {
-            lines.push(at29(e.seat, l, &e.path, x.head.network));
+            lines.push(at29_for_roots(
+                e.seat,
+                l,
+                &e.path,
+                x.head.network,
+                x.head.root_letters.as_ref(),
+            ));
         }
     }
     if let Some((h, j, c)) = &x.hot {

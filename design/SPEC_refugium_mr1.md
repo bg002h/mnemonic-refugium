@@ -21964,11 +21964,11 @@ I-3).
   `parent_set_id`: no `--card`, or `--card` with only other cards of the
   chain, such as the parent's successor) is refused, exit 2 (**AT10**),
   when a plate at a seat's path fails the stub check: "seat @<i>'s plate
-  carries no stub of this addendum's shapes: it was minted for the
-  parent card; give the parent card with `--card`", <i> the lowest card
+  carries no stub of this addendum's shapes: check the plate and wallet. If this seat came from the
+  parent card, give that card with `--card`", <i> the lowest card
   seat of the addendum whose plate fails the stub check, in one line
   however many seats' plates fail and whatever order the plates are
-  given in (the remedy is the same `--card` for every seat; a plate the
+  given in (a new seat needs its own correct plate; a plate the
   surplus-plate test sets aside, because another plate at the same
   origin path passes, does not count; a plate at no seat's path is §4's
   set-aside, "no seat of this card", and never meets AT10). With the
@@ -23695,7 +23695,7 @@ out, run `mr child --network <net> --letters <L>`, load the words on a
 signer at this sitting with no passphrase, export the key, and wipe that
 signer; or ask its holder to export it from their own plate", <L> and
 <path> as in AT76, <net> the run's network, printed even when it is
-main. The hot seat `@<h>` never gets AT29 (its key is derived).
+main. With numbered `--root-letters`, replace "root plate" with "root <n> plate" for the root listing <L>. The hot seat `@<h>` never gets AT29 (its key is derived).
 
 **The successor's root rehearsal line** (owner 2026-10-12, O13). A
 `create --supersedes` run without `--root -`, given `--root-letters`,

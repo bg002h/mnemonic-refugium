@@ -1690,7 +1690,7 @@ fn verify_plate_of_a_parent_not_given_asks_for_the_parent() {
         has_line(
             &err(o),
             &format!(
-                "mr: {lead}seat @{seat}'s plate carries no stub of this addendum's shapes: it was minted for the parent card; give the parent card with `--card`"
+                "mr: {lead}seat @{seat}'s plate carries no stub of this addendum's shapes: check the plate and wallet. If this seat came from the parent card, give that card with `--card`"
             ),
         );
     };
