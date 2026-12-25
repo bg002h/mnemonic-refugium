@@ -149,7 +149,7 @@ fn untied_refusal(i: u8, k: usize, id: &str, sc: &str) -> String {
 }
 
 /// The heir clause of `verify`'s closing line.
-const HEIR_FALLBACK: &str = "for a sealed or executor-mode heir's seat, the seat check printed by `mr verify MR1_CARD --seeds - --keys KIT_PLATES \"HEIR_RECORD\"` (at its seeds prompt, KIT_SEEDS; HEIR_RECORD the record form of the xpub on the heir's seat-key line, brought from the heir's kit, and KIT_SEEDS and KIT_PLATES this kit's seeds and plates), or re-minted kit notes; a line with no fingerprint, on a card made with `--no-fingerprints`, gives the record `[00000000/PATH]XPUB`, 00000000 standing for the missing fingerprint)";
+const HEIR_FALLBACK: &str = "for a sealed or executor-mode heir's seat, the seat check printed by `mr verify MR1_CARD --network testnet --seeds - --keys KIT_PLATES \"HEIR_RECORD\"` (at its seeds prompt, KIT_SEEDS; HEIR_RECORD the record form of the xpub on the heir's seat-key line, brought from the heir's kit, and KIT_SEEDS and KIT_PLATES this kit's seeds and plates), or re-minted kit notes; a line with no fingerprint, on a card made with `--no-fingerprints`, gives the record `[00000000/PATH]XPUB`, 00000000 standing for the missing fingerprint)";
 
 /// Spec §7 `verify`: one untied seat.
 fn closing_one(i: u8) -> String {
@@ -896,12 +896,19 @@ fn jf7_i_5_against_nothing_identifying_compared_qualifies_the_pass() {
 
 #[test]
 fn jf7_i_5_against_with_fingerprints_on_both_sides_keeps_the_bare_pass() {
-    // Guard: fingerprints compared at every seat: the bare pass stands.
+    // Guard: fingerprints compared at every seat: `--against` does not
+    // qualify the pass. With a seed at every seat it is the bare one; the
+    // md1 card alone compares no plate, record or seed.
     let fx = Fx::new(MULTI);
     let md1 = fx.card().md1_00().expect("md1").strings.join(" ");
-    let o = mr(&verify(&fx, &["--against", &md1]));
+    let seeds = crate::m11_common::seeds_arg(&[&fx.owners[0], &fx.owners[1], &fx.owners[2]]);
+    let o = mr(&verify(&fx, &["--against", &md1, "--seeds", &seeds]));
     code(&o, 0);
     assert_eq!(last_line(&o), "verify: passed", "{}", all(&o));
+    let o = mr(&verify(&fx, &["--against", &md1]));
+    code(&o, 0);
+    let want = format!("{} seats @0, @1, @2: ", crate::fj1_common::NO_KEY_AT);
+    assert!(last_line(&o).starts_with(&want), "{}", all(&o));
 }
 
 // ---- Review r1 fold (agent-reports/whole-diff-mr-JF7-importants-r1.md) ----

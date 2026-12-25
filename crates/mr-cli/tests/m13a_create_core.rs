@@ -1053,7 +1053,7 @@ fn mr_a_create_refuses_over_limit_template() {
     code(&o, 2);
     assert!(
         err(&o).lines().any(|l| l
-            == "mr: md-codec's mint policy refuses this card's payload: not sane miniscript: At least one spend path exceeds the resource limits(stack depth/satisfaction size..)"),
+            == "mr: slot 0, epoch 0: the member is not valid miniscript policy: not sane miniscript: At least one spend path exceeds the resource limits(stack depth/satisfaction size..)"),
         "{}",
         err(&o)
     );

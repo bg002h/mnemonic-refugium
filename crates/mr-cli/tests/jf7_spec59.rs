@@ -614,7 +614,7 @@ fn jf7_r72_seat_check_value_is_32_hex() {
 /// Spec §5c: the untied refusal, to the end of the heir clause's command.
 fn untied_refusal(i: u8, k: usize, id: &str, x: &str) -> String {
     format!(
-        "seat @{i}: filled by plate {k}, but nothing on this card ties this key to this wallet: give the `--seat-check` value your kit notes give for set {id}, seat @{i} (for an extra plate, the value on its label); if seat @{i} is your own seed's, give the seed with `--seeds`, which ties it; otherwise, if the kit notes give no seat check for seat @{i} nor for any other seat of set {id}, they predate seat checks: re-print them from the kit's re-mint note (`create` or `upgrade` again, which gives the same card); if they give none for this seat only, compare this plate's seat check, {x}, with the seat holder's, and give the holder's (for a sealed or executor-mode heir's seat, which prints none: give the record form of the xpub on the heir's seat-key line, brought from the heir's kit, as HEIR_RECORD, with KIT_SEEDS and KIT_PLATES this kit's seeds and plates, to `mr verify MR1_CARD --seeds - --keys KIT_PLATES \"HEIR_RECORD\"` (at its seeds prompt, KIT_SEEDS) and read the seat check it prints, or re-mint the kit notes"
+        "seat @{i}: filled by plate {k}, but nothing on this card ties this key to this wallet: give the `--seat-check` value your kit notes give for set {id}, seat @{i} (for an extra plate, the value on its label); if seat @{i} is your own seed's, give the seed with `--seeds`, which ties it; otherwise, if the kit notes give no seat check for seat @{i} nor for any other seat of set {id}, they predate seat checks: re-print them from the kit's re-mint note (`create` or `upgrade` again, which gives the same card); if they give none for this seat only, compare this plate's seat check, {x}, with the seat holder's, and give the holder's (for a sealed or executor-mode heir's seat, which prints none: give the record form of the xpub on the heir's seat-key line, brought from the heir's kit, as HEIR_RECORD, with KIT_SEEDS and KIT_PLATES this kit's seeds and plates, to `mr verify MR1_CARD --network testnet --seeds - --keys KIT_PLATES \"HEIR_RECORD\"` (at its seeds prompt, KIT_SEEDS) and read the seat check it prints, or re-mint the kit notes"
     )
 }
 
@@ -767,7 +767,7 @@ fn jf7_r72_checklist_and_verify_ending_give_every_seat_key() {
     ));
     code(&o, 0);
     assert!(
-        last_line(&o).contains("for a sealed or executor-mode heir's seat, the seat check printed by `mr verify MR1_CARD --seeds - --keys KIT_PLATES \"HEIR_RECORD\"` (at its seeds prompt, KIT_SEEDS; HEIR_RECORD the record form of the xpub on the heir's seat-key line, brought from the heir's kit, and KIT_SEEDS and KIT_PLATES this kit's seeds and plates), or re-minted kit notes"),
+        last_line(&o).contains("for a sealed or executor-mode heir's seat, the seat check printed by `mr verify MR1_CARD --network testnet --seeds - --keys KIT_PLATES \"HEIR_RECORD\"` (at its seeds prompt, KIT_SEEDS; HEIR_RECORD the record form of the xpub on the heir's seat-key line, brought from the heir's kit, and KIT_SEEDS and KIT_PLATES this kit's seeds and plates), or re-minted kit notes"),
         "{}",
         all(&o)
     );
@@ -971,9 +971,11 @@ fn jf7_r71_against_fingerprint_only_line() {
         "{}",
         all(&o)
     );
-    // Two cards with no xpub that compare a fingerprint keep the bare pass.
+    // Two cards with no xpub that compare a fingerprint: no word of the md1
+    // card's xpubs; no plate, record or seed was compared.
     let md1 = fx.card().md1_00().expect("md1").strings.join(" ");
     let o = mr(&verify(&fx, &["--against", &md1]));
     code(&o, 0);
-    assert_eq!(last_line(&o), "verify: passed", "{}", all(&o));
+    let want = format!("{} seats @0, @1, @2: ", crate::fj1_common::NO_KEY_AT);
+    assert!(last_line(&o).starts_with(&want), "{}", all(&o));
 }

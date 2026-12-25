@@ -761,6 +761,11 @@ pub fn run(
     // a shape of the card uses, do not count; the branches below add what
     // the others did compare.
     let mut compared = a.set_id.is_some() || a.digest.is_some() || md1.is_some();
+    // The first card's seats at which a given plate, record or seed was
+    // compared (or fills the seat).
+    let mut met_here = std::collections::BTreeSet::new();
+    // The other cards' seats a `--seat-check` value covers.
+    let mut by_value = std::collections::BTreeSet::new();
     if inputs_given {
         let run = SeatRun {
             card: &card,
@@ -828,6 +833,16 @@ pub fn run(
         let warnings = seating
             .apply_seat_checks(&checks, false)
             .map_err(Failure::no)?;
+        let paths = run_sc.paths()?;
+        met_here.extend(seating.seed_seats.iter().map(|x| x.seat));
+        met_here.extend((0..n).filter(|&i| {
+            let at = usize::from(i);
+            seating.seats[at].as_ref().is_some_and(|f| {
+                keys.inputs
+                    .iter()
+                    .any(|k| k.path == paths[at] && seat::same_xpub(&k.xpub, &f.xpub))
+            })
+        }));
         let mut first = Counted::at_used_seats(&run_sc, &seating, &keys.inputs)?;
         first.values = seating.compared_checks(&checks);
         compared |= first.any();
@@ -886,6 +901,7 @@ pub fn run(
             )?);
         }
         let other = other?.1;
+        by_value = other.seats;
         others.extend(other.cards);
         counted.extend(other.counted);
         untied.extend(seating.untied.iter().copied());
@@ -1022,6 +1038,26 @@ pub fn run(
             &silent,
         ));
     }
+    // The seats at which nothing the holder holds was compared: the bare
+    // "verify: passed" is for a run that compared a plate, record or seed at
+    // every seat. Beside another ending they are named on a line above it.
+    let unmet = seats_without_a_key(
+        &ChainFills::new(&cards, network)?,
+        &ch,
+        &met_here,
+        &by_value,
+        &keys_given,
+        seeds_given.as_deref().unwrap_or(&[]),
+    )?;
+    let passes = some_left || !untied.is_empty() || qualified.is_some();
+    let any_met = compared || !others.is_empty() || !untied.is_empty();
+    let first_met = compared || digest_names_first(&ch, &cards, &others);
+    if !unmet.is_empty() && any_met && (passes || !first_met) {
+        r.line(format!(
+            "no plate, record or seed was compared at {}",
+            seats_named(&unmet)
+        ));
+    }
     if !untied.is_empty() {
         // Nothing failed, but nothing ties these seats' keys to this
         // wallet: exit 0 (the spec's failures are a closed list), never the
@@ -1031,7 +1067,7 @@ pub fn run(
         if let Some(q) = qualified {
             r.warn(q);
         }
-        r.line(closing_line(&untied));
+        r.line(closing_line(&untied, network));
         return Ok(crate::app::exit_codes::SUCCESS);
     }
     if let Some(q) = qualified {
@@ -1040,9 +1076,13 @@ pub fn run(
     }
     let value_given = inputs_given || !a.seat_checks.seat_check.is_empty();
     let several = cards.len() > 1;
+    if !unmet.is_empty() && first_met && !some_left {
+        r.line(unmet_pass(&unmet));
+        return Ok(crate::app::exit_codes::SUCCESS);
+    }
     r.line(if some_left && (compared || !others.is_empty()) {
         NOT_EVERYTHING_PASS
-    } else if compared || digest_names_first(&ch, &cards, &others) {
+    } else if first_met {
         "verify: passed"
     } else if !others.is_empty() {
         FIRST_CARD_PASS
@@ -1055,6 +1095,113 @@ pub fn run(
         }
     });
     Ok(crate::app::exit_codes::SUCCESS)
+}
+
+/// The seats some shape of the first card or of another live card uses and at
+/// which no given plate, record or seed was compared: the first card's as
+/// "@1" (`met_here` holds its others), another card's, where the first card
+/// does not use the same seat, as "@3 of card 2", its place in the run. A
+/// seat of two cards is the same only where both have its letter and path and
+/// declare the same key there. Another card's seat is compared where a given
+/// key or seed has the xpub the card carries for it or, where it carries
+/// none, a seed has the fingerprint it declares; `by_value` holds the seats a
+/// matching `--seat-check` value of that card covers. Such a value alone, a
+/// digest or an md1 card compares no plate.
+fn seats_without_a_key(
+    f: &ChainFills,
+    ch: &mr_codec::chain::Chain,
+    met_here: &std::collections::BTreeSet<u8>,
+    by_value: &std::collections::BTreeSet<(usize, u8)>,
+    keys: &[mr_codec::plates::KeyInput],
+    seeds: &[mr_codec::seeds::Seed],
+) -> Result<Vec<String>, Failure> {
+    let hot = |c: usize, i: usize| {
+        let letter = f.cards[c].seat_letters[i];
+        f.scs[c].hot.filter(|h| h.child_letter == letter)
+    };
+    let same = |(c, i): (usize, usize), (d, j): (usize, usize)| {
+        let at = |c: usize, i: usize| {
+            let sc = &f.scs[c];
+            (sc.keyed_xpub(i as u8), sc.fingerprint(i as u8))
+        };
+        let ((x, x_fp), (y, y_fp)) = (at(c, i), at(d, j));
+        i == j
+            && f.cards[c].seat_letters[i] == f.cards[d].seat_letters[j]
+            && f.paths[c][i] == f.paths[d][j]
+            && hot(c, i) == hot(d, j)
+            && x_fp == y_fp
+            && match (x, y) {
+                (Some(x), Some(y)) => seat::same_xpub(&x, &y),
+                (x, y) => x.is_none() && y.is_none(),
+            }
+    };
+    let met = |c: usize, i: usize| -> Result<bool, Failure> {
+        let (sc, path, seat) = (&f.scs[c], &f.paths[c][i], i as u8);
+        let own = sc.keyed_xpub(seat);
+        if by_value.contains(&(c, seat))
+            || own.is_some_and(|x| {
+                keys.iter()
+                    .any(|k| k.path == *path && seat::same_xpub(&x, &k.xpub))
+            })
+        {
+            return Ok(true);
+        }
+        let slot = [mr_codec::plates::Slot {
+            seat,
+            path: path.clone(),
+            fingerprint: sc.fingerprint(seat),
+        }];
+        for s in seeds {
+            if seat::is_at_one_of(sc, f.network, s, &slot)? {
+                return Ok(true);
+            }
+        }
+        Ok(false)
+    };
+    let mut out = Vec::new();
+    let mut seen: Vec<(usize, usize)> = Vec::new();
+    for c in 0..f.cards.len() {
+        if c > 0 && (ch.is_retired(c) || ch.dup_of(c).is_some()) {
+            continue;
+        }
+        for i in (0..f.cards[c].seat_letters.len()).filter(|&i| f.uses(c, i)) {
+            if seen.iter().any(|&s| same(s, (c, i))) {
+                continue;
+            }
+            seen.push((c, i));
+            if c == 0 {
+                if !met_here.contains(&(i as u8)) {
+                    out.push(format!("@{i}"));
+                }
+            } else if !met(c, i)? {
+                out.push(format!("@{i} of card {}", c + 1));
+            }
+        }
+    }
+    Ok(out)
+}
+
+/// "seat @1", or "seats @1, @2".
+fn seats_named(seats: &[String]) -> String {
+    format!(
+        "seat{} {}",
+        if seats.len() == 1 { "" } else { "s" },
+        seats.join(", ")
+    )
+}
+
+/// `verify`'s pass when every value given was compared, but no plate, record
+/// or seed at the seats `unmet`.
+fn unmet_pass(unmet: &[String]) -> String {
+    let advice = if unmet.len() == 1 {
+        "To check that seat too, add its mk1 plate or device record with --keys, or its seed with --seeds"
+    } else {
+        "To check those seats too, add their mk1 plates or device records with --keys, or their seeds with --seeds"
+    };
+    format!(
+        "verify: passed, but no plate, record or seed was compared at {}: a wrong or missing key plate there would not show here. {advice}",
+        seats_named(unmet)
+    )
 }
 
 /// `verify`'s pass when some given value was compared and another was
@@ -1158,6 +1305,7 @@ const CARDS_ONLY_PASS: &str = "verify: passed, but only the cards themselves wer
 /// stubs of every card given.
 struct ChainFills<'c> {
     cards: &'c [mr_codec::card::Card],
+    network: Network,
     scs: Vec<mr_codec::seating::SeatingCard>,
     paths: Vec<Vec<bitcoin::bip32::DerivationPath>>,
     stubs: Vec<mr_codec::plates::CardStubSet>,
@@ -1178,6 +1326,7 @@ impl<'c> ChainFills<'c> {
             .collect::<Result<Vec<_>, _>>()?;
         Ok(ChainFills {
             cards,
+            network,
             scs,
             paths,
             stubs,
@@ -1625,19 +1774,26 @@ fn other_card_seat_checks(
 }
 
 /// The heir clause both forms of [`closing_line`] end with (spec §7
-/// `verify`, review r204 M-1, M-2).
-const HEIR_FALLBACK: &str = "for a sealed or executor-mode heir's seat, the seat check printed by `mr verify MR1_CARD --seeds - --keys KIT_PLATES \"HEIR_RECORD\"` (at its seeds prompt, KIT_SEEDS; HEIR_RECORD the record form of the xpub on the heir's seat-key line, brought from the heir's kit, and KIT_SEEDS and KIT_PLATES this kit's seeds and plates), or re-minted kit notes; a line with no fingerprint, on a card made with `--no-fingerprints`, gives the record `[00000000/PATH]XPUB`, 00000000 standing for the missing fingerprint)";
+/// `verify`, review r204 M-1, M-2), its command with the card's network off
+/// mainnet.
+fn heir_fallback(network: Network) -> String {
+    let on = network.off_main_flag();
+    format!(
+        "for a sealed or executor-mode heir's seat, the seat check printed by `mr verify MR1_CARD{on} --seeds - --keys KIT_PLATES \"HEIR_RECORD\"` (at its seeds prompt, KIT_SEEDS; HEIR_RECORD the record form of the xpub on the heir's seat-key line, brought from the heir's kit, and KIT_SEEDS and KIT_PLATES this kit's seeds and plates), or re-minted kit notes; a line with no fingerprint, on a card made with `--no-fingerprints`, gives the record `[00000000/PATH]XPUB`, 00000000 standing for the missing fingerprint)"
+    )
+}
 
 /// `verify`'s closing line on a run that passes with untied seats (spec §7
 /// `verify`, journeys r6 R6-1).
-fn closing_line(untied: &[u8]) -> String {
+fn closing_line(untied: &[u8], network: Network) -> String {
+    let heir = heir_fallback(network);
     if let [i] = untied {
         format!(
-            "verify: passed, but seat @{i} is only filled: nothing on this card ties its key to this wallet; compare its seat check with its holder's, and give your kit notes' `--seat-check` value for it, or, for an extra plate, the value on its label (if they give none, the value `mr verify` with that seat's seed prints on its seed line, or on its device record's line (where this card declares no master fingerprint for that seat, only the device record this kit keeps for it, never a new export: nothing checks a new export's passphrase there, and a wrong one gives another key that its own value ties); {HEIR_FALLBACK}"
+            "verify: passed, but seat @{i} is only filled: nothing on this card ties its key to this wallet; compare its seat check with its holder's, and give your kit notes' `--seat-check` value for it, or, for an extra plate, the value on its label (if they give none, the value `mr verify` with that seat's seed prints on its seed line, or on its device record's line (where this card declares no master fingerprint for that seat, only the device record this kit keeps for it, never a new export: nothing checks a new export's passphrase there, and a wrong one gives another key that its own value ties); {heir}"
         )
     } else {
         format!(
-            "verify: passed, but seats {} are only filled: nothing on this card ties their keys to this wallet; compare their seat checks with their holders', and give your kit notes' `--seat-check` values for them, or, for extra plates, the values on their labels (if they give none, the values `mr verify` with those seats' seeds prints on their seed lines, or on their device records' lines (where this card declares no master fingerprint for a seat, only the device record this kit keeps for it, never a new export: nothing checks a new export's passphrase there, and a wrong one gives another key that its own value ties); {HEIR_FALLBACK}",
+            "verify: passed, but seats {} are only filled: nothing on this card ties their keys to this wallet; compare their seat checks with their holders', and give your kit notes' `--seat-check` values for them, or, for extra plates, the values on their labels (if they give none, the values `mr verify` with those seats' seeds prints on their seed lines, or on their device records' lines (where this card declares no master fingerprint for a seat, only the device record this kit keeps for it, never a new export: nothing checks a new export's passphrase there, and a wrong one gives another key that its own value ties); {heir}",
             untied
                 .iter()
                 .map(|i| format!("@{i}"))

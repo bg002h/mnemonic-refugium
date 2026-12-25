@@ -1102,3 +1102,4 @@
 ["verify_chain_only_another_card_compared_names_the_first", "not printed"]
 ["verify_wrong_key_at_a_keyed_seat_refused_with_a_seat_missing", "not printed"]
 ["verify_unbound_record_on_a_shared_path_refused_as_a_plate", "not printed"]
+["heir_command_runs_as_printed", "printed"]

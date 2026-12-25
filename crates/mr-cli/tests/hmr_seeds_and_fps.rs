@@ -1,6 +1,6 @@
 //! `create --addendum-to` given the seed of a seat its shapes do not use, and
 //! the fingerprints `upgrade`'s witness and `verify --against` compare (errata
-//! E121, E122). Public test seeds, testnet only.
+//! E-HMA-4 to E-HMA-6). Public test seeds, testnet only.
 
 use crate::fj1_common::{
     A_ROLES, HN_ROLES, a_args, create, err as err_, hn, key, n, out, roles, s, shapes, word1, words,
@@ -30,6 +30,8 @@ fn hmr_addendum_takes_the_hot_parents_seed() {
         a.push("--keys".to_owned());
         a.extend([key('B', 0, 0), key('G', 3, 0)]);
         a.extend(roles(&[HN_ROLES[0], HN_ROLES[1], "dan=cosigner:G"]));
+        // Seat @0 spends alone on HN and is in this quorum (E-CMP-4).
+        a.push("--hot-cold-seed".to_owned());
         a
     };
     let without = create(&args(&words('G', 3)));

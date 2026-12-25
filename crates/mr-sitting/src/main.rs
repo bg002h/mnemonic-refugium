@@ -178,9 +178,9 @@ mod cli {
         KitView {
             #[arg(long, value_name = "FILE")]
             kit: PathBuf,
-            /// Network for the decoded wallet description.
-            #[arg(long, default_value = "signet")]
-            network: mr_codec::Network,
+            /// The network the wallet was made for: main, signet, testnet or regtest. Not needed where the kit's key plates are for mainnet.
+            #[arg(long, value_parser = parse_network)]
+            network: Option<mr_codec::Network>,
         },
         /// Overwrite the SeedHammer's kit payload with random bytes (in BOOTSEL).
         KitWipe,

@@ -12,8 +12,10 @@
   were not moved with them, so `keep off` could remove another person's key than the one it named, with exit status 0 and
   no warning. Each row now goes with its leaf, one line says when the order changed, and the sheet for making the card
   again prints the order that the card has. If you have such a card, made from a rows file, with a leaf typed before one
-  of a lower seat: read its slot table with `mr decode` and compare it with what you meant. A template given on the
-  command line, a first block and `slots none` or `slots classic` were right.
+  of a lower seat: read its slot table with `mr decode` and compare it with what you meant. The sheet of
+  such a card, typed into this version, makes a card with another digest: to make that same card again, type the template
+  and the rows in the order that its slot table prints. A template given on the command line, a first block and
+  `slots none` or `slots classic` were right.
 - `mr create` and `mr upgrade` refuse a template that is itself malleable miniscript, which Bitcoin Core refuses, exit
   status 2. They made a card of it, and `mr export` then put its descriptors into the scan calls, so Core refused the scan
   of every other shape too. `mr export` now leaves such a member of an existing card out and names it.
@@ -26,6 +28,25 @@
   every key. It passed such cards.
 - `mr create --addendum-to` takes the seeds of seats that the new shapes do not use, the parent of the hot child included.
   It refused them with a reason that was not true.
+- **`mr address` and `mr member` ignored a record that disproved a seed.** On a card without fingerprints, with
+  `--accept-unconfirmed-seeds`, a device record given with `--keys` that did not match the seed at its seat was dropped
+  with no word, and the address of the wrong seed or passphrase was printed. Such a record is now refused, exit status 1,
+  with or without that flag, and so is one that gives the seat's key another master fingerprint. If you took an address
+  with that flag, take it again with the seat's record.
+- **`mr-sitting` could take a damaged binary seed scan for another seed.** A `raw12` or `raw24` scan that lost one byte
+  and ended in CR LF was read as a whole seed ending in CR. A scan whose last seed byte is a line end is now taken only
+  before CR LF, and any other is asked for again. If you brought a seed with `raw12` or `raw24`, compare its words with
+  your backup.
+- **`mr verify` says at which seats no key was compared.** A run given only a digest, or the key of one seat, ended
+  "verify: passed", which reads as if every key plate had been checked. It now ends "verify: passed, but no plate, record
+  or seed was compared at seats @1, @2: ...", exit status 0. The bare "verify: passed" means that a plate, record or seed
+  was compared at every seat.
+- `mr create --addendum-to` asks for `--hot-cold-seed`, exit status 8, when a seed spends alone on one card of the set
+  and sits in a quorum on another. Before, only the shapes of one card were tested together.
+- The command that `mr verify`, `mr member` and `mr address` print for a sealed heir's seat names the network off
+  mainnet; without it the command failed on a signet, testnet or regtest card.
+- `mr-sitting kit-view` no longer assumes signet. It takes mainnet from the kit's key plates, and asks for `--network`
+  where they do not say which network the wallet is for. A `--network` that contradicts the plates is refused.
 
 ## mr [0.1.0-alpha.6] — 2026-12-24
 

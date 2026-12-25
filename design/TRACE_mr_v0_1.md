@@ -2247,7 +2247,7 @@ guard a build property the spec states no text for.
 | §4 | L3986 | "prints it, with the typed `@j` printed beside each `@i` (*default*," | (review M13a I-1) a guardrail warning (a marked row's reorder) names each seat once, typed beside stored, never mapped twice | W | M13a | m13a_fold_typed_policy_warning |  |
 | §4 | L3986 | "prints it, with the typed `@j` printed beside each `@i` (*default*," | (review M13a I-1) the letter-reuse warning and its kit note map this card's seat and leave the other set's seat in that set's numbering | W | M13a | m13a_fold_typed_letter_reuse_warning |  |
 | §4 | L3986 | "prints it, with the typed `@j` printed beside each `@i` (*default*," | (review M13a I-1) the collision refusal maps this card's seat and leaves the sibling's seat in its own numbering | P | M13a | m13a_fold_typed_other_card_seat_unmapped |  |
-| §7 create | L8531 | "cannot be signed by a standard signer either; `mr` refuses the member" | (review M13a I-2; E47 order of the run) the reviewer's `thresh` template with a hot child is refused on its spending cost before the report: no card, md1, set id, kit, `mk encode`, bundle list, cheap wallet or checklist on stdout, no child's words on stderr | P | M13a | m13a_fold_cost_refusal_before_report |  |
+| §7 create | L8531 | "cannot be signed by a standard signer either; `mr` refuses the member" | (review M13a I-2; E47 order of the run) the reviewer's `thresh` template with a hot child is refused (by the row check of slot 0, which comes before its spending cost, E-HMA-2) before the report: no card, md1, set id, kit, `mk encode`, bundle list, cheap wallet or checklist on stdout, no child's words on stderr | P | M13a | m13a_fold_cost_refusal_before_report |  |
 | — | — | — | (review M13a I-3; E47) a refused `--bundle-account` value of seed words or a tprv is named by its kind, never echoed (not 12 characters of it) on either stream | P | M13a | m13a_fold_no_echo_bundle_account |  |
 | — | — | — | (review M13a I-3; E47) a refused `--role` value of seed words or a tprv is named by its kind, never echoed (not 12 characters of it) on either stream | P | M13a | m13a_fold_no_echo_role |  |
 | — | — | — | (review M13a I-3; E47) a refused `--hot-child` value of seed words or a tprv is named by its kind, never echoed (not 12 characters of it) on either stream | P | M13a | m13a_fold_no_echo_hot_child |  |
@@ -2281,7 +2281,7 @@ text for.
 | §7 | L27544 | "`--passphrase <n>=-` asks for it on stdin (§5c, E91)" | (review M13a r2 r2-n-1; E47) SIGTSTP at the prompt stops the run with the echo restored; after the shell turns the echo on, SIGCONT turns it off again and the passphrase is not shown | A | M13a | m13a_fold_r2_stop_continue_keeps_echo_off |  |
 | §7 | L27544 | "`--passphrase <n>=-` asks for it on stdin (§5c, E91)" | (review M13a r2 r2-m-4; E47) the warning printed before the question when the echo cannot be turned off, and none for a stdin that is not a terminal | O | M13a | m13a_fold_r2_echo_shown_warning |  |
 | §7 create | L8306 | "after merging entries given twice (a repeated flag is merged and" | (review M13a r2 r2-n-2; E47) the merge note of a `--bundle-account` given twice prints once, just before "bundle list: 1 entry", and not on a run refused later (`--horizon 5`) | O | M13a | m13a_fold_r2_bundle_merge_note_with_list |  |
-| — | — | — | (review M13a r2 r2-n-3; E47 order of the run) a hot-child run refused on its spending cost or a guardrail (the minimum delta) asks no device name; one with no such refusal asks it (FIX_stdio_contract D1: run off a terminal, so no question text is printed) | P | M13a | m13a_fold_r2_questions_after_template_refusals |  |
+| — | — | — | (review M13a r2 r2-n-3; E47 order of the run) a hot-child run refused by the row check of slot 0 (E-HMA-2) or a guardrail (the minimum delta) asks no device name; one with no such refusal asks it (FIX_stdio_contract D1: run off a terminal, so no question text is printed) | P | M13a | m13a_fold_r2_questions_after_template_refusals |  |
 
 ### Added by the M13a review r3 fold (`agent-reports/whole-diff-mr-M13a-r3.md`)
 
@@ -15812,9 +15812,45 @@ Rows in `crates/mr-cli/tests/hmr_rows_turned.rs`, `hmr_member_rows.rs` and `hmr_
 | §5a | L13965 | "`export` names the skipped members by slot" | a card of an ordinary and a malleable shape, written by hand: exit 0, shape 1's slot 0 named on both streams and in no call; `--next` prints its descriptors apart | P | FIX | hmr_export_leaves_a_malleable_slot_0_out_and_names_it | GREEN |
 | §5a | L13918 | "A recovery verb names a slot whose row fails them in §4's warning" | the malleable shape alone: `decode` and `verify` name slot 0; `export` prints none of its descriptors and says that no member is scanned | P | FIX | hmr_readers_name_a_malleable_slot_0 | GREEN |
 | §7 `create` *Spending cost* | L29960 | "counts a heavier way that no signer takes" | five templates and rows with a useless lock beside an `or_c` or an `andor` mint | P | FIX | hmr_a_useless_lock_does_not_stop_create | GREEN |
-| §5c | L18179 | "On an addendum the hot seat is the live base card's" | an addendum of a hot-seat card with the hot parent's seed given: the card of the run without it; `verify` with that seed passes | P | FIX | hmr_addendum_takes_the_hot_parents_seed | GREEN |
+| §5c | L18179 | "On an addendum the hot seat is the live base card's" | an addendum of a hot-seat card, made with `--hot-cold-seed` (E-CMP-4), with the hot parent's seed given: the card of the run without it; `verify` with that seed passes | P | FIX | hmr_addendum_takes_the_hot_parents_seed | GREEN |
 | §5d | L21189 | "fills that seat by the fingerprint the chain declares for it" | an addendum with the seed of a seat it does not use: the card of the run without it | P | FIX | hmr_addendum_takes_the_seed_of_an_unused_seat | GREEN |
 | §7 `upgrade` | L30140 | "A key written below its seat's path is compared as its seat's." | the wallet's descriptor with seat @0's key at another full path, then one step lower: with `deadbeef` on a keyed and an unkeyed seat exit 1; the right card mints | P | FIX | hmr_witness_with_another_origin_is_compared | GREEN |
 | §7 `upgrade` | L30144 | "so only the check by the seat's holder can find a wrong one" | an unkeyed md1, a witness key without its origin, then a funded address: the line for each such seat; none where the witness shows it, a seed proves it or the md1 keys the seat | P | FIX | hmr_witness_that_shows_no_fingerprint_is_said | GREEN |
 | §7 `upgrade` | L30148 | "the wallet that gave the witness holds a wrong one, and a signer finds its key by it; correct it there" | `deadbeef` in the witness and the seat's seed: the card, and the warning; the right witness: none | P | FIX | hmr_witness_a_seed_disproves_is_said | GREEN |
 | §7 `verify` | L31045 | "and the fingerprints both declare" | `deadbeef` on a card that keys @0 only against the full md1, and on the full card against an md1 that keys @0 only: exit 1; the right card passes | P | FIX | hmr_against_compares_both_fingerprints_of_one_key | GREEN |
+
+## FIX what was not compared (errata E-CMP)
+
+Rows above whose expected ending this changes. Where a row's run compares no
+plate, record or seed at some seat, its bare "verify: passed" is now E-CMP-6's
+line: `jf7_i_5_against_with_fingerprints_on_both_sides_keeps_the_bare_pass`
+(bare with a seed at every seat), `jf7_r71_against_fingerprint_only_line`,
+`ssv_card_check_first_create`, `ssv_card_check_runs_on_remint`,
+`ssv_card_check_upgrade`, `p13s_move_step2_text`,
+`p13s_move_step2_cosigner_runs`, `p13s_addition_step2_runs`,
+`p13s_successor_step2_runs`, `b3_at5_verify_step_endings` and the rows of
+`verify_card_only.rs`. `b3_at4_kept_record_runs` and
+`p13s_at4_passphrase_unchecked_runs`: a seed and a record that disagree exit 1
+(E-CMP-1), not 8. The addenda AH, RA and RSA are made with `--hot-cold-seed`
+(E-CMP-4).
+
+| Spec | Line | Quote | Row | Kind | Phase | Test | Status |
+|---|---|---|---|---|---|---|---|
+| §5c | L17310 | "is refused, exit 1, whether or not the card declares a fingerprint for" | a card without fingerprints, a wrong seed and the right record at seat @1: `address` and `member` exit 1 with no address and no descriptor printed, with and without `--accept-unconfirmed-seeds`; the right seed: exit 0 | P | FIX | record_disproves_seed_on_a_card_without_fingerprints | GREEN |
+| §5c | L17310 | "is refused, exit 1, whether or not the card declares a fingerprint for" | the right seed with a wrong passphrase: the same, "a passphrase was given" | P | FIX | record_disproves_passphrase_on_a_card_without_fingerprints | GREEN |
+| §5c | L17310 | "gives the seat's key another master fingerprint than the seed or" | the right key with another fingerprint: exit 1; with 00000000: exit 0 | P | FIX | record_with_another_fingerprint_than_the_seed_refused | GREEN |
+| §5c | L17310 | "gives the seat's key another master fingerprint than the seed or" | a plate fills the seat: a record of another key, or of the key with another fingerprint: exit 1 | P | FIX | record_compared_with_the_plate_that_fills_the_seat | GREEN |
+| §5c | L17310 | "is refused, exit 1, whether or not the card declares a fingerprint for" | a hot child's seat, the record of another child: exit 1 | P | FIX | record_disproves_the_hot_child | GREEN |
+| §5c | L17310 | "is refused, exit 1, whether or not the card declares a fingerprint for" | a card with fingerprints, a record of another key and fingerprint: exit 1 | P | FIX | record_of_another_key_beside_a_declared_fingerprint_refused | GREEN |
+| §5c | L17310 | "is refused, exit 1, whether or not the card declares a fingerprint for" | two seats on one path: records in either order pass; the key of neither: exit 1 | P | FIX | record_on_a_shared_path_compared_with_every_seat_there | GREEN |
+| §7 `verify` | L30886 | "(off mainnet with ` --network <net>` after MR1_CARD" | the heir's command `verify`, `address` and `member` print, run as printed on signet, testnet and mainnet cards: exit 0 | O | FIX | heir_command_runs_as_printed | GREEN |
+| §6 | L25453 | "shapes together with those of the live cards of its chain" | a seed alone on the card and in a quorum on the addendum, or the reverse: exit 8, no card; with `--hot-cold-seed`: minted, the accepted line printed | P | FIX | hot_cold_seed_asked_for_over_a_card_and_its_addendum | GREEN |
+| §6 | L25453 | "shapes together with those of the live cards of its chain" | alone on one addendum and in a quorum on the next: the same | P | FIX | hot_cold_seed_asked_for_across_two_addenda | GREEN |
+| §6 | L25453 | "is not asked for again" | a card made with the flag, and its addendum: no flag needed | O | FIX | hot_cold_seed_not_asked_again_for_what_a_given_card_was_made_with | GREEN |
+| §6 | L25453 | "shapes together with those of the live cards of its chain" | alone on both cards: no flag needed | O | FIX | hot_cold_seed_not_asked_for_where_no_seed_is_both | GREEN |
+| §7 `verify` | L30977 | "passed, but no plate, record or seed was" | a keyed card, a digest alone or one seat's key: exit 0 and the line naming the other seats; a key at every seat: "verify: passed" | O | FIX | verify_names_the_seats_nothing_was_compared_at | GREEN |
+| §7 `verify` | L30977 | "those seats are named on the line before" | beside another ending: the line above it | O | FIX | verify_names_the_uncompared_seats_above_another_ending | GREEN |
+| §7 `verify` | L30977 | "<n> its place in the run, and exits 0" | a chain, the first card's seats compared: the other card's seat is named "of card 2" | O | FIX | verify_chain_names_the_uncompared_seats_of_another_card | GREEN |
+| §7 `verify` | L30987 | "At another card's seat a key or seed is compared only where it has the" | the replaced card first, its successor with letter F at a new round: a seed F whose xpub, or fingerprint where no xpub is carried, is not that card's is named there; its own passes; a card with neither names every seat | O | FIX | verify_chain_seed_that_fits_a_later_seat_by_letter_only_is_not_compared | GREEN |
+| §7 `verify` | L30984 | "same seat only where both give it one letter and path and declare the" | a successor with another xpub at the first card's seat @1: "@1 of card 2" is named, by seeds and by records | O | FIX | verify_chain_later_card_with_another_key_at_the_same_seat_is_named | GREEN |
+| §7 `verify` | L30987 | "of the fingerprint it declares there" | a later hot seat: the parent's right child passes; another E's child, or no fingerprint, is named | O | FIX | verify_chain_later_hot_seat_is_compared_by_its_child | GREEN |
