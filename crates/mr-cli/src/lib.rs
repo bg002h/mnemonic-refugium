@@ -34,7 +34,7 @@ pub mod units;
 pub mod upgrade;
 pub mod verify;
 pub mod vocab;
-#[cfg(not(unix))]
+#[cfg(windows)]
 mod winacl;
 
 use common::{CardString, Failure, Report, ReportWrite};
