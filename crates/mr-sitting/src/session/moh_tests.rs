@@ -3120,6 +3120,7 @@ fn moh_b12_local_no_printer() {
     let _ = s.moh_show_tiles(&tiles);
     drop(s);
     let all = fold(&plain(&frames));
+    assert!(all.contains("Creator recovery sheet | ALL HOLDERS' SECRETS"));
     assert!(all.contains("This sheet holds every seed"));
     assert!(all.contains("T text"));
     assert!(!all.contains("P print"));

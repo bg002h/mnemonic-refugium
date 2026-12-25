@@ -940,11 +940,11 @@ impl Session<'_, '_> {
         &mut self,
         tiles: &[crate::tui::recovery_sheet::Tile<'_>],
     ) -> R<()> {
-        let title = B12_SHOWS;
+        let title = format!("Creator recovery sheet | ALL HOLDERS' SECRETS | {B12_SHOWS}");
         {
             loop {
                 let action = self.ui.recovery_sheet(
-                    title,
+                    &title,
                     tiles,
                     crate::tui::recovery_sheet::SheetMode::OwnerHeir {
                         printer: self.moh_b.printer,
