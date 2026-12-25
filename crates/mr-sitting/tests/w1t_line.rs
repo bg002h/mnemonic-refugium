@@ -331,7 +331,7 @@ fn ms_w1t_practice_dirs() {
     assert!(!r.err.contains("already exists"), "no ST-PR-05: {r:?}");
     assert!(
         r.err.contains(&format!(
-            "practice files go into {}: the plan refugium-plan-70000007.txt now",
+            "practice files go into {}: the plan refugium-plan-70000007.txt and approval now; the hand-back, result and closing files as the sitting goes on",
             emu.display()
         )),
         "ST-PR-08: {r:?}"
