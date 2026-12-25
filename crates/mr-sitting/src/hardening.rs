@@ -514,6 +514,12 @@ pub fn valve_gate(ui: &mut dyn crate::net::Ui) -> Consent {
     c
 }
 
+/// Select mainnet for a single test driver without affecting another test.
+#[cfg(test)]
+pub(crate) fn test_mainnet() {
+    TEST_MAINNET.with(|v| v.set(true));
+}
+
 #[cfg(test)]
 mod tests {
     use super::{Steps, harden_with};
@@ -726,10 +732,4 @@ mod tests {
         );
         assert!(err.is_empty());
     }
-}
-
-/// Select mainnet for a single test driver without affecting another test.
-#[cfg(test)]
-pub(crate) fn test_mainnet() {
-    TEST_MAINNET.with(|v| v.set(true));
 }
