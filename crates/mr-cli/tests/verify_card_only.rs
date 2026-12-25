@@ -1956,3 +1956,33 @@ fn verify_chain_keyless_first_card_ends_as_before() {
         .go();
     ends(&o, &uncompared(&["@2 of card 2"]));
 }
+
+#[test]
+fn address_addendum_does_not_use_parent_only_record() {
+    // a_args fixes the addendum at multi(2,@0,@3). Parent seat @1 is absent.
+    let (parent, addendum, _) = three();
+    let address = Cmd::new("address")
+        .card(&addendum)
+        .net()
+        .flag_card(&parent)
+        .seeds(&[words('B', 0), words('G', 3)])
+        .with(&["--kits-updated", &addendum.digest])
+        .with(&["--epoch", "0", "--slot", "0", "--index", "0"])
+        .tip();
+    let alone = address.go();
+    code(&alone, 0);
+    let receive = |o: &Output| {
+        out(o)
+            .lines()
+            .filter(|line| line.starts_with("address (receive, index 0,"))
+            .map(str::to_owned)
+            .collect::<Vec<_>>()
+    };
+    let lines = receive(&alone);
+    assert_eq!(lines.len(), 1, "one receive address");
+    for key in [rec('C', 1, 0), wrong('C', 1, 0)] {
+        let supplied = Cmd(address.0.clone()).keys(&[key]).go();
+        code(&supplied, 0);
+        assert_eq!(receive(&supplied), lines);
+    }
+}
