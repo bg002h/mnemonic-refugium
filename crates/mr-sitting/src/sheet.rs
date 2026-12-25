@@ -1253,6 +1253,38 @@ mod tests {
     use qrcodegen_no_heap::{QrCode, QrCodeEcc, Version};
 
     #[test]
+    fn only_exact_ms1_counts_for_creator_verification() {
+        let line = include_str!("../../../testdata/version-rule.tsv")
+            .lines()
+            .find(|line| line.starts_with("ms1-ok-entropy\t"))
+            .unwrap();
+        let plate = line.split('\t').nth(3).unwrap();
+        let meta = r#"{"scope":"creator"}"#;
+        let digest = crate::session::sha256_hex(meta.as_bytes());
+        let part = format!("refugium-sheet-v1 {digest} 1/1\n{meta}");
+        let read = |s: &str| {
+            classify(vec![
+                Zeroizing::new(part.as_bytes().to_vec()),
+                Zeroizing::new(s.as_bytes().to_vec()),
+            ])
+            .unwrap()
+        };
+        let exact = read(plate);
+        assert_eq!(exact.canonical_ms1, 1);
+        assert_eq!(exact.creator_manifest().unwrap().as_str(), meta);
+        // Whitespace is accepted by the text reader but is not an exact photo record.
+        let padded = format!("{plate} ");
+        assert!(crate::brought::parse(&padded).is_ok());
+        let sheet = read(&padded);
+        assert_eq!(sheet.canonical_ms1, 0);
+        assert_eq!(sheet.seeds.len(), 1);
+        assert_eq!(
+            sheet.creator_manifest().unwrap_err(),
+            "Unexpected QR record on the creator sheet."
+        );
+    }
+
+    #[test]
     fn rotated_png_sheet_keeps_raw_entropy_and_merges_equivalent_codes() {
         let short = [0, 3, 13, 10, 27, 255, 1, 7, 14, 0, 80, 91, 12, 19, 0, 1];
         let long = [0xff; 32];
