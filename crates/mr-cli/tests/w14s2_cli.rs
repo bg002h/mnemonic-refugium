@@ -2508,13 +2508,23 @@ fn run_qgf_checklist_lines(
         .filter(|l| l.starts_with("seat key: "))
         .collect();
     assert_eq!(lines.len(), 1, "{lines:?}");
-    // One folder per test process: nextest runs the two tests that call this at once, and a
-    // shared `dana.txt` was truncated by one while the other's `mr` read it.
-    let dir = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!(
-        "w14s2_closing_checklist_runs-{}",
-        std::process::id()
-    ));
-    std::fs::create_dir_all(&dir).expect("scratch dir");
+    // nextest isolates processes. A sequence also isolates threads under cargo test.
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    static NEXT: AtomicUsize = AtomicUsize::new(0);
+    let root = std::path::Path::new(env!("CARGO_TARGET_TMPDIR"));
+    std::fs::create_dir_all(root).unwrap();
+    let dir = loop {
+        let candidate = root.join(format!(
+            "w14s2_closing_checklist_runs-{}-{}",
+            std::process::id(),
+            NEXT.fetch_add(1, Ordering::Relaxed)
+        ));
+        match std::fs::create_dir(&candidate) {
+            Ok(()) => break candidate,
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
+            Err(e) => panic!("scratch dir: {e}"),
+        }
+    };
     let file = dir.join("dana.txt");
     std::fs::write(&file, lines.join("\n") + "\n").expect("seat lines");
     let line = s1_checklist_line(
@@ -2528,6 +2538,8 @@ fn run_qgf_checklist_lines(
             ("THEIR_KIT_SEAT_LINES", vec![file.display().to_string()]),
         ],
     ));
+    std::fs::remove_file(file).unwrap();
+    std::fs::remove_dir(dir).unwrap();
     (open, sealed)
 }
 
