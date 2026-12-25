@@ -551,10 +551,13 @@ fn sit_after_lock(a: &SitArgs, pr: Option<&crate::practice::Run>) -> Result<u8, 
     // nothing and shows no SI-0 screen.
     // A practice shows only public values, so its line mode is allowed.
     if offline.is_some() && !tui_mode && pr.is_none() {
-        return Err(Refusal(
-            "Use a terminal for approved wallet creation and creator-sheet verification.".into(),
-            X::REFUSED,
-        ));
+        const NOTICE: &str =
+            "Use a terminal for approved wallet creation and creator-sheet verification.";
+        // When only stderr is redirected, show this fixed notice on the terminal too.
+        if std::io::stdin().is_terminal() && std::io::stdout().is_terminal() {
+            let _ = crate::net::say_to(&mut std::io::stdout().lock(), NOTICE);
+        }
+        return Err(Refusal(NOTICE.into(), X::REFUSED));
     }
     // A practice keeps no power-loss note: it delivers nothing a desktop imports.
     if let (Some(o), None) = (route2, pr) {
