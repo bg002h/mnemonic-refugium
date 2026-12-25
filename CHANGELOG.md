@@ -1,6 +1,10 @@
 # Changelog
 
-## mr [Unreleased]
+## mr [0.1.0-alpha.8] — 2026-12-25
+
+Pre-release; not v0.1.0. This is unfinished alpha software and not for use: never give it a real seed phrase, private
+key or passphrase, and never keep bitcoin with what it makes. It has not been audited and it has known, unfixed
+defects (see the caution in the README).
 
 **A card that 0.1.0-alpha.7 made can be wrong although the run succeeded. Check yours before a deposit.**
 
