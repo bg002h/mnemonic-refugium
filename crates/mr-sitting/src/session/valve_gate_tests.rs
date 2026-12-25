@@ -740,3 +740,23 @@ fn mismatched_phone_block_has_no_success_banner() {
     );
     assert!(!ui.said.iter().any(|s| s.starts_with("BANNER ")));
 }
+
+#[test]
+fn partial_photo_feedback_keeps_the_version_sentence() {
+    let line = include_str!("../../../../testdata/version-rule.tsv")
+        .lines()
+        .find(|l| l.starts_with("ms1-version-2\t"))
+        .unwrap();
+    let fields: Vec<_> = line.split('\t').collect();
+    let png = sheet_png("partial-version", &[&seed(1), fields[3].as_bytes()]);
+    let mut ui = Script::new(&["photo", &png, "single"]);
+    let mut s = series_session(&mut ui, &[seed(1), seed(2)]);
+    assert!(s.read_seed_series(&[0, 1]).is_ok());
+    drop(s);
+    let _ = std::fs::remove_file(&png);
+    assert!(
+        ui.said
+            .iter()
+            .any(|line| line.contains(fields[4]) && line.contains("1 unrecognized QR record"))
+    );
+}
