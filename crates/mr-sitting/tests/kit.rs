@@ -1393,7 +1393,12 @@ fn ms_kit_signal_unlinks_device_file() {
         );
     }
     // A signal during `picotool version` (call 1), before any device step: ST-KIT-14.
+    let plan = common::fixture("kit-two-cards.txt");
     for (args, done) in [
+        (
+            vec!["kit-write", "--kit", plan.to_str().unwrap()],
+            "written",
+        ),
         (vec!["erase-sealed"], "erased"),
         (vec!["kit-wipe"], "written"),
     ] {
