@@ -5007,10 +5007,19 @@ fn grade_heir_file_replace_hard_link_keeps_other_name() {
 fn grade_heir_file_failed_replacement_leaves_no_temp() {
     use std::os::unix::process::CommandExt;
     let fx = Fx::new(OH);
-    let dir = heir_path("grade_heir_no_temp_dir");
+    // Never inspect or clean a previous run's directory.
+    let dir = (0..1000)
+        .find_map(|i| {
+            let dir = std::path::Path::new(env!("CARGO_TARGET_TMPDIR"))
+                .join(format!("grade-heir-{}-{i}", std::process::id()));
+            match std::fs::create_dir(&dir) {
+                Ok(()) => Some(dir),
+                Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => None,
+                Err(e) => panic!("create test directory: {e}"),
+            }
+        })
+        .expect("fresh heir export directory");
     let path = dir.join("h.txt");
-    let _ = std::fs::remove_file(&path);
-    let _ = std::fs::create_dir(&dir);
     let p = path.to_string_lossy().into_owned();
     code(&grade_heir_export(&fx, &p), 0);
     let mut a = args("export", &fx.strings(), &[]);
