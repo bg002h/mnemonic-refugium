@@ -7064,7 +7064,7 @@ this card's kit``; `verify` fails ``…; plate <k> carries <s>: a plate of
 another card, or minted wrong: plate <k> looks like another card's plate
 (stub <s>, fp <fp>): check that you hold this card's kit; re-mint a plate
 only if it is this card's`` (`StubMismatchVerify`'s new `foreign`). A
-plate whose fingerprint is the seat's keeps "re-mint that plate before
+plate whose fingerprint is the seat's first gets the kept-seat reminder to retry with `--card PREDECESSOR` before "re-mint that plate before
 engraving". Row `jf2_17_other_cards_plate_named`. Re-pinned:
 `m10a_stub_mismatch_verify_fails` (field only).
 

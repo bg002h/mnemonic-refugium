@@ -2396,7 +2396,7 @@ pub enum Error {
     /// looking like another card's (errata E52 R2-17, journey J7 N5).
     #[error(
         "verify fails: the mk1 plates are not bound to this card: its (0, 0) stub is {expected}; {plates}: {}",
-        if foreign.is_empty() { format!("re-mint {} before engraving", if plates.contains("; ") { "those plates" } else { "that plate" }) } else { format!("{}; re-mint a plate only if it is this card's", foreign_plate_text(foreign)) }
+        if foreign.is_empty() { format!("for a kept seat, retry with --card PREDECESSOR first. Otherwise re-mint {} before engraving", if plates.contains("; ") { "those plates" } else { "that plate" }) } else { format!("{}; re-mint a plate only if it is this card's", foreign_plate_text(foreign)) }
     )]
     StubMismatchVerify {
         /// The card's stub, 8 hex digits.

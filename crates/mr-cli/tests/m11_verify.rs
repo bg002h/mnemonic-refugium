@@ -718,7 +718,7 @@ fn m11_verify_stub_keyed_template_id() {
     has(
         &o,
         &format!(
-            "its (0, 0) stub is {both}; plate 1 carries 01020304: re-mint that plate before engraving"
+            "its (0, 0) stub is {both}; plate 1 carries 01020304: for a kept seat, retry with --card PREDECESSOR first. Otherwise re-mint that plate before engraving"
         ),
     );
     // The surplus-plate set-aside: a plate carrying the template id at a
