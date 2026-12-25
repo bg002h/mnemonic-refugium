@@ -1311,3 +1311,51 @@ fn ms_print_purge_si10_sheet_line() {
     }
     let _ = std::fs::remove_dir_all(&d);
 }
+
+#[test]
+fn ms_r2_plate_titles_and_public_readback() {
+    let mut ui = t(true, &[], &[], None);
+    {
+        let mut x = r2(&mut ui, None);
+        x.made = vec![seed(&x, 'C', 0x22)];
+        for plate in [Plate::Root(1), Plate::Hot] {
+            x.plates = vec![PlateRec {
+                title: "Paper C".into(),
+                plate,
+                key: 0,
+                state: State::Pending,
+                show_only: false,
+                shown: false,
+                steel: Steel::Owed,
+            }];
+            x.plate_seed_form(0, false);
+            x.plate_seed_form(0, true);
+        }
+    }
+    assert_eq!(ui.forms.len(), 4);
+    for ((title, prompt, _), (want, medium)) in ui.forms.iter().zip([
+        ("Check root 1 from its backup", "Paper C"),
+        ("Check root 1 from its backup", "ROOT 1: OFFLINE PC"),
+        ("Check the phone wallet seed", "Paper C"),
+        ("Check the phone wallet seed", "HOT SEED C"),
+    ]) {
+        assert_eq!(title, want);
+        assert!(prompt.starts_with(&format!("Use {medium}.")), "{prompt}");
+    }
+    let mut ui = t(true, &s(&["", "", "", MR1_B, "a", MR1_A]), &[], None);
+    {
+        let mut x = r2(&mut ui, None);
+        let _ = x.backups_r2(inv(vec![item(
+            "Bob",
+            "Refugium card (mr1) part 1 of 1",
+            MR1_A,
+        )]));
+    }
+    assert!(ui.forms.is_empty());
+    assert!(ui.said.iter().any(|line| line.contains("this is not")));
+    assert!(
+        ui.said
+            .iter()
+            .any(|line| line.contains("is checked: it matches"))
+    );
+}
