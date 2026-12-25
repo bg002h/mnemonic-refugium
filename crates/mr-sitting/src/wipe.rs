@@ -1355,6 +1355,11 @@ fn fallback_code(code: u8, ram_failed: bool) -> u8 {
     wiped_code(code, ram_failed)
 }
 
+#[cfg(test)]
+pub(crate) fn pending_contains(text: &str) -> bool {
+    PENDING.lock().unwrap().iter().any(|t| t == text)
+}
+
 /// Keeps `text` until the session has shown it, as the wipe's texts are: a signal fallback that
 /// ends the process first prints it above its own (ST-HARD-07, E-SIT-71).
 pub fn keep_text(text: &str) {

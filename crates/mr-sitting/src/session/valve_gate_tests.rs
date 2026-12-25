@@ -670,3 +670,73 @@ fn ms_eos_strict_st_hard_07_next() {
         assert!(!t.contains("To go on"), "{t}");
     }
 }
+
+#[test]
+fn marked_session_queues_lock_failure_for_fallback() {
+    let mut ui = Script::tui(&[]);
+    let mut s = Session::new(inputs(plan_c()), &mut ui);
+    crate::valve::mark_stopping_for_test(libc::ENOMEM);
+    let notice = s.st_hard_07();
+    assert!(!wipe::pending_contains(&notice));
+    assert_eq!(s.stopped(), 32);
+    assert!(wipe::pending_contains(&notice));
+    crate::valve::clear_stopping_for_test();
+    wipe::wipe_texts_shown();
+    drop(s);
+    assert!(ui.said.contains(&notice));
+}
+
+#[test]
+fn mismatched_phone_block_has_no_success_banner() {
+    use mr_codec::seeds::{Seed, SeedLanguage};
+    use mr_codec::sitting::handback::{HandBack, Hot};
+    let p = mr_codec::sitting::plan::parse(include_bytes!("../../tests/fixtures/plan-full.txt"))
+        .unwrap();
+    let entropy = [1; 16];
+    let plate = mr_codec::root::entropy_plate_string(&entropy).unwrap();
+    let seed = Seed::from_entropy(SeedLanguage::English, &entropy, "").unwrap();
+    let keys = p
+        .hot
+        .as_ref()
+        .unwrap()
+        .paths
+        .iter()
+        .map(|path| {
+            let key = seed
+                .xpub_at(&path.parse().unwrap(), p.network.parse().unwrap())
+                .unwrap();
+            format!(
+                "[{}/{}]{key}",
+                seed.master_fingerprint(),
+                path.trim_start_matches("m/")
+            )
+        })
+        .collect();
+    let h = HandBack {
+        network: p.network.clone(),
+        plan_id: "00000000".into(),
+        plan_sha256: "0".repeat(64),
+        made_by_version: "0".into(),
+        made_by_commit: "0".repeat(8),
+        networked: false,
+        roots: vec![],
+        keys: vec![],
+        practice: false,
+        hot: Some(Hot {
+            letter: 'B',
+            words: 24,
+            index: 0,
+            word1: char::from(b'A' + mr_codec::seeds::letter_of(&entropy)).to_string(),
+            parent_passphrase: false,
+            seat: None,
+            keys,
+            verified: None,
+        }),
+    };
+    let mut ui = Script::tui(&[&plate, ""]);
+    let result = crate::verify::run(&p, &h, Some(crate::verify::Selector::Hot), &mut ui);
+    assert!(
+        matches!(result, Err(crate::verify::Stop(t,1)) if t.contains("it records 24 words, and this plate has 12"))
+    );
+    assert!(!ui.said.iter().any(|s| s.starts_with("BANNER ")));
+}
