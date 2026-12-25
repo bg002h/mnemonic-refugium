@@ -2561,6 +2561,25 @@ mod blob_rows {
     /// V2-A's 52 header bytes (S1b 14.9).
     const V2A_HEADER: &str = "4d4e454d424c4f4202010106000927c0feedfeedfeedfeedfeedfeedfeedfeedfacefacefacefacefaceface00000000000000f2";
 
+    #[test]
+    fn section_bounds_before_length_and_kdf() {
+        for offset in [44, 48] {
+            for size in [8190_u32, 8191, 8192] {
+                let mut header = unhex(V2A_HEADER);
+                header[offset..offset + 4].copy_from_slice(&size.to_be_bytes());
+                let error = blob::open(&header, BEEF6).unwrap_err();
+                if size <= 8191 {
+                    assert!(matches!(error, BlobError::Truncated));
+                }
+                assert_eq!(
+                    matches!(error, BlobError::SectionSize),
+                    size > 8191,
+                    "offset {offset}, size {size}, got {error}"
+                );
+            }
+        }
+    }
+
     fn hexs(b: &[u8]) -> String {
         use std::fmt::Write;
         b.iter().fold(String::new(), |mut s, x| {
