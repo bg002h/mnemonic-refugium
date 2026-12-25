@@ -693,3 +693,18 @@ fn separate_chunk_sets_do_not_create_conflicting_slots() {
     assert_eq!(crate::sheet::unread_cards(&[&a[0], &b[0]]), (vec![], None));
     assert_eq!(crate::sheet::unread_cards(&[&a[0], &a[1]]).0.len(), 2);
 }
+
+#[test]
+fn kit_keeps_version_refusal_even_when_each_chunk_has_a_good_pair() {
+    let a = row("mr1-ok-two-chunks");
+    let b = [body(&a[0], 1), body(&a[1], 1)];
+    // Model two readable pairs sharing a set id, with unreadable cross-pairs.
+    let decision = crate::sheet::judge_cards(&[&a[0], &b[0], &a[1], &b[1]], |pair| {
+        ((pair[0] == a[0]) != (pair[1] == a[1])).then(|| Some("unsupported".to_owned()))
+    });
+    assert!(decision.0.is_empty());
+    assert_eq!(
+        crate::kit::refusal(decision).as_deref(),
+        Some("unsupported")
+    );
+}

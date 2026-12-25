@@ -896,8 +896,13 @@ pub fn kit_view(kit: &Path, network: Option<mr_codec::Network>) -> u8 {
 /// The strings are put together from any choice of the ones given (R49).
 pub(crate) fn unread_card(card: &[String]) -> Option<String> {
     let card: Vec<&str> = card.iter().map(String::as_str).collect();
-    on_codec_stack(|| crate::sheet::unread_cards(&card).1)
+    on_codec_stack(|| refusal(crate::sheet::unread_cards(&card)))
         .unwrap_or_else(|| Some("there is no memory to read it".to_owned()))
+}
+
+// Even a choice made entirely of otherwise usable strings can require a newer reader.
+pub(crate) fn refusal((_, refused): (Vec<Option<String>>, Option<String>)) -> Option<String> {
+    refused
 }
 
 /// Runs `read` on a thread with the stack mr's calls need; `None` if it could not run.

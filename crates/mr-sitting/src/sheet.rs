@@ -264,6 +264,13 @@ const MAX_CARD_CHOICES: usize = 256;
 /// sentence of any choice, whether or not a string is blamed for it, or the
 /// sentence for a set with too many ways.
 pub(crate) fn unread_cards(strings: &[&str]) -> (Vec<Option<String>>, Option<String>) {
+    judge_cards(strings, crate::kit::card_fault)
+}
+
+pub(crate) fn judge_cards(
+    strings: &[&str],
+    judge: impl Fn(&[String]) -> Option<Option<String>>,
+) -> (Vec<Option<String>>, Option<String>) {
     use mk_codec::string_layer::{StringLayerHeader, decode_string};
     use std::collections::{BTreeMap, BTreeSet};
     let mut faults = Vec::new();
@@ -361,7 +368,7 @@ pub(crate) fn unread_cards(strings: &[&str]) -> (Vec<Option<String>>, Option<Str
                 .collect();
         }
         for card in choices {
-            match crate::kit::card_fault(&card) {
+            match judge(&card) {
                 None => good.extend(card),
                 Some(sentence) => {
                     refused = refused.or_else(|| sentence.clone());
