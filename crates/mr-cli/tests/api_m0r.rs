@@ -3117,3 +3117,39 @@ fn m0r_create_typed_outcome_as_create() {
         assert_eq!(lines, vec![t.closing_checklist.clone()], "{name}");
     }
 }
+
+#[test]
+fn m0r_current_only_marked_sibling_and_default_are_reported() {
+    let mut fx = oh(&["keep shift:+1", "keep shift:+2"]);
+    fx.own_wallet = Some(vec![
+        OwnMark::Unmarked,
+        OwnMark::Marked {
+            open_consent: false,
+        },
+    ]);
+    let mut req = current_req(&fx, years(5), None);
+    req.shape = Some(0);
+    let answer = api_current(&fx, req).unwrap();
+    assert_eq!(answer.shape, 0);
+    assert!(answer.notes.is_empty());
+    assert_eq!(
+        answer
+            .slots
+            .iter()
+            .map(|s| (s.slot, s.own_wallet))
+            .collect::<Vec<_>>(),
+        [(0, false), (2, true)]
+    );
+}
+
+#[test]
+fn m0r_current_time_members_end_at_the_2038_boundary() {
+    // Same post-2038 tip and time-only policy as m11_current_vec_tip_2038_time_card.
+    let fx = time_card();
+    let mut req = current_req(&fx, years(1), None);
+    req.tip.height = 1_500_000;
+    req.tip.time = 2_200_000_000;
+    let a = api_current(&fx, req).unwrap();
+    assert_eq!(a.slots.len(), 1);
+    assert_eq!(a.slots[0].result, SlotResult::TimeMembersEnded);
+}
