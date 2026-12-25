@@ -529,7 +529,7 @@ fn fn_body(files: &[(PathBuf, String)], name: &str) -> Option<String> {
     let sig = format!("fn {name}(");
     for (_, t) in files {
         if let Some(at) = t.find(&sig) {
-            let rest = &t[at..];
+            let rest = t[at..].replace("\r\n", "\n");
             let end = rest.find("\n}\n").unwrap_or(rest.len());
             return Some(rest[..end].to_owned());
         }
@@ -1397,4 +1397,13 @@ fn fi_root_report_seats_lines_j3b_no_seat_shape() {
             "shape 2: root 2 makes seats @4 and @5",
         ],
     );
+}
+
+#[test]
+fn pointer_body_stops_at_crlf_brace() {
+    let files = [(
+        PathBuf::new(),
+        "fn first() {\r\n}\r\nfn second() {\r\n}\r\n".to_owned(),
+    )];
+    assert_eq!(fn_body(&files, "first").as_deref(), Some("fn first() {"));
 }
