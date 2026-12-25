@@ -4698,7 +4698,9 @@ impl Session<'_, '_> {
         self.plates[i].shown = true;
         self.say_words(&words);
         self.say(&tail);
-        self.say(ST_UI_01);
+        if !self.ui.is_tui() {
+            self.say(ST_UI_01);
+        }
         let key = self.plates[i].key;
         let title = self.made[key].name.clone();
         let ms1 = Zeroizing::new(

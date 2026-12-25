@@ -1289,7 +1289,7 @@ Each id occurs once in this table; an id also in base §15 is a rewrite ("replac
 | ST-SF-08 | T | `Check root <n> from its backup`; `Check the phone wallet seed`; `Check seed <L> from its backup` (the readback form's title, by the plate) |
 | ST-SF-09 | T | `Use <PLATE>. Scan its ms1 or CompactSeedQR (hex scanner, or type raw12/raw24 for binary). Or type its <12 or 24> words from the paper or steel, not from memory.` (the readback form's instruction; `<PLATE>` is ST-PL-03's, its title; the full-screen form's ST-PL-03, §T19.9 item S) |
 | ST-SF-10 | T | `Then mr-sitting asks the passphrase of <who>` with `, then of <who>` for each further seed asked, or `No passphrase is asked for this plate` (the readback form's notice; ST-PL-03's `<next>`) |
-| ST-SW-01 | T | `Q: view backup (QR, words or text). Enter: continue with your copy.` (the screen after a seed's words, ST-PL-17 and the base's words screens, that opens the backup viewer; §T19.9 item V) |
+| ST-SW-01 | T | `Q: view backup (QR, words or text). Enter: continue.` (the screen after a seed's words, ST-PL-17 and the base's words screens, that opens the backup viewer; §T19.9 item V) |
 | ST-SW-01b | T | `Q: view backup (QR, words or text) · P: print this backup · Enter: continue with your copy.` (ST-SW-01 on an approval -2 paper copy's record screen with the RAM-only folder, and no `S`: `P` prints this seed's own page; §T19.9 item V, FIX_walk_qr3_backups_1212 §W5) |
 | ST-QV-01 | T | `Q QR   C cell   T record   D decoded   Esc back` (the backup viewer's key line, row H-1; §T19.9 item V) |
 | ST-QV-02 | T | `F ms1 for text scanners   Up/Down scroll` (row H of a seed's viewer in CompactSeedQR form; `F CompactSeedQR   Up/Down scroll` in ms1 form; `[ previous record   ] next   Up/Down scroll` for a public record, kit-view) |
@@ -1407,7 +1407,7 @@ from the plates file holds only with W6 firmware, provisional, Titles Q1, §T19.
 | ST-PF-09 | T | `Nothing to fill in: mr-sitting finds the phone wallet seed itself. A real holder reads where it came from and goes on. Case: <case tags>` (the phone wallet screen, `hot <L>`) |
 | ST-PF-10 | T | `Filled in: <answer>, from the practice file and seed <L>'s BIP-85 child <i>. A real holder answers for their own seed and types the phone wallet's words from its backup. Case: <case tags>` (`hot ?`; `<answer>`: `n` at ST-HOT-09, `the phone wallet seed's 24 words` at ST-HOT-06) |
 | ST-PF-11 | T | `Shown: practice words, which are published: engrave or keep none of them; this practice's steel plates step cuts them only in the SeedHammer emulator. A real holder writes or engraves them now, seen by no one. Case: <case tags>` (every words screen; K7.8) |
-| ST-PF-12 | T | `Filled in: y. A real holder looks the plate over against this screen before answering. Case: <case tags>` (ST-PL-02) |
+| ST-PF-12 | T | `Filled in: y. Compare the plate with the words shown earlier. Type n to show them again. Case: <case tags>` (ST-PL-02) |
 | ST-PF-13 | T | `Filled in: this plate's words, as if typed from it. A real holder types them from the steel or the paper, not from memory or the screen. Case: <case tags>` (ST-PL-03, ST-PL-14) |
 | ST-PF-14 | T | `Filled in: <pp>, from the practice file. A real holder types it again, as they would to sign. Case: <case tags>` (ST-PL-15, ST-PL-16, right) |
 | ST-PF-15 | T | `Filled in: <value>, a wrong passphrase on purpose: the keys then differ, and mr-sitting says so. A real holder types it again (a). Case: <case tags>` (ST-PL-15, ST-PL-16, `check wrong-passphrase`, first time) |

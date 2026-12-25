@@ -1254,7 +1254,7 @@ impl<P: Port> Ui for Tui<P> {
             // ST-SW-01b (W5).
             "Q: view backup (QR, words or text) · P: print this backup · Enter: continue with your copy."
         } else {
-            "Q: view backup (QR, words or text). Enter: continue with your copy."
+            "Q: view backup (QR, words or text). Enter: continue."
         });
         loop {
             match self.key()? {
@@ -1809,6 +1809,18 @@ mod plain_frame_tests {
         fn event(&mut self) -> Event {
             Event::Eof
         }
+    }
+
+    #[test]
+    fn seed_viewer_continue_does_not_assume_a_plate() {
+        let mut t = Tui::with_port(Null, true);
+        let _ = t.seed_wait("seed", "", "", &[0; 16]);
+        assert!(
+            t.model
+                .body
+                .iter()
+                .any(|line| line.ends_with("Enter: continue."))
+        );
     }
 
     #[test]
