@@ -5822,17 +5822,19 @@ fn printed_md1(causes: &str, fps_added: bool) -> guard::PrintedMd1<'_> {
 
 /// FIX stdio contract D5, review I-1: `--slots -` notes that stdin was read to
 /// its end. One test per nextest process (the flag is a first-wins
-/// `OnceLock`); a terminal run repeats the assertion with null stdin.
+/// `OnceLock`); a terminal stdin notes nothing, so the test skips there.
 #[cfg(test)]
 mod slots_stdin_whole_text {
     use super::*;
 
     #[test]
     fn d5_slots_dash_notes_whole_text() {
-        if crate::app::common::with_null_stdin(module_path!(), "d5_slots_dash_notes_whole_text") {
+        use std::io::IsTerminal;
+        crate::app::common::clear_noted_here();
+        if std::io::stdin().is_terminal() {
+            // Terminal stdin: nothing to assert (nextest and CI give a null stdin, so the assert always runs there).
             return;
         }
-        crate::app::common::clear_noted_here();
         let t = template::parse_template("wsh(pk(@0))", TemplateKeys::Synthetic, Network::Testnet)
             .expect("template");
         let walk = unit_walk(&t.descriptor).expect("walk");

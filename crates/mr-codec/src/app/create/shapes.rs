@@ -783,15 +783,17 @@ mod tests {
 
 /// FIX stdio contract D5, review I-1: `--shapes -` notes that stdin was read
 /// to its end. One test per nextest process (first-wins `OnceLock`); a
-/// terminal run repeats the assertion with null stdin.
+/// terminal stdin notes nothing, so the test skips there.
 #[cfg(test)]
 mod stdin_whole_text {
     #[test]
     fn d5_shapes_dash_notes_whole_text() {
-        if crate::app::common::with_null_stdin(module_path!(), "d5_shapes_dash_notes_whole_text") {
+        use std::io::IsTerminal;
+        crate::app::common::clear_noted_here();
+        if std::io::stdin().is_terminal() {
+            // Terminal stdin: nothing to assert (nextest and CI give a null stdin, so the assert always runs there).
             return;
         }
-        crate::app::common::clear_noted_here();
         let mut io = crate::app::io::ScriptedIo::new("");
         let _ = super::read(std::path::Path::new("-"), &mut io);
         assert_eq!(

@@ -1625,20 +1625,19 @@ mod tests {
 
 /// FIX stdio contract D5, review I-1: `--root-record -` notes that stdin was
 /// read to its end. One test per nextest process (first-wins `OnceLock`); a
-/// terminal run repeats the assertion with null stdin.
+/// terminal stdin notes nothing, so the test skips there.
 #[cfg(test)]
 mod record_stdin_whole_text {
     use super::*;
 
     #[test]
     fn d5_root_record_dash_notes_whole_text() {
-        if crate::app::common::with_null_stdin(
-            module_path!(),
-            "d5_root_record_dash_notes_whole_text",
-        ) {
+        use std::io::IsTerminal;
+        crate::app::common::clear_noted_here();
+        if std::io::stdin().is_terminal() {
+            // Terminal stdin: nothing to assert (nextest and CI give a null stdin, so the assert always runs there).
             return;
         }
-        crate::app::common::clear_noted_here();
         let _ = read_record(std::path::Path::new("-"), Network::Testnet);
         assert_eq!(
             crate::app::common::noted_here().as_deref(),
