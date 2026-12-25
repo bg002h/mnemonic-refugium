@@ -542,8 +542,8 @@ mod tests {
     #[test]
     fn strict_marker_path_reads_present_dir_file_and_unreadable() {
         use std::os::unix::fs::PermissionsExt;
-        let base = std::path::PathBuf::from(format!("/dev/shm/ms-marker-{}", std::process::id()));
-        let inner = base.join("etc");
+        let base = tempfile::tempdir().expect("marker test directory");
+        let inner = base.path().join("etc");
         std::fs::create_dir_all(&inner).expect("mkdir");
         let file = inner.join("strict-memory");
         assert!(!super::marker_present(&file));
@@ -562,8 +562,9 @@ mod tests {
             std::fs::set_permissions(&inner, std::fs::Permissions::from_mode(0o755))
                 .expect("chmod");
             assert!(unreadable, "EACCES on the marker's path is strict");
+        } else {
+            eprintln!("skipped unreadable parent check because root bypasses folder permissions");
         }
-        let _ = std::fs::remove_dir_all(&base);
     }
 
     /// Strict mode stops a failed lock on a terminal too: no ST-HARD-05 question, exit 32.
