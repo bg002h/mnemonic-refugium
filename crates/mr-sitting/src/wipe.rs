@@ -540,6 +540,8 @@ fn live() -> std::sync::MutexGuard<'static, Live> {
 pub fn register_dir(d: Option<PathBuf>) {
     if let Some(dir) = &d {
         emergency_dir(dir);
+    } else {
+        EM_DIR_FD.store(NO_EM_DIR, std::sync::atomic::Ordering::SeqCst);
     }
     live().dir = d;
     refresh_emergency();
@@ -1468,8 +1470,9 @@ static EM_REPORT: std::sync::atomic::AtomicPtr<Vec<u8>> =
 /// The RAM folder's path bytes (for ST-HARD-02), leaked.
 static EM_DIR_PATH: std::sync::atomic::AtomicPtr<Vec<u8>> =
     std::sync::atomic::AtomicPtr::new(std::ptr::null_mut());
-/// The RAM folder, opened `O_DIRECTORY|O_NOFOLLOW` when it is registered; -1: none.
-static EM_DIR_FD: std::sync::atomic::AtomicI32 = std::sync::atomic::AtomicI32::new(-1);
+const NO_EM_DIR: i32 = i32::MIN;
+/// Nonnegative folder descriptor, negative open errno, or NO_EM_DIR if unregistered.
+static EM_DIR_FD: std::sync::atomic::AtomicI32 = std::sync::atomic::AtomicI32::new(NO_EM_DIR);
 /// Its parent (the runtime folder), `O_PATH|O_DIRECTORY`; -1: none.
 static EM_PARENT_FD: std::sync::atomic::AtomicI32 = std::sync::atomic::AtomicI32::new(-1);
 /// The first caller takes the emergency stop; any other parks.
@@ -1496,17 +1499,20 @@ fn emergency_dir(dir: &Path) {
     let Ok(pc) = std::ffi::CString::new(parent.as_os_str().as_bytes()) else {
         return;
     };
-    // SAFETY: NUL-terminated paths.
-    let (d, p) = unsafe {
-        (
-            libc::open(
-                c.as_ptr(),
-                libc::O_RDONLY | libc::O_DIRECTORY | libc::O_NOFOLLOW | libc::O_CLOEXEC,
-            ),
-            libc::open(
-                pc.as_ptr(),
-                libc::O_PATH | libc::O_DIRECTORY | libc::O_CLOEXEC,
-            ),
+    // SAFETY: NUL-terminated path.
+    let d = unsafe {
+        libc::open(
+            c.as_ptr(),
+            libc::O_RDONLY | libc::O_DIRECTORY | libc::O_NOFOLLOW | libc::O_CLOEXEC,
+        )
+    };
+    // Capture the folder error before opening its parent can change errno.
+    let d = if d < 0 { -em_errno() } else { d };
+    // SAFETY: NUL-terminated path.
+    let p = unsafe {
+        libc::open(
+            pc.as_ptr(),
+            libc::O_PATH | libc::O_DIRECTORY | libc::O_CLOEXEC,
         )
     };
     leak_into(&EM_DIR_PATH, dir.as_os_str().as_bytes().to_vec());
@@ -1623,6 +1629,9 @@ fn em_wipe() {
     static ZEROS: [u8; 4096] = [0; 4096];
     let dir = EM_DIR_FD.load(std::sync::atomic::Ordering::SeqCst);
     if dir < 0 {
+        if dir != NO_EM_DIR {
+            em_hard_02(b"", -dir);
+        }
         return;
     }
     let mut failed = false;
@@ -1761,6 +1770,54 @@ fn emergency_body(head: &[u8], report: &[u8]) {
 /// wipes the folder.
 #[cfg(test)]
 mod emergency_tests {
+    #[test]
+    fn emergency_directory_open_failure_is_reported_once() {
+        const NAME: &str =
+            "wipe::emergency_tests::emergency_directory_open_failure_is_reported_once";
+        if let Some(path) = std::env::var_os("MS_TEST_EM_DIR") {
+            if !path.is_empty() {
+                super::emergency_dir(std::path::Path::new(&path));
+            }
+            super::emergency_stop();
+            return;
+        }
+        let dir = tempfile::tempdir().unwrap();
+        let missing = dir.path().join("missing");
+        for registered in [false, true] {
+            let out = std::process::Command::new(std::env::current_exe().unwrap())
+                .args(["--exact", NAME, "--nocapture", "--test-threads", "1"])
+                .env(
+                    "MS_TEST_EM_DIR",
+                    if registered {
+                        missing.as_path()
+                    } else {
+                        std::path::Path::new("")
+                    },
+                )
+                .output()
+                .unwrap();
+            let err = String::from_utf8_lossy(&out.stderr);
+            if registered {
+                assert_eq!(out.status.code(), Some(32), "{err}");
+                assert_eq!(
+                    err.matches("warning: the plates file could not be wiped")
+                        .count(),
+                    1
+                );
+                assert!(
+                    err.contains(&format!(
+                        "(os error {})): delete {} now",
+                        libc::ENOENT,
+                        missing.display()
+                    )),
+                    "{err}"
+                );
+            } else {
+                assert!(out.status.success() && err.is_empty(), "{err}");
+            }
+        }
+    }
+
     /// The emergency stop says an untracked print job of a seed page, after its report.
     #[test]
     fn ms_eos_emergency_says_untracked_print_job() {
@@ -1915,7 +1972,7 @@ pub fn emergency_stop() {
     let report = em_slot(&EM_REPORT);
     if head.is_empty()
         && report.is_empty()
-        && EM_DIR_FD.load(std::sync::atomic::Ordering::SeqCst) < 0
+        && EM_DIR_FD.load(std::sync::atomic::Ordering::SeqCst) == NO_EM_DIR
     {
         return;
     }
