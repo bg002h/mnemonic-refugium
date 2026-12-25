@@ -415,6 +415,7 @@ pub struct Tui<P: Port = FdPort> {
     block_at: Option<usize>,
     seed_form: Option<seed_form::SeedForm>,
     seed_editing: bool,
+    seed_rows: Vec<usize>,
     /// The step the holder chose in the list (§T6).
     goto: Option<crate::steps::Id>,
     /// The next answer line starts as this (§T7.1).
@@ -524,6 +525,7 @@ impl<P: Port> Tui<P> {
             block_at: None,
             seed_form: None,
             seed_editing: false,
+            seed_rows: Vec::new(),
             goto: None,
             prefill: None,
             verify,
@@ -562,13 +564,13 @@ impl<P: Port> Tui<P> {
     }
 
     fn frame_now(&self) -> Zeroizing<String> {
-        if let Some((form, at)) = self.seed_form.as_ref().zip(self.block_at).filter(|_| {
+        if let Some((form, _)) = self.seed_form.as_ref().zip(self.block_at).filter(|_| {
             self.seed_editing
                 && self.model.chosen.is_none()
                 && self.model.overlay.is_none()
                 && !Model::too_small(self.size.0, self.size.1)
         }) {
-            form.frame(&self.model, self.size.0, self.size.1, at)
+            form.frame(&self.model, self.size.0, self.size.1, &self.seed_rows)
         } else {
             frame(&self.model, self.size.0, self.size.1)
         }
@@ -970,6 +972,7 @@ impl<P: Port> Tui<P> {
     }
 
     fn truncate_body(&mut self, at: usize) {
+        self.seed_rows.retain(|&row| row < at);
         self.model.body.truncate(at);
         self.model.hang.truncate(at);
     }
@@ -1112,6 +1115,10 @@ impl<P: Port> Tui<P> {
         };
         self.model.hidden = false;
         if !hold {
+            // Consent prompts and scanner messages share the body but are not seed entries.
+            if self.seed_editing && !hidden {
+                self.seed_rows.push(self.model.body.len());
+            }
             self.push_body(
                 if hidden {
                     Zeroizing::new(String::new())
@@ -1427,6 +1434,7 @@ impl<P: Port> Ui for Tui<P> {
     }
     fn block(&mut self, on: bool) {
         if on {
+            self.seed_rows.clear();
             self.block_at = Some(self.model.body.len());
         } else if let Some(at) = self.block_at.take() {
             // The lines of a multi-line answer stay until the input ends.
@@ -1859,8 +1867,13 @@ mod plain_frame_tests {
         t.seed_editing = true;
         t.block_at = Some(0);
         t.model.body = vec![Zeroizing::new("cash dog negative".to_owned())];
+        t.seed_rows.push(0);
+        t.say(crate::hardening::ST_HARD_13);
+        t.push_body(Zeroizing::new(crate::hardening::PHRASE.to_owned()), false);
         t.model.input = Some(Zeroizing::new(b"stem include".to_vec()));
         let f = t.frame_now();
+        assert!(!f.contains(crate::hardening::PHRASE));
+        assert!(!f.contains("this is a mainnet sitting"));
         assert!(f.contains("Seed words or ms1"), "not the seed form");
         assert!(
             f.contains("cash dog negative") && f.contains("stem include"),

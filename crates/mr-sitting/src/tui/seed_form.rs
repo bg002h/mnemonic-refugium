@@ -12,7 +12,7 @@ pub struct SeedForm {
 }
 
 impl SeedForm {
-    pub fn frame(&self, m: &Model, w: u16, h: u16, at: usize) -> Zeroizing<String> {
+    pub fn frame(&self, m: &Model, w: u16, h: u16, seed_rows: &[usize]) -> Zeroizing<String> {
         let w = usize::from(w);
         let h = usize::from(h);
         let left = 20;
@@ -59,7 +59,7 @@ impl SeedForm {
         // Only a passphrase is hidden, and it is never read in this form.
         let inner = width - 4;
         let mut content: Vec<Zeroizing<String>> = Vec::new();
-        for l in m.body.iter().skip(at) {
+        for l in seed_rows.iter().filter_map(|&row| m.body.get(row)) {
             content.extend(wrap(l, inner, false));
         }
         if let Some(inp) = m.input.as_ref().filter(|_| !m.hidden) {
