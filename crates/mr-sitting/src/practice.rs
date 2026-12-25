@@ -143,7 +143,7 @@ impl Run {
     /// ST-PR-08.
     pub fn st_pr_08(&self) -> String {
         format!(
-            "practice files go into {}: the plan {} now; the hand-back and the closing files as the sitting goes on",
+            "practice files go into {}: the plan {} and approval now; the hand-back, result and closing files as the sitting goes on",
             self.dir_shown,
             self.file_name("plan")
         )

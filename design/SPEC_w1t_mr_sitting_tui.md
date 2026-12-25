@@ -1392,7 +1392,7 @@ from the plates file holds only with W6 firmware, provisional, Titles Q1, §T19.
 | ST-PR-06 | E | `mr-sitting: there is no practice case <case>: mr-sitting practice lists them` (exit 2) |
 | ST-PR-07 | E | `mr-sitting: the folder <dir> does not exist` (exit 2) |
 | ST-PR-12 | E | `mr-sitting: could not make <path> (<os error>): practice writes its files into a folder it can write; give another --dir` (exit 2; the folder made without `--dir` or the plan file, §T12.1; build readings 3, ruled by the architect 2026-11-19) |
-| ST-PR-08 | T | `practice files go into <dir>: the plan <file> now; the hand-back and the closing files as the sitting goes on` (`<dir>`: `--dir`'s value as given, or the folder made, `practice-<case>` or `practice-<case>-<n>`, as named in the current folder, with no leading path; `<file>`: `refugium-plan-<plan-id>.txt`, the name alone) |
+| ST-PR-08 | T | `practice files go into <dir>: the plan <file> and approval now; the hand-back, result and closing files as the sitting goes on` (`<dir>`: `--dir`'s value as given, or the folder made, `practice-<case>` or `practice-<case>-<n>`, as named in the current folder, with no leading path; `<file>`: `refugium-plan-<plan-id>.txt`, the name alone) |
 | ST-PR-09 | T | ` [practice: <value>; press Enter to take it]` (line mode, after the prompt; `<value>`: a one-line pre-fill as is, a passphrase included; a multi-line one `<n> lines`) |
 | ST-PR-10 | T | `practice: the stored closing file for case <case> is now at <path>, as mr-gui would write it from this hand-back` |
 | ST-PR-11 | T | `practice: this run changed, so no stored closing file fits its hand-back: press s to skip the check and end the practice (line mode: type skip)` |
