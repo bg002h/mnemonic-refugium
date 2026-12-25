@@ -3761,7 +3761,7 @@ impl Session<'_, '_> {
                     } else {
                         format!(
                             "Letters already used: {}. A repeated letter ends the sitting.",
-                            or_list(&taken)
+                            and_list(&taken)
                         )
                     }
                 });
