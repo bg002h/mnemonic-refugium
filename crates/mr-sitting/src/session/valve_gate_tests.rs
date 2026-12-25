@@ -763,3 +763,14 @@ fn partial_photo_feedback_keeps_the_version_sentence() {
             .any(|line| line.contains(fields[4]) && line.contains("1 unrecognized QR record"))
     );
 }
+
+#[test]
+fn device_warning_survives_a_later_cleared_device() {
+    let mut ui = Script::new(&[]);
+    let mut s = Session::new(inputs(plan_c()), &mut ui);
+    s.device_set(Device::None);
+    assert!(wipe::device_q02().is_empty());
+    s.device_set(Device::Left);
+    s.device_set(Device::None);
+    assert!(wipe::device_q02().contains("erase-sealed"));
+}
