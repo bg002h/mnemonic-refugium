@@ -432,6 +432,11 @@ impl Fd2Writer {
     pub fn write_frame(&self, frame: &Zeroizing<String>) -> bool {
         let mut b: &[u8] = frame.as_bytes();
         while !b.is_empty() {
+            // Never retry a partial or interrupted frame once emergency
+            // restoration starts. The emergency path must not wait for us.
+            if crate::wipe::emergency_in_progress() {
+                return false;
+            }
             // SAFETY: writes from a valid slice to fd 2.
             let n = unsafe { libc::write(2, b.as_ptr().cast(), b.len()) };
             if n > 0 {

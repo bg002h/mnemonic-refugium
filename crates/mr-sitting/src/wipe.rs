@@ -1471,6 +1471,10 @@ static EM_DIR_FD: std::sync::atomic::AtomicI32 = std::sync::atomic::AtomicI32::n
 /// Its parent (the runtime folder), `O_PATH|O_DIRECTORY`; -1: none.
 static EM_PARENT_FD: std::sync::atomic::AtomicI32 = std::sync::atomic::AtomicI32::new(-1);
 /// The first caller takes the emergency stop; any other parks.
+pub(crate) fn emergency_in_progress() -> bool {
+    EM_ONCE.load(std::sync::atomic::Ordering::SeqCst)
+}
+
 static EM_ONCE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 fn leak_into(slot: &std::sync::atomic::AtomicPtr<Vec<u8>>, v: Vec<u8>) {
@@ -3091,4 +3095,14 @@ mod signal_stop_tests {
             "finished() returned while a run was live"
         );
     }
+}
+
+#[test]
+fn no_new_frame_after_emergency() {
+    use std::sync::atomic::Ordering;
+    EM_ONCE.store(true, Ordering::SeqCst);
+    let accepted =
+        crate::tui::Fd2Writer.write_frame(&zeroize::Zeroizing::new("test frame".to_string()));
+    EM_ONCE.store(false, Ordering::SeqCst);
+    assert!(!accepted);
 }
