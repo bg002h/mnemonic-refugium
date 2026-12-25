@@ -208,6 +208,29 @@ impl Session<'_, '_> {
         })
     }
 
+    /// One line for each root and seed that has a passphrase: no backup holds it.
+    fn say_passphrases_apart(&mut self) {
+        let passphrases: Vec<String> = self
+            .made
+            .iter()
+            .filter(|m| !m.pass.is_empty())
+            .map(|m| match m.kind {
+                Kind::Root { number, .. } => format!(
+                    "Root {number} has a passphrase. No backup holds it: {p} keeps it apart from the kit. Without it, root {number}'s plate regrows no seed.",
+                    p = self.person_name(&m.person)
+                ),
+                _ => format!(
+                    "Seed {l} has a passphrase. No backup holds it: {p} keeps it apart from the kit. Without it, seed {l}'s backups restore nothing.",
+                    l = m.letter,
+                    p = self.person_name(&m.person)
+                ),
+            })
+            .collect();
+        for l in passphrases {
+            self.say(&l);
+        }
+    }
+
     /// SI-8: who can recover what. `Err(Stop)` after SI-STOP-B when a path is not restorable
     /// (the skip not taken).
     pub(super) fn si8(&mut self, rows: &[RecoveryRow], skip: bool) -> R<()> {
@@ -227,6 +250,7 @@ impl Session<'_, '_> {
                 return Err(Stop);
             }
             self.moh_b13_lines();
+            self.say_passphrases_apart();
             self.say("Next, the desktop shows the wallet card (MR1) and key plates for each kit.");
             self.say("Every seed backup is made and checked. Press Enter to deliver the wallet to the desktop.");
             self.ask()?;
@@ -258,25 +282,7 @@ impl Session<'_, '_> {
                 return Err(Stop);
             }
         }
-        let passphrases: Vec<String> = self
-            .made
-            .iter()
-            .filter(|m| !m.pass.is_empty())
-            .map(|m| match m.kind {
-                Kind::Root { number, .. } => format!(
-                    "Root {number} has a passphrase. No backup holds it: {p} keeps it apart from the kit. Without it, root {number}'s plate regrows no seed.",
-                    p = self.person_name(&m.person)
-                ),
-                _ => format!(
-                    "Seed {l} has a passphrase. No backup holds it: {p} keeps it apart from the kit. Without it, seed {l}'s backups restore nothing.",
-                    l = m.letter,
-                    p = self.person_name(&m.person)
-                ),
-            })
-            .collect();
-        for l in passphrases {
-            self.say(&l);
-        }
+        self.say_passphrases_apart();
         self.say("Press Enter to deliver the wallet.");
         self.ask()?;
         Ok(())

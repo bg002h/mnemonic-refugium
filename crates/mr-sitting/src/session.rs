@@ -1286,8 +1286,14 @@ impl Session<'_, '_> {
     }
 
     /// Slot `slot` of `made` is `m` (a row done again replaces it).
-    fn set_made(&mut self, slot: usize, m: Made) {
+    fn set_made(&mut self, slot: usize, mut m: Made) {
         if slot < self.made.len() {
+            // A root shown again keeps the seeds grown from it: their rows may be passed over.
+            if let (Kind::Root { children: old, .. }, Kind::Root { children: new, .. }) =
+                (&self.made[slot].kind, &mut m.kind)
+            {
+                new.clone_from(old);
+            }
             // K7.6: a plate whose seed's entropy changed has no current steel copy, and its
             // "no steel copy" mark is void; `Steel plates` is marked `!` when it is done.
             if *self.made[slot].entropy != *m.entropy {
