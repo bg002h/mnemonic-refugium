@@ -593,6 +593,8 @@ pub fn worker_fallback_text(code: u8) -> String {
 }
 
 /// ST-END-03 with its `<replaced>` fill.
+/// Normal ordering writes the plates file only after the hand-back.
+/// Keep the plates warning for defensive callers reporting a file.
 pub fn st_end_03(plates: bool) -> String {
     let t = if plates {
         ST_END_03.replacen(

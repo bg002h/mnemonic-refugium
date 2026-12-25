@@ -267,6 +267,10 @@ line mode.
 
 ## 4. I1: the plan file (written by mr-gui, read by `sit` and `verify`)
 
+ST-END-19 follows a post-cleanup report. An early refusal which already
+ended the run without a post-cleanup report has no ST-END-19. In either
+case close the terminal window after handling secrets.
+
 ### 4.1 Text rules (I1, I2, I3, I8, I9 alike)
 
 UTF-8; LF line ends; the file ends with one LF; no BOM, tab, CR, trailing space, or empty line at
