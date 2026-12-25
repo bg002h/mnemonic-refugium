@@ -178,15 +178,15 @@ pub(crate) fn view<P: Port>(
                         }
                     }
                     Mode::Cell => {
-                        let x = cell % size;
-                        let y = cell / size;
-                        let dark = qr.as_ref().unwrap().get_module(x as i32, y as i32);
+                        let cx = cell % size;
+                        let cy = cell / size;
+                        let dark = qr.as_ref().unwrap().get_module(cx as i32, cy as i32);
                         let _ = write!(
                             frame,
                             "Row {} of {}    Column {} of {}\x1b[{};{x}H{}\x1b[{};{x}H{} of {}   P back / N next",
-                            y + 1,
+                            cy + 1,
                             size,
-                            x + 1,
+                            cx + 1,
                             size,
                             panel_y + 2,
                             if dark {
@@ -388,6 +388,12 @@ mod tests {
                             y - 3,
                             x - 3
                         )));
+                        for row in [7, 8, 10] {
+                            assert!(
+                                frame.contains(&format!("\x1b[{row};24H")),
+                                "panel row {row}"
+                            );
+                        }
                         assert_eq!(dark, frame.contains("FILL BLACK"));
                     } else {
                         assert!(!dark);
