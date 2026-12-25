@@ -336,7 +336,7 @@ fn hmr_turned_shape_says_so_and_prints_the_stored_one() {
     let b = block(T, "add-wait:4320 keep");
     let args = later_args(&b);
     let m = create(&args);
-    let line = "shape 1: the card stores this template as tr(UNSPENDABLE(liana),{pk(@0),pk(@2)}) (the leaf with the lowest seat first): typed unit 0 is unit 1, typed unit 1 is unit 0. Each row's operations moved with their units, so a row does what it says of the template as typed; every template, unit and row of this shape printed from here on is the stored one";
+    let line = "shape 1: the card stores this template as tr(UNSPENDABLE(liana),{pk(@0),pk(@2)}) (the leaf with the lowest seat first): typed unit 0 is unit 1, typed unit 1 is unit 0. Each row's operations moved with their units, so a row does what it says of the template as typed; every template, unit and row of this shape printed from here on is the stored one; to make again a card that `mr` 0.1.0-alpha.6 or earlier made of this block, put this template in the shapes file and leave the rows file as it was, for that version did not move the rows (they did what that card's slot table says)";
     assert_eq!(
         m.lines().iter().filter(|l| *l == line).count(),
         1,
@@ -616,7 +616,7 @@ fn hmr_sheet_prints_turned_rows_at_any_length() {
         )
     };
     has(&format!(
-        "the shapes file (`--shapes FILE`) and the slot rows file it names, `{f1}.stored1` (2 rows) (all printed below in full) and the slot rows file it also names, `{f2}` (1 row), too long for this sheet: keep a copy with this kit"
+        "the shapes file (`--shapes FILE`) and the slot rows file it names, `{f1}.stored1` (2 rows), all printed below in full; and the slot rows file it also names, `{f2}` (1 row), too long for this sheet: keep a copy with this kit"
     ));
     has(&format!(
         "the shapes file, each template as the card stores it (give it to `create` as `--shapes FILE`); missing here, too long for this sheet: the slot rows of `{f2}` (1 row). Keep a copy of that file with this kit"
@@ -629,4 +629,44 @@ fn hmr_sheet_prints_turned_rows_at_any_length() {
         notes[at + 1..at + 3],
         ["  add-wait:4320 keep", "  off keep"]
     );
+}
+
+/// The digest `mr` 0.1.0-alpha.6 gave the card of [`T`] and `add-wait:4320
+/// keep` as block 1 of a first card, as an addendum and as block 1 of a room
+/// successor: it did not move the rows with the leaves.
+const ALPHA6: [&str; 3] = ["9e18774107233de2", "3fa506077ec1cfbb", "edac3fbe11419233"];
+
+#[test]
+fn hmr_turned_shape_says_how_to_make_an_alpha6_card_again() {
+    let (row, base) = ("add-wait:4320 keep", n());
+    let head = "the card stores this template as ";
+    let tail = "to make again a card that `mr` 0.1.0-alpha.6 or earlier made of this block, put this template in the shapes file and leave the rows file as it was";
+    let runs = |b: &str| {
+        [
+            later_args(b),
+            addendum_args(&base, b),
+            room_args(&base, &[FIRST, b]),
+        ]
+    };
+    for (args, want) in runs(&block(T, row)).iter().zip(ALPHA6) {
+        // The sheet as alpha.6 printed it: another card, and the way to that one.
+        let m = create(args);
+        assert_ne!(m.digest, want);
+        let line = m
+            .stdout
+            .lines()
+            .find(|l| l.contains(tail))
+            .expect("the way to an alpha.6 card");
+        let at = line.find(head).expect("the template") + head.len();
+        let stored = line[at..].split(" (the leaf").next().expect("a template");
+        // Done as told: that template, the rows file as it was.
+        let i = args.iter().position(|a| a == "--shapes").expect("a file") + 1;
+        let file = std::fs::read_to_string(&args[i]).expect("the shapes file");
+        let mut again = args.clone();
+        again[i] = write_shapes_file(&file.replace(T, stored));
+        assert_eq!(create(&again).digest, want);
+    }
+    // Rows that no file holds were never read in the typed order.
+    let m = create(&later_args(&format!("{T}\nslots none")));
+    assert!(m.stdout.contains(head) && !m.stdout.contains(tail));
 }

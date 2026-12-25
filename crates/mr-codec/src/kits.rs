@@ -4769,14 +4769,15 @@ fn remint_note(
             (true, true) => "the shapes file (`--shapes FILE`, printed below in full)".to_owned(),
             (true, false) => "the shapes file (`--shapes FILE`, printed below)".to_owned(),
             (false, _) => format!(
-                "the shapes file (`--shapes FILE`) and the slot rows {} it names, {} (all printed below in full)",
+                "the shapes file (`--shapes FILE`) and the slot rows {} it names, {}, all printed below in full",
                 noun(&printed),
                 rows_files_named(&printed)
             ),
         };
         if !fit {
             item += &format!(
-                " and the slot rows {} it{} names, {}, too long for this sheet: keep a copy with this kit",
+                "{} the slot rows {} it{} names, {}, too long for this sheet: keep a copy with this kit",
+                if printed.is_empty() { " and" } else { "; and" },
                 noun(files),
                 if printed.is_empty() { "" } else { " also" },
                 rows_files_named(files)
@@ -5241,7 +5242,7 @@ fn remint_lines(
         }));
         for t in &card.remint.turned_rows {
             out.push(format!(
-                "the rows file `{}` of block {}, in the order of its template as printed above (write these rows, not the ones the run was given):",
+                "the rows file `{}` of block {}, every row, in the order of its template as printed above (write these rows, not the ones the run was given, as a file of that name in the folder where you run `mr`, or put the place you gave it in the `slots` line):",
                 t.file, t.block
             ));
             out.extend(t.rows.iter().map(|r| format!("  {r}")));

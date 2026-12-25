@@ -12,10 +12,11 @@
   were not moved with them, so `keep off` could remove another person's key than the one it named, with exit status 0 and
   no warning. Each row now goes with its leaf, one line says when the order changed, and the sheet for making the card
   again prints the order that the card has. If you have such a card, made from a rows file, with a leaf typed before one
-  of a lower seat: read its slot table with `mr decode` and compare it with what you meant. The sheet of
-  such a card, typed into this version, makes a card with another digest: to make that same card again, type the template
-  and the rows in the order that its slot table prints. A template given on the command line, a first block and
-  `slots none` or `slots classic` were right.
+  of a lower seat: read its slot table with `mr decode` and compare it with what you meant. The sheet of such a card,
+  typed into this version, makes a card with another digest. To make that same card again, put the template that
+  `mr create` then prints as the stored one in the shapes file, and leave the rows file as it was; the line that says
+  the order changed tells you so. Right all along were a template given on the command line, the first block of a first
+  card (not of an added card or a room successor), and the rows of `slots none` and `slots classic`.
 - `mr create` and `mr upgrade` refuse a template that is itself malleable miniscript, which Bitcoin Core refuses, exit
   status 2. They made a card of it, and `mr export` then put its descriptors into the scan calls, so Core refused the scan
   of every other shape too. `mr export` now leaves such a member of an existing card out and names it.

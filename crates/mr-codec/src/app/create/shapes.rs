@@ -441,11 +441,20 @@ pub(crate) fn stored_file(
     out
 }
 
-/// The report's line for a block the card stores otherwise than typed.
-pub(crate) fn stored_line(k: usize, stored: &str, turn: Option<&Turn>) -> String {
+/// The report's line for a block the card stores otherwise than typed. Up to
+/// 0.1.0-alpha.6 `create` applied a rows file to the turned leaves unmoved, so
+/// that version's re-mint sheet, typed in here, gives another digest: with a
+/// rows file of its own (`rows_file`) the line says how to make that card.
+pub(crate) fn stored_line(k: usize, block: &StoredBlock, turn: Option<&Turn>) -> String {
+    let stored = &block.template;
+    let old = if block.rows_file.is_some() {
+        "; to make again a card that `mr` 0.1.0-alpha.6 or earlier made of this block, put this template in the shapes file and leave the rows file as it was, for that version did not move the rows (they did what that card's slot table says)"
+    } else {
+        ""
+    };
     match turn {
         Some(t) => format!(
-            "shape {k}: the card stores this template as {stored} (the leaf with the lowest seat first): {}. Each row's operations moved with their units, so a row does what it says of the template as typed; every template, unit and row of this shape printed from here on is the stored one",
+            "shape {k}: the card stores this template as {stored} (the leaf with the lowest seat first): {}. Each row's operations moved with their units, so a row does what it says of the template as typed; every template, unit and row of this shape printed from here on is the stored one{old}",
             t.units()
         ),
         None => format!(

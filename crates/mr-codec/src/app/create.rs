@@ -2128,7 +2128,7 @@ fn run_numbered(
                 .find(|x| x.k == *k)
                 .and_then(|x| x.turn.as_ref()),
         };
-        r.line(shapes::stored_line(*k, &stored.template, turn));
+        r.line(shapes::stored_line(*k, stored, turn));
     }
     if !stored_otherwise.is_empty() {
         shapes_text = shapes_text.map(|t| shapes::stored_file(&t, &stored_otherwise));

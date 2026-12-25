@@ -11279,7 +11279,11 @@ their own seed and those plates.
   in card seats> (the leaf with the lowest seat first): typed unit <i> is
   unit <j>[, …]. Each row's operations moved with their units, so a row
   does what it says of the template as typed; every template, unit and row
-  of this shape printed from here on is the stored one" (where only the
+  of this shape printed from here on is the stored one", and, where the
+  block has a rows file, "; to make again a card that `mr` 0.1.0-alpha.6 or
+  earlier made of this block, put this template in the shapes file and leave
+  the rows file as it was, for that version did not move the rows (they did
+  what that card's slot table says)" (where only the
   keys of a `sortedmulti` were sorted: "shape <k>: the card stores this
   template as <template>; every template of this shape printed from here on
   is the stored one") (errata E122).
