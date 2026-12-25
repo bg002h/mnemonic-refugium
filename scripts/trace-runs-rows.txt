@@ -1018,6 +1018,8 @@
 ["sec_tl_member_for_spend_time_lock_at_tip", "printed"]
 ["m13a_create_ms1_secret_share_refused", "printed"]
 ["m13a_create_ms1_share_combine_runs", "printed"]
+# These two codec assertions pin the refusal text. The CLI runs the printed
+# command in m13a_create_ms1_share_combine_runs above.
 ["m10a_seeds_ms1_secret_share_refused", "not printed"]
 ["m10a_seeds_ms1_share_refused", "not printed"]
 ["m0r_current_facts_same_outcome", "not printed"]
