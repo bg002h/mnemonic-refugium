@@ -1,7 +1,7 @@
-//! Random chains of cards whose seats are replaced: a run that is given a
-//! replaced seat's new key makes the card, and one that is given a key of a
-//! seed another letter of the chain names makes none. Public test seeds,
-//! testnet only.
+//! Random chains of cards whose seats are replaced or added: a run that is
+//! given the right key of each new seat makes the card, and one that is given
+//! a key of a seed another letter of the chain names makes none. Public test
+//! seeds, testnet only.
 //!
 //! `MR_CHAIN_CASES` sets the number of chains, and `MR_CHAIN_SEED` the
 //! generator's seed.
@@ -178,6 +178,132 @@ fn fj1_succ_random_old_seed_makes_no_card() {
         }
     }
     eprintln!("{cases} chains: {right} runs with the right keys, {wrong} with a named seed's");
+    assert!(right > 0 && wrong > 0);
+    assert!(bad.is_empty(), "{}", bad.join("\n"));
+}
+
+/// The addendum of the last of `cards` with one shape over seat @0 and the
+/// new seats, whose letters `--word1` gives, or `--seat-map` where `typed`.
+fn addendum(
+    cards: &[Made],
+    seats: &[Seat],
+    m: usize,
+    typed: bool,
+    other: Option<(usize, String)>,
+) -> Vec<String> {
+    let live = cards.last().expect("a card");
+    let mut v = s(&["--addendum-to", &live.value(), "--no-other-addenda"]);
+    for c in &cards[..cards.len() - 1] {
+        v.extend(s(&["--card", &c.value()]));
+    }
+    if cards.len() > 1 {
+        v.push("--no-other-retired-cards".to_owned());
+    }
+    let new: Vec<String> = (m..seats.len()).map(|i| format!("@{i}")).collect();
+    v.extend(s(&[
+        "--shapes",
+        &shapes(&[&format!("wsh(multi(2,@0,{}))", new.join(","))]),
+    ]));
+    if typed {
+        let map: Vec<String> = seats.iter().map(|x| x.letter.to_string()).collect();
+        v.extend(s(&["--seat-map", &map.join(",")]));
+    }
+    for (i, x) in seats.iter().enumerate().skip(m) {
+        if typed {
+            v.extend(s(&["--accept-typed-letter", &format!("@{i}")]));
+        } else {
+            v.extend(s(&["--word1", &format!("@{i}={}", word1(x.letter, i))]));
+        }
+    }
+    v.push("--keys".to_owned());
+    for (i, x) in seats.iter().enumerate().filter(|(i, _)| *i == 0 || *i >= m) {
+        v.push(match &other {
+            Some((at, k)) if *at == i => k.clone(),
+            _ => key(x.letter, i as u8, x.round),
+        });
+    }
+    v.extend(role_args(seats));
+    v
+}
+
+#[test]
+fn fj1_add_random_old_seed_makes_no_card() {
+    let cases = number("MR_CHAIN_CASES", 12);
+    let mut r = Rng(number("MR_CHAIN_SEED", 1225));
+    let (mut right, mut wrong, mut bad) = (0, 0, Vec::new());
+    for case in 0..cases {
+        let m = 2 + r.below(2);
+        let mut free: Vec<char> = ('B'..='P').collect();
+        let mut seats: Vec<Seat> = (0..m)
+            .map(|_| Seat {
+                letter: free.remove(r.below(free.len())),
+                round: 0,
+            })
+            .collect();
+        let mut named: Vec<(char, usize)> = seats
+            .iter()
+            .enumerate()
+            .map(|(i, x)| (x.letter, i))
+            .collect();
+        let all: Vec<String> = (0..m).map(|i| format!("@{i}")).collect();
+        let map: Vec<String> = seats.iter().map(|x| x.letter.to_string()).collect();
+        let mut v = s(&[
+            "--shapes",
+            &shapes(&[&format!("wsh(multi(2,{}))", all.join(","))]),
+            "--room",
+            "8",
+            "--seat-map",
+            &map.join(","),
+            "--keys",
+        ]);
+        v.extend((0..m).map(|i| key(seats[i].letter, i as u8, 0)));
+        v.extend(role_args(&seats));
+        let mut cards = vec![create(&v)];
+        // Successors that each retire one seed, so that an addendum's cards
+        // name seeds that no seat has any more.
+        for _ in 0..1 + r.below(2) {
+            let i = r.below(m);
+            seats[i] = Seat {
+                letter: free.remove(r.below(free.len())),
+                round: seats[i].round + 1,
+            };
+            named.push((seats[i].letter, i));
+            let args = successor(&cards, &seats, &[i], None);
+            cards.push(made_from(&args, &create_output(&args)));
+        }
+        for _ in 0..1 + r.below(2) {
+            seats.push(Seat {
+                letter: free.remove(r.below(free.len())),
+                round: 0,
+            });
+        }
+        for typed in [false, true] {
+            for &(l, at) in &named {
+                let i = m + r.below(seats.len() - m);
+                let k = format!("@{i}={}", record_at(&seed(l, at), i as u8, 0));
+                let o = create_output(&addendum(&cards, &seats, m, typed, Some((i, k))));
+                wrong += 1;
+                if o.status.code() != Some(2) || out(&o).contains("card digest") {
+                    bad.push(format!(
+                        "chain {case}: seed {l} of seat @{at} at the new seat @{i}, letter {} ({}): exit {:?}",
+                        seats[i].letter,
+                        if typed { "--seat-map" } else { "--word1" },
+                        o.status.code()
+                    ));
+                }
+            }
+            let o = create_output(&addendum(&cards, &seats, m, typed, None));
+            right += 1;
+            if o.status.code() != Some(0) {
+                bad.push(format!(
+                    "chain {case}: the right keys: exit {:?}: {}",
+                    o.status.code(),
+                    err(&o)
+                ));
+            }
+        }
+    }
+    eprintln!("{cases} chains: {right} addenda with the right keys, {wrong} with a named seed's");
     assert!(right > 0 && wrong > 0);
     assert!(bad.is_empty(), "{}", bad.join("\n"));
 }

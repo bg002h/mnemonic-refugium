@@ -1141,7 +1141,7 @@ fn seat_keys(
             }
             // A replaced or added seat's new seed: no card given declares its
             // key's fingerprint for a seed of another letter.
-            if let (Some(k), Some(&l)) = (&k, ch.new_letters.get(&i)) {
+            if let (Some(k), Some(&l)) = (&k, ch.key_letters.get(&i)) {
                 let known = k.fingerprint.filter(|fp| fp.to_bytes() != [0; 4]);
                 let old = known.and_then(|fp| {
                     ch.cards.iter().find_map(|x| {

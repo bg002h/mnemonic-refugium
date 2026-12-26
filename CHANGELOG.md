@@ -9,8 +9,9 @@ What guards money:
   a 2-of-3 that decays to 1 read "@0, @1, @2" for both paths, as if all three were needed. They now read "2 of @0, @1,
   @2" and "1 of @0, @1, @2", as `mr export` does. Print the kit notes of a decaying or k-of-n wallet again.
   `mr current`, `mr member`, `mr address` and `mr decode` name the number in the same way.
-- **`mr create --supersedes` refuses the old seed's key at a replaced seat**, exit status 2. It compares the key's master
-  fingerprint with those that the cards you give declare; the refusal names the seed, the card and the path to export the
+- **`mr create` refuses an old seed's key at a seat that takes a new letter**, exit status 2: a seat that `--supersedes`
+  replaces, and one that `--addendum-to` adds. It compares the key's master fingerprint with those that the cards of the
+  chain declare, retired ones too; the refusal names the seed, the card and the path to export the
   new key at. Before, it made the card and called that seed "a new seed". A card made with `--no-fingerprints` holds
   nothing to compare.
 - **A passphrase outside 1 to 100 printable ASCII characters makes nothing new any more.** `mr create`, `mr upgrade`,

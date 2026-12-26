@@ -21557,12 +21557,14 @@ O10; owner 2026-10-13 on reviews r1 to r8):
   report a shape carried that is not.
 - **A new seat's key** (errata E145). On a later card, the key of a seat
   that takes a new letter (a seed replacement, or a seat the card adds)
-  whose master fingerprint a card given declares for a seed of another
-  letter is refused, exit 2: "seat @<i>: this key's fingerprint <fp> is
+  whose master fingerprint a card of the chain declares for a seed of another
+  letter is refused, exit 2, whether its letter comes from `--seat-map`,
+  `--word1` or `--seeds`: "seat @<i>: this key's fingerprint <fp> is
   seed <O>'s, which card <digest> gives for seat @<j>: it is not the new
   seed <L>'s key, and whoever holds seed <O> could still sign for this
-  seat; export the key at <path> from seed <L>'s signer". Retired cards
-  count. A chain without the Fingerprints TLV holds nothing to compare,
+  seat; export the key at <path> from seed <L>'s signer". Every card
+  of the chain that is given counts, the retired ones too; a `--sibling`
+  card does not, for its letters are its own. A chain without the Fingerprints TLV holds nothing to compare,
   and the line that says that nothing in the run checks the key stands.
 - **Changed seats and rounds** (review r1 I6; review r2 I-B; owner
   2026-10-13). The **changed seats** are the `--replace` seats of a
@@ -25007,7 +25009,7 @@ AT46's destroyed form, AT51) the same words. <ids> are display ids, as
      every shape of this set's chain (the predecessor's and each
      addendum's, in card seats); a room successor takes every shape from
      <file>, and one left out is dropped" (review r8 I-2 (4)); then, on
-     every form, " (… stands for what the run needs beside these: `--height H --time T`, the tip; `--keys @i=KEY` for each seat that stays, its mk1 plate or its exported key; one `--role` for each person, as the re-mint sheet of your kit notes lists them; `--no-other-cards-on-these-paths`, or `--sibling CARD` for each other card on these origin paths; and every consent flag, such as `--hot-cold-seed`, that a card of this set was made with, as its kit notes list them. The successor checks its shapes at its own tip, so
+     every form, " (… stands for what the run needs beside these: `--height H --time T`, the tip; `--keys @i=KEY` for each seat that stays, its mk1 plate or its exported key (with `--room`, only its key exported at the new round's path); one `--role` for each person, as the re-mint sheet of your kit notes lists them; `--no-other-cards-on-these-paths`, or `--sibling CARD` for each other card on these origin paths; and every consent flag, such as `--hot-cold-seed`, that a card of this set was made with, as its kit notes list them. The successor checks its shapes at its own tip, so
      it may still refuse, naming a flag and why, before anything is made:
      add the flag if you accept it, and run the command again)";
   9. the root line, when it prints (below);
