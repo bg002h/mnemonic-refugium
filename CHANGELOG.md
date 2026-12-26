@@ -44,7 +44,7 @@ The rest:
   - The worked example of "The first sitting" (`mr procedure the-first-sitting`) gives the tip, the answer about other
     cards and the slot table; the page says to bring the tip, and what the two answers are.
   - The page "An heir spending" gives the whole `mr export` line: the card, the network and the tip.
-  - The printed `importdescriptors` and `rescanblockchain` calls carry `-rpcclienttimeout=0`. A rescan takes hours;
+  - The printed `importdescriptors`, `rescanblockchain` and `scantxoutset` calls carry `-rpcclienttimeout=0`. A rescan takes hours;
     without the option `bitcoin-cli` stops waiting after 15 minutes and says that the node is not running, while the
     node goes on. If you run a line that an earlier release printed, add the option.
   - The `mk encode`, `md encode` and `md descriptor` lines end with `--accept-coin-type-mismatch` where a key path has the

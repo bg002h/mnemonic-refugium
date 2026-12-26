@@ -344,7 +344,7 @@ fn stdin_form(text: &str) -> usize {
     let mut n = 0;
     for (cmd, json) in call_blocks(text) {
         assert!(
-            cmd == "bitcoin-cli -testnet -stdin scantxoutset start"
+            cmd == "bitcoin-cli -testnet -rpcclienttimeout=0 -stdin scantxoutset start"
                 || cmd
                     == "bitcoin-cli -testnet -rpcclienttimeout=0 -rpcwallet=WALLET_NAME -stdin importdescriptors",
             "not the stdin form: {cmd}"
@@ -687,7 +687,7 @@ fn jf4_export_printed_call_runs_in_sh() {
                         );
                     } else {
                         assert_eq!(
-                            args, "-testnet\n-stdin\nscantxoutset\nstart\n",
+                            args, "-testnet\n-rpcclienttimeout=0\n-stdin\nscantxoutset\nstart\n",
                             "{}",
                             shell.0
                         );
@@ -864,7 +864,7 @@ fn jf4_export_note_grep_extracts_calls() {
                 let args = std::fs::read_to_string(rec.with_extension("args")).unwrap();
                 assert!(
                     args == "-testnet\n-rpcclienttimeout=0\n-rpcwallet=w\n-stdin\nimportdescriptors\n"
-                        || args == "-testnet\n-stdin\nscantxoutset\nstart\n",
+                        || args == "-testnet\n-rpcclienttimeout=0\n-stdin\nscantxoutset\nstart\n",
                     "{args}"
                 );
                 ran += 1;

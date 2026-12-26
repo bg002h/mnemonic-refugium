@@ -1105,7 +1105,7 @@ fn fj1_first_card_outputs_gain_only_j1_lines() {
         .into_iter()
         .map(|(k, mut r)| {
             // Keep the frozen baseline's earlier card-check wording.
-            r.stdout = g_unstage_e88(&r.stdout).replace(
+            r.stdout = g_unstage_e88(&r.stdout).replace("-rpcclienttimeout=0 ", "").replace(
                 "correct the input that differs. On every run, read the role table",
                 "correct the input that differs; otherwise, read the role table",
             );

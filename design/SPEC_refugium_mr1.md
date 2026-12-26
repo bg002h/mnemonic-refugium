@@ -33146,7 +33146,7 @@ at slot 0 draws none (*default*, E53 M-v, batch N3 choice 3). Without
     scantxoutset start '<objects>'`, which Linux refuses above 131,072
     bytes, `MAX_ARG_STRLEN`, and which the 3-of-5 preset's default scan
     already passed): `printf '%s\n' '[<objects>]' | bitcoin-cli <chain>
-    -stdin scantxoutset start`. Core's `-stdin` appends each stdin line
+    -rpcclienttimeout=0 -stdin scantxoutset start`. Core's `-stdin` appends each stdin line
     to the command's arguments, so the JSON line is `scanobjects` (or
     `importdescriptors`' `requests`); `printf` is a builtin of bash, zsh,
     sh and fish, so the JSON is never an `execve` argument and no
@@ -33170,7 +33170,8 @@ at slot 0 draws none (*default*, E53 M-v, batch N3 choice 3). Without
     `bitcoin-cli` reads every option before the command, so `-stdin`
     and the command keep their meaning). Every `bitcoin-cli` command
     `export` prints, on stdout and in the heir file, carries it so,
-    then `-rpcwallet=WALLET_NAME` where present, then `-stdin` and the
+    then `-rpcclienttimeout=0` where the call scans or rescans, then
+    `-rpcwallet=WALLET_NAME` where present, then `-stdin` and the
     command: the scan calls, the Core rescan's `importdescriptors`
     calls and the `createwallet`, `rescanblockchain` and
     `getwalletinfo` texts below. The chain option is a `bitcoin-cli`

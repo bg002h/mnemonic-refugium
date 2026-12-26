@@ -111,7 +111,10 @@ fn jf2_1_export_calls_name_network() {
                     );
                     kinds.1 += 1;
                 } else {
-                    assert_eq!(cmd, format!("bitcoin-cli {flag}-stdin scantxoutset start"));
+                    assert_eq!(
+                        cmd,
+                        format!("bitcoin-cli {flag}-rpcclienttimeout=0 -stdin scantxoutset start")
+                    );
                     kinds.0 += 1;
                 }
             }

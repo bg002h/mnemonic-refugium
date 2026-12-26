@@ -308,7 +308,7 @@ pub fn conf_note_lines(network: Network) -> Vec<String> {
 /// "Quotes"), so a JSON text holding a `'` or a `\`, or a line break (two
 /// stdin lines), is refused ([`Error::CallNotShellSafe`]): the objects
 /// `export` builds hold none (descriptors in [`h_form`], no `"` in them).
-/// `options` are the options before `-stdin` (empty for `scantxoutset`),
+/// `options` are the options before `-stdin` (empty: none),
 /// `command` the RPC and its leading arguments.
 pub fn stdin_call(options: &str, command: &str, objects: &[String]) -> Result<String, Error> {
     let opts = if options.is_empty() {
@@ -1278,7 +1278,7 @@ pub const WALLET_PLACEHOLDER: &str = "WALLET_NAME";
 /// The line before the import calls that names the placeholder.
 pub const WALLET_PLACEHOLDER_NOTE: &str = "in each `bitcoin-cli` call, replace WALLET_NAME with the name of the watch-only wallet created for this scan (`createwallet wallet_name=WALLET_NAME`, above)";
 
-/// The option of every printed call that rescans the chain: `bitcoin-cli`
+/// The option of every printed call that scans or rescans: `bitcoin-cli`
 /// stops waiting for an answer after 900 seconds unless told otherwise
 /// (`-rpcclienttimeout`, 0 for no limit) and then says that the node is not
 /// running, while a rescan takes hours and goes on in the node.

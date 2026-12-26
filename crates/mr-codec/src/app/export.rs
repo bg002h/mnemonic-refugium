@@ -3415,8 +3415,9 @@ fn quick_calls(
     r: &mut Report,
 ) -> Result<(), Failure> {
     let n = descs.len() as u64;
-    // Each call names the run's `--network` (errata E52 R2-1).
-    let opts = ex::call_options(network, "");
+    // Each call names the run's `--network` (errata E52 R2-1) and waits for its
+    // answer: a scan of many descriptors can pass 15 minutes.
+    let opts = ex::call_options(network, ex::NO_CLIENT_TIMEOUT);
     let [lo, hi] = ex::quick_range(k);
     let [plo, phi] = ex::probe_range(k);
     // Each call reads its JSON from stdin (errata E51 item 4, owner ruling
