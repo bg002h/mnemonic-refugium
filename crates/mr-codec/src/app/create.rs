@@ -4549,11 +4549,11 @@ fn run_numbered(
         .collect();
     kc.card_length = Some(card_length.clone());
     let mut kits = mr_codec::kits::build_kits(&kc, &roles).map_err(Failure::from)?;
-    // Errata E156: an addendum with no new seat whose printed checks are
-    // refused. The note stands beside the kit's check line; where a kit's
-    // notes have none (the closing list gives it), it comes first.
+    // Errata E156: an addendum whose printed checks are refused. The note
+    // stands beside the kit's check line; where a kit's notes have none (the
+    // closing list gives it), it comes first.
     let refused = match (&chain, &kc.later) {
-        (Some(ch), Some(later)) => chainrun::refused_kits(ch, &c, later, &kits, network)?,
+        (Some(ch), Some(later)) => chainrun::refused_kits(ch, &c, later, &kits, &roles, network)?,
         _ => None,
     };
     for (label, shapes) in refused.iter().flat_map(|x| &x.kits) {
@@ -5155,7 +5155,7 @@ fn run_numbered(
     r.line(kitrun::keep_old_extra_plates(!kits.extras.is_empty()));
     io.record_other_plate_lines(&kitrun::other_plate_lines(&kits, &public_plates));
     if let (Some(ch), Some(x)) = (chain.as_ref(), &refused) {
-        r.warn(chainrun::no_new_seat_warning(a, ch, network, x)?);
+        r.warn(chainrun::no_new_seat_warning(a, ch, &c, network, x)?);
     }
     // A later card (spec §5d *`create` prints no address*, *The order of an
     // addition*; D-AS6 places them): the order of an addition's three lines,

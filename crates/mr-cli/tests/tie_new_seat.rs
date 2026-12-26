@@ -8,9 +8,9 @@
 //! holder has (exactly what the kit sheets list, card by card) and run the
 //! printed lines with it.
 //!
-//! An addendum with no new seat over the keys of wallets that no plate ties
-//! together has no such plate: `create` warns of it, and the ways out that it
-//! names are run.
+//! A shape of an addendum over the keys of wallets that no plate ties
+//! together, itself with no new seat, has no such plate: `create` warns of
+//! it, and the ways out that it names are run.
 
 use crate::fj1_common::*;
 use crate::m11_common::{err, out};
@@ -381,8 +381,8 @@ fn two_seeds() -> Vec<Row<'static>> {
     ]
 }
 
-/// The kits that `create`'s warning on an addendum with no new seat names;
-/// none without that warning.
+/// The kits that `create`'s warning on an addendum whose checks are refused
+/// names; none without that warning.
 pub(crate) fn warned(stderr: &str) -> Vec<String> {
     let of: Vec<&str> = stderr
         .lines()
@@ -402,7 +402,10 @@ pub(crate) fn warned(stderr: &str) -> Vec<String> {
 }
 
 /// What the warning, the note and the closing list say of why.
-const WHY: &str = "exit 1, also when every plate is right: shape 0 (seats @1 and @2) takes keys from older wallets that no plate of KIT ties together, and no plate names its own wallet, as it has no new seat. No plate can cure it";
+const WHY: &str = "exit 1, also when every plate is right: shape 0 (seats @1 and @2) takes keys from older wallets that no plate of KIT ties together, and none names its own wallet, as that shape has no new seat. No plate of KIT cures it";
+
+/// The warning's first line after its reason.
+const WAYS: &str = ": only plates made again could, `mr` refuses such a one beside the old plate of the same key, and untied ones can pass with wrong keys too. Do not use this addendum. Make a successor card in its place, or an addendum in which each such shape itself has a new seat, one that no card of this set has: that seat's mk1 plate names the shape's wallet, and a new seat in another shape does not help. A room successor keeps your seeds, ms1 plates, root plate and letters, and gives every seat a new round, so new keys, new addresses and new mk1 plates, with fresh room; the funds are swept into it and each signer registers the new card. First each holder exports their seat's key at its new path:";
 
 /// An addendum of one key of each of two wallets and no new seat. No plate
 /// of any kit can name the new wallet: `create` says so, on stderr, in the
@@ -437,7 +440,7 @@ fn an_addendum_across_two_wallets_with_no_new_seat() {
         let v = crate::fj2_common::printed_value(&p);
         let want = [
             format!(
-                "warning: at the kits of alice, bob and carol `mr verify` of this addendum with the kit's mk1 plates is refused, {}: this run prints none that names that wallet, `mr` refuses a second plate of one key, and a plate made again with that wallet's name would pass with wrong keys too. Do not use this addendum. Make a successor card in its place, or an addendum whose shape also has a new seat, one that no card of this set has: that seat's mk1 plate names the wallet. A room successor keeps your seeds, ms1 plates, root plate and letters, and gives every seat a new round, so new keys, new addresses and new mk1 plates, with fresh room; the funds are swept into it and each signer registers the new card. First each holder exports their seat's key at its new path:",
+                "warning: at the kits of alice, bob and carol `mr verify` of this addendum with the kit's mk1 plates is refused, {}{WAYS}",
                 WHY.replace("KIT", "theirs")
             ),
             "seat @0 (letter B): export its key at m/270028'/1'/32'".to_owned(),
@@ -458,7 +461,7 @@ fn an_addendum_across_two_wallets_with_no_new_seat() {
         assert_eq!(ls[at..at + want.len()], want);
         // The note beside each kit's check line, or first where it has none.
         let note = format!(
-            "`mr verify` of this card with this kit's mk1 plates is refused, {}; a successor card does: see the warning of the `create` run that made this card",
+            "`mr verify` of this card with this kit's mk1 plates is refused, {}; make a successor card in its place: see the warning of the `create` run that made this card",
             WHY.replace("KIT", "this kit")
         );
         let mut beside = 0;
@@ -478,7 +481,7 @@ fn an_addendum_across_two_wallets_with_no_new_seat() {
         assert_eq!(
             ls[at + 1],
             format!(
-                "  - at the kits of alice, bob and carol that run is refused, {}; a successor card does: see the warning of this run",
+                "  - at the kits of alice, bob and carol that run is refused, {}; make a successor card in its place: see the warning of this run",
                 WHY.replace("KIT", "theirs")
             )
         );
@@ -494,6 +497,194 @@ fn an_addendum_across_two_wallets_with_no_new_seat() {
             holds(b, "Some(2) mr: ");
             holds(b, "the same key is given twice; drop one");
         }
+    }
+}
+
+/// What the warning says of plates, each run: none that a kit has passes;
+/// one made again with the addendum's name passes, and still tells a wrong
+/// key; untied ones pass with a wrong key too.
+#[test]
+fn only_plates_made_again_could_pass() {
+    let mut more = vec!["--no-fingerprints"];
+    for i in ["@0", "@1", "@2", "@3"] {
+        more.extend(["--accept-typed-letter", i]);
+    }
+    let p = two_wallets(&more);
+    let q = create(&across_args(
+        &p,
+        &["wsh(multi(2,@1,@2))"],
+        &[key('C', 1, 0), key('F', 2, 0)],
+        &TWO_ROLES[..3],
+    ));
+    let plate = |i: u8| plate_of(&p.mk_line(&format!("kit mk1 plate for seat @{i}:")));
+    // Another seed's key at seat @2.
+    let mut v = s(&["--shapes", &shapes(&["wsh(multi(2,@0,@1,@2))"])]);
+    v.extend(s(&["--seat-map", "B,C,H", "--keys"]));
+    v.extend([key('B', 0, 0), key('C', 1, 0), key('H', 2, 0)]);
+    v.extend(roles(&[
+        "alice=creator:B",
+        "bob=cosigner:C",
+        "carol=cosigner:H",
+    ]));
+    let other = plate_of(&create(&v).mk_line("kit mk1 plate for seat @2:"));
+    let wrong = untied_of(&other);
+    let named = tied_again(&q, &p, 1);
+    let old = [plate(0), plate(1), plate(2), plate(3)];
+    let passes = |change: &[(usize, &String)]| {
+        let mut plates = old.to_vec();
+        for (i, x) in change {
+            plates[*i] = (*x).clone();
+        }
+        let k = Kit {
+            plates,
+            ..Kit::default()
+        };
+        let bad = refused(&[&p, &q], &BTreeMap::from([("alice".to_owned(), k)]));
+        for b in &bad {
+            holds(b, "Some(1) mr: key plates of another wallet may be among");
+        }
+        bad.is_empty()
+    };
+    assert!(!passes(&[]));
+    assert!(passes(&[(1, &named)]));
+    assert!(!passes(&[(1, &named), (2, &wrong)]));
+    let bare: Vec<String> = old.iter().map(|x| untied_of(x)).collect();
+    let all: Vec<(usize, &String)> = bare.iter().enumerate().collect();
+    assert!(passes(&all));
+    let mut all = all;
+    all[2] = (2, &wrong);
+    assert!(passes(&all));
+}
+
+/// An addendum with a new seat in one shape, and another shape of one key of
+/// each of two wallets: that shape has no new seat, so its check is refused
+/// at every kit but the new holder's, whose plates this run makes. `create`
+/// warns of it as of an addendum with no new seat. The new seat's letter
+/// comes from `--word1`, or from a seed given on stdin.
+#[test]
+fn a_new_seat_in_another_shape_does_not_help() {
+    let p = two_wallets(&[]);
+    let mut rs = TWO_ROLES.to_vec();
+    rs.push("erin=cosigner:H");
+    let keys = [
+        key('B', 0, 0),
+        key('C', 1, 0),
+        key('F', 2, 0),
+        key('H', 4, 0),
+    ];
+    let across = |blocks: &[&str]| across_args(&p, blocks, &keys, &rs);
+    let mut seeds = two_seeds();
+    seeds.push((1, "erin", vec![words('H', 4)]));
+    let blocks = ["wsh(multi(2,@0,@4))", "wsh(multi(2,@1,@2))"];
+    let word = ["--word1".to_owned(), format!("@4={}", word1('H', 4))];
+    let seed = ["--seeds".to_owned(), words('H', 4)];
+    let mut made = Vec::new();
+    for more in [&word, &seed] {
+        let mut a = across(&blocks);
+        a.extend(more.iter().cloned());
+        let q = create(&a);
+        let chain = [&p, &q];
+        let bad = refused(&chain, &stores(&chain, &seeds, false));
+        let at: Vec<&str> = bad.iter().map(|b| b.split(':').next().unwrap()).collect();
+        assert_eq!(at, ["alice", "bob", "carol", "dan"], "{}", bad.join("\n"));
+        assert_eq!(warned(&q.stderr), at, "{}", q.stderr);
+        let why = WHY.replace("shape 0", "shape 1");
+        let v = crate::fj2_common::printed_value(&p);
+        let want = [
+            format!(
+                "warning: at the kits of alice, bob, carol and dan `mr verify` of this addendum with the kit's mk1 plates is refused, {}{WAYS}",
+                why.replace("KIT", "theirs")
+            ),
+            "seat @0 (letter B): export its key at m/270028'/1'/32'".to_owned(),
+            "seat @1 (letter C): export its key at m/270028'/1'/33'".to_owned(),
+            "seat @2 (letter F): export its key at m/270028'/1'/34'".to_owned(),
+            "seat @3 (letter G): export its key at m/270028'/1'/35'".to_owned(),
+            "seat @4 (letter H): export its key at m/270028'/1'/4'".to_owned(),
+            format!(
+                "Then run `mr create --supersedes {v} --no-other-addenda --network testnet --room 16 --keys @4=KEY --word1 @4=WORD1 --shapes <file> …`{}{}.",
+                crate::fj2_common::AT18_FILE_SLOTS_LIT,
+                crate::fj2_common::CONSENT_LIT
+            ),
+        ];
+        let ls: Vec<&str> = q.stderr.lines().collect();
+        let at = ls.iter().position(|l| *l == want[0]).expect("the warning");
+        assert_eq!(ls[at..at + want.len()], want);
+        for name in kit_names(&q) {
+            let n = q.notes(&name);
+            let n = n
+                .iter()
+                .filter(|l| l.contains(&why.replace("KIT", "this kit")));
+            assert_eq!(n.count(), usize::from(name != "erin"), "{name}");
+        }
+        has_line(
+            &q.stdout,
+            &format!(
+                "  - at the kits of alice, bob, carol and dan that run is refused, {}; make a successor card in its place: see the warning of this run",
+                why.replace("KIT", "theirs")
+            ),
+        );
+        made.push(q);
+    }
+    // The successor, run as printed: seat @4 keeps the seed of the addendum,
+    // or, with the addendum given as a card on these paths, takes the new seed
+    // that the refusal asks for.
+    let q = &made[0];
+    let words_ = span_args(&q.stderr, "mr create --supersedes ");
+    let file = shapes(&[
+        "wsh(multi(2,@0,@1))",
+        "wsh(multi(2,@2,@3))",
+        blocks[0],
+        blocks[1],
+    ]);
+    let successor = |l: char, given: bool| {
+        let swaps = [
+            ("@4=KEY", key(l, 4, 0)),
+            ("@4=WORD1", format!("@4={}", word1(l, 4))),
+            ("<file>", file.clone()),
+        ];
+        let erin = format!("erin=cosigner:{l}");
+        let mut rs = TWO_ROLES.to_vec();
+        rs.push(&erin);
+        let mut rest = crate::fj2_common::dots(&rs);
+        if given {
+            rest = drop_flag(rest, "--no-other-cards-on-these-paths", 0);
+            rest.extend(["--sibling".to_owned(), q.value()]);
+        }
+        rest.push("--keys".to_owned());
+        rest.extend([
+            key('B', 0, 1),
+            key('C', 1, 1),
+            key('F', 2, 1),
+            key('G', 3, 1),
+        ]);
+        let run = crate::fj2_common::fill_printed(&words_, &swaps, &rest);
+        let o = crate::fj2_common::run_words(&run, DEVICE);
+        (run, o)
+    };
+    let (_, o) = successor('H', true);
+    assert_eq!(o.status.code(), Some(2));
+    holds(
+        &String::from_utf8_lossy(&o.stderr),
+        "mr: seed letter H at seat @4 is already used by card ",
+    );
+    for (l, given) in [('H', false), ('I', true)] {
+        let (run, o) = successor(l, given);
+        let next = made_from(&run, &o);
+        let mut seeds = two_seeds();
+        seeds.push((1, "erin", vec![words(l, 4)]));
+        let chain = [&p, &next];
+        for kits in [stores(&chain, &seeds, false), new_stores(&chain, &seeds)] {
+            assert_eq!(refused(&chain, &kits), Vec::<String>::new());
+        }
+    }
+    // The other way: the refused shape itself has the new seat.
+    let mut a = across(&[blocks[0], "wsh(multi(2,@1,@2,@4))"]);
+    a.extend(word);
+    let e = create(&a);
+    assert_eq!(warned(&e.stderr), Vec::<String>::new());
+    let chain = [&p, &e];
+    for kits in [stores(&chain, &seeds, false), new_stores(&chain, &seeds)] {
+        assert_eq!(refused(&chain, &kits), Vec::<String>::new());
     }
 }
 
@@ -549,6 +740,12 @@ fn the_ways_out_of_an_addendum_with_no_new_seat() {
     ] {
         assert_eq!(refused(&chain, &kits), Vec::<String>::new());
     }
+    // With the addendum given too, for that card alone.
+    let chain = [&p, &q, &next];
+    let bad = refused(&chain, &stores(&chain, &two_seeds(), false));
+    let of = "Some(1) mr: card 3: key plates of another wallet";
+    assert_eq!(bad.len(), 4, "{}", bad.join("\n"));
+    assert!(bad.iter().all(|b| b.contains(of)), "{}", bad.join("\n"));
     // A second addendum of the kind on top of the first: the warning says of
     // the first that no successor cures it.
     let mut v = across_args(&p, &["wsh(sortedmulti(2,@1,@2))"], &two, &TWO_ROLES[..3]);
@@ -558,7 +755,7 @@ fn the_ways_out_of_an_addendum_with_no_new_seat() {
     holds(
         &q2.stderr,
         &format!(
-            ": shape 0 (seats @1 and @2) and shape 0 of card {} (seats @1 and @2) take keys from older wallets that no plate of theirs ties together, and no plate names their own wallets, as they have no new seat. No plate can cure it: ",
+            ": shape 0 (seats @1 and @2) and shape 0 of card {} (seats @1 and @2) take keys from older wallets that no plate of theirs ties together, and none names their own wallets, as those shapes have no new seat. No plate of theirs cures it: ",
             q.digest
         ),
     );
@@ -592,7 +789,7 @@ fn no_warning_where_every_kit_passes() {
     for (what, cards, _) in chains() {
         for m in &cards {
             assert_eq!(warned(&m.stderr), Vec::<String>::new(), "{what}");
-            lacks(&m.stdout, "No plate can cure it");
+            lacks(&m.stdout, "this kit cures it");
         }
     }
 }

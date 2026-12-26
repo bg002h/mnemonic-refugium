@@ -29,9 +29,9 @@ What is new or has another name:
 - After a successor, or an addendum with a new key, the plates of the seats that were kept name the older card's wallet.
   Give the older card with `--card`, and the new seat's own plate, which names the new wallet. A run with the new seat's
   seed or record in place of its plate is refused.
-- `mr create` warns of an addendum with no new seat that takes keys from older wallets which no plate ties together: `mr
-  verify` refuses its kits' plates, exit status 1, also when every plate is right, and no plate can cure it. The warning
-  names the kits and the seats, and prints the command for a successor card, whose kits pass. The card is still made.
+- `mr create` warns of an addendum of which a shape with no new seat takes keys from older wallets that no plate ties
+  together: `mr verify` refuses its kits' plates, exit status 1, also when every plate is right. The warning names the kits
+  and the seats, and prints the command for a successor card, whose kits pass. The card is still made.
 - An addendum given without its parent card, whose plates name other wallets only, exits 2, not 1, and asks for the
   parent card.
 - `mr member --as md1` prints an `md descriptor` line that `md` takes for every epoch and slot.

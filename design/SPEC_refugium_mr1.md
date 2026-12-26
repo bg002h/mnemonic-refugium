@@ -22905,45 +22905,53 @@ role* labels it, and that kit takes no mk1 plate for the hot seat
 A sheet's set id, card digest and `--seat-check` lines are the new
 card's.
 
-**An addendum with no new seat** (E156, owner ruling 2026-12-25). A kept
-key's plate names the wallets of the card it was made for. An addendum
-with no new seat has no plate that names its own wallets, so a kit's
-check refuses a shape of it whose keys lie in older wallets that no
-plate of that kit ties together (*Ties across a chain*), also when every
-plate is right. `create` makes the card and exits 0, and it warns of each
-kit whose printed check is refused. It judges each kit as `verify` does,
-with the plates that the kit sheets of the chain give that kit: each
-key's plate names the wallets of the oldest card that uses the key. It
-prints, on stderr, before the order of an addition:
+**A shape with no new seat** (E156, owner rulings 2026-12-25). A kept
+key's plate names the wallets of the card it was made for. A shape of an
+addendum with no new seat has no plate that names its own wallet, so a
+kit's check refuses it where its keys lie in older wallets that no plate
+of that kit ties together (*Ties across a chain*), also when every plate
+is right. A new seat in another shape of the addendum does not help.
+`create` makes the card and exits 0, and it warns of each kit whose
+printed check is refused. It judges each kit as `verify` does, with the
+plates that the kit sheets of the chain give that kit: each key's plate
+names the wallets of the oldest card that uses the key. A kit whose
+seeds are all new to the set has the plates of this run: each names
+every wallet of its key, or the oldest card's only, where the run lacks
+the key's record or a key of one of those wallets. It prints, on stderr,
+before the order of an addition:
 1. "warning: at the kits of <names> `mr verify` of this addendum with
-   the kit's mk1 plates is refused, <why>: this run prints none that
-   names that wallet, `mr` refuses a second plate of one key, and a plate
-   made again with that wallet's name would pass with wrong keys too. Do
-   not use this addendum. Make a successor card in its place, or an
-   addendum whose shape also has a new seat, one that no card of this set
-   has: that seat's mk1 plate names the wallet. A room successor " and
-   AT18's line 1 from "keeps your seeds" on (§5e *No room*);
+   the kit's mk1 plates is refused, <why>: only plates made again
+   could, `mr` refuses such a one beside the old plate of the same key,
+   and untied ones can pass with wrong keys too. Do not use this
+   addendum. Make a successor card in its place, or an addendum in which
+   each such shape itself has a new seat, one that no card of this set
+   has: that seat's mk1 plate names the shape's wallet, and a new seat in
+   another shape does not help. A room successor " and AT18's line 1 from
+   "keeps your seeds" on (§5e *No room*);
 2. AT18's lines 2 to 4, line 4 in its slots form: the room successor's
-   exports, hot line and command;
+   exports, hot line and command. The letter of a seat that the addendum
+   adds is the new card's;
 3. where a shape of an addendum given is refused too: "No successor cures
    card <d>: give the successor's check every other card of this set, and
    leave out that card and the mk1 plates that came with it, since a check
    that has that card too is refused for that card alone" ("cards <d> and
    <d>", "those cards", "them" for several).
 <why> is "exit 1, also when every plate is right: <shapes> takes keys
-from older wallets that no plate of theirs ties together, and no plate
-names its own wallet, as it has no new seat. No plate can cure it", with
-"take", "their own wallets, as they have no new seat" for several shapes;
+from older wallets that no plate of theirs ties together, and none names
+its own wallet, as that shape has no new seat. No plate of theirs cures
+it", with "take", "their own wallets, as those shapes have no new seat"
+for several shapes;
 <shapes> each "shape <k> (seats @<i> and @<j>)", or "shape <k> of card
 <d> (…)" for an addendum given; "the kit of <name>" for one kit. Right
 after the "your check:" line of each such kit, or as the first of its
 notes where they have no such line: "`mr verify` of this card with this
-kit's mk1 plates is refused, <why>; a successor card does: see the
-warning of the `create` run that made this card", <why> with "this kit"
-in place of "theirs". In the closing list, after the line that each
-co-signer runs: "at the kits of <names> that run is refused, <why>; a
-successor card does: see the warning of this run". Where every kit's
-check passes, none of the three prints. No rule of §2 changes.
+kit's mk1 plates is refused, <why>; make a successor card in its place:
+see the warning of the `create` run that made this card", <why> with
+"this kit" in place of "theirs". In the closing list, after the line that
+each co-signer runs: "at the kits of <names> that run is refused, <why>;
+make a successor card in its place: see the warning of this run". Where
+every kit's check passes, none of the three prints. No rule of §2
+changes.
 
 **What `create` checks, in order** (`--addendum-to` or `--supersedes`;
 each step refuses, exit 1 unless marked usage, before the next runs):

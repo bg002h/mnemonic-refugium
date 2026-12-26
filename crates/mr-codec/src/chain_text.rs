@@ -1823,8 +1823,8 @@ fn room_successor_lines(x: &At18In) -> Vec<String> {
     lines
 }
 
-/// The shapes that the check of an addendum with no new seat refuses, and
-/// where (errata E156).
+/// The shapes that the check of an addendum refuses at the kits, and where:
+/// shapes with no new seat (errata E156).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RefusedShapes {
     /// Each kit whose check is refused, and the shapes it is refused for.
@@ -1870,12 +1870,15 @@ fn no_new_seat_why(shapes: &[RefusedShape], whose: &str) -> String {
         })
         .collect();
     let (takes, its) = if shapes.len() == 1 {
-        ("takes", "its own wallet, as it has no new seat")
+        ("takes", "its own wallet, as that shape has no new seat")
     } else {
-        ("take", "their own wallets, as they have no new seat")
+        (
+            "take",
+            "their own wallets, as those shapes have no new seat",
+        )
     };
     format!(
-        "exit 1, also when every plate is right: {} {takes} keys from older wallets that no plate of {whose} ties together, and no plate names {its}. No plate can cure it",
+        "exit 1, also when every plate is right: {} {takes} keys from older wallets that no plate of {whose} ties together, and none names {its}. No plate of {whose} cures it",
         crate::seeds::and_list(&named)
     )
 }
@@ -1884,7 +1887,7 @@ fn no_new_seat_why(shapes: &[RefusedShape], whose: &str) -> String {
 /// refused.
 pub fn no_new_seat_note(shapes: &[RefusedShape]) -> String {
     format!(
-        "`mr verify` of this card with this kit's mk1 plates is refused, {}; a successor card does: see the warning of the `create` run that made this card",
+        "`mr verify` of this card with this kit's mk1 plates is refused, {}; make a successor card in its place: see the warning of the `create` run that made this card",
         no_new_seat_why(shapes, "this kit")
     )
 }
@@ -1892,20 +1895,20 @@ pub fn no_new_seat_note(shapes: &[RefusedShape]) -> String {
 /// The same after the closing list's line on the holders' checks.
 pub fn no_new_seat_item(x: &RefusedShapes) -> String {
     format!(
-        "at {} that run is refused, {}; a successor card does: see the warning of this run",
+        "at {} that run is refused, {}; make a successor card in its place: see the warning of this run",
         kits_of(&x.names()),
         no_new_seat_why(&x.shapes(), "theirs")
     )
 }
 
-/// The warning of `create` on an addendum with no new seat of which a kit's
-/// check is refused (errata E156), its lines joined by "\n" as AT18's: why,
+/// The warning of `create` on an addendum of which a kit's check is refused
+/// (errata E156), its lines joined by "\n" as AT18's: why,
 /// then AT18's lines 2 to 4, the room successor's exports and command, then a
 /// line on each earlier addendum that is refused too. `way` is AT18's input in
 /// the slots form.
 pub fn no_new_seat_warning(x: &RefusedShapes, way: &At18In) -> String {
     let mut lines = vec![format!(
-        "at {} `mr verify` of this addendum with the kit's mk1 plates is refused, {}: this run prints none that names that wallet, `mr` refuses a second plate of one key, and a plate made again with that wallet's name would pass with wrong keys too. Do not use this addendum. Make a successor card in its place, or an addendum whose shape also has a new seat, one that no card of this set has: that seat's mk1 plate names the wallet. A room successor {ROOM_SUCCESSOR_KEEPS}",
+        "at {} `mr verify` of this addendum with the kit's mk1 plates is refused, {}: only plates made again could, `mr` refuses such a one beside the old plate of the same key, and untied ones can pass with wrong keys too. Do not use this addendum. Make a successor card in its place, or an addendum in which each such shape itself has a new seat, one that no card of this set has: that seat's mk1 plate names the shape's wallet, and a new seat in another shape does not help. A room successor {ROOM_SUCCESSOR_KEEPS}",
         kits_of(&x.names()),
         no_new_seat_why(&x.shapes(), "theirs")
     )];
