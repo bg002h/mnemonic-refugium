@@ -23,7 +23,7 @@ pub const BUNDLE_PERMANENT: &str = "this list can never change for this set: lis
 /// Spec §4: printed on every run (without the clause for a run that minted
 /// no extra plate).
 pub fn keep_old_extra_plates(minted: bool) -> String {
-    let mut s = "if this set replaces another, keep the old set's extra plates, if it minted any, at their places until `mr export` on the old card finds nothing (§4)".to_owned();
+    let mut s = "if this set replaces another, keep the old set's extra plates, if it minted any, at their places until `mr export` on the old card finds nothing".to_owned();
     if minted {
         s.push_str(
             "; store this set's at the places printed for each, which may differ from the old set's",
@@ -203,7 +203,7 @@ pub fn bundle_lines(
                     ));
                     if !used.contains(letter) && hot_parent != Some(*letter) {
                         out.push(format!(
-                            "  {text}: letter {l} fills no seat, so nothing on the card ties it to a key: a letter names one seed only while letters stay distinct across every seed the heir holds together (§5c)"
+                            "  {text}: letter {l} fills no seat, so nothing on the card ties it to a key: a letter names one seed only while letters stay distinct across every seed the heir holds together"
                         ));
                     }
                 }
@@ -561,7 +561,7 @@ pub fn mk_encode_cmd(pk: &PlateKey, stubs: &[[u8; 4]]) -> String {
         None => "--privacy-preserving".to_owned(),
     };
     format!(
-        "`mk encode --xpub {} {origin} --origin-path \"{}\" {}`",
+        "`mk encode --xpub {} {origin} --origin-path \"{}\" {}{}`",
         pk.xpub,
         plates::show_path(pk.path),
         plates::stub_flags(stubs),

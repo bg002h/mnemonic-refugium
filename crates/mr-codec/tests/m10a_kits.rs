@@ -605,7 +605,7 @@ fn m10a_kit_heir_spends_today_refused() {
     let k = run(&up);
     assert_has(
         &k.warnings,
-        "heir bob: the heir's kit spends the funds at (0, 0) today: sweep them, §6",
+        "heir bob: the heir's kit spends the funds at (0, 0) today: sweep them",
     );
     // `create` at that tip tests the first receivable epoch only.
     up.verb = "create".into();
@@ -1009,7 +1009,7 @@ fn m10a_kit_vec_r21i3_hot_kit() {
     let o = |i: usize| &j["cases"][i]["outcome"];
     let warnings = o(0)["warnings"].as_array().unwrap();
     assert!(warnings.contains(&serde_json::json!(
-        "seed A is a single-sig cold key and a BIP-85 root: §1a advises against it"
+        "seed A is a single-sig cold key and a BIP-85 root: the `mr1` specification (§1a) advises against it"
     )));
     // Owner ruling 2026-09-29: Bob's note suggests neither `hot` nor seed A.
     let bob = o(0)["kits"][1]["notes"].as_array().unwrap();
@@ -1565,7 +1565,7 @@ fn m10a_hot_parent_heir_listed_refused_reason() {
 /// single-key path.
 #[test]
 fn m10a_hot_parent_single_key_path_warn() {
-    let w = "seed A is a single-sig cold key and a BIP-85 root: §1a advises against it";
+    let w = "seed A is a single-sig cold key and a BIP-85 root: the `mr1` specification (§1a) advises against it";
     assert_has(&run(&r21(&["alice=creator:A", "bob=heir:H"])).warnings, w);
     // A in a quorum only: no warning.
     let k = run(&KitCase::new(
@@ -1591,12 +1591,14 @@ fn m10a_hot_parent_single_sig_root_warn() {
             .iter()
             .filter(|w| w.contains("BIP-85 root"))
             .collect::<Vec<_>>(),
-        ["seed A is a single-sig cold key and a BIP-85 root: §1a advises against it"]
+        [
+            "seed A is a single-sig cold key and a BIP-85 root: the `mr1` specification (§1a) advises against it"
+        ]
     );
     // RB (spec `e69c7f1`, E29 with r43 M-8, r44 M-4): it fires when v({σ})
     // is finite for a seat σ of the parent's seed other than the hot seat,
     // by the counting reading. A `multi(1,…)` is satisfied by one key.
-    let w = "seed A is a single-sig cold key and a BIP-85 root: §1a advises against it";
+    let w = "seed A is a single-sig cold key and a BIP-85 root: the `mr1` specification (§1a) advises against it";
     let m1 = KitCase::new(
         "tr(UNSPENDABLE(liana),{multi_a(1,@0,@1),{pk(@2),and_v(v:pk(@3),after(1260000))}})",
         "A,B,K,H",
@@ -1730,7 +1732,7 @@ fn m10a_hot_no_cold_owner_key_text() {
             .filter(|w| w.contains("cold owner key"))
             .collect::<Vec<_>>(),
         [
-            "at slot 0 no cold owner key can spend: if the hot device is lost, your only recovery for deposits there is racing the thief with the hot key re-derived from seed A to a plain cold single-sig wallet of yours (§7a)",
+            "at slot 0 no cold owner key can spend: if the hot device is lost, your only recovery for deposits there is racing the thief with the hot key re-derived from seed A to a plain cold single-sig wallet of yours",
             "this set has no cold owner key",
         ]
     );
@@ -1747,7 +1749,7 @@ fn m10a_hot_cold_path_locked_text() {
     .hot(Some(0), "A", 0, "K"));
     assert_has(
         &k.warnings,
-        "at slot 0 your cold path opens 4,032 blocks (25 to 31 days) after each deposit: if the hot device is lost, deposits there younger than that can only be raced for (§7a)",
+        "at slot 0 your cold path opens 4,032 blocks (25 to 31 days) after each deposit: if the hot device is lost, deposits there younger than that can only be raced for",
     );
     assert!(!has(&k.warnings, NO_COLD_OWNER_KEY));
     // RB (spec `e69c7f1`, r43 M-10, M-2): the path that opens first, by its
@@ -1761,7 +1763,7 @@ fn m10a_hot_cold_path_locked_text() {
     .hot(Some(0), "A", 0, "K"));
     assert_has(
         &k.warnings,
-        "at slot 0 your cold path opens 1,000 blocks (6 to 8 days) after each deposit: if the hot device is lost, deposits there younger than that can only be raced for (§7a)",
+        "at slot 0 your cold path opens 1,000 blocks (6 to 8 days) after each deposit: if the hot device is lost, deposits there younger than that can only be raced for",
     );
     let k = run(&KitCase::new(
         "wsh(or_d(pk(@0),and_v(v:pkh(@1),older(4196304))))",
@@ -1784,7 +1786,7 @@ fn m10a_hot_cold_path_locked_text() {
     assert_has(
         &k.warnings,
         &format!(
-            "at slot 0 your cold path opens at {date}: if the hot device is lost, deposits there younger than that can only be raced for (§7a)"
+            "at slot 0 your cold path opens at {date}: if the hot device is lost, deposits there younger than that can only be raced for"
         ),
     );
 }
@@ -2674,7 +2676,7 @@ fn m10a_kit_hot_rerun_scope() {
     let k = run(&up);
     assert_has(
         &k.warnings,
-        "heir bob: the heir's kit spends the funds at (0, 0) today: sweep them, §6",
+        "heir bob: the heir's kit spends the funds at (0, 0) today: sweep them",
     );
     // The flag changes no kit, print or warning; only its own report,
     // "admitted none" (M13a's library half, spec §5c r39 M-4), differs.
@@ -3034,7 +3036,7 @@ fn m10a_kit_vec_hot_branch_after1300000() {
             .as_array()
             .unwrap()
             .contains(&serde_json::json!(
-                "seed A is a single-sig cold key and a BIP-85 root: §1a advises against it"
+                "seed A is a single-sig cold key and a BIP-85 root: the `mr1` specification (§1a) advises against it"
             ))
     );
 }

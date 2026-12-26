@@ -494,7 +494,7 @@ fn m11_doc_presigned_moves() {
     let flat = help.split_whitespace().collect::<Vec<_>>().join(" ");
     assert!(
         flat.contains(
-            "Presigned moves (§10) stay broadcastable until their inputs are spent and do not \
+            "Presigned moves stay broadcastable until their inputs are spent and do not \
              protect coins past the epoch deadline: migrate to a fresh epoch before leaving, and \
              on return treat the transaction as live until its coins are moved"
         ),

@@ -226,10 +226,7 @@ mod dr_tests {
 
     /// The notice for a marker of `kinds`, as `run_notice` says it.
     fn said(kinds: &[&str]) -> String {
-        let e: Vec<Entry> = kinds
-            .iter()
-            .map(|k| Entry { kind: (*k).into() })
-            .collect();
+        let e: Vec<Entry> = kinds.iter().map(|k| Entry { kind: (*k).into() }).collect();
         let mut text = String::new();
         run_notice(
             &notice(&e).expect("a notice"),
@@ -255,12 +252,21 @@ mod dr_tests {
         }
         // Two such runs, and one that delivered between them.
         let t = said(&[
-            "started", "delivering", "started", "delivering", "delivered", "started",
-            "delivering", "started",
+            "started",
+            "delivering",
+            "started",
+            "delivering",
+            "delivered",
+            "started",
+            "delivering",
+            "started",
         ]);
         assert!(t.contains(&may(1)) && t.contains(&may(3)), "{t}");
         assert!(!t.contains(&may(2)), "{t}");
-        assert!(t.contains("Sitting 2 of this approval on this computer delivered"), "{t}");
+        assert!(
+            t.contains("Sitting 2 of this approval on this computer delivered"),
+            "{t}"
+        );
         // A run that delivered, or one that never began to, is not in doubt.
         for kinds in [
             &["started", "delivering", "delivered", "started"][..],

@@ -529,8 +529,8 @@ fn w14s1_proc_first_sitting_step_7() {
     let page = c_page("the-first-sitting");
     let sq = c_fj2::squeezed(&page);
     for want in [
-        "`mr child --check --network NET --letters LETTERS MR1_CARD`, MR1_CARD the card's strings from `report.txt` and LETTERS the `--letters` of the root's T8 line there,",
-        "with that root's LETTERS (its own T8 line);",
+        "`mr child --check --network NET --letters LETTERS MR1_CARD`, MR1_CARD the card's strings from `report.txt` and LETTERS the `--letters` of that root's check line there,",
+        "with that root's LETTERS (its own check line);",
     ] {
         assert!(sq.contains(want), "{want}\n{page}");
     }
@@ -799,7 +799,7 @@ fn p_at87c(l: char, list: &str) -> String {
 const P_NEEDED: &str = "`--root` on `--supersedes` needs `--root-letters`, the letters your old roots made (the `--root-letters` values of the line \"later cards …\" in the kit notes of this set's newest card, as printed (one value per root, or the bare list when the set has one root)): a new root must replace every seat they fill";
 
 /// `--root-letters`' help, both forms (spec §5e), after its value name.
-const P_ROOT_LETTERS_HELP: &str = "--root-letters <[N:]L,…> The letters your set's roots made, on a later card of a set made with `--root`: the `--root-letters` values of the line \"later cards …\" in the kit notes of this set's newest card, as printed (one value `<n>:<letters>` per root, or the bare list when the set has one root): `create` then prints each root's move check (T21), and a new root (`--root -`) must replace every seat they fill";
+const P_ROOT_LETTERS_HELP: &str = "--root-letters <[N:]L,…> The letters your set's roots made, on a later card of a set made with `--root`: the `--root-letters` values of the line \"later cards …\" in the kit notes of this set's newest card, as printed (one value `<n>:<letters>` per root, or the bare list when the set has one root): `create` then prints each root's move check, and a new root (`--root -`) must replace every seat they fill";
 
 /// `--grown`'s help, both forms (spec §5e *`--grown none`*), after its
 /// value name.

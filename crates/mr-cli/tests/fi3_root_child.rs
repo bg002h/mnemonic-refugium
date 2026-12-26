@@ -83,7 +83,7 @@ const ROOT_FORM: &str = "root 1 is not a 24-word English root (words, or its ms1
 /// procedure pointer "The first sitting").
 fn destroy_line(pointer: &str) -> String {
     format!(
-        "destroy nothing until T8 has passed on each root's kept plate and the closing checklist's `verify` lines pass; then destroy this paper root, every paper copy of its children's words, the record of your flips, rolls or draws, for each root every plate of it but the one that passed T8, every heir plate that failed its check (grind or cut through every character), and any copy of an ms1 string `create` printed that is written on paper, photographed or saved in a file (never a plate this line keeps: each root's plate that passed T8, each heir's plate that passed its check, and the hot child's plate where a role lists `hot`): each is this root or a seed it made; {pointer}"
+        "destroy nothing until the root check (`mr child --check`) has passed on each root's kept plate and the closing checklist's `verify` lines pass; then destroy this paper root, every paper copy of its children's words, the record of your flips, rolls or draws, for each root every plate of it but the one that passed the root check, every heir plate that failed its check (grind or cut through every character), and any copy of an ms1 string `create` printed that is written on paper, photographed or saved in a file (never a plate this line keeps: each root's plate that passed the root check, each heir's plate that passed its check, and the hot child's plate where a role lists `hot`): each is this root or a seed it made; {pointer}"
     )
 }
 

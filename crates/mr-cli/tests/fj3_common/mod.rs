@@ -1069,7 +1069,7 @@ pub const S_RUN_KEYS_LIT: &str = "then run this, KEY each seat's key exported as
 
 /// Rows `fj3_at47_*` (section S): AT47's consent clause, literal, with its
 /// leading space (TRACE `fj3_at47_text_carry_over`).
-pub const S_CONSENT_LIT: &str = " (… also takes every consent flag, such as `--hot-cold-seed`, that a card of this set was made with, as its kit notes list them; the successor checks its shapes at its own tip, so it may still refuse, naming a flag and why, before anything is made: add the flag if you accept it, and run the command again)";
+pub const S_CONSENT_LIT: &str = " (… stands for what the run needs beside these: `--height H --time T`, the tip; `--keys @i=KEY` for each seat that stays, its mk1 plate or its exported key; one `--role` for each person, as the re-mint sheet of your kit notes lists them; `--no-other-cards-on-these-paths`, or `--sibling CARD` for each other card on these origin paths; and every consent flag, such as `--hot-cold-seed`, that a card of this set was made with, as its kit notes list them. The successor checks its shapes at its own tip, so it may still refuse, naming a flag and why, before anything is made: add the flag if you accept it, and run the command again)";
 
 /// Rows `fj3_at47_*` (section S): AT47's line 2a, literal (spec §5f
 /// *AT47*, line 2a; J3-PLAN-OPEN Q7, C+).

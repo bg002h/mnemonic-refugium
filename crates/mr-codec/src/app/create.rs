@@ -4047,10 +4047,11 @@ fn run_numbered(
     let card_length = mr_codec::kits::card_length_words(&strings);
     let c: Card = chunked::decode_strings(&strings, network)?;
     // The in-run evaluators' chain layout is the card's (plan review r1 O1):
-    // S_total and each shape's chain base.
-    debug_assert_eq!(ev.chain_layout(), c.evaluator().chain_layout());
+    // S_total and each shape's chain base. Checked in every build: the
+    // addresses the run printed belong to this layout.
+    assert_eq!(ev.chain_layout(), c.evaluator().chain_layout());
     for (k, e) in more_evs.iter().enumerate() {
-        debug_assert_eq!(
+        assert_eq!(
             Some(e.chain_layout()),
             c.shape(k + 1).ok().map(|s| s.evaluator().chain_layout())
         );

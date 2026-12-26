@@ -130,7 +130,7 @@ fn plate(o: &Output, seat: u8) -> String {
 fn remint(flags: &[String], keys: &[String], seeds: Option<&str>) -> Output {
     let mut a = vec!["create".to_owned()];
     a.extend(flags.iter().cloned());
-    a.extend(f::s(&["--network", "testnet", "--keys"]));
+    a.push("--keys".to_owned());
     a.extend(keys.iter().cloned());
     if let Some(x) = seeds {
         a.extend(f::s(&["--seeds", x]));
@@ -1000,7 +1000,6 @@ fn pr_remint_without_the_parent_seed_on_an_upgraded_card() {
     assert!(!note.contains("--hot"), "{note}");
     let mut a = vec!["upgrade".to_owned()];
     a.extend(up.md1());
-    a.extend(f::s(&["--network", "testnet"]));
     a.extend(sheet_flags(&note));
     a.extend(up.witness_args());
     a.extend(f::s(&[

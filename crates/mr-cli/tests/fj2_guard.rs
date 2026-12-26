@@ -92,10 +92,11 @@ fn fj2_root_outputs_gain_only_j2_lines() {
             crate::fj1_guard::g_drop_questions(b["stderr"].as_str().expect("stderr")),
             "{name}: stderr"
         );
-        let mut hl: Vec<String> = crate::fj1_guard::g_unstage_e88(&h.stdout)
-            .lines()
-            .map(str::to_owned)
-            .collect();
+        let mut hl: Vec<String> =
+            crate::fj1_guard::g_unstage_later(&crate::fj1_guard::g_unstage_e88(&h.stdout))
+                .lines()
+                .map(str::to_owned)
+                .collect();
         // AT26, once per root, right after its "has now made" line.
         for n in 1..=g.roots.len() {
             let made = format!("root {n} has now made letters ");

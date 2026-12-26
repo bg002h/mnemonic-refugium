@@ -350,7 +350,8 @@ fn m13b_upgrade_print_p_differs() {
     // An md1 whose bits are not md-codec's canonical encoding: one more
     // all-zero data symbol after the payload (md-codec's reader accepts up
     // to 7 zero bits of padding).
-    let u = Up::new("wsh(pk(@0))");
+    let mut u = Up::new("wsh(pk(@0))");
+    u.paths = Paths::Shared;
     let d = u.descriptor();
     let (mut bytes, bits) = md_codec::encode_payload_unadmitted(&d).unwrap();
     let pad = (5 - bits % 5) % 5;
@@ -417,6 +418,7 @@ fn m13b_upgrade_writes_one_path_form() {
     let std84 = path(&[84, 0, 0]);
     let mut u = Up::new("wpkh(@0)");
     u.network = Network::Main;
+    u.tip = (900_000, 1_760_000_000);
     u.paths = Paths::SharedAt(mr_codec::hot::derivation_path(&std84));
     let shared = PathDeclPaths::Shared(std84.clone());
     check(

@@ -226,7 +226,10 @@ fn frozen_cards_keep_scripts_waits_and_addresses() {
             let got = member(&card, &keys, network, want);
             let mut differs = |what: &str, a: String, b: String| {
                 if a != b {
-                    bad.push(format!("{name}, member {}: {what} {a} is now {b}", want["m"]));
+                    bad.push(format!(
+                        "{name}, member {}: {what} {a} is now {b}",
+                        want["m"]
+                    ));
                 }
             };
             for what in ["script", "addr"] {
@@ -245,7 +248,16 @@ fn frozen_cards_keep_scripts_waits_and_addresses() {
     assert_eq!((cards, members), (500, 2160), "the file is whole");
     // The file reaches what a card can say.
     let mut all: Vec<String> = (0..10).map(|c| format!("opcode {c}")).collect();
-    all.extend(["preset 1", "first card", "successor", "addendum", "more shapes"].map(String::from));
+    all.extend(
+        [
+            "preset 1",
+            "first card",
+            "successor",
+            "addendum",
+            "more shapes",
+        ]
+        .map(String::from),
+    );
     for x in all {
         assert!(seen.contains(&x), "no frozen member with {x}: {seen:?}");
     }

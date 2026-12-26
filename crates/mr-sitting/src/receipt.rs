@@ -33,6 +33,9 @@ pub(crate) struct RecoveryRow {
     pub path: String,
     pub holders: Vec<String>,
     pub restorable: bool,
+    /// SI-8's words after "Restored from: ", on the screen only: which kits are needed together,
+    /// and whether they are one choice of several.
+    pub from: String,
 }
 
 pub(crate) struct Facts {
@@ -184,6 +187,7 @@ mod tests {
                 path: "2 of seed K (Dave), seed B (Erin), any time".into(),
                 holders: vec!["Dave".into(), "Erin".into()],
                 restorable: true,
+                from: String::new(),
             }],
         }
     }

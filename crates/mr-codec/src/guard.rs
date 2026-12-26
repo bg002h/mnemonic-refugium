@@ -3228,6 +3228,11 @@ pub const CARD_CHECK_HEAD: &str = "`mr` cannot tell which seat a holder belongs 
 pub const CARD_CHECK_PLAN: &str = "read the role table this run prints against your own plan: each seat's letter, and each holder's seeds, as you planned them";
 
 /// §6's card check (spec §6 *Unengraved sets*, errata E101): `mr` cannot tell
+/// The record item's end on a run that may be a re-mint: the digest it names
+/// is the run's own, which a wrong re-mint passes too.
+pub const RECORD_REMINT: &str =
+    "; in a re-mint, only once the card check above passed with your kit's digest";
+
 /// a first run from a re-mint, so every run prints both checks, the re-mint
 /// check with the kit notes' digest (never `digest`, this run's own) and the
 /// role table read against the plan. A `--root` run is never a re-mint, so
@@ -3424,7 +3429,7 @@ pub fn unengraved_lines_chain(chain: &[Vec<String>], u: &Unengraved) -> Vec<Stri
         } else {
             ""
         }
-    ));
+    ) + if u.root { "" } else { RECORD_REMINT });
     out.push(
         "`verify --keys` is part of minting for every card: it checks the plates against the card"
             .to_owned(),

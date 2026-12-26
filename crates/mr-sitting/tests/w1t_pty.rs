@@ -731,7 +731,7 @@ fn ms_recovery_table_lines_and_passphrase_warning() {
     p.send("\r");
     p.wait_body("SI-8", |r| has(r, "Press Enter to deliver the wallet."));
     let f = flat(&p);
-    let line = format!("{SI8_LINE} Restored from: Dave's kit, Erin's kit.");
+    let line = format!("{SI8_LINE} Restored from: Dave's kit and Erin's kit together.");
     let pass = "Seed K has a passphrase. No backup holds it: Dave keeps it apart from the kit. Without it, seed K's backups restore nothing.";
     let at = |s: &str| f.find(s).unwrap_or_else(|| panic!("`{s}` missing in {f}"));
     assert!(

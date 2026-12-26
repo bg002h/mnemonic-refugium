@@ -86,7 +86,7 @@ pub(crate) fn at53(net: &str) -> String {
         THEIR_KIT_SEAT_CHECKS` (at its seeds prompt, THEIR_SEEDS), with every mr1 card in this \
         kit as `--card` except one a move \
         marked (its set id and digest lines marked just 'old set <set id>', or the card \
-        \"old set <set id>: keep until …\": a set this one replaced, §4) and one marked \
+        \"old set <set id>: keep until …\": a set this one replaced) and one marked \
         \"old set …, replaced by D\", on the card or its lines, when card D, the card with \
         that digest, is neither the new card nor given here (an earlier card of a set a move \
         replaced; any other card so marked is this set's, and is given) (one `--card \
@@ -118,7 +118,7 @@ pub(crate) fn at53_helper(net: &str) -> String {
         MR1_CARD --network {net} --keys THEIR_KIT_MK1_PLATES THEIR_KIT_SEAT_CHECKS`, with \
         every mr1 card in this kit as `--card` except one a move marked (its set id and \
         digest lines marked just 'old set <set id>', or the card \"old set <set id>: keep \
-        until …\": a set this one replaced, §4) and one marked \"old set …, replaced by \
+        until …\": a set this one replaced) and one marked \"old set …, replaced by \
         D\", on the card or its lines, when card D, the card with that digest, is neither \
         the new card nor given here (an earlier card of a set a move replaced; any other \
         card so marked is this set's, and is given) (one `--card MR1_CARD` each, MR1_CARD \

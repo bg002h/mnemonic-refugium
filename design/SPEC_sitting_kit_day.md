@@ -625,7 +625,7 @@ plates, each `"<TITLE>"`, in steel order, joined by `, `.
 | ST-KIT-12 | E | `mr-sitting: the SeedHammer's sealed payload region could not be read back: <detail>` (`<detail>` as ST-SH-17 (b); exit 1) |
 | ST-KIT-13 | E | `mr-sitting: the file <path> cannot be written: <os error>` (exit 2) |
 | ST-KIT-14 | E | `mr-sitting: stopped by a signal before changing the device: the SeedHammer was not <done>. Check the connected device and repeat the intended command.` (`<done>`: `written` for kit-write and kit-wipe, `erased` for erase-sealed, as ST-KIT-07's; K9; ends by signal, E105) |
-| ST-KIT-16 | E | `mr-sitting: <path> is a Refugium public kit, not a kit payload plan: kit-write writes only the plan mr-gui saves on its Engrave step (Save the kit payload plan…)` (exit 2; in place of ST-KIT-02, for a file whose line 1 is `# Refugium public kit v1`; `kit-view` reads that file, W1T §T19.9 item Kv) |
+| ST-KIT-16 | E | `mr-sitting: <path> is a Refugium public kit, not a kit payload plan: kit-write writes only a kit payload plan, which Refugium Wallet no longer saves. To read a public kit, run `mr-sitting kit-view --kit FILE`` (exit 2; in place of ST-KIT-02, for a file whose line 1 is `# Refugium public kit v1`; `kit-view` reads that file, W1T §T19.9 item Kv) |
 | ST-KIT-17 | E | `mr-sitting: --kit needs a regular file of at most 262144 bytes. Export the kit again from Refugium Wallet.` (kit-view and kit-write, exit 8. Check the open file and limit the read to 262145 bytes before parsing.) |
 
 ## K12. Exit codes (base §3.2's closed scheme, extended)

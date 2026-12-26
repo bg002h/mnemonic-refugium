@@ -24,6 +24,7 @@ use zeroize::Zeroizing;
 static PROBE: extern "C" fn() = out::probe_std_fds;
 
 fn main() -> ExitCode {
+    mr_cli::process::close();
     mr_cli::install_panic_hook();
     // argv is copied only here, and zeroized on drop (review M11 r3
     // N3-n-1): a usage error names a value by its position in it.

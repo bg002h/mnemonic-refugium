@@ -1597,7 +1597,7 @@ fn ms_kit_view_refusals() {
     assert_eq!(
         r.err.trim_end(),
         format!(
-            "mr-sitting: {p} is neither a public kit nor a kit payload plan (line 1 is not \"# Refugium public kit v1\" or \"refugium-kit-payload 1\"): in mr-gui, on Backup kits, press View public kit, then Export kit file, and open the file it saves"
+            "mr-sitting: {p} is neither a public kit nor a kit payload plan (line 1 is not \"# Refugium public kit v1\" or \"refugium-kit-payload 1\"): open a public kit file. Refugium Wallet saves one: on Restore, open the saved wallet, press Get public records from this wallet, then View records, then Export kit file. `mr-sitting restore-sheet --public-out FILE` writes one too"
         )
     );
     // A file that is not there: exit 32.
@@ -1840,7 +1840,7 @@ fn ms_kit_view_network_asked_for_never_assumed() {
             (
                 2,
                 format!(
-                    "mr-sitting: kit-view: {shown} holds key plates of mainnet and of a test network, so they are not of one wallet: export the kit file again from mr-gui"
+                    "mr-sitting: kit-view: {shown} holds key plates of mainnet and of a test network, so they are not of one wallet: export the kit file again from Refugium Wallet"
                 )
             )
         );
@@ -1879,16 +1879,16 @@ fn ms_kit_view_public_kit_refusals() {
         );
         let want = match *name {
             "neither.txt" => format!(
-                "mr-sitting: {p} is neither a public kit nor a kit payload plan (line 1 is not \"# Refugium public kit v1\" or \"refugium-kit-payload 1\"): in mr-gui, on Backup kits, press View public kit, then Export kit file, and open the file it saves"
+                "mr-sitting: {p} is neither a public kit nor a kit payload plan (line 1 is not \"# Refugium public kit v1\" or \"refugium-kit-payload 1\"): open a public kit file. Refugium Wallet saves one: on Restore, open the saved wallet, press Get public records from this wallet, then View records, then Export kit file. `mr-sitting restore-sheet --public-out FILE` writes one too"
             ),
             "v2.txt" => format!(
                 "mr-sitting: {p} is a Refugium public kit in a version other than v1, the only one this mr-sitting reads: install the mr-sitting released with your mr-gui, then open the file again"
             ),
             "unknown.txt" => format!(
-                "mr-sitting: public kit {p} line 3: not a public record (an mr1, mk1 or md1 record, a card digest, a seat key or a seat check line): export the kit file again from mr-gui"
+                "mr-sitting: public kit {p} line 3: not a public record (an mr1, mk1 or md1 record, a card digest, a seat key or a seat check line): export the kit file again from Refugium Wallet"
             ),
             _ => format!(
-                "mr-sitting: public kit {p} holds no record: export the kit file again from mr-gui"
+                "mr-sitting: public kit {p} holds no record: export the kit file again from Refugium Wallet"
             ),
         };
         assert_eq!((r.code, r.err.trim_end()), (2, want.as_str()), "{name}");
@@ -1913,7 +1913,7 @@ fn ms_kit_write_refuses_public_kit_by_kind() {
     assert_eq!(
         r.err.trim_end(),
         format!(
-            "mr-sitting: {p} is a Refugium public kit, not a kit payload plan: kit-write writes only the plan mr-gui saves on its Engrave step (Save the kit payload plan…)"
+            "mr-sitting: {p} is a Refugium public kit, not a kit payload plan: kit-write writes only a kit payload plan, which Refugium Wallet no longer saves. To read a public kit, run `mr-sitting kit-view --kit FILE`"
         )
     );
 }

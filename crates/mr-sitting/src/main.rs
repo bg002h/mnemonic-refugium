@@ -246,16 +246,16 @@ mod cli {
     /// `sit`'s arguments.
     #[derive(Args)]
     pub struct SitArgs {
-        /// The plan file (I1).
+        /// The plan file.
         #[arg(long)]
         pub plan: PathBuf,
-        /// The hand-back to write (I2); it must not exist.
+        /// The hand-back to write; it must not exist.
         #[arg(long)]
         pub hand_back: PathBuf,
-        /// The closing check input (I8); needs `--closing-out`.
+        /// The closing check input; needs `--closing-out`.
         #[arg(long, requires = "closing_out")]
         pub closing_in: Option<PathBuf>,
-        /// The closing check result to write (I9); needs `--closing-in`.
+        /// The closing check result to write; needs `--closing-in`.
         #[arg(long, requires = "closing_in")]
         pub closing_out: Option<PathBuf>,
         /// Take every passphrase of this sitting exactly as typed, a space at its start or end included (without this, such a passphrase is asked for again).
@@ -269,10 +269,10 @@ mod cli {
     /// `verify`'s arguments.
     #[derive(Args)]
     pub struct VerifyArgs {
-        /// The plan file (I1).
+        /// The plan file.
         #[arg(long)]
         pub plan: PathBuf,
-        /// The hand-back (I2).
+        /// The hand-back.
         #[arg(long)]
         pub hand_back: PathBuf,
         /// Check seed `<L>`.

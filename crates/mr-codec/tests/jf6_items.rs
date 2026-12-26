@@ -263,9 +263,18 @@ fn canonical_bits(d: &Descriptor) -> Vec<bool> {
 const SMALL: &str = "wsh(pk(@0))";
 const BIG: &str = "wsh(multi(2,@0,@1,@2,@3,@4,@5))";
 
+/// [`SMALL`]'s one path as the shared path: the form that `upgrade` writes.
+fn small_paths(n: u8) -> PathDecl {
+    let mut d = c6::bip48_paths(n);
+    if let PathDeclPaths::Divergent(v) = &d.paths {
+        d.paths = PathDeclPaths::Shared(v[0].clone());
+    }
+    d
+}
+
 #[test]
 fn jf6_s50r1_r2_lib_non_canonical_single_string_reads_its_bits() {
-    let d = md1(SMALL, c6::bip48_paths);
+    let d = md1(SMALL, small_paths);
     assert_eq!(causes(&one(&non_canonical(&d))), [KEEP_CAUSE_BITS]);
     // The canonical string: no cause, the general line.
     assert!(causes(&one(&canonical_bits(&d))).is_empty());
@@ -275,7 +284,7 @@ fn jf6_s50r1_r2_lib_non_canonical_single_string_reads_its_bits() {
 fn jf6_s50r1_r2_lib_non_canonical_chunk_set_of_one_reads_bits_and_chunking() {
     // The worked example: a chunk set of non-canonical bits whose
     // payload fits one string.
-    let d = md1(SMALL, c6::bip48_paths);
+    let d = md1(SMALL, small_paths);
     let bits = non_canonical(&d);
     assert_eq!(split_count(&bits), 1);
     assert_eq!(

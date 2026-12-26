@@ -244,7 +244,7 @@ fn span(whole: &str, from: &str, to: &str) -> String {
 fn st_rr_08(k42: &str) -> String {
     let a = span(
         k42,
-        "not the file given to `create`, which T20c already checked",
+        "not the file given to `create`, which `create` already checked",
         "not the hand-back's records given to `create`",
     );
     let b = span(
@@ -678,7 +678,7 @@ fn ms_rr_label_set_id() {
         code(&o, 0);
         let t = squeeze(&out(&o));
         assert_eq!(
-            t.matches("--root-label-set-id Put the card's set id on every root plate's label (T24; only with `--root -` or `--root-record`)").count(),
+            t.matches("--root-label-set-id Put the card's set id on every root plate's label (only with `--root -` or `--root-record`)").count(),
             1,
             "create {flag}: the `--root-label-set-id` help once, in:\n{}",
             out(&o)

@@ -48,11 +48,12 @@ These notes are for people who work on the code. The caution at the top holds
 for everything below: test seeds on signet or testnet only, never a real seed
 and never real bitcoin.
 
-Install `mr`, or update it after a build PR merges (`--force` replaces the
-installed copy; the fetch goes through `git`):
+Install `mr`, or update it (`--force` replaces the installed copy; the fetch
+goes through `git`). It needs Rust 1.85 or later. `--tag` names the release;
+without it you get the head of master, which is work in progress:
 
 ```
-cargo install --git https://github.com/bg002h/mnemonic-refugium --locked --force --config net.git-fetch-with-cli=true mr-cli
+cargo install --git https://github.com/bg002h/mnemonic-refugium --tag mr-cli-v0.1.0-alpha.8 --locked --force --config net.git-fetch-with-cli=true mr-cli
 ```
 
 The desktop app `mr-gui` lives in `bg002h/refugium-wallet` and needs Rust
@@ -63,9 +64,14 @@ The desktop app `mr-gui` lives in `bg002h/refugium-wallet` and needs Rust
 cargo install --git https://github.com/bg002h/refugium-wallet --locked --force --config net.git-fetch-with-cli=true mr-gui
 ```
 
-`mr-sitting`, the sitting program, installs the same way: `cargo install --git
-https://github.com/bg002h/mnemonic-refugium --locked --force --config
-net.git-fetch-with-cli=true mr-sitting`. Its steel plates step and its
+`mr-sitting`, the sitting program (Linux only), installs the same way: `cargo
+install --git https://github.com/bg002h/mnemonic-refugium --tag
+mr-cli-v0.1.0-alpha.8 --locked --force --config net.git-fetch-with-cli=true
+mr-sitting`. Its `sit` command starts a second program,
+`mr-finalize-sitting`, which must lie in the same folder and which this
+repository does not build: it is part of `bg002h/refugium-wallet`. Without it
+`sit` stops before it makes a seed; the other commands of `mr-sitting` do not
+need it. The steel plates step and the
 `kit-write`, `kit-wipe` and `erase-sealed` commands run picotool 2.0 or later,
 found on `PATH`, and your user must be able to open the RP2350 in BOOTSEL mode
 (a udev rule). The stick image will ship both; until then, install picotool
@@ -100,7 +106,7 @@ V4L2 headers and a C compiler.
 
 ### One creator photo
 
-For a sitting that makes every wallet seed, choose to check the creator photo after minting. Keep the helper open, return to the desktop to mint, then return to the helper for the wallet check. The completed creator sheet includes the root, each holder’s seed records, and the wallet’s public recovery records. Capture all codes and their white borders in one frame. A copy of this photo gives its holder every photographed seed. Type seed passphrases separately.
+The creator's recovery sheet comes at the end of a sitting, after the wallet card is made. It includes the root, each holder’s seed records, and the wallet’s public recovery records. Capture all codes and their white borders in one frame. A copy of this photo gives its holder every photographed seed. Type seed passphrases separately.
 
 Use the helper’s photo or camera check on that same frame. With a keyboard QR scanner, press **S** on the creator screen. Scan each QR from the photo or printout into the multiline input in any order. Each Enter adds a line. Press **Ctrl-D** when finished. A partial batch stays open for missing scans. Use the arrow keys to select a line and **Ctrl-K** to remove a mis-scan. Scanned contents are hidden. Seed passphrases are entered after submission. For individual seed series, type **batch** to use the same input. Successful readback sends a public receipt to the desktop. Each holder’s screen is optional. To read one holder’s own sheet later, add `--holder` to the recovery command below. It checks the material on that holder’s sheet and can export its public records. Other kits may be required to recover the wallet. A paper or steel copy held somewhere else still needs its own check.
 
@@ -112,7 +118,7 @@ mr-sitting restore-sheet --network signet --photo creator.png --public-out walle
 
 Use `--scan` in place of `--photo creator.png` to recover from scanned text records. Choose the original network. Import the resulting file in the desktop wallet under **Restore → Scan or import public kit → Import kit file**. To view the recovered seed words on the offline terminal, add `--show-seeds`. Keep the private photo on the offline side. A sitting that uses only an external public key record also requires the original signer’s private backup.
 
-After minting, open a public kit with `mr-sitting kit-view --kit FILE`: the file mr-gui saves from Backup kits (View public kit, then Export kit file), or the kit payload plan it saves on its Engrave step.
+After minting, open a public kit with `mr-sitting kit-view --kit FILE`: a public kit file (in the desktop wallet: **Restore**, open the saved wallet, **Get public records from this wallet**, **View records**, **Export kit file**; or the file that `restore-sheet --public-out` writes), or a kit payload plan that an earlier desktop wallet saved.
 A kit whose key plates are for mainnet is shown as a mainnet wallet. For any
 other kit give the network the wallet was made for, for example
 `--network signet`: test keys do not say which test network they are for, and
@@ -133,8 +139,9 @@ a separate development machine, copy the files there, for example `sudo install 
 them, practice warns and lets you cut no steel plate.
 
 `mr --version` names the commit it was built from, for example
-`mr 0.1.0-alpha.8 (ee692025)`: compare it with master's head to see whether the
-installed copy is current. `-dirty` after the hash means a tracked file
+`mr 0.1.0-alpha.8 (ee692025)`: compare it with the commit of the tag you
+installed (`git ls-remote https://github.com/bg002h/mnemonic-refugium
+'mr-cli-v0.1.0-alpha.8^{}'`). `-dirty` after the hash means a tracked file
 differed from that commit (for `mr`, as of the last change to the workspace
 manifest, `Cargo.lock` or the three crates' sources or manifests; a `cargo
 install --git` build is always clean);

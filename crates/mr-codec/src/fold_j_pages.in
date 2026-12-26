@@ -19,7 +19,7 @@ THEIR_KIT_MK1_PLATES THEIR_KIT_SEAT_CHECKS` (at its seeds prompt,
 THEIR_SEEDS), with every mr1 card in
 your kit as `--card` except one a move marked (its set id and digest
 lines marked just 'old set <set id>', or the card "old set <set id>:
-keep until …": a set this one replaced, §4) and one marked "old set
+keep until …": a set this one replaced) and one marked "old set
 …, replaced by D", on the card or its lines, when card D, the card
 with that digest, is neither the new card nor given here (an earlier
 card of a set a move replaced; any other card so marked is this
@@ -398,7 +398,7 @@ and send it where that run's step (3) says DESTINATION is: when it
 names a wallet of your own (you sign by an heir's path, after the
 owner), or offers one "if you are an heir spending after the
 owner" (this page's reader is), sweep it there with no change, never
-to a card of this set (§7a); when it names only the address `mr
+to a card of this set; when it names only the address `mr
 address` gave (you sign on the owner's path, with the other keys),
 send it to an address `mr address` gives on the live card, never to
 the card that held it (its "migrate on spend" line does not

@@ -27,6 +27,20 @@ What guards money:
   right plate was called wrong.
 - `mr-sitting`: Ctrl-C and Ctrl-Q on the screen that scans recovery codes ask before they end the sitting.
 - `mr-sitting`: Back from a seed to a root that you keep no longer drops the root's children.
+- **No crash can write a seed to the disk.** `mr` turns core files off and, on Linux, closes its memory to other programs
+  of the same user, before it reads an argument. `mr-sitting` did so already.
+- **`mr child` says which key its words are for**: "letter D, index 274131:" or "letter B, seat @0, index 0:" stands
+  above each set of words.
+- `mr-sitting`: the recovery steps name every kit that a path needs together ("Dave's kit and Erin's kit together") and
+  say when a list of keys is one choice of several.
+- The paper of a sealed kit:
+  - The re-mint sheet names the network where it is not mainnet, and on an addendum `--accept-stub-mismatch` for the mk1
+    plates minted for the first card.
+  - The sheet that makes a card of the same wallet without the hot child asks for the set id and for the horizon: the
+    set id leaves the horizon out.
+  - A later card's kit that holds only kept seeds has the note on restoring an ms1 plate.
+  - The closing list says to record the digest of a re-mint only once the check with the kit's own digest passed.
+- Release programs check every sum for overflow.
 - Typed seed words and dice rolls are wiped from the memory that reading them used.
 
 The rest:
@@ -49,6 +63,12 @@ The rest:
     node goes on. If you run a line that an earlier release printed, add the option.
   - The `mk encode`, `md encode` and `md descriptor` lines end with `--accept-coin-type-mismatch` where a key path has the
     other network's coin type; `mk` and `md` refuse them without.
+- The command that `mr lost-or-stolen` prints says what its "…" stands for: the tip, the keys of the seats that stay, the
+  roles, the answer about other cards, and the consent flags.
+- Kit papers, pages and help use plain words for the project's own labels: "the root check (`mr child --check`)" for
+  "T8", "the move check" for "T21". `mr --help` says that a `§` number is a section of the format specification.
+- `mr-sitting kit-view` and `kit-write` name the way to a public kit file that Refugium Wallet has today.
+- `README.md`: install by tag, the Rust version, and `mr-finalize-sitting`, which `mr-sitting sit` needs.
 - `mr-sitting`: a new copy on paper that was answered `matches` is kept when a kit run stops before anything was put on
   the SeedHammer; `verify` asks for the plate "not from memory"; the print notes say which word of a line is the job and
   that a deleted page's data can stay on the disk; the list of backups names a skip only where it is offered; a wallet

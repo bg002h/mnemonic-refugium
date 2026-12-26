@@ -126,7 +126,7 @@ fn new_later_card_lines(list: &str) -> [String; 2] {
         format!(
             "    later cards are addenda or successors, with ordinary seeds; root-made seeds stay ordinary seeds given by their words (`mr child` on the offline computer prints them from the root plate: see \"Restoring from the root plate\" in `mr --help`) or their keys; give `create` `--root-letters {list}` on every later card of this set"
         ),
-        "    later cards of this set keep fingerprints: `mr child` checks nothing without them, and the move check (T21) cannot pass".to_owned(),
+        "    later cards of this set keep fingerprints: `mr child` checks nothing without them, and the move check cannot pass".to_owned(),
     ]
 }
 
@@ -1089,6 +1089,34 @@ fn fj1_first_card_bytes_unchanged() {
     );
 }
 
+/// What later releases add inside a line of a frozen output, taken out: the
+/// import and scan calls wait for their answer (the frozen calls had
+/// bitcoin-cli's 15-minute limit), the re-mint sheet names the network, and the
+/// record item says when a re-mint may be recorded.
+pub fn g_unstage_later(text: &str) -> String {
+    let mut t = text
+        .replace("-rpcclienttimeout=0 ", "")
+        .replace(mr_codec::guard::RECORD_REMINT, "");
+    // The cost lines give the count of a path's keys.
+    t = t
+        .split_inclusive('\n')
+        .map(|l| {
+            if l.contains(" vB; fee at ") {
+                crate::fj3_kits::g_unstage_quorum(l)
+            } else {
+                l.to_owned()
+            }
+        })
+        .collect();
+    for net in ["testnet", "signet", "regtest"] {
+        t = t.replace(
+            &format!("`--network {net}`, and `--sibling` with the cards"),
+            "and `--sibling` with the cards",
+        );
+    }
+    t
+}
+
 #[test]
 fn fj1_first_card_outputs_gain_only_j1_lines() {
     // Build impact (18): every guard run's stdout and stderr equal the
@@ -1105,13 +1133,11 @@ fn fj1_first_card_outputs_gain_only_j1_lines() {
         .into_iter()
         .map(|(k, mut r)| {
             // Keep the frozen baseline's earlier card-check wording.
-            r.stdout = g_unstage_e88(&r.stdout).replace("-rpcclienttimeout=0 ", "").replace(
+            r.stdout = g_unstage_later(&g_unstage_e88(&r.stdout)).replace(
                 "correct the input that differs. On every run, read the role table",
                 "correct the input that differs; otherwise, read the role table",
             );
-            // The import calls wait for the rescan (`-rpcclienttimeout=0`);
-            // the frozen baseline's calls had bitcoin-cli's 15-minute limit.
-            r.stderr = g_unstage_e88(&r.stderr).replace("-rpcclienttimeout=0 ", "");
+            r.stderr = g_unstage_later(&g_unstage_e88(&r.stderr));
             (k, r)
         })
         .collect();

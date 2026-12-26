@@ -266,10 +266,8 @@ impl Session<'_, '_> {
                 ));
             } else if r.restorable {
                 self.say(&format!(
-                    "{}: {}. Restored from: {}.",
-                    r.refuge,
-                    r.path,
-                    recovery_r2::restored_from(&r.holders, &self.r2_exec)
+                    "{}: {}. Restored from: {}",
+                    r.refuge, r.path, r.from
                 ));
             } else {
                 self.say(&format!(

@@ -17,7 +17,7 @@ pub enum From {
     Dice,
     /// 22 Entropia pill draws.
     Pills,
-    /// Dice, hand-checkable (§9.2): 237 bits from the rolls, no hash.
+    /// Dice, hand-checkable: 237 bits from the rolls, no hash.
     DiceHand,
 }
 

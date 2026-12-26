@@ -24,6 +24,7 @@ pub mod noecho;
 pub mod out;
 pub mod passphrase;
 pub mod procedure;
+pub mod process;
 pub mod repair;
 pub mod request;
 pub mod root;
@@ -52,11 +53,14 @@ pub const GIT_COMMIT: &str = env!("MR_GIT_COMMIT");
 /// legend (errata E105; the exit-code spec's R11), last.
 pub fn help_after() -> String {
     format!(
-        "{}\n\n{}",
+        "{SECTION_SIGN}\n\n{}\n\n{}",
         mr_codec::error::help_procedures(),
         exit_codes::LEGEND
     )
 }
+
+/// What a `§` in a message points to (`mr --help`).
+pub const SECTION_SIGN: &str = "A \u{a7} number in a message is a section of the format specification, design/SPEC_refugium_mr1.md in the source of mr (https://github.com/bg002h/mnemonic-refugium).";
 
 /// Whether a card argument's value parser refused a secret (a seed phrase,
 /// a seed-like word run) on the command line: set by [`common::CardString`]
@@ -157,7 +161,7 @@ pub fn clap_exit_code(e: &clap::Error) -> u8 {
 )]
 pub struct Cli {
     /// Network: main (default; `mainnet` is accepted too), signet, testnet or
-    /// regtest. A Pubkeys TLV does not identify the network. Check it against your
+    /// regtest. The keys inside a card do not say which network they are for. Check it against your
     /// wallet before using the printed key origin paths.
     #[arg(long, global = true, default_value = "main", value_parser = parse_network)]
     pub network: Network,
@@ -210,10 +214,10 @@ pub struct UnitsArgs {
 }
 
 /// Spec §7a: the advisory `address --help` carries (no code checks it).
-const PRESIGNED_MOVES: &str = "Presigned moves (§10) stay broadcastable until their inputs are \
+const PRESIGNED_MOVES: &str = "Presigned moves stay broadcastable until their inputs are \
 spent and do not protect coins past the epoch deadline: migrate to a fresh epoch before leaving, \
 and on return treat the transaction as live until its coins are moved. Their fee is fixed at \
-signing, so they need a fee ladder or a P2A anchor (§10).";
+signing, so they need a fee ladder or a P2A anchor.";
 
 #[derive(Subcommand)]
 pub enum Command {

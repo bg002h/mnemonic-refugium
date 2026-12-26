@@ -1382,7 +1382,7 @@ impl HotRun {
                 if other == Some(true) {
                     let kc = letter_char(x.letter());
                     out.push(format!(
-                        "hot child {} has letter {kc}, which set {id} uses for seat @{j} with another seed: an heir holding both may hold two seeds of letter {kc}; letters should stay distinct across every seed the heir holds together (§5c)",
+                        "hot child {} has letter {kc}, which set {id} uses for seat @{j} with another seed: an heir holding both may hold two seeds of letter {kc}; letters should stay distinct across every seed the heir holds together",
                         self.plan.child.child_text()
                     ));
                 }

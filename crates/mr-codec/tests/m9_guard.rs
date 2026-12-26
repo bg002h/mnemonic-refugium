@@ -848,7 +848,8 @@ fn m9_guard_unengraved_text() {
             "record the set id a1b2c3d4 and the card digest 0011223344556677 in every kit, with \
              the horizon and own-wallet marks printed beside them, and check each kit's card \
              with `mr verify MR1_CARD --network testnet --digest 0011223344556677` before the first deposit and \
-             before the old set is swept"
+             before the old set is swept; in a re-mint, only once the card check above passed \
+             with your kit's digest"
                 .to_owned(),
             "`verify --keys` is part of minting for every card: it checks the plates against \
              the card"
@@ -862,7 +863,7 @@ fn m9_guard_unengraved_text() {
     let lines = guard::unengraved_lines(&unengraved(vec![], false));
     assert!(!lines.iter().any(|l| l.contains("every seed but")));
     assert!(lines.iter().any(|l| {
-        l.ends_with("with `mr verify MR1_CARD --network testnet --digest 0011223344556677` before the first deposit")
+        l.ends_with("with `mr verify MR1_CARD --network testnet --digest 0011223344556677` before the first deposit; in a re-mint, only once the card check above passed with your kit's digest")
     }));
     // Upgrade's list of what to replace (spec §6 "Upgrade and old md1
     // copies").

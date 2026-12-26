@@ -19,7 +19,7 @@ Never on your everyday computer, and never on a signer.
    --private`; dash keeps none), or use a live system with no persistent
    storage". Fish writes each command to its history file as it runs, so
    start the private shell *before* the first such command, never after.
-   (The zsh and fish forms are owed a check, `mr-wipe-line-shells`.)
+   (The zsh and fish forms have not been tried on such a computer yet.)
 2. **Type secrets at the prompt.** The root (its 24 words or its ms1
    string), a root's passphrase and the draws of `mr root` are typed at
    `mr`'s prompts, never on the command line (`mr` refuses them there,
@@ -163,12 +163,12 @@ heir's exported key, and the chain's tip of that day, written down (`blocks` and
    screen, never in a saved report). Label it as `create` prints.
 7. **Check the plate.** `mr child --check --network NET --letters LETTERS
    MR1_CARD`, MR1_CARD the card's strings from `report.txt` and LETTERS
-   the `--letters` of the root's T8 line there, the plate's ms1 string
+   the `--letters` of that root's check line there, the plate's ms1 string
    typed at its prompt, the passphrase from memory.
    It must exit 0 (it prints no words). If not: "When a day-0 check fails". Do not wipe.
    **With two roots** (`--root -` twice), the two plates carry the same
    label and nothing else tells them apart: engrave them one at a time,
-   and run the root check (`mr child --check`) on each just after engraving it, with that root's LETTERS (its own T8 line); it
+   and run the root check (`mr child --check`) on each just after engraving it, with that root's LETTERS (its own check line); it
    must exit 0, and it prints "this plate names letters …", which must be what the notes' line "root N: its plate names letters …" says for that root. Add nothing to the labels; keep the plates
    apart, each at its own place, in the order the notes list the roots.
 8. **Engrave and check the rest.** The card, from the strings in

@@ -368,12 +368,16 @@ mod pr52_build;
 mod pr54_build;
 #[path = "printed_roads.rs"]
 mod printed_roads;
+#[path = "process_closed.rs"]
+mod process_closed;
 #[path = "record_compared.rs"]
 mod record_compared;
 #[path = "sch_alias.rs"]
 mod sch_alias;
 #[path = "sec_export_shape0.rs"]
 mod sec_export_shape0;
+#[path = "sealed_paper.rs"]
+mod sealed_paper;
 #[path = "sec_export_shapek.rs"]
 mod sec_export_shapek;
 #[path = "sec_tl_mtp.rs"]

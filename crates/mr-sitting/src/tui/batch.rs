@@ -380,7 +380,10 @@ mod tests {
             let mut t = Tui::with_port(port, false);
             let got = t.scan_records(ScanScope::Creator, None);
             assert!(t.port.1.contains("quit the sitting?"), "no quit question");
-            assert!(matches!(got, Some(None)), "the scan screen ended the sitting");
+            assert!(
+                matches!(got, Some(None)),
+                "the scan screen ended the sitting"
+            );
         }
     }
 

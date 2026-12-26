@@ -204,7 +204,20 @@ fn run_checks(
     }
     let link = |l: u8| links.iter().find(|x| x.letter == l);
     let mut secret: Zeroizing<Vec<String>> = Zeroizing::new(Vec::new());
-    let words = |s: &mut Zeroizing<Vec<String>>, x: &ChainLink| {
+    // Each set of words under its letter, its seats on the card and its index:
+    // several sets follow one another, and each belongs to one plate or signer.
+    let words = |s: &mut Zeroizing<Vec<String>>, x: &ChainLink, seats: &[usize]| {
+        let at: Vec<String> = seats.iter().map(|i| format!("@{i}")).collect();
+        s.push(format!(
+            "letter {}{}, index {}:",
+            letter_char(x.letter),
+            match at.as_slice() {
+                [] => String::new(),
+                [one] => format!(", seat {one}"),
+                _ => format!(", seats {}", mr_codec::seeds::and_list(&at)),
+            },
+            x.index
+        ));
         s.push(x.words.to_string());
         s.push(CHILD_WORDS_END.to_owned());
     };
@@ -240,7 +253,7 @@ fn run_checks(
         };
         for l in letters {
             if let Some(x) = link(*l) {
-                words(&mut secret, x);
+                words(&mut secret, x, &[]);
             }
         }
         r.secret_lines(secret);
@@ -381,6 +394,7 @@ fn run_checks(
         let lc = letter_char(*l);
         let is_named = named.contains(l);
         let of: Vec<&(usize, u8, Seat)> = seats.iter().filter(|s| s.1 == *l).collect();
+        let at: Vec<usize> = of.iter().map(|s| s.0).collect();
         let fail = of.iter().find(|s| s.2 == Seat::Fails).map(|s| s.0);
         let any_match = of.iter().any(|s| s.2 == Seat::Matches);
         if of.is_empty() {
@@ -417,7 +431,7 @@ fn run_checks(
                 if a.check {
                     r.line(format!("letter {lc}: matched"));
                 } else if let Some(x) = link(*l) {
-                    words(&mut secret, x);
+                    words(&mut secret, x, &at);
                 }
             }
         } else if is_named {
@@ -427,7 +441,7 @@ fn run_checks(
             ));
             if !a.check {
                 if let Some(x) = link(*l) {
-                    words(&mut secret, x);
+                    words(&mut secret, x, &at);
                 }
             }
         } else if default_walk {

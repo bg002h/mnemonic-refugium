@@ -53,7 +53,7 @@ pub struct CreateRequest {
     /// The hand-back file the roots come from (`--root-record`, spec §14):
     /// in place of `--root -`, no root is typed.
     pub root_record: Option<std::path::PathBuf>,
-    /// Put the card's set id on every root plate's label (T24; only with
+    /// Put the card's set id on every root plate's label (only with
     /// `--root -` or `--root-record`).
     pub root_label_set_id: bool,
     /// Confirm that no card was ever made from the roots given (`--root-first-card`).
