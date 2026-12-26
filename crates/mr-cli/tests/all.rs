@@ -372,12 +372,14 @@ mod printed_roads;
 mod process_closed;
 #[path = "record_compared.rs"]
 mod record_compared;
+#[path = "release_kits.rs"]
+mod release_kits;
 #[path = "sch_alias.rs"]
 mod sch_alias;
-#[path = "sec_export_shape0.rs"]
-mod sec_export_shape0;
 #[path = "sealed_paper.rs"]
 mod sealed_paper;
+#[path = "sec_export_shape0.rs"]
+mod sec_export_shape0;
 #[path = "sec_export_shapek.rs"]
 mod sec_export_shapek;
 #[path = "sec_tl_mtp.rs"]

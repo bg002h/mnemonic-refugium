@@ -57,6 +57,7 @@ The rest:
   that a card embeds, says which values version 1 fixes, and says what the digest does not prove.
 - A frozen file of 500 cards with the scripts, waits and addresses of 2,160 members is run by a test, so that a change of
   a library cannot change what an engraved card means.
+- A kit printed by this release is kept as a file; a test runs the lines printed on it.
 - `mr export` exits 8, not 2, when the only thing missing is the choice that `--try-seatings` makes.
 - Printed commands that stopped for want of an input now run as printed:
   - The worked example of "The first sitting" (`mr procedure the-first-sitting`) gives the tip, the answer about other
