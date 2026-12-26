@@ -60,6 +60,7 @@ pub mod seeds;
 pub mod sitting;
 mod spending;
 pub mod template;
+pub mod ties;
 pub mod tip;
 pub mod tree;
 pub mod unlock;

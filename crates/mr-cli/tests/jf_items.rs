@@ -1047,10 +1047,10 @@ fn jf5_export_cheap_wallet_hot_seat_fingerprint_only() {
 
 use m13a_common as c13;
 
-/// The (0, 0) stub `create` printed.
-fn stub_of(o: &std::process::Output) -> String {
-    let l = c13::line_starting(o, "(0, 0) stub: ");
-    l["(0, 0) stub: ".len()..][..8].to_owned()
+/// The wallet tie `create` printed.
+fn tie_of(o: &std::process::Output) -> String {
+    let l = c13::line_starting(o, "wallet tie: ");
+    l["wallet tie: ".len()..][..8].to_owned()
 }
 
 /// Typed `@j`'s record, split into its fingerprint and xpub.
@@ -1078,10 +1078,10 @@ fn stored_key(o: &std::process::Output, i: u8) -> (String, String) {
 }
 
 /// The `mk encode` line of a kit mk1 plate (item 2).
-fn kit_plate_line(c: &c13::Cr, j: u32, stub: &str, kits: &str) -> String {
+fn kit_plate_line(c: &c13::Cr, j: u32, tie: &str, kits: &str) -> String {
     let (fp, xpub) = fp_xpub(c, j);
     format!(
-        "kit mk1 plate for seat @{j}: `mk encode --xpub {xpub} --origin-fingerprint {fp} --origin-path \"{}\" --policy-id-stub {stub}` ({kits})",
+        "kit mk1 plate for seat @{j}: `mk encode --xpub {xpub} --origin-fingerprint {fp} --origin-path \"{}\" --tie {tie}` ({kits})",
         c.path(j)
     )
 }
@@ -1093,10 +1093,10 @@ fn jf2_create_mk_encode_every_kit_plate() {
     let c = c13::Cr::preset("owner-heir").roles(&["alice=creator:A", "bob=heir:B"]);
     let o = c.run();
     c13::ok(&o);
-    let stub = stub_of(&o);
+    let tie = tie_of(&o);
     let ls = c13::lines(&o);
     for (j, kits) in [(0, "kit bob"), (1, "kit alice")] {
-        let want = kit_plate_line(&c, j, &stub, kits);
+        let want = kit_plate_line(&c, j, &tie, kits);
         assert!(ls.contains(&want), "{want}\n{}", out(&o));
     }
     lacks(&o, "extra plate for seat");
@@ -1105,14 +1105,14 @@ fn jf2_create_mk_encode_every_kit_plate() {
         c13::Cr::new(c13::MULTI).roles(&["alice=creator:A", "bob=cosigner:B", "carol=cosigner:C"]);
     let o = c.run();
     c13::ok(&o);
-    let stub = stub_of(&o);
+    let tie = tie_of(&o);
     let ls = c13::lines(&o);
     for (j, kits) in [
         (0, "kits bob, carol: one plate each"),
         (1, "kits alice, carol: one plate each"),
         (2, "kits alice, bob: one plate each"),
     ] {
-        let want = kit_plate_line(&c, j, &stub, kits);
+        let want = kit_plate_line(&c, j, &tie, kits);
         assert!(ls.contains(&want), "{want}\n{}", out(&o));
     }
     assert_eq!(
@@ -1141,14 +1141,11 @@ fn jf2_create_mk_encode_kit_plate_hot_seat() {
         ]);
     let o = c.run_in("Alice's phone\n");
     c13::ok(&o);
-    let stub = stub_of(&o);
+    let tie = tie_of(&o);
     let x0 = stored_key(&o, 0).1;
     let l = c13::line_starting(&o, "kit mk1 plate for seat @0: ");
     assert!(l.contains(&format!("--xpub {x0} ")), "{l}");
-    assert!(
-        l.contains(&format!("--policy-id-stub {stub}` (kit bob)")),
-        "{l}"
-    );
+    assert!(l.contains(&format!("--tie {tie}` (kit bob)")), "{l}");
 }
 
 /// The owner-heir preset with a hot seat @0 (child of seed A), seeds A and
@@ -1397,10 +1394,10 @@ fn jf2_create_mk_encode_kit_plate_typed_column() {
         .roles(&["alice=creator:B", "bob=heir:A"]);
     let o = c.run();
     c13::ok(&o);
-    let stub = stub_of(&o);
+    let tie = tie_of(&o);
     let (fp, xpub) = fp_xpub(&c, 1);
     let want = format!(
-        "kit mk1 plate for seat @0 (typed @1): `mk encode --xpub {xpub} --origin-fingerprint {fp} --origin-path \"{}\" --policy-id-stub {stub}` (kit bob)",
+        "kit mk1 plate for seat @0 (typed @1): `mk encode --xpub {xpub} --origin-fingerprint {fp} --origin-path \"{}\" --tie {tie}` (kit bob)",
         c.path(1)
     );
     assert!(c13::lines(&o).contains(&want), "{want}\n{}", out(&o));
@@ -3443,12 +3440,11 @@ fn zero_fp_card() -> (c13::Cr, Vec<String>, String) {
     let o = c.run();
     c13::ok(&o);
     let card = c13::card_strings(&o);
-    let minted = c13::minted(&o, Network::Testnet);
-    let stub = mr_codec::plates::card_stub(minted.descriptor()).expect("stub");
+    c13::minted(&o, Network::Testnet);
     let seed = c.owners[0].seed().expect("seed");
     let path: bitcoin::bip32::DerivationPath = c.path(0).parse().expect("path");
     let xpub = seed.xpub_at(&path, Network::Testnet).expect("xpub");
-    let kc = mk_codec::KeyCard::new(vec![stub], Some(seed.master_fingerprint()), path, xpub);
+    let kc = mk_codec::KeyCard::new(Vec::new(), Some(seed.master_fingerprint()), path, xpub);
     (c, card, mk_codec::encode(&kc).expect("mk1").join(" "))
 }
 
@@ -3456,7 +3452,9 @@ fn zero_fp_card() -> (c13::Cr, Vec<String>, String) {
 fn record_plates_call(card: Vec<String>, keys: Vec<String>) -> Result<Vec<String>, (u8, String)> {
     std::thread::Builder::new()
         .stack_size(mr_codec::par::STACK_BYTES)
-        .spawn(move || mr_codec::api::record_plates(card, keys, Network::Testnet))
+        .spawn(move || {
+            mr_codec::api::record_plates(card, keys, Network::Testnet, mr_codec::api::PlateUse::Cut)
+        })
         .unwrap()
         .join()
         .unwrap()

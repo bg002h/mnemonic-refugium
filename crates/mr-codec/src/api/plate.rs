@@ -3,28 +3,7 @@
 //! `--seat-check` value.
 
 use crate::api::{Failure, Network, Report};
-use crate::plates::{self, KeySource, Slot};
-use bitcoin::bip32::Fingerprint;
-
-/// What a plate's policy-id stubs say against the card's.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum StubVerdict {
-    /// A key record: it carries no stub.
-    NoStub,
-    /// The plate carries one of the card's stubs.
-    Matches,
-    /// The plate carries none of the card's stubs.
-    Mismatch {
-        /// The card's stubs, as `mr` shows them.
-        expected: String,
-        /// The plate's stubs, 8 hex digits each.
-        carried: Vec<String>,
-        /// The card declares a fingerprint other than `00000000` and the
-        /// plate's is none of the card's: `mr` calls it another card's
-        /// plate (mr1 §2).
-        another_card: bool,
-    },
-}
+use crate::plates::{self, Slot};
 
 /// What the card itself says of the key at a seat it fits.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -78,8 +57,6 @@ pub enum PlateProblem {
         /// The seat (the one bound, else the lowest it fits).
         seat: u8,
     },
-    /// A plate with none of the card's stubs.
-    StubMismatch,
 }
 
 /// One key read against the card.
@@ -98,8 +75,6 @@ pub struct PlateCheck {
     pub at_path: Vec<(u8, Option<String>)>,
     /// The card seats the key satisfies (mr1 §4), each with its tie.
     pub seats: Vec<SeatFit>,
-    /// Its stubs against the card's.
-    pub stub: StubVerdict,
     /// `None`: no problem found; read `seats[..].tie` for what the card
     /// confirms.
     pub problem: Option<PlateProblem>,
@@ -129,7 +104,8 @@ pub enum PlateVerdict {
 /// `@i=`. Prints nothing.
 ///
 /// A `PlateCheck` whose `problem` is `None` means: no problem by path,
-/// fingerprint, the card's key where it has one, and stub; an untied seat is
+/// fingerprint and the card's key where it has one; the wallets a plate names
+/// are not compared here, since a tie needs every seat's key; an untied seat is
 /// not confirmed; run `api::verify` on the whole set before a deposit.
 /// The key's own xpub is checked against its path and this network too
 /// ([`PlateProblem::KeyGap`]), and a binding against the seat the card keys
@@ -171,7 +147,6 @@ pub fn verify_plate(
     let c = crate::app::common::read_card(&card, network)?;
     let sc = crate::app::common::seating_card(&c, network);
     sc.paths()?;
-    let set = sc.stubs()?;
     let slots = crate::app::seat::slots(&sc)?;
     // The value: a refusal is read for its message, not made.
     let mut report = Report::default();
@@ -206,27 +181,6 @@ pub fn verify_plate(
             },
         })
         .collect();
-    let stub = match &k.source {
-        KeySource::Record => StubVerdict::NoStub,
-        KeySource::Plate { stubs } if set.matched_by(stubs) => StubVerdict::Matches,
-        KeySource::Plate { stubs } => {
-            // The rule of `plates::check_stubs_on`: the card's declared
-            // fingerprints, `00000000` left out.
-            let zero = Fingerprint::from([0u8; 4]);
-            let declared: Vec<Fingerprint> = slots
-                .iter()
-                .filter_map(|s| s.fingerprint)
-                .filter(|f| *f != zero)
-                .collect();
-            StubVerdict::Mismatch {
-                expected: set.shown(),
-                carried: stubs.iter().map(plates::stub_hex).collect(),
-                another_card: k
-                    .fingerprint
-                    .is_some_and(|f| !declared.is_empty() && !declared.contains(&f)),
-            }
-        }
-    };
     let binding = || -> Option<PlateProblem> {
         let seat = bound?;
         let why = match slots.get(usize::from(seat)) {
@@ -267,9 +221,7 @@ pub fn verify_plate(
     } else if seats.is_empty() {
         Some(PlateProblem::NoSeatFingerprint)
     } else {
-        binding().or_else(key_mismatch).or_else(|| {
-            matches!(stub, StubVerdict::Mismatch { .. }).then_some(PlateProblem::StubMismatch)
-        })
+        binding().or_else(key_mismatch)
     };
     Ok(PlateVerdict::Read(PlateCheck {
         is_plate: k.is_plate(),
@@ -281,7 +233,6 @@ pub fn verify_plate(
             .map(|s| (s.seat, s.fingerprint.map(|f| f.to_string())))
             .collect(),
         seats,
-        stub,
         problem,
         warnings: report.warnings,
     }))

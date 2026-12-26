@@ -655,7 +655,7 @@ fn member_fx(fx: &Fx, rest: &[&str]) -> Vec<String> {
 /// A plate of seat `i`'s own key with origin fingerprint `fp` (none:
 /// privacy-preserving).
 fn own_plate(fx: &Fx, i: u8, fp: Option<Fingerprint>) -> String {
-    let kc = mk_codec::KeyCard::new(vec![fx.stub()], fp, fx.path(i), fx.xpub(i));
+    let kc = mk_codec::KeyCard::new(vec![fx.tie()], fp, fx.path(i), fx.xpub(i));
     mk_codec::encode(&kc).expect("mk1").join(" ")
 }
 
@@ -698,12 +698,7 @@ fn fh_2_another_wallets_plate_prints_a_value_whose_key_half_differs() {
     let kit = fx.sc(1);
     let st = SeedSpec::tag(1, "fh-other-wallet").seed().expect("seed");
     let x = st.xpub_at(&fx.path(1), fx.network).expect("xpub");
-    let kc = mk_codec::KeyCard::new(
-        vec![fx.stub()],
-        Some(st.master_fingerprint()),
-        fx.path(1),
-        x,
-    );
+    let kc = mk_codec::KeyCard::new(vec![fx.tie()], Some(st.master_fingerprint()), fx.path(1), x);
     let foreign = mk_codec::encode(&kc).expect("mk1").join(" ");
     let o = mr(&verify_fx(
         &fx,
@@ -729,12 +724,7 @@ fn fh_2_shared_path_plates_print_one_value_per_seat() {
     fx.shared_path = true;
     let st = SeedSpec::tag(3, "fh-other-wallet").seed().expect("seed");
     let x = st.xpub_at(&fx.path(0), fx.network).expect("xpub");
-    let kc = mk_codec::KeyCard::new(
-        vec![fx.stub()],
-        Some(st.master_fingerprint()),
-        fx.path(0),
-        x,
-    );
+    let kc = mk_codec::KeyCard::new(vec![fx.tie()], Some(st.master_fingerprint()), fx.path(0), x);
     let foreign = mk_codec::encode(&kc).expect("mk1").join(" ");
     let (p0, p1, p2) = (fx.plate(0), fx.plate(1), fx.plate(2));
     let o = mr(&member_fx(&fx, &["--keys", &p0, &p1, &p2, &foreign]));

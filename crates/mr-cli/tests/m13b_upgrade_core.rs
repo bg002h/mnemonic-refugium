@@ -246,7 +246,7 @@ fn m13b_upgrade_00_equality() {
 #[test]
 fn m13b_upgrade_template_id_invariant() {
     // Adding the Fingerprints TLV leaves the template id, and so the keyless
-    // stub, unchanged (md-codec's `wdt_id_invariant_to_fingerprint_addition`),
+    // wallet's tie, unchanged (md-codec's `wdt_id_invariant_to_fingerprint_addition`),
     // and changes the policy id.
     let mut u = oh();
     u.md1_fps = false;
@@ -256,8 +256,10 @@ fn m13b_upgrade_template_id_invariant() {
     assert!(c.descriptor().tlv.fingerprints.is_some(), "the TLV added");
     assert_eq!(template_id(c.descriptor()), template_id(&u.descriptor()));
     assert_ne!(policy_id(c.descriptor()), policy_id(&u.descriptor()));
-    let stub = mr_codec::plates::stub_hex(&mr_codec::plates::card_stub(&u.descriptor()).unwrap());
-    has(&o, &format!("(0, 0) stub: {stub}"));
+    let tie = mr_codec::ties::tie_hex(
+        &md_codec::compute_wallet_tie(&u.clone().fully_keyed().descriptor()).unwrap(),
+    );
+    has(&o, &format!("wallet tie: {tie} "));
 }
 
 #[test]
@@ -523,14 +525,16 @@ fn m13b_upgrade_keyed_md1() {
     let c = minted_card(&o, Network::Testnet);
     assert_eq!(c.descriptor().tlv.pubkeys, u.descriptor().tlv.pubkeys);
     has(&o, "this card carries every xpub: no extra plate");
-    // Its (0, 0) stub is its WalletPolicyId's.
-    let stub = mr_codec::plates::stub_hex(&mr_codec::plates::card_stub(&u.descriptor()).unwrap());
-    assert_eq!(
-        stub,
-        policy_id(&u.descriptor())[..8].to_owned(),
-        "the stub is the policy id's"
+    // Its wallet tie is the md1's own, and no longer its policy id's first
+    let tie = mr_codec::ties::tie_hex(
+        &md_codec::compute_wallet_tie(&u.clone().fully_keyed().descriptor()).unwrap(),
     );
-    has(&o, &format!("(0, 0) stub: {stub}"));
+    assert_ne!(
+        tie,
+        policy_id(&u.descriptor())[..8].to_owned(),
+        "not the policy id's"
+    );
+    has(&o, &format!("wallet tie: {tie} "));
     // A partially keyed md1: the keyed seat from the TLV, the others from
     // their keys; extra plates for the unkeyed seats only.
     let mut u = Up::new(MULTI);

@@ -83,10 +83,23 @@ mod checked {
     }
 
     #[test]
+    fn authoring_rejects_truncated_relative_wait() {
+        for err in refusals(&delayed(65537)) {
+            assert!(
+                matches!(
+                    err,
+                    AuthoringError::Codec(md_codec::Error::RelativeTimelockTruncated { .. })
+                ),
+                "{err}"
+            );
+        }
+    }
+
+    #[test]
     fn checked_writers_share_one_policy_and_keep_bytes_for_valid_templates() {
         for (_, text) in UNTYPED_CARDS {
             for err in refusals(&decode_md1_string(text).unwrap()) {
-                assert!(matches!(err, AuthoringError::NotMiniscript), "{err}");
+                assert!(matches!(err, AuthoringError::NotMiniscript { .. }), "{err}");
             }
         }
         let d = decode_md1_string(KEYLESS).unwrap();
@@ -107,6 +120,47 @@ mod checked {
                     hardened: true,
                 })
                 .collect(),
+        }
+    }
+
+    #[test]
+    fn keyed_mint_needs_public_derivation_but_templates_keep_their_wildcard() {
+        let mut d = descriptor_of(
+            wrap(Tag::Wsh, multikeys(Tag::SortedMulti, 2, vec![0, 1])),
+            2,
+        );
+        d.path_decl.paths = PathDeclPaths::Divergent(vec![account(0), account(1)]);
+        d.use_site_path.wildcard_hardened = true;
+        authoring::validate(&d).unwrap();
+        d.tlv.pubkeys = Some(vec![(0, test_xpubs()[0]), (1, test_xpubs()[1])]);
+        assert!(matches!(
+            md_codec::encode_payload(&d),
+            Err(md_codec::Error::HardenedPublicDerivation)
+        ));
+        for err in refusals(&d) {
+            assert!(matches!(
+                err,
+                AuthoringError::Codec(md_codec::Error::HardenedPublicDerivation)
+            ));
+        }
+        d.use_site_path.wildcard_hardened = false;
+        authoring::validate(&d).unwrap();
+        // The same for a hardened alternative, shared or of one key only.
+        let plain = d.use_site_path.clone();
+        let mut hard = plain.clone();
+        hard.multipath.as_mut().unwrap()[1].hardened = true;
+        for (shared, own) in [(hard.clone(), None), (plain, Some(vec![(1, hard)]))] {
+            d.use_site_path = shared;
+            d.tlv.use_site_path_overrides = own;
+            for err in refusals(&d) {
+                assert!(matches!(
+                    err,
+                    AuthoringError::Codec(md_codec::Error::HardenedPublicDerivation)
+                ));
+            }
+            let keys = d.tlv.pubkeys.take();
+            authoring::validate(&d).unwrap();
+            d.tlv.pubkeys = keys;
         }
     }
 
@@ -180,5 +234,16 @@ mod checked {
         }
         authoring::encode_md1_string(&delayed(1)).unwrap();
         authoring::split(&delayed(1)).unwrap();
+    }
+}
+
+#[test]
+fn zero_wait_in_tap_leaf_and_threshold_child() {
+    let wait = || timelock(Tag::Older, 1 << 22);
+    let leaf = node2(Tag::AndV, wrap(Tag::Verify, keyarg(Tag::PkK, 0)), wait());
+    let tap = common::tr_node(true, 0, Some(leaf));
+    let threshold = common::thresh_node(1, vec![keyarg(Tag::PkK, 0), wrap(Tag::Alt, wait())]);
+    for tree in [tap, threshold] {
+        assert!(zero_delay_warning(&tree).is_some());
     }
 }

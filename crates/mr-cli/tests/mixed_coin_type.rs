@@ -145,7 +145,7 @@ fn mixed_coin_type_printed_lines_run() {
                 };
                 seen += 1;
                 assert_eq!(c.ends_with(FLAG), odd[i], "{c}");
-                plates[i] = Some(follow(&c, ""));
+                plates[i] = Some(follow(&c));
             }
             assert!(seen > 0, "no `mk encode` line: {text}");
             if !keyed.is_empty() {
@@ -208,4 +208,125 @@ fn mixed_coin_type_printed_lines_run() {
     let line = md_line(&crate::m11_common::mr(&a)).expect("the line");
     assert!(line.ends_with(FLAG), "{line}");
     assert_eq!(run_md(&line).0, 0, "{line}");
+    // A later card's line for a key whose record the run lacks: the flag
+    // stands after `--untied`, inside the command.
+    use mr_codec::chain_text::{ChainKeyName, KeySource, chain_key_copy_or_mint};
+    let path: bitcoin::bip32::DerivationPath = "m/48'/1'/0'/2'".parse().expect("path");
+    let coin = mr_codec::network::coin_flag([&path], bitcoin::NetworkKind::Main);
+    let name = ChainKeyName {
+        seat: 1,
+        letter: 1,
+        round: 0,
+    };
+    let text = chain_key_copy_or_mint(
+        &name,
+        "0011223344556677",
+        "--privacy-preserving",
+        "m/48'/1'/0'/2'",
+        coin,
+        KeySource::Seed(1),
+        &["alice".to_owned()],
+    );
+    let c = commands(&text).pop().expect("the command");
+    assert!(c.ends_with(&format!(" --untied{FLAG}")), "{c}");
+    follow(&c.replace("XPUB", &up.xpub(1).to_string()));
+}
+
+/// TRACE `mixed_coin_type_bag_step_lines_run`: the `mk encode` lines of the
+/// creator's bag step carry the flag of their own seat's path, one command
+/// per seat where the seats of her seeds differ; filled in as the line says,
+/// each runs under `mk` as printed.
+#[test]
+fn mixed_coin_type_bag_step_lines_run() {
+    use crate::jf8_b_advice::{commands, follow, tie_of};
+    use crate::jf8_pr64::{run_tool, tool_bin};
+    const FLAG: &str = " --accept-coin-type-mismatch";
+    const MINE: [&str; 2] = ["alice=creator:A,B", "bob=heir:B"];
+    let mk = tool_bin("MR_TEST_MK_BIN", "/scratch/cache/ci-tools/bin/mk", "mk-cli");
+    let run = |c: &str| {
+        if let Some(bin) = &mk {
+            let (rc, _, stderr) = run_tool(bin, c);
+            assert_eq!(rc, 0, "{c}: {stderr}");
+        }
+        follow(c)
+    };
+    for (paths, roles, own, odd) in [
+        // The heir's seat on the other network's path, filled by her seeds.
+        (
+            ["m/48'/1'/0'/2'", "m/48'/0'/0'/2'"],
+            MINE,
+            vec![0, 1],
+            [false, true],
+        ),
+        // Every seat on it.
+        (
+            ["m/48'/0'/0'/2'", "m/48'/0'/1'/2'"],
+            MINE,
+            vec![0, 1],
+            [true, true],
+        ),
+        // No seat on it.
+        (
+            ["m/48'/1'/0'/2'", "m/48'/1'/1'/2'"],
+            MINE,
+            vec![0, 1],
+            [false, false],
+        ),
+        // The odd seat is not one her seeds fill.
+        (
+            ["m/48'/1'/0'/2'", "m/48'/0'/0'/2'"],
+            ["alice=creator:A", "bob=heir:B"],
+            vec![0],
+            [false, true],
+        ),
+    ] {
+        let mut up = at(&paths, Network::Testnet).roles(&roles);
+        up.keyed = vec![0, 1];
+        let o = up.run();
+        crate::m13a_common::ok(&o);
+        let tie = tie_of(&o);
+        let bag = crate::m13a_common::lines(&o)
+            .into_iter()
+            .map(|l| l.trim().to_owned())
+            .find(|l| l.starts_with("heir bob's bag:"))
+            .expect("bag step");
+        let (route, filled): (Vec<String>, Vec<String>) = commands(&bag)
+            .into_iter()
+            .partition(|c| c.contains("--xpub XPUB"));
+        // The keyed seats' commands, filled in by `mr`.
+        assert_eq!(filled.len(), 2, "{bag}");
+        for (i, c) in filled.iter().enumerate() {
+            assert_eq!(c.ends_with(FLAG), odd[i], "{c}");
+            run(c);
+        }
+        // The route's commands, filled in from each seat's record.
+        for (k, &i) in own.iter().enumerate() {
+            let seat = u8::try_from(i).expect("seat");
+            let c = route[k.min(route.len() - 1)]
+                .replace("XPUB", &up.xpub(seat).to_string())
+                .replace(" FP ", &format!(" {} ", up.seed(seat).master_fingerprint()))
+                .replace("\"PATH\"", &format!("\"{}\"", paths[i]));
+            run(&c);
+        }
+        // The texts, each command in its place.
+        let differ = own.iter().any(|&i| odd[i] != odd[own[0]]);
+        assert_eq!(route.len(), if differ { own.len() } else { 1 }, "{bag}");
+        let cmd = |i: usize| {
+            format!(
+                "`mk encode --xpub XPUB --origin-fingerprint FP --origin-path \"PATH\" --tie {tie}{}`",
+                if odd[i] { FLAG } else { "" }
+            )
+        };
+        let want = if differ {
+            format!("{} for seat @0, {} for seat @1", cmd(0), cmd(1))
+        } else {
+            cmd(own[0])
+        };
+        assert!(
+            bag.contains(&format!(
+                " at an offline sitting with {want}, XPUB and PATH from the "
+            )),
+            "{want}\n{bag}"
+        );
+    }
 }

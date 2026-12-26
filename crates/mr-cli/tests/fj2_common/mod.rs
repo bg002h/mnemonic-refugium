@@ -1468,7 +1468,7 @@ pub fn rehearsal_command(line: &str, card: &Made) -> Vec<String> {
 /// `--card …` flags `chain` (rows `fj2_heir_check_*`).
 pub fn heir_check_text(name: &str, up: &str, set_id: &str, chain: &str) -> String {
     format!(
-        "before sealing {name}'s bag: `mr verify MR1_CARD --network testnet --set-id {set_id} --seeds - --keys \"{up}_BAG_MK1_PLATE_1\" \"{up}_BAG_MK1_PLATE_2\" {chain}`, {up}_PLATES, typed at its seeds prompt, that bag's ms1 plates, one seed per line, and {up}_BAG_MK1_PLATE_1, {up}_BAG_MK1_PLATE_2 and so on that bag's mk1 plates, one quoted value each"
+        "before sealing {name}'s bag: `mr verify MR1_CARD --network testnet --set-id {set_id} --seeds - --keys \"{up}_BAG_MK1_PLATE_1\" \"{up}_BAG_MK1_PLATE_2\" {chain}`, {up}_PLATES, typed at its seeds prompt, that bag's ms1 plates, one seed per line, and {up}_BAG_MK1_PLATE_1, {up}_BAG_MK1_PLATE_2 and so on that bag's mk1 plates, one quoted value each. Give the mk1 plate of each new seat that this card's kit sheet lists as well, your own seat's too, and no record of a seat whose plate you give: the older plates name the older card"
     )
 }
 

@@ -167,24 +167,24 @@ impl Card {
                 .find(|l| l.starts_with(&format!("kit mk1 plate for seat @{j}: `mk encode")))
                 .unwrap_or_else(|| panic!("no kit plate line for seat @{j}:\n{text}"));
             let want = format!(
-                "`mk encode --xpub {x} --origin-fingerprint {fp} --origin-path \"m/{PURPOSE_NUMBER}'/1'/{j}'\" --policy-id-stub "
+                "`mk encode --xpub {x} --origin-fingerprint {fp} --origin-path \"m/{PURPOSE_NUMBER}'/1'/{j}'\" --tie "
             );
             assert!(line.contains(&want), "seat @{j}: {line}\nwant {want}");
-            let stub_hex = line
-                .split("--policy-id-stub ")
+            let tie_hex = line
+                .split("--tie ")
                 .nth(1)
                 .and_then(|r| r.split('`').next())
-                .expect("stub");
+                .expect("a tie");
             assert!(
-                stub_hex.len() == 8 && stub_hex.bytes().all(|b| b.is_ascii_hexdigit()),
-                "seat @{j}: stub is 8 hex characters, got {stub_hex:?}"
+                tie_hex.len() == 8 && tie_hex.bytes().all(|b| b.is_ascii_hexdigit()),
+                "seat @{j}: a tie is 8 hex characters, got {tie_hex:?}"
             );
-            let stub: [u8; 4] = (0..4)
-                .map(|i| u8::from_str_radix(&stub_hex[2 * i..2 * i + 2], 16).expect("hex"))
+            let tie: [u8; 4] = (0..4)
+                .map(|i| u8::from_str_radix(&tie_hex[2 * i..2 * i + 2], 16).expect("hex"))
                 .collect::<Vec<_>>()
                 .try_into()
                 .expect("4 bytes");
-            let kc = mk_codec::KeyCard::new(vec![stub], Some(*fp), path(j as u8), *x);
+            let kc = mk_codec::KeyCard::new(vec![tie], Some(*fp), path(j as u8), *x);
             plates.push_str(&format!(
                 "@{j}={}\n",
                 mk_codec::encode(&kc).expect("mk1").join(" ")

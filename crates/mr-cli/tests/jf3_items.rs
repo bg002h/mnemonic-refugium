@@ -627,17 +627,15 @@ fn badfp_card() -> (c13::Cr, Vec<String>, String, String) {
 
 /// Seat `i`'s mk1 plate on `card`: `c`'s owner of typed `@i` (the preset
 /// numbers typed as stored), carrying fingerprint `fp` (none: `None`).
-fn plate_on(card: &[String], c: &c13::Cr, i: u32, fp: Option<&str>) -> String {
+fn plate_on(_card: &[String], c: &c13::Cr, i: u32, fp: Option<&str>) -> String {
     use std::str::FromStr;
-    let cd = mr_codec::chunked::decode_strings(card, mr_codec::Network::Testnet).expect("card");
-    let stub = mr_codec::plates::card_stub(cd.descriptor()).expect("stub");
     let seed = c.owners[i as usize].seed().expect("seed");
     let path: bitcoin::bip32::DerivationPath = c.path(i).parse().expect("path");
     let xpub = seed
         .xpub_at(&path, mr_codec::Network::Testnet)
         .expect("xpub");
     let fp = fp.map(|f| bitcoin::bip32::Fingerprint::from_str(f).expect("fp"));
-    let kc = mk_codec::KeyCard::new(vec![stub], fp, path, xpub);
+    let kc = mk_codec::KeyCard::new(Vec::new(), fp, path, xpub);
     mk_codec::encode(&kc).expect("mk1").join(" ")
 }
 
@@ -922,13 +920,11 @@ fn jf3_4_upgrade_keys_line_passes_verify() {
 }
 
 /// Seat `i`'s mk1 plate for `u`'s minted `card` (its fingerprint, and the
-/// card's own (0, 0) stub).
-fn up_plate(u: &m13b_common::Up, card: &[String], i: u8) -> String {
-    let cd = mr_codec::chunked::decode_strings(card, mr_codec::Network::Testnet).expect("card");
-    let stub = mr_codec::plates::card_stub(cd.descriptor()).expect("stub");
+/// card's seats).
+fn up_plate(u: &m13b_common::Up, _card: &[String], i: u8) -> String {
     let seed = u.seed(i);
     let kc = mk_codec::KeyCard::new(
-        vec![stub],
+        Vec::new(),
         Some(seed.master_fingerprint()),
         u.path(i),
         u.xpub(i),
@@ -1387,7 +1383,7 @@ fn jf3_mb_lost_kit_plate_names_other_kits() {
 }
 
 /// A new card with seat @1 at round 1 (typed `@1`), and its plates from
-/// the first round (the same owners, round-0 paths, the new card's stub).
+/// the first round (the same owners, round-0 paths, untied).
 fn replaced_seat() -> (c13::Cr, Vec<String>, String) {
     let old = c13::Cr::preset("owner-heir");
     let mut new = c13::Cr::preset("owner-heir");
@@ -1558,10 +1554,8 @@ fn jf3_md_member_address_seat_map_wrong() {
 // ---- M-e, M-f: a plate that is no seat's key -------------------------------
 
 /// A plate of a stranger's key at seat `i`'s path of the keyed `upgrade`
-/// card, with the card's stub (with its own fingerprint, or none).
-fn foreign_plate(u: &m13b_common::Up, card: &[String], i: u8, fp: bool) -> String {
-    let cd = mr_codec::chunked::decode_strings(card, mr_codec::Network::Testnet).expect("card");
-    let stub = mr_codec::plates::card_stub(cd.descriptor()).expect("stub");
+/// card, untied (with its own fingerprint, or none).
+fn foreign_plate(u: &m13b_common::Up, _card: &[String], i: u8, fp: bool) -> String {
     let s = mr_codec::corpus_m10a::SeedSpec::tag(u.seed(i).letter(), "jf3-foreign")
         .seed()
         .expect("seed");
@@ -1569,7 +1563,7 @@ fn foreign_plate(u: &m13b_common::Up, card: &[String], i: u8, fp: bool) -> Strin
         .xpub_at(&u.path(i), mr_codec::Network::Testnet)
         .expect("xpub");
     let kc = mk_codec::KeyCard::new(
-        vec![stub],
+        Vec::new(),
         fp.then(|| s.master_fingerprint()),
         u.path(i),
         xpub,
@@ -1823,21 +1817,19 @@ fn passphrase_card() -> (c13::Cr, Vec<String>) {
 }
 
 /// The ready `mk encode` line for seat @1 of [`passphrase_card`].
-fn mint_line(c: &c13::Cr, card: &[String]) -> String {
-    let cd = mr_codec::chunked::decode_strings(card, mr_codec::Network::Testnet).expect("card");
-    let stub = mr_codec::plates::stub_hex(&mr_codec::plates::card_stub(cd.descriptor()).unwrap());
+fn mint_line(c: &c13::Cr) -> String {
     let rec = c.record(1);
     let fp = &rec[1..9];
     let xpub = rec.split(']').nth(1).unwrap();
     format!(
-        "`mk encode --xpub {xpub} --origin-fingerprint {fp} --origin-path \"m/270028'/1'/1'\" --policy-id-stub {stub}`"
+        "`mk encode --xpub {xpub} --origin-fingerprint {fp} --origin-path \"m/270028'/1'/1'\" --untied`"
     )
 }
 
 #[test]
 fn jf3_mj_passphrase_cosigner_remedy_mints_plate() {
     // J4 M8: the remedy pointed at the seat's own plate, which the kit
-    // does not hold, and at `mk encode` without a stub (which fails).
+    // does not hold, and at `mk encode` as `mk` refuses it.
     let (c, card) = passphrase_card();
     let s = ms1_of(&c.owners[1]);
     let p0 = plate_on(&card, &c, 0, Some(&c.record(0)[1..9]));
@@ -1845,13 +1837,13 @@ fn jf3_mj_passphrase_cosigner_remedy_mints_plate() {
     let o = run_read("member", &card, &["--seeds", &s, "--keys", &p0, &r1]);
     code(&o, 1);
     has(&o, &kit_copy(1));
-    has(&o, &mint_line(&c, &card));
+    has(&o, &mint_line(&c));
 }
 
 #[test]
 fn jf3_mj_record_not_a_key_remedy_mints_plate() {
     // J4 M8: `--for-spend` refuses the device record; its remedy was
-    // `mk encode` without the stub.
+    // `mk encode` without a wallet's name or `--untied`.
     let (c, card) = passphrase_card();
     let p0 = plate_on(&card, &c, 0, Some(&c.record(0)[1..9]));
     let r1 = c.record(1);
@@ -1861,7 +1853,7 @@ fn jf3_mj_record_not_a_key_remedy_mints_plate() {
         &o,
         "give the seat's mk1 plate (`mk encode` mints it from the record, once its seat check matches the seat holder's: a plate minted from a record is only filled, and nothing on this card ties its key to this wallet)",
     );
-    has(&o, &mint_line(&c, &card));
+    has(&o, &mint_line(&c));
 }
 
 // ---- review m1: member/address given a record with a mistyped fingerprint --
@@ -3535,18 +3527,16 @@ fn jf3_r1_placeholders_are_capitals_in_the_needs_the_keys_remedies() {
     assert!(!e.contains("<mk1"), "{e}");
 }
 
-/// A plate of seat `i` of `c` at `path`, on `card`'s stub, with `fp`.
-fn plate_at(card: &[String], c: &c13::Cr, i: u32, path: &str, fp: &str) -> String {
+/// A plate of seat `i` of `c` at `path`, untied, with `fp`.
+fn plate_at(_card: &[String], c: &c13::Cr, i: u32, path: &str, fp: &str) -> String {
     use std::str::FromStr;
-    let cd = mr_codec::chunked::decode_strings(card, mr_codec::Network::Testnet).expect("card");
-    let stub = mr_codec::plates::card_stub(cd.descriptor()).expect("stub");
     let seed = c.owners[i as usize].seed().expect("seed");
     let path: bitcoin::bip32::DerivationPath = path.parse().expect("path");
     let xpub = seed
         .xpub_at(&path, mr_codec::Network::Testnet)
         .expect("xpub");
     let fp = bitcoin::bip32::Fingerprint::from_str(fp).expect("fp");
-    let kc = mk_codec::KeyCard::new(vec![stub], Some(fp), path, xpub);
+    let kc = mk_codec::KeyCard::new(Vec::new(), Some(fp), path, xpub);
     mk_codec::encode(&kc).expect("mk1").join(" ")
 }
 

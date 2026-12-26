@@ -174,9 +174,9 @@ pub struct CreateArgs {
     /// Accept a delta below 16,384 blocks or 9,830,400 s.
     #[arg(long)]
     pub small_delta: bool,
-    /// Take a plate whose policy-id stub is not this card's.
+    /// Take key plates that name another wallet than the one the keys make.
     #[arg(long)]
-    pub accept_stub_mismatch: bool,
+    pub accept_tie_mismatch: bool,
     /// Accept a tip whose height and time disagree with this release's
     /// anchor by more than 180 days.
     #[arg(long)]
@@ -384,7 +384,7 @@ impl crate::create::CreateArgs {
             min_lead,
             accept_deadline,
             small_delta,
-            accept_stub_mismatch,
+            accept_tie_mismatch,
             accept_tip,
             slots,
             preset,
@@ -463,7 +463,7 @@ impl crate::create::CreateArgs {
             min_lead: take(min_lead),
             accept_deadline: take(accept_deadline),
             small_delta: take(small_delta),
-            accept_stub_mismatch: take(accept_stub_mismatch),
+            accept_tie_mismatch: take(accept_tie_mismatch),
             accept_tip: take(accept_tip),
             slots: take(slots),
             preset: take(preset),

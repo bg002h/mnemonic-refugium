@@ -29,16 +29,14 @@ fn text(o: &std::process::Output) -> String {
     all(o).replace("\r\n", "\n")
 }
 
-/// An mk1 plate of `c`'s typed `@j` owner at `path`, on `card`'s stub, with
+/// An mk1 plate of `c`'s typed `@j` owner at `path`, untied, with
 /// its fingerprint when `fp`.
-fn plate_at(card: &[String], c: &c13::Cr, j: u32, path: &str, fp: bool) -> String {
-    let cd = mr_codec::chunked::decode_strings(card, Network::Testnet).expect("card");
-    let stub = mr_codec::plates::card_stub(cd.descriptor()).expect("stub");
+fn plate_at(_card: &[String], c: &c13::Cr, j: u32, path: &str, fp: bool) -> String {
     let seed = c.owners[j as usize].seed().expect("seed");
     let path: bitcoin::bip32::DerivationPath = path.parse().expect("path");
     let xpub = seed.xpub_at(&path, Network::Testnet).expect("xpub");
     let fp = fp.then(|| seed.master_fingerprint());
-    let kc = mk_codec::KeyCard::new(vec![stub], fp, path, xpub);
+    let kc = mk_codec::KeyCard::new(Vec::new(), fp, path, xpub);
     mk_codec::encode(&kc).expect("mk1").join(" ")
 }
 
@@ -914,12 +912,10 @@ fn jf7_r7_21_bag_step_offers_from_md1_only_for_keyed_seats() {
         .unwrap_or_else(|| panic!("{t}"));
     // Re-pinned by the JF8 B advice fold (spec PR 64 (9)): the command is
     // filled in for each keyed seat; and by JF8 Part E (spec PR 67 (14)):
-    // with the (0, 0) stub filled in, no STUB.
-    let stub = crate::jf8_e_pr67::stub_of(&m13b_common::card_of(&o));
+    // with the seat's ties filled in, no STUB.
+    let tie = crate::jf8_b_advice::tie_of(&o);
     assert!(
-        bag.contains(&format!(
-            "--policy-id-stub {stub}` for seat @0 and `mk encode --xpub "
-        )),
+        bag.contains(&format!("--tie {tie}` for seat @0 and `mk encode --xpub ")),
         "{bag}"
     );
     assert!(!bag.contains("STUB"), "{bag}");

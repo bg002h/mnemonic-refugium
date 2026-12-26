@@ -10,7 +10,7 @@ use std::fs;
 use std::path::PathBuf;
 
 /// SPEC_versioning v0.1 section 9.
-const VECTORS_SHA256: &str = "0830e6a6f93930ac661bfc46ba0cff49c79c06d3f3ad9f937d83aa4ca3879fed";
+const VECTORS_SHA256: &str = "c57066b2784f7f5e2d212a0816de55df3f4da6f681c06b0cf67db6ca0f58e34f";
 
 fn path(rel: &str) -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(rel)
@@ -65,7 +65,7 @@ fn versioning_vector_file_is_the_pinned_one() {
     let want = BTreeMap::from([
         ("md1", 122),
         ("mr1", 114),
-        ("mk1", 109),
+        ("mk1", 120),
         ("mt1", 65),
         ("ms1", 57),
     ]);
@@ -173,14 +173,16 @@ fn versioning_md_old_cards_refused() {
     let lines: Vec<Vec<&str>> = text.lines().map(|l| l.split(' ').collect()).collect();
     assert_eq!(lines.len(), 64);
     assert_eq!(lines.iter().map(Vec::len).sum::<usize>(), 328);
-    let read_anyway: Vec<&str> = lines
-        .iter()
-        .filter(|set| read_card(set).is_ok())
-        .map(|set| set[0])
-        .collect();
-    assert!(
-        read_anyway.is_empty(),
-        "{} lines accepted: {read_anyway:?}",
-        read_anyway.len()
-    );
+    for (i, set) in lines.iter().enumerate() {
+        let symbol = set[0].as_bytes()[3];
+        let expected = b"qpzry9x8gf2tvdw0s3jn54khce6mua7l"
+            .iter()
+            .position(|&s| s == symbol)
+            .unwrap() as u8;
+        assert!(
+            matches!(read_card(set), Err(md_codec::Error::WireVersionMismatch { got }) if got == expected),
+            "fixture line {} must be refused for its version {expected}",
+            i + 1
+        );
+    }
 }

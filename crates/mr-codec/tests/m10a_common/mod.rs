@@ -231,3 +231,37 @@ pub fn manifest_traces(name: &str, row: &str) {
         "{name} traces to {row}"
     );
 }
+
+/// The key plates of `case` as a run with every seat's key judges them, and
+/// the wallet that its owners' keys make.
+pub fn judged(case: &mr_codec::corpus_m10a::SeatCase) -> (mr_codec::ties::Judged, [u8; 4]) {
+    let card = case.card().expect("the card");
+    let paths = card.paths().expect("the paths").to_vec();
+    let keys: Vec<_> = (0u8..)
+        .zip(&case.owners)
+        .map(|(i, o)| {
+            card.keyed_xpub(i).or_else(|| {
+                let seed = o.seed().expect("a seed");
+                Some(
+                    seed.xpub_at(&paths[usize::from(i)], case.network)
+                        .expect("an xpub"),
+                )
+            })
+        })
+        .collect();
+    let inputs = case.key_inputs().expect("the keys");
+    let mut j = mr_codec::ties::Judged::new(&inputs, &[]);
+    j.add_card(
+        &mr_codec::ties::CardKeys {
+            card: 0,
+            digest: None,
+            shapes: vec![(&card.descriptor, (0..keys.len() as u8).collect())],
+            paths,
+            keys,
+        },
+        &inputs,
+    )
+    .expect("the ties");
+    let t = j.shapes[0].tie.known().expect("a tie");
+    (j, t)
+}

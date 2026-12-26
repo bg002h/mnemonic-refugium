@@ -51,7 +51,9 @@ pub(crate) fn wallet_records(
         return Err(INVALID.into());
     }
     // record_plates validates each explicit binding's path and card-origin requirements.
-    mr_codec::api::record_plates(cards.to_vec(), records.to_vec(), network).map_err(|_| INVALID)?;
+    use mr_codec::api::{PlateUse, record_plates};
+    record_plates(cards.to_vec(), records.to_vec(), network, PlateUse::Read)
+        .map_err(|_| INVALID)?;
     // A card can embed the actual public key and chain code for a seat.
     // Its fingerprint and path alone cannot establish that key's identity.
     let assigned = card.card_seats();
@@ -279,23 +281,31 @@ impl Session<'_, '_> {
             .find(|(p, r, _, _)| p == person && r == role)
             .ok_or(MISSING)?;
         let creator = self.creator_wallet_records()?;
-        let keys = creator
+        let keys: Vec<String> = creator
             .iter()
             .filter(|r| r.starts_with('@'))
             .cloned()
             .collect();
-        let plates = mr_codec::api::record_plates(
-            wallet.cards.clone(),
-            keys,
+        let plates = super::backups::both_plates(
+            &wallet.cards,
+            &keys,
             self.inp.network.parse().map_err(|_| INVALID)?,
         )
         .map_err(|_| INVALID)?;
         let mut allowed: std::collections::BTreeSet<_> = creator.into_iter().collect();
-        for plate in plates {
-            let (binding, chunks) = plate.split_once('=').ok_or(INVALID)?;
-            for c in chunks.split_whitespace() {
-                allowed.insert(format!("{binding}={c}"));
-            }
+        for plate in &plates {
+            let seat = plate.seat.ok_or(INVALID)?;
+            allowed.extend(plate.strings().map(|c| format!("@{seat}={c}")));
+        }
+        // The kit's key plates are whole, each the tied or the untied one.
+        let held: Vec<&str> = values
+            .iter()
+            .filter_map(|v| v.strip_prefix('@')?.split_once('='))
+            .map(|(_, s)| s)
+            .filter(|s| s.starts_with("mk1"))
+            .collect();
+        if !super::backups::whole_plates(&plates, &held) {
+            return Err(MISSING.into());
         }
         let id = mr_codec::chunked::decode_strings(
             &wallet.cards,

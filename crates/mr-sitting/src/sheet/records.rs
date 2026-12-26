@@ -35,12 +35,18 @@ pub(crate) fn public_codes(meta: &Value) -> std::result::Result<Vec<(String, Str
             .map_err(|_| INVALID_CREATOR)?;
         // A card of another release is named (R59), by the variant: the
         // facade's refusal is rendered text.
-        let plates = mr_codec::api::record_plates(cards.clone(), keys, network).map_err(|_| {
-            match mr_codec::chunked::decode_strings(&cards, network) {
+        let plates = mr_codec::api::record_plates(
+            cards.clone(),
+            keys,
+            network,
+            mr_codec::api::PlateUse::Cut,
+        )
+        .map_err(
+            |_| match mr_codec::chunked::decode_strings(&cards, network) {
                 Err(e) => mr_codec::error::version_text_or(&e, INVALID_CREATOR),
                 Ok(_) => INVALID_CREATOR.to_owned(),
-            }
-        })?;
+            },
+        )?;
         for plate in plates {
             let (seat, pieces) = plate.split_once('=').ok_or(INVALID_CREATOR)?;
             for (i, piece) in pieces.split_whitespace().enumerate() {

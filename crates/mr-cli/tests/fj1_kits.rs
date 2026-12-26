@@ -27,11 +27,9 @@ fn at2(room: u32, parent_set_id: &str) -> String {
     )
 }
 
-/// AT10 (spec §5d *The stub check across a chain*).
-fn at10(seat: u8) -> String {
-    format!(
-        "seat @{seat}'s plate carries no stub of this addendum's shapes: check the plate and wallet. If this seat came from the parent card, give that card with `--card`"
-    )
+/// AT10: an addendum's run without the parent card, whose plates name it.
+fn at10() -> &'static str {
+    mr_codec::chain_text::AT10
 }
 
 /// AT11 for an addendum's unused parent seat (spec §5d *Verify's
@@ -95,9 +93,10 @@ pub(crate) fn at53(net: &str) -> String {
         this kit holds and any new seed of yours, or hot child's ms1 plate, that came with \
         the new card, THEIR_KIT_MK1_PLATES this kit's mk1 plates, except those a move marked \
         \"old …: keep until …\" and those kept with a card left out above, and those that \
-        came with the new card (one quoted value each), and, where the kit sheet that came with the \
+        came with the new card, your own new seat's too (the older plates name the older \
+        card), one quoted value each, and, where the kit sheet that came with the \
         new card gives this kit no `--seat-check` value, the `[fingerprint/path]xpub` \
-        record of each of your seats that a shape of the new card uses, at that seat's path \
+        record of each of your seats that a shape of the new card uses and whose mk1 plate is not among those, at that seat's path \
         on the new card (the \"seat @<i> (letter <L>): origin path\" line of that kit \
         sheet): your signer's for a seat your seed fills, and the hot device's for the hot \
         seat (one quoted value each), leaving `--keys` out when there is none, and \
@@ -125,10 +124,11 @@ pub(crate) fn at53_helper(net: &str) -> String {
         one quoted value each, a chunked card's strings together; never an md1 card), \
         THEIR_KIT_MK1_PLATES this kit's mk1 plates, except those a move marked \"old …: \
         keep until …\" and those kept with a card left out above, and those that came with \
-        the new card (one quoted value each), and, where \
+        the new card, your own new seat's too (the older plates name the older card), one \
+        quoted value each, and, where \
         the kit sheet that came with the new card gives this kit no `--seat-check` value, \
         the `[fingerprint/path]xpub` record of each of your seats that a shape of the new \
-        card uses, at that seat's path on the new card (the \"seat @<i> (letter <L>): \
+        card uses and whose mk1 plate is not among those, at that seat's path on the new card (the \"seat @<i> (letter <L>): \
         origin path\" line of that kit sheet): your signer's for a seat your seed fills, \
         and the hot device's for the hot seat (one quoted value each), leaving `--keys` out \
         when there is none, and THEIR_KIT_SEAT_CHECKS the `--seat-check` arguments this \
@@ -152,7 +152,8 @@ const CHECK_LINE_AP: &str = "your check: `mr verify MR1_CARD --card CHAIN_CARD -
         value each; a chunked card's strings together), THEIR_OWN_SEED your seed's words or \
         its ms1 plate, THEIR_KIT_MK1_PLATES this kit's mk1 plates (one quoted value each) \
         and THEIR_KIT_SEAT_CHECKS the `--seat-check` arguments this kit's notes give, each \
-        with its flag";
+        with its flag. Give the mk1 plate of each new seat that this card's kit sheet lists as \
+        well, your own seat's too, and no record of a seat whose plate you give: the older plates name the older card";
 
 /// The note of `m`'s kit `kit` that begins `prefix`.
 fn note_with(m: &Made, kit: &str, prefix: &str) -> Option<String> {
@@ -328,7 +329,24 @@ fn fj1_kit_at53_runs() {
             &carol,
         )
     };
-    let o = base(vec![words('F', 2), ms1(&seed('H', 2))]);
+    // Her N plates name N's wallets alone, and no plate S's: refused, though
+    // she holds S's new seed. A plate that names S's is given beside them.
+    let both = || vec![words('F', 2), ms1(&seed('H', 2))];
+    let o = base(both());
+    exit(&o, 1);
+    holds(
+        &err(&o),
+        "mr: key plates of another wallet may be among these: ",
+    );
+    let o = at53_run(
+        &n,
+        "carol",
+        &s_,
+        &[&n],
+        both(),
+        vec![n.plate(0), n.plate(1), s_.plate(2)],
+        &carol,
+    );
     exit(&o, 0);
     let t = out(&o);
     holds(&t, &at12_link_successor(&s_.digest, &n.digest));
@@ -522,16 +540,12 @@ fn fj1_kit_addendum_check_line_names_parent() {
     let o = go(vec![words('F', 2)], plates.clone(), &with_extra, true, &[]);
     exit(&o, 0);
     holds(&err(&o), &seat_check_unused_seat(with_extra.len(), 2));
-    // Today's line, without `--card <NP>`: AT10.
-    let o = go(
-        vec![words('F', 2)],
-        plates.clone(),
-        &carol_values,
-        false,
-        &[],
-    );
+    // Today's line, without `--card <NP>`: AT10 where no plate names AP's
+    // wallet.
+    let kept = vec![np.plate(0), np.plate(1), untied_of(&ap.plate(3))];
+    let o = go(vec![words('F', 2)], kept, &carol_values, false, &[]);
     exit(&o, 2);
-    holds(&err(&o), &at10(0));
+    holds(&err(&o), at10());
     let o = go(
         vec![words('F', 2)],
         vec![ap.plate(3)],
@@ -585,7 +599,7 @@ fn fj1_kit_addendum_check_line_names_parent() {
 fn fj1_kit_at53_record_where_sheet_gives_no_value() {
     let n1p = n1p();
     let s1p = s1p(&n1p);
-    let gloss = "and, where the kit sheet that came with the new card gives this kit no `--seat-check` value, the `[fingerprint/path]xpub` record of each of your seats that a shape of the new card uses, at that seat's path on the new card (the \"seat @<i> (letter <L>): origin path\" line of that kit sheet): your signer's for a seat your seed fills, and the hot device's for the hot seat (one quoted value each)";
+    let gloss = "and, where the kit sheet that came with the new card gives this kit no `--seat-check` value, the `[fingerprint/path]xpub` record of each of your seats that a shape of the new card uses and whose mk1 plate is not among those, at that seat's path on the new card (the \"seat @<i> (letter <L>): origin path\" line of that kit sheet): your signer's for a seat your seed fills, and the hot device's for the hot seat (one quoted value each)";
     let at = note_with(&n1p, "alice", "When a newer card for this set reaches you:").expect("AT53");
     holds(&at, gloss);
     assert!(
@@ -844,9 +858,9 @@ fn fj1_kit_sheet_new_kit_keyed() {
         }
     }
     // Seat @0's line is filled; seats @1 and @2 print the copy-or-mint form,
-    // each with UK's shape-0 stub (and AK's on @0).
-    let su = stubs_of(&uk);
-    let sk = stubs_of(&ak);
+    // each untied: this run has their keys on the parent card only.
+    let su = ties_of(&uk);
+    let sk = ties_of(&ak);
     let ls = ak.lines();
     let at = ls
         .iter()
@@ -857,7 +871,7 @@ fn fj1_kit_sheet_new_kit_keyed() {
         "`mk encode --xpub {} --origin-fingerprint {} --origin-path \"m/270028'/1'/0'\" {}`",
         xpub_of(&rec('B', 0, 0)),
         fp(&seed('B', 0)),
-        stub_flags(&[su[0].clone(), sk[0].clone()])
+        tie_flags(&[su[0].clone(), sk[0].clone()])
     );
     let want = [
         chain_key_filled(&kn(0, 1), &cmd0, &names(&["bob", "carol", "dan"])),
@@ -866,7 +880,7 @@ fn fj1_kit_sheet_new_kit_keyed() {
             &uk.digest,
             &format!("--origin-fingerprint {}", fp(&seed('C', 1))),
             "m/270028'/1'/1'",
-            &stub_flags(&su[..1]),
+            "",
             KeySource::Seed(2),
             &names(&["alice", "carol", "dan"]),
         ),
@@ -875,7 +889,7 @@ fn fj1_kit_sheet_new_kit_keyed() {
             &uk.digest,
             &format!("--origin-fingerprint {}", fp(&seed('F', 2))),
             "m/270028'/1'/2'",
-            &stub_flags(&su[..1]),
+            "",
             KeySource::Seed(5),
             &names(&["alice", "bob", "dan"]),
         ),
@@ -955,7 +969,7 @@ fn fj1_kit_sheet_new_kit_keyed() {
     assert!(!key0.contains(&b0), "the xpub is not B0r0's: {key0}");
     let their_xpub = key0.rsplit(']').next().expect("an xpub").trim().to_owned();
     let cmd_bad = format!(
-        "mk encode --xpub {their_xpub} --origin-fingerprint {} --origin-path \"m/270028'/1'/0'\" --policy-id-stub {}",
+        "mk encode --xpub {their_xpub} --origin-fingerprint {} --origin-path \"m/270028'/1'/0'\" --tie {}",
         fp(&seed('B', 0)),
         su[0]
     );
@@ -970,7 +984,7 @@ fn fj1_kit_sheet_new_kit_keyed() {
         );
     }
     let good = format!(
-        "mk encode --xpub {b0} --origin-fingerprint {} --origin-path \"m/270028'/1'/0'\" --policy-id-stub {}",
+        "mk encode --xpub {b0} --origin-fingerprint {} --origin-path \"m/270028'/1'/0'\" --tie {}",
         fp(&seed('B', 0)),
         su[0]
     );

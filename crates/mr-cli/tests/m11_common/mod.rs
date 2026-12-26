@@ -144,6 +144,8 @@ pub struct Fx {
     /// Every seat at one shared origin path, `m/48'/1'/0'/2'` (an
     /// `upgrade`-issued card's md1 paths), without the path convention.
     pub shared_path: bool,
+    /// Whether its plates name no wallet (else the wallet of its owners' keys).
+    pub untied: bool,
 }
 
 impl Fx {
@@ -171,6 +173,7 @@ impl Fx {
             rounds: None,
             network: Network::Testnet,
             shared_path: false,
+            untied: false,
         }
     }
 
@@ -189,6 +192,12 @@ impl Fx {
     /// Every seat keyed.
     pub fn fully_keyed(mut self) -> Fx {
         self.keyed = (0..self.owners.len() as u8).collect();
+        self
+    }
+
+    /// Its plates name no wallet.
+    pub fn untied(mut self) -> Fx {
+        self.untied = true;
         self
     }
 
@@ -291,20 +300,27 @@ impl Fx {
             .expect("seat")
     }
 
-    /// The card's (0, 0) stub.
-    pub fn stub(&self) -> [u8; 4] {
-        let (d, _) = self.descriptor();
-        mr_codec::plates::card_stub(&d).expect("stub")
+    /// The wallet the card and its owners' keys make: its tie.
+    pub fn tie(&self) -> [u8; 4] {
+        self.tie_with(&[])
     }
 
-    /// The card's template id's stub (its first 4 bytes): the keyless
-    /// stub, which a keyed card also accepts (spec §2 "mk1 binding", §9
-    /// Q40).
-    pub fn template_stub(&self) -> [u8; 4] {
+    /// [`Fx::tie`] with other keys at the seats `over`.
+    pub fn tie_with(&self, over: &[(u8, Xpub)]) -> [u8; 4] {
         let (d, _) = self.descriptor();
-        let id = md_codec::identity::compute_wallet_descriptor_template_id(&d).expect("id");
-        let b = id.as_bytes();
-        [b[0], b[1], b[2], b[3]]
+        let seats: Vec<u8> = (0..d.n).collect();
+        let key = |i: u8| {
+            let own = || self.xpub(i);
+            Some(
+                over.iter()
+                    .find(|(j, _)| *j == i)
+                    .map_or_else(own, |(_, x)| *x),
+            )
+        };
+        mr_codec::ties::shape_tie(&d, &seats, &key)
+            .expect("tie")
+            .known()
+            .expect("every key")
     }
 
     /// Seat `i`'s owner's xpub at the seat's path.
@@ -317,24 +333,44 @@ impl Fx {
     }
 
     /// Seat `i`'s mk1 plate (its owner's key, fingerprint and the card's
-    /// stub), as one `--keys` value (its strings joined by a space).
+    /// tie), as one `--keys` value (its strings joined by a space).
     pub fn plate(&self, i: u8) -> String {
         self.plate_of(i, &self.owners[usize::from(i)].clone(), true, None)
     }
 
-    /// `owner`'s mk1 plate at seat `i`'s path.
+    /// Seat `i`'s owner's untied plate.
+    pub fn untied_plate(&self, i: u8, fingerprint: bool) -> String {
+        self.untied_plate_of(i, &self.owners[usize::from(i)], fingerprint)
+    }
+
+    /// `owner`'s untied plate at seat `i`'s path.
+    pub fn untied_plate_of(&self, i: u8, owner: &SeedSpec, fingerprint: bool) -> String {
+        let seed = owner.seed().expect("seed");
+        let path = self.path(i);
+        let xpub = seed.xpub_at(&path, self.network).expect("xpub");
+        let fp = fingerprint.then(|| seed.master_fingerprint());
+        let kc = mk_codec::KeyCard::new(Vec::new(), fp, path, xpub);
+        mk_codec::encode(&kc).expect("mk1").join(" ")
+    }
+
+    /// `owner`'s mk1 plate at seat `i`'s path, naming `tie` (`None`: the
+    /// wallet of the card and its owners' keys).
     pub fn plate_of(
         &self,
         i: u8,
         owner: &SeedSpec,
         fingerprint: bool,
-        stub: Option<[u8; 4]>,
+        tie: Option<[u8; 4]>,
     ) -> String {
         let seed = owner.seed().expect("seed");
         let path = self.path(i);
         let xpub = seed.xpub_at(&path, self.network).expect("xpub");
         let fp = fingerprint.then(|| seed.master_fingerprint());
-        let kc = mk_codec::KeyCard::new(vec![stub.unwrap_or_else(|| self.stub())], fp, path, xpub);
+        let ties = match tie {
+            None if self.untied => Vec::new(),
+            tie => vec![tie.unwrap_or_else(|| self.tie())],
+        };
+        let kc = mk_codec::KeyCard::new(ties, fp, path, xpub);
         mk_codec::encode(&kc).expect("mk1").join(" ")
     }
 

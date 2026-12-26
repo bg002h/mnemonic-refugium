@@ -81,7 +81,7 @@ pub fn decode_payload_with_opts(
     total_bits: usize,
     opts: DecodeOpts,
 ) -> Result<Descriptor, Error> {
-    let mut r = BitReader::with_bit_limit(bytes, total_bits);
+    let mut r = BitReader::checked_limit(bytes, total_bits)?;
 
     let header = Header::read(&mut r)?;
     let path_decl = PathDecl::read(&mut r, header.divergent_paths)?;
@@ -148,6 +148,8 @@ pub fn decode_payload_with_opts(
         }
     }
     crate::validate::validate_tap_tree_placement(&descriptor.tree)?;
+    // A multisig nobody can spend is not read.
+    crate::validate::validate_multisig_key_count(&descriptor.tree)?;
     // Spec v0.13 §6.3 + §6.4: enforce explicit-origin and xpub-validity
     // after the v0.11 ordering / multipath / taptree checks. Order matters:
     // ordering must run first so subsequent checks see canonical indices.

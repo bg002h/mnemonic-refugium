@@ -588,13 +588,13 @@ fn plate_as_printed(o: &Output, i: u8) -> (String, String) {
     let x: bitcoin::bip32::Xpub = arg("--xpub").parse().expect("xpub");
     let path: bitcoin::bip32::DerivationPath = arg("--origin-path").parse().expect("path");
     let f: bitcoin::bip32::Fingerprint = fp.parse().expect("fingerprint");
-    let stub_hex = arg("--policy-id-stub");
-    let stub: [u8; 4] = (0..4)
-        .map(|k| u8::from_str_radix(&stub_hex[2 * k..2 * k + 2], 16).expect("hex"))
+    let tie_hex = arg("--tie");
+    let tie: [u8; 4] = (0..4)
+        .map(|k| u8::from_str_radix(&tie_hex[2 * k..2 * k + 2], 16).expect("hex"))
         .collect::<Vec<_>>()
         .try_into()
         .expect("4 bytes");
-    let kc = mk_codec::KeyCard::new(vec![stub], Some(f), path, x);
+    let kc = mk_codec::KeyCard::new(vec![tie], Some(f), path, x);
     (fp, mk_codec::encode(&kc).expect("mk1").join(" "))
 }
 

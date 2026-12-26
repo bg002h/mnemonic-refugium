@@ -312,7 +312,7 @@ fn judge(row: &Row, name: &str, read: Reader, good: &Good) -> Result<(), String>
     match row.result {
         "ok" => one(&row.strings, None),
         "any" => one(&row.strings, Some("")),
-        "version" | "mismatch" | "field" | "kind" | "reserved" => {
+        "version" | "mismatch" | "field" | "kind" | "reserved" | "tie" => {
             one(&row.strings, Some(row.sentence))
         }
         "repair" => {
@@ -351,10 +351,10 @@ fn versioning_sitting_readers() {
     println!("{total} (row, reader) pairs ran: {ran:?}");
     // Every row of each format, to every reader of it.
     let want = BTreeMap::from([
-        (("mk1", "holder packet"), 109),
-        (("mk1", "kit viewer"), 109),
-        (("mk1", "native restore"), 109),
-        (("mk1", "photo, native restore"), 109),
+        (("mk1", "holder packet"), 120),
+        (("mk1", "kit viewer"), 120),
+        (("mk1", "native restore"), 120),
+        (("mk1", "photo, native restore"), 120),
         (("mr1", "creator public kit"), 114),
         (("mr1", "creator sheet codes"), 114),
         (("mr1", "creator verify"), 114),
@@ -367,12 +367,12 @@ fn versioning_sitting_readers() {
         (("ms1", "typed seed"), 57),
         (("ms1", "scan screen"), 57),
         (("ms1", "scan screen, with sheet metadata"), 57),
-        (("mk1", "scan screen"), 109),
+        (("mk1", "scan screen"), 120),
         (("mr1", "scan screen"), 114),
         (("ms1", "creator capture, scan screen"), 57),
         (("ms1", "holder kit capture"), 57),
         (("ms1", "holder kit capture, scan screen"), 57),
-        (("mk1", "scan screen, native plates"), 109),
+        (("mk1", "scan screen, native plates"), 120),
         (("mr1", "scan screen, native plates"), 114),
         (("ms1", "backup check"), 57),
         (("ms1", "brought seed"), 57),

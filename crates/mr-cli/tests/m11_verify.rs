@@ -151,36 +151,6 @@ fn m11_verify_flag_keys() {
 }
 
 #[test]
-fn m11_verify_stub_mismatch_fails() {
-    let fx = Fx::new(MULTI);
-    let bad = fx.plate_of(0, &owner(&fx, 0).clone(), true, Some([1, 2, 3, 4]));
-    let o = verify(&fx, &["--keys", &bad, &fx.plate(1), &fx.plate(2)]);
-    code(&o, 1);
-    has(&o, "plate 1 carries 01020304");
-    has(
-        &o,
-        &format!(
-            "stub is {}",
-            bitcoin::hex::DisplayHex::to_lower_hex_string(&fx.stub()[..])
-        ),
-    );
-    has(&o, "re-mint that plate");
-    // A surplus plate at a seat's path, beside the plate that carries the
-    // card's stub, is set aside and fails nothing.
-    let surplus = fx.plate_of(0, &other(0, "surplus"), true, Some([1, 2, 3, 4]));
-    let o = verify(
-        &fx,
-        &["--keys", &fx.plate(0), &surplus, &fx.plate(1), &fx.plate(2)],
-    );
-    code(&o, 0);
-    has(
-        &o,
-        "plate 2: its stub 01020304 is not this card's (0, 0) stub",
-    );
-    has(&o, "set aside");
-}
-
-#[test]
 fn m11_verify_keys_plate_lacks_fp() {
     // A card with fingerprints: a plate without its origin fingerprint
     // fails, at an unkeyed seat…
@@ -684,56 +654,6 @@ fn m11_cli_keys_file() {
     has(&o, "`--keys-file`: cannot read the file");
 }
 
-// ---- spec PR 24 (journeys r3 R2-X4, §9 Q40, owner: "Accept both") ----------------------
-
-#[test]
-fn m11_verify_stub_keyed_template_id() {
-    // A keyed card (seat 1 keyed): plates carrying its template id pass
-    // `verify` as plates carrying its `WalletPolicyId` do (spec §2 "mk1
-    // binding": "either form matches on a keyed card").
-    let fx = Fx::new(MULTI).keyed(&[1]);
-    assert_ne!(fx.stub(), fx.template_stub());
-    let hex = mr_codec::plates::stub_hex;
-    let both = format!(
-        "{} (the `WalletPolicyId`) or {} (the template id)",
-        hex(&fx.stub()),
-        hex(&fx.template_stub())
-    );
-    for stub in [fx.stub(), fx.template_stub()] {
-        let p0 = fx.plate_of(0, &owner(&fx, 0).clone(), true, Some(stub));
-        let p2 = fx.plate_of(2, &owner(&fx, 2).clone(), true, Some(stub));
-        let o = verify(&fx, &["--keys", &p0, &p2]);
-        code(&o, 0);
-        lacks(&o, "not bound to this card");
-        lacks(&o, "set aside");
-    }
-    // One of each form passes too.
-    let p0 = fx.plate_of(0, &owner(&fx, 0).clone(), true, Some(fx.template_stub()));
-    let p2 = fx.plate_of(2, &owner(&fx, 2).clone(), true, Some(fx.stub()));
-    code(&verify(&fx, &["--keys", &p0, &p2]), 0);
-    // A plate carrying neither still fails, the expected stub in both forms.
-    let bad = fx.plate_of(0, &owner(&fx, 0).clone(), true, Some([1, 2, 3, 4]));
-    let o = verify(&fx, &["--keys", &bad, &p2]);
-    code(&o, 1);
-    has(
-        &o,
-        &format!(
-            "its (0, 0) stub is {both}; plate 1 carries 01020304: for a kept seat, retry with --card PREDECESSOR first. Otherwise re-mint that plate before engraving"
-        ),
-    );
-    // The surplus-plate set-aside: a plate carrying the template id at a
-    // seat's path sets aside one carrying neither form.
-    let surplus = fx.plate_of(0, &other(0, "surplus"), true, Some([1, 2, 3, 4]));
-    let o = verify(&fx, &["--keys", &p0, &surplus, &p2]);
-    code(&o, 0);
-    has(
-        &o,
-        &format!(
-            "plate 2: its stub 01020304 is not this card's (0, 0) stub {both}: set aside before seating"
-        ),
-    );
-}
-
 #[test]
 fn m11_verify_plates_for_mainnet_network_main() {
     // Spec PR 25, Build impact (2): mainnet plates read on a test network
@@ -764,4 +684,72 @@ fn invalid_seed_does_not_publish_partial_verification() {
     let o = verify(&fx, &["--seeds", "ms1invalid"]);
     assert!(!o.status.success());
     assert!(out(&o).is_empty(), "{}", out(&o));
+}
+
+/// V2's text: the keys make `t`, and no plate names it.
+fn wrong(t: &str, plates: &str) -> String {
+    format!(
+        "mr: key plates of another wallet may be among these: the keys make {t}, and no plate names it: {plates}. Do not make a plate again with {t}: it is the name of whatever these keys make, right or wrong. Compare each plate with the person who holds its seed."
+    )
+}
+
+#[test]
+fn m11_verify_tie_mismatch_fails() {
+    let fx = Fx::new(MULTI);
+    let odd = |i: u8| {
+        fx.plate_of(
+            i,
+            &owner(&fx, usize::from(i)).clone(),
+            true,
+            Some([1, 2, 3, 4]),
+        )
+    };
+    let o = verify(&fx, &["--keys", &odd(0), &odd(1), &odd(2)]);
+    code(&o, 1);
+    let t = mr_codec::ties::tie_hex(&fx.tie());
+    let e = err(&o).replace("\r\n", "\n");
+    assert!(
+        e.lines().any(|l| l
+            == wrong(
+                &t,
+                "plate 1 names 01020304; plate 2 names 01020304; plate 3 names 01020304"
+            )),
+        "{e}"
+    );
+    lacks(&o, "re-mint");
+    // A second plate at a seat's path is no longer set aside for what it
+    // names: the seating rule fails, as for any second plate.
+    let surplus = fx.plate_of(0, &other(0, "surplus"), true, Some([1, 2, 3, 4]));
+    let o = verify(
+        &fx,
+        &["--keys", &fx.plate(0), &surplus, &fx.plate(1), &fx.plate(2)],
+    );
+    assert_ne!(o.status.code(), Some(0));
+    has(&o, "plate 2");
+    lacks(&o, "set aside before seating");
+}
+
+#[test]
+fn m11_verify_tie_keyed_card() {
+    // A keyed card (seat 1 keyed): the plates of the other seats name the
+    // wallet of all three keys, the one value there is.
+    let fx = Fx::new(MULTI).keyed(&[1]);
+    assert_eq!(fx.tie(), Fx::new(MULTI).tie());
+    let o = verify(&fx, &["--keys", &fx.plate(0), &fx.plate(2)]);
+    code(&o, 0);
+    has(
+        &o,
+        &format!(
+            "the key plates name this wallet: {} (2 of 2)",
+            mr_codec::ties::tie_hex(&fx.tie())
+        ),
+    );
+    // One that names another wallet beside a right one: a warning.
+    let bad = fx.plate_of(0, &owner(&fx, 0).clone(), true, Some([1, 2, 3, 4]));
+    let o = verify(&fx, &["--keys", &bad, &fx.plate(2)]);
+    code(&o, 0);
+    has(
+        &o,
+        "warning: key plate 1 names another wallet (01020304), not one that these keys make.",
+    );
 }

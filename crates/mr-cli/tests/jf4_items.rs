@@ -402,7 +402,16 @@ fn jf4_1_spend_line_per_seating() {
         "{}",
         v[1].1
     );
+    // The plates name the wallet of seating 1: the other one is refused as
+    // printed, and given when the holder says so.
     let m = run_spend(&v[1].1, 0, 0, TIP, &[]);
+    code(&m, 1);
+    assert!(
+        err(&m).contains("mr: key plates of another wallet may be among these: "),
+        "{}",
+        err(&m)
+    );
+    let m = run_spend(&format!("{} --accept-tie-mismatch", v[1].1), 0, 0, TIP, &[]);
     code(&m, 0);
     let t = out(&o).replace("\r\n", "\n");
     let want = t
@@ -915,18 +924,16 @@ fn run_read(verb: &str, card: &[String], tail: &[&str]) -> std::process::Output 
     mr(&args(verb, card, &r))
 }
 
-/// A plate of seat `i` of `c` at `path`, on `card`'s stub, with `fp`.
-fn plate_at(card: &[String], c: &c13::Cr, i: u32, path: &str, fp: &str) -> String {
+/// A plate of seat `i` of `c` at `path`, untied, with `fp`.
+fn plate_at(_card: &[String], c: &c13::Cr, i: u32, path: &str, fp: &str) -> String {
     use std::str::FromStr;
-    let cd = mr_codec::chunked::decode_strings(card, mr_codec::Network::Testnet).expect("card");
-    let stub = mr_codec::plates::card_stub(cd.descriptor()).expect("stub");
     let seed = c.owners[i as usize].seed().expect("seed");
     let path: bitcoin::bip32::DerivationPath = path.parse().expect("path");
     let xpub = seed
         .xpub_at(&path, mr_codec::Network::Testnet)
         .expect("xpub");
     let fp = bitcoin::bip32::Fingerprint::from_str(fp).expect("fp");
-    let kc = mk_codec::KeyCard::new(vec![stub], Some(fp), path, xpub);
+    let kc = mk_codec::KeyCard::new(Vec::new(), Some(fp), path, xpub);
     mk_codec::encode(&kc).expect("mk1").join(" ")
 }
 
@@ -958,7 +965,7 @@ fn two_cards() -> TwoCards {
 fn jf4_3_other_set_plates_set_aside_in_every_verb() {
     // J1 M-a, J4 M3: plates of the owner's other set (round-1 paths, another
     // card's stub) made `verify` fail ("re-mint that plate") and `member`
-    // and `address` ask for `--accept-stub-mismatch`, which led nowhere.
+    // and `address` ask for `--accept-tie-mismatch`, which led nowhere.
     // §4: a key whose origin path is no seat's is set aside and printed;
     // it never makes the rule fail.
     let t = two_cards();
@@ -998,27 +1005,9 @@ fn jf4_3_other_set_plates_set_aside_in_every_verb() {
             all.contains(&format!("plate at m/{p}'/1'/33': no seat of this card")),
             "{verb}: {all}"
         );
-        assert!(!all.contains("stub mismatch"), "{verb}: {all}");
+        assert!(!all.contains("another wallet"), "{verb}: {all}");
         assert!(!all.contains("re-mint"), "{verb}: {all}");
     }
-}
-
-#[test]
-fn jf4_3_stub_mismatch_remedy_is_plural_for_many_plates() {
-    // J1 M-a: "re-mint that plate" for two plates. Plates AT a seat's path
-    // with another card's stub stay a mismatch; the remedy counts them.
-    let t = two_cards();
-    let fp0 = &t.c.record(0)[1..9];
-    let fp1 = &t.c.record(1)[1..9];
-    let p0 = plate_at(&t.other, &t.c, 0, &t.c.path(0), fp0);
-    let p1 = plate_at(&t.other, &t.c, 1, &t.c.path(1), fp1);
-    let o = run_read("verify", &t.card, &["--keys", &p0, &p1]);
-    code(&o, 1);
-    has(&o, "re-mint those plates before engraving");
-    lacks(&o, "re-mint that plate");
-    let o = run_read("verify", &t.card, &["--keys", &p0]);
-    code(&o, 1);
-    has(&o, "re-mint that plate before engraving");
 }
 
 // ---- R4-4: the for-spend recipe's --keys, several plates in one value -----
@@ -1070,7 +1059,7 @@ fn jf4_4_several_plates_in_one_value_are_refused_by_name() {
 // ---- R4-5: a plate of an earlier round, in every verb --------------------
 
 /// A new card with seat @1 at round 1, and the first round's plate of that
-/// seat on the new card's stub.
+/// seat untied.
 fn replaced_seat() -> (c13::Cr, Vec<String>, String) {
     let old = c13::Cr::preset("owner-heir");
     let mut new = c13::Cr::preset("owner-heir");
@@ -1444,17 +1433,15 @@ fn badfp_card() -> (c13::Cr, Vec<String>, String, String) {
 }
 
 /// Seat `i`'s plate on `card`, carrying fingerprint `fp`.
-fn plate_on(card: &[String], c: &c13::Cr, i: u32, fp: Option<&str>) -> String {
+fn plate_on(_card: &[String], c: &c13::Cr, i: u32, fp: Option<&str>) -> String {
     use std::str::FromStr;
-    let cd = mr_codec::chunked::decode_strings(card, mr_codec::Network::Testnet).expect("card");
-    let stub = mr_codec::plates::card_stub(cd.descriptor()).expect("stub");
     let seed = c.owners[i as usize].seed().expect("seed");
     let path: bitcoin::bip32::DerivationPath = c.path(i).parse().expect("path");
     let xpub = seed
         .xpub_at(&path, mr_codec::Network::Testnet)
         .expect("xpub");
     let fp = fp.map(|f| bitcoin::bip32::Fingerprint::from_str(f).expect("fp"));
-    let kc = mk_codec::KeyCard::new(vec![stub], fp, path, xpub);
+    let kc = mk_codec::KeyCard::new(Vec::new(), fp, path, xpub);
     mk_codec::encode(&kc).expect("mk1").join(" ")
 }
 
@@ -2893,3 +2880,31 @@ fn jf4_r2_nb_ms1_piece_inside_an_mk1_string_is_named_not_appended() {
 
 /// Spec section 18 item 6's warning (architect P3 ruling).
 const W6: &str = "warning: nothing on this card checks these seeds: a wrong seed or passphrase gives descriptors that find nothing; check with `mr verify MR1_CARD --network testnet --seeds - --keys \"KEY_1\" \"KEY_2\"` (at its seeds prompt, THESE_SEEDS), KEY_1, KEY_2 and so on a record or plate for each seat those seeds fill, one quoted value each";
+
+#[test]
+fn jf4_3_tie_mismatch_lists_every_plate() {
+    // Plates AT a seat's path that name another wallet: `verify` refuses,
+    // names each of them, and advises no new plate.
+    let t = two_cards();
+    let odd = |i: usize| {
+        let (fp, x) = (
+            t.c.record(i as u32)[1..9].to_owned(),
+            record_xpub(&t.c.record(i as u32)),
+        );
+        let path: bitcoin::bip32::DerivationPath = t.c.path(i as u32).parse().expect("path");
+        let kc = mk_codec::KeyCard::new(
+            vec![[1, 2, 3, i as u8]],
+            Some(fp.parse().expect("fp")),
+            path,
+            x,
+        );
+        mk_codec::encode(&kc).expect("mk1").join(" ")
+    };
+    let o = run_read("verify", &t.card, &["--keys", &odd(0), &odd(1)]);
+    code(&o, 1);
+    has(
+        &o,
+        "no plate names it: plate 1 names 01020300; plate 2 names 01020301. Do not make a plate again",
+    );
+    lacks(&o, "re-mint");
+}

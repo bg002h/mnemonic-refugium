@@ -173,7 +173,7 @@ fn jf7_r72_wrong_family_value_refused_by_wallet_half() {
     // J8 F4: every family's `--no-fingerprints` card of one template has
     // one set id, and family o's plate given with family o's kit value
     // tied the seat on family f's card.
-    let fx = Fx::new(MULTI).no_fingerprints();
+    let fx = Fx::new(MULTI).untied().no_fingerprints();
     let fo = family_o(&fx);
     assert_eq!(sid(&fx), sid(&fo), "one set id for the template");
     let (p0, p1, p2) = (
@@ -238,7 +238,7 @@ fn jf7_r72_foreign_plate_refused_by_key_half_beside_correct_plate() {
     // Spec §5c (review r233 I-1): a correct plate at @0 beside a foreign
     // plate at @1, given correct values for both, refuses @1 by its key
     // half and never calls @0's plate wrong.
-    let fx = Fx::new(MULTI).no_fingerprints();
+    let fx = Fx::new(MULTI).untied().no_fingerprints();
     let fo = family_o(&fx);
     let (p0, p1, p2) = (
         bare(&fx, 0, &fx.owners[0]),
@@ -278,7 +278,7 @@ fn jf7_r72_keyed_seat_value_beside_wrong_key_not_called_wrong() {
     // Spec §5c (review r234 M-1): a keyed seat's correct value beside a
     // wrong key at another seat differs in its wallet half alone: the
     // card's xpub is not called wrong.
-    let fx = Fx::new(MULTI).no_fingerprints().keyed(&[0]);
+    let fx = Fx::new(MULTI).untied().no_fingerprints().keyed(&[0]);
     let fo = family_o(&fx);
     let (p1, p2) = (bare(&fx, 1, &fo.owners[1]), bare(&fx, 2, &fx.owners[2]));
     let v0 = format!("@0={}", fx.sc(0));
@@ -294,7 +294,7 @@ fn jf7_r72_export_try_seatings_drops_differing_candidates() {
     // Spec §7 `--seat-check` (review r233 I-3, r234 N-3): `export` checks
     // the values against each candidate seating and drops the ones they
     // differ at; it refuses only when none is left.
-    let mut fx = Fx::new(MULTI).no_fingerprints();
+    let mut fx = Fx::new(MULTI).untied().no_fingerprints();
     fx.shared_path = true;
     let fo = family_o(&fx);
     let p: Vec<String> = (0..3)
@@ -344,7 +344,7 @@ fn jf7_r72_r1_export_candidates_without_every_key_warn_of_each_value() {
     // seats every candidate with a seat empty; the values were never
     // applied, and nothing said so. Once per value, naming the first
     // seat the first candidate leaves empty.
-    let mut fx = Fx::new(MULTI).no_fingerprints();
+    let mut fx = Fx::new(MULTI).untied().no_fingerprints();
     fx.shared_path = true;
     let fo = family_o(&fx);
     let p: Vec<String> = (0..2)
@@ -376,7 +376,7 @@ fn jf7_r72_export_all_dropped_forged_key_ending() {
     // the value out". Seat @0's plate carries the card's fingerprint;
     // seats @1 and @2 share its path and their plates carry none, @2's
     // another family's.
-    let mut fx = Fx::new(MULTI);
+    let mut fx = Fx::new(MULTI).untied();
     fx.shared_path = true;
     let o2 = other(2, OTHER);
     let x2 = o2
@@ -430,7 +430,7 @@ fn jf7_r72_export_single_candidate_refused_by_half() {
     // single candidate, the rule's seating or the only one
     // `--try-seatings` finds, `export` refuses with §5c's per-half texts,
     // the key-half one adding "or leave the value out".
-    let fx = Fx::new(MULTI).no_fingerprints();
+    let fx = Fx::new(MULTI).untied().no_fingerprints();
     let fo = family_o(&fx);
     let (p0, p1, p2) = (
         bare(&fx, 0, &fx.owners[0]),
@@ -466,7 +466,7 @@ fn jf7_r72_verify_partly_keyed_card_alone_prints_no_seat_check() {
     // Spec §7 `member` (review r233 M-1): a `verify` of the card alone
     // holds every key only on a fully keyed card; a value on a run without
     // every seat's key checks nothing.
-    let fx = Fx::new(MULTI).keyed(&[0]);
+    let fx = Fx::new(MULTI).untied().keyed(&[0]);
     let o = mr(&verify(&fx, &[]));
     code(&o, 0);
     has(
@@ -479,7 +479,7 @@ fn jf7_r72_verify_partly_keyed_card_alone_prints_no_seat_check() {
     code(&o, 0);
     has(&o, &no_key(1, 1));
     // A fully keyed card alone: every seat's value.
-    let fx = Fx::new(MULTI).fully_keyed();
+    let fx = Fx::new(MULTI).untied().fully_keyed();
     let o = mr(&verify(&fx, &[]));
     code(&o, 0);
     for i in 0..3 {
@@ -494,7 +494,7 @@ fn jf7_r72_former_form_values_refused_never_compared() {
     // digits, the one-key value or review r233's 40-bit halves, is refused
     // when it names a given card, never compared, at any seat; one naming
     // no card given is warned of and ignored.
-    let fx = Fx::new(MULTI).no_fingerprints();
+    let fx = Fx::new(MULTI).untied().no_fingerprints();
     let plates: Vec<String> = (0..3)
         .map(|i| bare(&fx, i, &fx.owners[usize::from(i)]))
         .collect();
@@ -586,7 +586,7 @@ fn jf7_r72_seat_check_value_is_32_hex() {
     // Spec §7 `--seat-check`: exactly 32 hex digits, in eight groups of
     // four or with no `-`, either case; any other length but 20 is the
     // parser's usage error, whose text names 32 digits.
-    let fx = Fx::new(MULTI).fully_keyed();
+    let fx = Fx::new(MULTI).untied().fully_keyed();
     let x = fx.sc(1);
     for v in [
         format!("@1={x}"),
@@ -624,7 +624,7 @@ fn jf7_r72_untied_refusal_names_reprint_and_own_seed() {
     // card with fingerprints printed before seat checks for all carries no
     // value: `member` and `address` refuse each plate seat, the refusal
     // naming the own-seed clause, then the re-print.
-    let fx = Fx::new(MULTI);
+    let fx = Fx::new(MULTI).untied();
     let id = sid(&fx);
     let plates: Vec<String> = (0..3).map(|i| fx.plate(i)).collect();
     for verb in ["address", "member"] {
@@ -759,7 +759,7 @@ fn jf7_r72_checklist_and_verify_ending_give_every_seat_key() {
         &o,
         "before the first deposit, compare the seat check of every seat a plate fills with that seat's holder's (`mr verify MR1_CARD --network testnet --seeds - --keys \"KEY_1\" \"KEY_2\"` (at its seeds prompt, SEEDS), given a key for every seat, prints each plate's;",
     );
-    let fx = Fx::new(MULTI);
+    let fx = Fx::new(MULTI).untied();
     let plates: Vec<String> = (0..3).map(|i| fx.plate(i)).collect();
     let o = mr(&verify(
         &fx,
@@ -778,7 +778,7 @@ fn jf7_r72_member_policy_and_verify_print_wallet_seat_checks() {
     // Spec §7 `member`: `member --as policy` prints each seat's seat check
     // (the card-only seat's too), equal to the one `verify --keys` prints
     // for its plate and for a device record.
-    let fx = Fx::new(MULTI).fully_keyed();
+    let fx = Fx::new(MULTI).untied().fully_keyed();
     let s = seeds_arg(&[&fx.owners[0], &fx.owners[1]]);
     let o = mr(&hand("member", &fx, &["--seeds", &s, "--as", "policy"]));
     code(&o, 0);
@@ -801,13 +801,13 @@ fn jf7_r71_fingerprint_mismatch_refusal_spec_text() {
     // M-1; spec fold "Seat advice simplified", review r275 I-2): the likely
     // causes, the plate's seat check as data and the seat-key pointer; no
     // re-mint, no comparison to follow.
-    let mut fx = Fx::new(MULTI);
+    let mut fx = Fx::new(MULTI).untied();
     fx.owners[1] = SeedSpec::with_passphrase(1, TAG, "jf7-bob-passphrase");
     let bare_seed = SeedSpec::tag(1, TAG).seed().expect("seed");
     let bx = bare_seed.xpub_at(&fx.path(1), fx.network).expect("xpub");
     let bf: Fingerprint = bare_seed.master_fingerprint();
     let cf: Fingerprint = fx.owners[1].seed().expect("seed").master_fingerprint();
-    let kc = mk_codec::KeyCard::new(vec![fx.stub()], Some(bf), fx.path(1), bx);
+    let kc = mk_codec::KeyCard::new(vec![fx.tie()], Some(bf), fx.path(1), bx);
     let wrong = mk_codec::encode(&kc).expect("mk1").join(" ");
     let path = mr_codec::plates::show_path(&fx.path(1));
     let head = format!(
@@ -846,7 +846,7 @@ fn jf7_r71_fingerprintless_plate_texts() {
     // declares fingerprints, in `verify --keys` and in the seating
     // refusal: its seat check at the seat as data, then the seat-key
     // pointer; never a remedy of its own.
-    let fx = Fx::new(MULTI);
+    let fx = Fx::new(MULTI).untied();
     let st = other(1, OTHER);
     let b = bare(&fx, 1, &st);
     let bx = st
@@ -888,15 +888,10 @@ fn jf7_r71_disputed_seat_tied_by_value() {
     // Spec §5c (review r233 N-3): a matching `--seat-check` ties a
     // fingerprint-disputed seat, which then reads "tied by `--seat-check`
     // (fingerprint-disputed)".
-    let fx = Fx::new(MULTI);
+    let fx = Fx::new(MULTI).untied();
     let st = other(1, OTHER).seed().expect("seed");
     let sx = st.xpub_at(&fx.path(1), fx.network).expect("xpub");
-    let kc = mk_codec::KeyCard::new(
-        vec![fx.stub()],
-        Some(st.master_fingerprint()),
-        fx.path(1),
-        sx,
-    );
+    let kc = mk_codec::KeyCard::new(Vec::new(), Some(st.master_fingerprint()), fx.path(1), sx);
     let p1 = mk_codec::encode(&kc).expect("mk1").join(" ");
     let v = val(&fx, 1, &fx.sc_with(1, &[(1, sx)]));
     let (p0, p2) = (fx.plate(0), fx.plate(2));
@@ -921,8 +916,8 @@ fn jf7_r71_against_template_only_warns_before_untied_line() {
     // Spec §7 `verify` (journeys r7 R7-5): with an untied seat's line due
     // too, that line stays last and the template-only text is a warning
     // before it.
-    let fx = Fx::new(MULTI).no_fingerprints();
-    let theirs = family_o(&Fx::new(MULTI));
+    let fx = Fx::new(MULTI).untied().no_fingerprints();
+    let theirs = family_o(&Fx::new(MULTI).untied());
     let md1 = theirs.card().md1_00().expect("md1").strings.join(" ");
     let plates: Vec<String> = (0..3)
         .map(|i| bare(&fx, i, &fx.owners[usize::from(i)]))
@@ -956,7 +951,7 @@ fn jf7_r71_against_fingerprint_only_line() {
     // Spec §7 `verify` (review r233 M-4; J8 `AG.UFP.forge`): a forged md1
     // with the card's fingerprints and another wallet's xpubs, compared
     // with a card that carries no xpub, by fingerprint alone.
-    let fx = Fx::new(MULTI);
+    let fx = Fx::new(MULTI).untied();
     let mut theirs = family_o(&fx).fully_keyed();
     theirs.fingerprints = true;
     let (mut d, _) = theirs.descriptor();

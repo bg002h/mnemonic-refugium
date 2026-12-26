@@ -1592,7 +1592,12 @@ fn api_record_plates_no_fingerprints_card_mints_privacy_preserving() {
     let got = std::thread::Builder::new()
         .stack_size(mr_codec::par::STACK_BYTES)
         .spawn(move || {
-            mr_codec::api::record_plates(strings, vec![rec], mr_codec::api::Network::Testnet)
+            mr_codec::api::record_plates(
+                strings,
+                vec![rec],
+                mr_codec::api::Network::Testnet,
+                mr_codec::api::PlateUse::Cut,
+            )
         })
         .unwrap()
         .join()

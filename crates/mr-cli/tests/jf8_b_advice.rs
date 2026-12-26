@@ -1,14 +1,14 @@
 //! JF8 Part B, the advice-lens review fold (errata E58 "Part B: advice-lens
 //! review fold", `agent-reports/whole-diff-mr-JF8-B-r3-advice.md`): spec PR
 //! 64 item (9) (journeys r8 R8-13, J5 M1), the bag step's `upgrade` clause
-//! filled in for each keyed seat with `--policy-id-stub STUB`, its FP the
+//! filled in for each keyed seat with its `--tie`, its FP the
 //! card's (spec PR 65, 72a9a83a; review M-1); the scan refusal's
 //! leads in `--min-lead`'s own spelling (M-2); the re-mint note's seats the
 //! printed md1 keys with no fingerprint (M-3). Each test is one TRACE row;
 //! the function name is the row's name.
 //!
 //! The advice is followed literally: each printed `mk encode` command is
-//! run, its STUB the one `mr decode` prints, and the plates go to `mr
+//! run, and the plates go to `mr
 //! verify`. The command runs under mk-cli when one is found
 //! (`MR_TEST_MK_BIN`, else `/scratch/cache/ci-tools/bin/mk`), through `sh
 //! -c` as printed, and always in-process with mk-codec from the same flags;
@@ -120,15 +120,15 @@ pub fn commands(t: &str) -> Vec<String> {
 
 /// The expected command of a seat: its xpub as printed (the md1 carries the
 /// key and chain code only, so `upgrade` prints its own serialisation of
-/// them), the card's fingerprint or none, the path, the (0, 0) stub `stub`
-/// filled in (re-pinned by JF8 Part E, spec PR 67 (14): no STUB). `xpub`
+/// them), the card's fingerprint or none, the path, the wallet tie `tie`
+/// filled in (re-pinned by JF8 Part E, spec PR 67 (14)). `xpub`
 /// must carry the same key and chain code as the printed one.
 fn want_command(
     printed: &str,
     xpub: &Xpub,
     fp: Option<Fingerprint>,
     path: &DerivationPath,
-    stub: &str,
+    tie: &str,
 ) -> String {
     let at = printed.find("--xpub ").expect("--xpub") + "--xpub ".len();
     let shown = Xpub::from_str(printed[at..].split(' ').next().expect("xpub")).expect("xpub");
@@ -141,7 +141,7 @@ fn want_command(
         Some(f) => format!("--origin-fingerprint {f}"),
         None => "--privacy-preserving".to_owned(),
     };
-    format!("mk encode --xpub {shown} {origin} --origin-path \"m/{path}\" --policy-id-stub {stub}")
+    format!("mk encode --xpub {shown} {origin} --origin-path \"m/{path}\" --tie {tie}")
 }
 
 /// The key record's fingerprint and xpub (`[fp/path]xpub`).
@@ -171,12 +171,10 @@ fn printed_md1(o: &Output) -> Vec<String> {
         .collect()
 }
 
-/// The (0, 0) stub `mr decode` prints for the card: the advice's STUB.
-pub fn decode_stub(card: &[String]) -> String {
-    let o = mr(&args("decode", card, &["--network", "testnet"]));
-    code(&o, 0);
-    let l = c13::line_starting(&o, "(0, 0) stub: ");
-    l["(0, 0) stub: ".len().."(0, 0) stub: ".len() + 8].to_owned()
+/// The wallet tie `create` or `upgrade` printed for its card.
+pub fn tie_of(o: &Output) -> String {
+    let l = c13::line_starting(o, "wallet tie: ");
+    l["wallet tie: ".len()..][..8].to_owned()
 }
 
 /// The mk-cli binary to run printed commands under, when one is present
@@ -186,13 +184,13 @@ fn mk_bin() -> Option<std::path::PathBuf> {
     crate::jf8_pr64::tool_bin("MR_TEST_MK_BIN", "/scratch/cache/ci-tools/bin/mk", "mk-cli")
 }
 
-/// What mk-cli 0.13.0 prints for a printed `mk encode` command, computed
+/// What mk prints for a printed `mk encode` command, computed
 /// in-process with mk-codec (BRIEF 15 item 1): the plate's strings, joined
 /// by a space, or why mk refuses. The whole command is split as `sh` splits
 /// it ([`crate::jf8_pr64::sh_words`]) and every word parsed as mk's clap
 /// parser takes it: `--xpub X`, `--origin-path P` (each once, required),
 /// `--origin-fingerprint F` or `--privacy-preserving` (each at most once,
-/// not both), `--policy-id-stub S` (repeatable, at least one). Any other
+/// not both), `--tie T` (repeatable) or `--untied` (one of the two). Any other
 /// word (an unknown flag, `--x=v`, a flag mk has that this does not model,
 /// a missing value, an extra word) is an error, never ignored. Where mk-cli
 /// is present, [`follow`] runs both and asserts they agree.
@@ -205,8 +203,8 @@ pub fn mk_in_process(cmd: &str) -> Result<String, String> {
         return Err(format!("only `mk encode` is modelled: {cmd}"));
     }
     let (mut xpub, mut fp, mut path, mut pp) = (None, None, None, false);
+    let (mut ties, mut untied): (Vec<String>, bool) = (Vec::new(), false);
     let mut accept_coin = false;
-    let mut stubs: Vec<String> = Vec::new();
     let mut it = rest.iter();
     while let Some(t) = it.next() {
         let mut value = || -> Result<String, String> {
@@ -234,7 +232,13 @@ pub fn mk_in_process(cmd: &str) -> Result<String, String> {
                 once(&path)?;
                 path = Some(value()?);
             }
-            "--policy-id-stub" => stubs.push(value()?),
+            "--tie" => ties.push(value()?),
+            "--untied" => {
+                if untied {
+                    return Err(format!("{t} given twice: {cmd}"));
+                }
+                untied = true;
+            }
             "--privacy-preserving" => {
                 if pp {
                     return Err(format!("{t} given twice: {cmd}"));
@@ -262,12 +266,12 @@ pub fn mk_in_process(cmd: &str) -> Result<String, String> {
             "--privacy-preserving beside --origin-fingerprint: {cmd}"
         ));
     }
-    let stubs: Vec<[u8; 4]> = stubs
+    let ties: Vec<[u8; 4]> = ties
         .iter()
-        .map(|s| hex4(s, "--policy-id-stub"))
+        .map(|s| hex4(s, "--tie"))
         .collect::<Result<_, _>>()?;
-    if stubs.is_empty() {
-        return Err(format!("no --policy-id-stub: {cmd}"));
+    if ties.is_empty() != untied {
+        return Err(format!("one of --tie and --untied: {cmd}"));
     }
     let fp = fp
         .map(|f| hex4(&f, "--origin-fingerprint").map(Fingerprint::from))
@@ -277,19 +281,19 @@ pub fn mk_in_process(cmd: &str) -> Result<String, String> {
     if crate::jf8_pr64::other_coin(&path, xpub.network.is_mainnet()) && !accept_coin {
         return Err(format!("network mismatch (coin type): {cmd}"));
     }
-    let kc = mk_codec::KeyCard::new(stubs, fp, path, xpub);
+    let kc = mk_codec::KeyCard::new(ties, fp, path, xpub);
     mk_codec::encode(&kc)
         .map(|v| v.join(" "))
         .map_err(|e| format!("mk1: {e}"))
 }
 
-/// Follows one printed command literally: STUB replaced by `stub`, run
+/// Follows one printed command literally: run
 /// under mk-cli through `sh -c` when it is present, and always in-process
 /// ([`mk_in_process`]); where both run, their strings must agree, and a
 /// command either refuses fails the row. The plate, its strings joined by
 /// a space.
-pub fn follow(cmd: &str, stub: &str) -> String {
-    let cmd = cmd.replace("STUB", stub);
+pub fn follow(cmd: &str) -> String {
+    let cmd = cmd.to_owned();
     let ours = mk_in_process(&cmd);
     if let Some(bin) = mk_bin() {
         let (rc, stdout, stderr) = crate::jf8_pr64::run_tool(&bin, &cmd);
@@ -330,12 +334,12 @@ fn verify(card: &[String], plates: &[String]) -> Output {
 
 #[test]
 fn jf8_pr64_9_keyed_upgrade_prints_each_seats_command_filled_in() {
-    // Spec §5c bag step (spec PR 64 (9)): `--policy-id-stub STUB` in place
+    // Spec §5c bag step (spec PR 64 (9)): the wallet's tie in place
     // of `--from-md1 MD1`, each keyed seat's command filled in from the md1.
     let u = up_fp();
     let o = u.run();
     code(&o, 0);
-    let stub = decode_stub(&card(&o));
+    let tie = tie_of(&o);
     let c = upgrade_clause(&o);
     let cmds = commands(&c);
     let want: Vec<String> = (0..2u8)
@@ -347,12 +351,12 @@ fn jf8_pr64_9_keyed_upgrade_prints_each_seats_command_filled_in() {
                     &u.xpub(i),
                     Some(u.seed(i).master_fingerprint()),
                     &u.path(i),
-                    &stub
+                    &tie
                 )
             )
         })
         .collect();
-    // Re-pinned by JF8 Part E (spec PR 67 (14)): the stub filled in, and
+    // Re-pinned by JF8 Part E (spec PR 67 (14)): the tie filled in, and
     // "STUB as above" gone.
     assert_eq!(
         c,
@@ -374,12 +378,12 @@ fn jf8_pr64_9_nofp_card_prints_privacy_preserving_at_every_keyed_seat() {
     let u = up_nofp();
     let o = u.run();
     code(&o, 0);
-    let stub = decode_stub(&card(&o));
+    let tie = tie_of(&o);
     let cmds = commands(&upgrade_clause(&o));
     assert_eq!(
         cmds,
         (0..2u8)
-            .map(|i| want_command(&cmds[usize::from(i)], &u.xpub(i), None, &u.path(i), &stub))
+            .map(|i| want_command(&cmds[usize::from(i)], &u.xpub(i), None, &u.path(i), &tie))
             .collect::<Vec<_>>()
     );
 }
@@ -409,12 +413,12 @@ fn jf8_pr64_9_fps_added_card_takes_the_cards_fingerprints() {
     let u = up_added();
     let o = u.run();
     code(&o, 0);
-    let stub = decode_stub(&card(&o));
+    let tie = tie_of(&o);
     let cmds = commands(&upgrade_clause(&o));
     for i in 0..2u8 {
         let (fp, x) = record_parts(&u.record(i));
         let c = &cmds[usize::from(i)];
-        assert_eq!(*c, want_command(c, &x, Some(fp), &u.path(i), &stub));
+        assert_eq!(*c, want_command(c, &x, Some(fp), &u.path(i), &tie));
     }
 }
 
@@ -426,7 +430,7 @@ fn jf8_pr64_9_md1_declared_zero_prints_origin_fingerprint_00000000() {
     let u = up_zero();
     let o = u.run();
     code(&o, 0);
-    let stub = decode_stub(&card(&o));
+    let tie = tie_of(&o);
     let cmds = commands(&upgrade_clause(&o));
     assert_eq!(
         cmds[0],
@@ -435,7 +439,7 @@ fn jf8_pr64_9_md1_declared_zero_prints_origin_fingerprint_00000000() {
             &u.xpub(0),
             Some(Fingerprint::from([0u8; 4])),
             &u.path(0),
-            &stub
+            &tie
         )
     );
     assert_eq!(
@@ -445,20 +449,20 @@ fn jf8_pr64_9_md1_declared_zero_prints_origin_fingerprint_00000000() {
             &u.xpub(1),
             Some(u.seed(1).master_fingerprint()),
             &u.path(1),
-            &stub
+            &tie
         )
     );
 }
 
 #[test]
 fn jf8_pr64_9_printed_commands_followed_literally_pass_verify() {
-    // The advice followed literally (standing advice lens): STUB from `mr
+    // The advice followed literally (standing advice lens): as `mr
     // decode`, each printed command run, the plates given to `mr verify`,
     // which passes, each seat confirmed by the Pubkeys TLV.
     // Re-pinned by JF8 Part E (spec PR 67 (10), review r260 M-3): the
     // `mixed` case is dropped, `upgrade` refusing such an md1; the forms
     // are tested on a full-TLV md1 (`fp`, `zero`) and a TLV-free one
-    // (`nofp`, `added`). Each command is followed as printed, its stub
+    // (`nofp`, `added`). Each command is followed as printed, its tie
     // filled in by `upgrade` (spec PR 67 (14)).
     for (name, u) in [
         ("fp", up_fp()),
@@ -469,15 +473,14 @@ fn jf8_pr64_9_printed_commands_followed_literally_pass_verify() {
         let o = u.run();
         code(&o, 0);
         let card = card(&o);
-        let stub = decode_stub(&card);
+        let tie = tie_of(&o);
         let cmds = commands(&upgrade_clause(&o));
         assert_eq!(cmds.len(), 2, "{name}");
         assert!(
-            cmds.iter()
-                .all(|c| !c.contains("STUB") && c.contains(&stub)),
+            cmds.iter().all(|c| !c.contains("STUB") && c.contains(&tie)),
             "{name}: {cmds:?}"
         );
-        let plates: Vec<String> = cmds.iter().map(|c| follow(c, &stub)).collect();
+        let plates: Vec<String> = cmds.iter().map(|c| follow(c)).collect();
         let v = verify(&card, &plates);
         assert_eq!(v.status.code(), Some(0), "{name}: {}", text(&v));
         has(&v, "verify: passed");
@@ -494,18 +497,18 @@ fn jf8_pr64_9_a_changed_mk_command_is_refused_with_or_without_mk() {
     let u = up_fp();
     let o = u.run();
     code(&o, 0);
-    let stub = decode_stub(&card(&o));
-    let cmd = commands(&upgrade_clause(&o))[0].replace("STUB", &stub);
+    let cmd = commands(&upgrade_clause(&o)).remove(0);
     assert!(mk_in_process(&cmd).is_ok(), "{cmd}");
     let fp = &cmd[cmd.find("--origin-fingerprint ").expect("fp")..];
     let fp = &fp[..fp.find(" --origin-path").expect("path")];
     for bad in [
         format!("{cmd} --bogus"),
         format!("{cmd} extra"),
-        format!("{cmd} --policy-id-stub"),
+        format!("{cmd} --tie"),
+        format!("{cmd} --untied"),
         format!("{cmd} --privacy-preserving"),
         cmd.replace(fp, &format!("{fp} {fp}")),
-        cmd.replace("--policy-id-stub ", "--policy-id-stub 0"),
+        cmd.replace("--tie ", "--tie 0"),
         cmd.replacen('"', "", 1),
     ] {
         let e = mk_in_process(&bad).expect_err(&bad);
@@ -532,12 +535,11 @@ fn jf8_pr64_9_mixed_md1_declarations_form_is_refused() {
     let o = u.run();
     code(&o, 0);
     let card = card(&o);
-    let stub = decode_stub(&card);
     let cmds = commands(&upgrade_clause(&o));
     let fp0 = &cmds[0][cmds[0].find("--origin-fingerprint ").expect("fp")..];
     let fp0 = &fp0[..fp0.find(" --origin-path").expect("path")];
     let bare = cmds[0].replace(fp0, "--privacy-preserving");
-    let v = verify(&card, &[follow(&bare, &stub), follow(&cmds[1], &stub)]);
+    let v = verify(&card, &[follow(&bare), follow(&cmds[1])]);
     code(&v, 1);
     has(
         &v,

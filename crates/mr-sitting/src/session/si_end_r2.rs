@@ -48,7 +48,7 @@ impl Session<'_, '_> {
         (slots, names)
     }
 
-    /// The mk1 strings each seat's key plate is made of (as `key_plate_strings`, by seat).
+    /// The mk1 strings each seat's key plate is made of (as `key_plates`, by seat).
     fn r2_seat_plates(&self) -> BTreeMap<u8, Vec<String>> {
         let mut out = BTreeMap::new();
         let (Some(i8), Ok(network)) = (&self.passed_i8, self.inp.network.parse::<Network>()) else {
@@ -63,17 +63,14 @@ impl Session<'_, '_> {
                 ));
             }
         }
-        let Ok(plates) = mr_codec::api::record_plates(i8.cards.clone(), keys, network) else {
+        let Ok(plates) = super::backups::both_plates(&i8.cards, &keys, network) else {
             return out;
         };
         for plate in plates {
-            if let Some((b, strings)) = plate.split_once('=') {
-                if let Some(seat) = b.strip_prefix('@').and_then(|n| n.parse::<u8>().ok()) {
-                    out.insert(
-                        seat,
-                        strings.split_whitespace().map(str::to_owned).collect(),
-                    );
-                }
+            if let Some(seat) = plate.seat {
+                out.entry(seat)
+                    .or_insert_with(Vec::new)
+                    .extend(plate.strings().cloned());
             }
         }
         out

@@ -3295,6 +3295,18 @@ pub fn unengraved_lines_chain(chain: &[Vec<String>], u: &Unengraved) -> Vec<Stri
     // file), and the run's network is named, which a path-convention card
     // needs (errata E51 items 9, 10; review r1-M-1, r1-M-2).
     let v = format!("`mr verify {CARD_PLACEHOLDER} --network {}", u.network);
+    // A later card: its other cards are given too, and the new seats' plates,
+    // which alone name its wallets.
+    let (card_arg, card_gloss) = if chain.is_empty() {
+        ("", "")
+    } else {
+        (
+            " --card CHAIN_CARD",
+            ", CHAIN_CARD each other card of this set (one `--card CHAIN_CARD` each, its strings \
+             together as one quoted value)",
+        )
+    };
+    let plates = crate::chain_text::new_seat_plates(chain);
     let mut out = vec![format!("set id {id}")];
     if u.root {
         // Fold I, spec §6 "Unengraved sets": the opening names T20's line,
@@ -3310,9 +3322,9 @@ pub fn unengraved_lines_chain(chain: &[Vec<String>], u: &Unengraved) -> Vec<Stri
     } else {
         out.push(format!(
             "this set is unrecoverable until this card is engraved and {v} --set-id {id}{} \
-             --keys \"KEY_1\" \"KEY_2\"`{} passes, \
+             --keys \"KEY_1\" \"KEY_2\"{card_arg}`{} passes, \
              {CARD_PLACEHOLDER} being this card's strings{} KEY_1, KEY_2 and so on the \
-             record or plate of each seat, one quoted value each",
+             record or plate of each seat, one quoted value each{card_gloss}{plates}",
             if u.seedless_creator { "" } else { " --seeds -" },
             if u.seedless_creator {
                 ""
@@ -3331,10 +3343,10 @@ pub fn unengraved_lines_chain(chain: &[Vec<String>], u: &Unengraved) -> Vec<Stri
     }
     out.push(format!(
         "{} runs {v} --seeds - \
-             --keys THEIR_KIT_MK1_PLATES {}THEIR_KIT_SEAT_CHECKS` (at its seeds prompt, \
+             --keys THEIR_KIT_MK1_PLATES {}THEIR_KIT_SEAT_CHECKS{card_arg}` (at its seeds prompt, \
              THEIR_OWN_SEED){} at their kit, \
              THEIR_KIT_SEAT_CHECKS the `--seat-check` arguments their kit notes give, each with \
-             its flag",
+             its flag{card_gloss}{plates}",
         if u.new_roles {
             "each co-signer, each executor with letters, and each heir whose card is open,"
         } else {
@@ -3376,8 +3388,9 @@ pub fn unengraved_lines_chain(chain: &[Vec<String>], u: &Unengraved) -> Vec<Stri
     // are checked against the card before the executor takes it.
     if u.executor_heir {
         out.push(format!(
-            "each executor runs {v} --keys THEIR_KIT_PLATES THEIR_KIT_SEAT_CHECKS` at their kit \
-             before taking it: its mk1 plates are the only ones its executor-mode heirs will have"
+            "each executor runs {v} --keys THEIR_KIT_PLATES THEIR_KIT_SEAT_CHECKS{card_arg}` at \
+             their kit before taking it: its mk1 plates are the only ones its executor-mode heirs \
+             will have{card_gloss}{plates}"
         ));
     }
     for l in &u.extra_plate_seeds {

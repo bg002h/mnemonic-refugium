@@ -115,9 +115,7 @@ pub use handout::{
 
 /// One plate or key record against one card (API M0R spec §5).
 pub mod plate;
-pub use plate::{
-    PlateCheck, PlateProblem, PlateVerdict, SeatFit, SeatTie, StubVerdict, verify_plate,
-};
+pub use plate::{PlateCheck, PlateProblem, PlateVerdict, SeatFit, SeatTie, verify_plate};
 
 /// Analyze immutable public declarations without keys, effects or admission.
 ///
@@ -348,26 +346,44 @@ pub fn export(
     finish(report, result, descriptors)
 }
 
-/// The mk1 plate `mk encode` mints for each of `keys` on `card`: for a
-/// `[fingerprint/path]xpub` record, the plate of the command `export`'s
-/// refusal of that record prints (`plates::record_mint`), as one value of
-/// its strings separated by spaces; an mk1 plate as given. A key's `@i=`
-/// binding is kept. Refuses as `export` reads the card and the keys, a
-/// record at no seat path of the card, and a record that satisfies no seat at
-/// its path (spec §4); never puts the card's fingerprint on a record. Prints
-/// nothing; mints no card.
+/// What [`record_plates`] makes its plates for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PlateUse {
+    /// To be made and kept: the plates of a card just made, its kits and its
+    /// recovery sheet. Each names the wallet of every shape that uses its
+    /// seat, by the keys of the call; a plate of a shape whose keys the call
+    /// does not give is untied.
+    Cut,
+    /// To be read only: a check of a restore. Always untied: a plate made
+    /// from a record at hand would name the wallet that the keys at hand
+    /// make, and so vouch for another wallet's plate beside it.
+    Read,
+}
+
+/// The mk1 plate for each of `keys` on `card`, as one value of its strings
+/// separated by spaces: for a `[fingerprint/path]xpub` record the plate that
+/// a `mk encode` line for it makes, tied or untied by `purpose`; an mk1 plate
+/// as given. A key's `@i=` binding is kept. Refuses as `export` reads the
+/// card and the keys, a record at no seat path of the card, and a record
+/// that satisfies no seat at its path (spec §4); never puts the card's
+/// fingerprint on a record. Prints nothing; mints no card.
 pub fn record_plates(
     card: Vec<String>,
     keys: Vec<String>,
     network: Network,
+    purpose: PlateUse,
 ) -> Result<Vec<String>, Failure> {
     let mut report = Report::default();
     let c = crate::app::common::read_card(&card, network)?;
     let sc = crate::app::common::seating_card(&c, network);
     let paths = sc.paths()?;
-    let set = sc.stubs()?;
     let slots = crate::app::seat::slots(&sc)?;
     let read = crate::app::keys::read("--keys", &keys, None, &mut report)?;
+    let cut = match purpose {
+        PlateUse::Cut => Some(cut_ties(&c, &sc, &read)?),
+        PlateUse::Read => None,
+    };
+    let shapes = sc.shapes();
     let mut out = Vec::with_capacity(read.inputs.len());
     for (i, k) in read.inputs.iter().enumerate() {
         let text = if k.is_plate() {
@@ -429,15 +445,30 @@ pub fn record_plates(
                     }
                 }
             }
-            let (fp, stubs) = crate::plates::record_mint(k, &set, &paths, sc.has_fingerprints());
-            if stubs.is_empty() {
+            let fp = k.fingerprint.filter(|_| sc.has_fingerprints());
+            let used = (0u8..)
+                .zip(&paths)
+                .any(|(i, p)| *p == k.path && shapes.iter().any(|(_, s)| s.contains(&i)));
+            if !used {
                 return Err(Failure::invalid(format!(
                     "record {}: the key at {} is not used by this card. For a parent-only seat, make its plate with the parent card.",
                     k.position,
                     crate::plates::show_path(&k.path)
                 )));
             }
-            let kc = mk_codec::KeyCard::new(stubs, fp, k.path.clone(), k.xpub);
+            let named = cut.as_ref().map_or_else(Vec::new, |(ties, fills)| {
+                let seats: Vec<u8> = (0u8..)
+                    .zip(paths.iter().zip(fills))
+                    .filter(|(i, (p, f))| {
+                        **p == k.path
+                            && bound.is_none_or(|b| b == *i)
+                            && f.is_some_and(|x| crate::app::seat::same_xpub(&x, &k.xpub))
+                    })
+                    .map(|(i, _)| i)
+                    .collect();
+                ties.for_seats(&seats)
+            });
+            let kc = mk_codec::KeyCard::new(named, fp, k.path.clone(), k.xpub);
             mk_codec::encode(&kc)
                 .map_err(|e| Failure::invalid(format!("record {}: {e}", k.position)))?
                 .join(" ")
@@ -455,6 +486,32 @@ pub fn record_plates(
         );
     }
     Ok(out)
+}
+
+/// The ties of `card` by the keys of a [`record_plates`] call, and the key
+/// each seat has there, from the seating of them all. Keys that do not seat
+/// together give none, so their plates are untied.
+fn cut_ties(
+    card: &crate::card::Card,
+    sc: &crate::seating::SeatingCard,
+    read: &crate::app::keys::Keys,
+) -> Result<(crate::ties::CardTies, Vec<Option<bitcoin::bip32::Xpub>>), Failure> {
+    let mut inputs = crate::seating::SeatingInputs::new(crate::plates::SeatVerb::Export);
+    // A record is a key here, as in `verify`.
+    inputs.record_verb = Some(crate::plates::SeatVerb::Verify);
+    inputs.keys = &read.inputs;
+    let seated = crate::seating::seat(sc, &inputs).and_then(|mut s| {
+        s.apply_bindings(sc, &read.bindings, &read.inputs)?;
+        Ok(s)
+    });
+    let fills: Vec<Option<bitcoin::bip32::Xpub>> = match seated {
+        Ok(s) => s.seats.iter().map(|f| f.as_ref().map(|f| f.xpub)).collect(),
+        Err(_) => vec![None; sc.letters.len()],
+    };
+    let ties = crate::ties::CardTies::of_card_with(card, &|i| {
+        fills.get(usize::from(i)).copied().flatten()
+    })?;
+    Ok((ties, fills))
 }
 
 /// One spending path of a member, with the weight of an input that spends by

@@ -302,8 +302,11 @@ pub struct SeatRun<'a> {
     pub seeds: Option<&'a SeedSet>,
     /// The verb.
     pub verb: SeatVerb,
-    /// `--accept-stub-mismatch`.
-    pub accept_stub_mismatch: bool,
+    /// `--accept-tie-mismatch`.
+    pub accept_tie_mismatch: bool,
+    /// Every key and seed given, those for another card too: what the
+    /// verdict on the key plates reads.
+    pub given: crate::app::ties::Given<'a>,
     /// `--accept-unconfirmed-seeds`.
     pub accept_unconfirmed: bool,
     /// The card's `--seat-check` values (`SeatCheckArgs::for_card`).
@@ -556,7 +559,12 @@ pub fn compare_as_alone(
         keys,
         seeds: seeds.as_ref(),
         verb: SeatVerb::Verify,
-        accept_stub_mismatch: false,
+        accept_tie_mismatch: false,
+        given: crate::app::ties::Given {
+            keys: &keys.inputs,
+            seeds: None,
+            verb: SeatVerb::Verify,
+        },
         accept_unconfirmed: false,
         seat_checks: None,
         ties: &[],
@@ -921,6 +929,20 @@ fn plate_without_fingerprint(sc: &SeatingCard, slots: &[Slot], s: &SeatRun) -> O
 ///   `member` and `address` "accept `@i=` only to confirm it"; `verify`
 ///   reads them the same way).
 pub fn run(s: &SeatRun, r: &mut Report) -> Result<(SeatingCard, Seating), Failure> {
+    let (sc, seating, wrong) = run_judged(s, r)?;
+    match wrong {
+        Some(f) => Err(f),
+        None => Ok((sc, seating)),
+    }
+}
+
+/// [`run`], and why it is refused when the keys make a wallet that no key
+/// plate names: `verify` compares the `--against` md1 and the seat checks
+/// first, whose refusals name the seat.
+pub fn run_judged(
+    s: &SeatRun,
+    r: &mut Report,
+) -> Result<(SeatingCard, Seating, Option<Failure>), Failure> {
     let sc = crate::app::common::chain_seating_card(s.cards, 0, s.network);
     let slots = slots(&sc)?;
     let stray: Vec<&KeyInput> = s
@@ -982,7 +1004,6 @@ pub fn run(s: &SeatRun, r: &mut Report) -> Result<(SeatingCard, Seating), Failur
     let mut inputs = SeatingInputs::new(s.verb);
     inputs.seeds = s.seeds;
     inputs.keys = &s.keys.inputs;
-    inputs.accept_stub_mismatch = s.accept_stub_mismatch;
     inputs.accept_unconfirmed = s.accept_unconfirmed;
     inputs.seat_checks = s.seat_checks;
     inputs.bindings = Some(&s.keys.bindings);
@@ -1179,13 +1200,59 @@ pub fn run(s: &SeatRun, r: &mut Report) -> Result<(SeatingCard, Seating), Failur
             r.warn(w);
         }
     }
+    // The verdict on the key plates is on the wallet that all keys make, so
+    // it comes once every seat is seated. A value that differs is refused
+    // before it: that text names the seat, and says that a wrong seed or
+    // passphrase does it.
+    if let Some(f) = judge_plates(&sc, &mut seating, s, r)? {
+        return Ok((sc, seating, Some(f)));
+    }
     apply_ties(&mut seating, &sc, s.ties)?;
     if matches!(s.verb, SeatVerb::Member | SeatVerb::Address)
         && (!seating.untied.is_empty() || seating.deferred_unconfirmed.is_some())
     {
         return Err(untied_refusal(s.card, s.network, &seating));
     }
-    Ok((sc, seating))
+    Ok((sc, seating, None))
+}
+
+/// The verdict on the run's key plates ([`mr_codec::ties`]), over every shape
+/// of every card given: its notes and warnings are printed, its lines are
+/// the seat report's last ([`Seating::tie_lines`]), and a refusal of a card
+/// that is not the first is led by its place, "card \<n\>: ". A wallet that
+/// no plate names is given back, for a caller that has a refusal to say
+/// before it.
+fn judge_plates(
+    sc: &SeatingCard,
+    seating: &mut Seating,
+    s: &SeatRun,
+    r: &mut Report,
+) -> Result<Option<Failure>, Failure> {
+    let first = crate::app::ties::held(sc, &seating.seats)?;
+    let Some(judged) = crate::app::ties::judged(s.cards, 0, s.network, &first, s.given)? else {
+        return Ok(None);
+    };
+    let said = judged.report(s.verb, &|_| true, s.accept_tie_mismatch, false);
+    for n in said.notes {
+        r.note(n);
+    }
+    if let Some(e) = said.refusal {
+        let (card, given_back) = match &e {
+            Error::TieMismatch { card, .. } => (*card, true),
+            Error::AddendumParentWanted { card } => (*card, false),
+            _ => (0, false),
+        };
+        let mut f = Failure::from(e);
+        if card > 0 {
+            f.message = format!("card {}: {}", card + 1, f.message);
+        }
+        return if given_back { Ok(Some(f)) } else { Err(f) };
+    }
+    for w in said.warnings {
+        r.warn(w);
+    }
+    seating.tie_lines = said.lines;
+    Ok(None)
 }
 
 /// `member`'s and `address`'s refusal of an untied seat (spec §5c,

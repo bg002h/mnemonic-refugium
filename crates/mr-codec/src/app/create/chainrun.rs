@@ -857,7 +857,7 @@ fn addendum(
             &given,
             &live,
             &specs,
-            fingerprints,
+            &|m, added| step7_letters(a, m, added, fingerprints, network),
         )?;
         if !a.root.is_empty() {
             return Err(Failure::invalid(s7.at21(
@@ -1712,10 +1712,63 @@ pub(crate) fn later_kits(
         .iter()
         .map(|c| (c.digest().to_hex(), c.set_id().to_hex()))
         .collect();
+    // Each shape of the later cards given, and which of its keys the card
+    // brought: those its own parent does not use.
+    let seat_path = |c: &Card, i: u8| {
+        let p = c.card_seats().paths.get(usize::from(i))?;
+        Some((i, mr_codec::hot::derivation_path(p)))
+    };
+    let keys_of = |c: &Card, k: usize| -> Vec<(u8, bitcoin::bip32::DerivationPath)> {
+        let seats = c.shape(k).map(|s| s.seats()).unwrap_or_default();
+        seats.into_iter().filter_map(|i| seat_path(c, i)).collect()
+    };
+    let parent_of = |c: &Card, of: &[&Card]| -> Option<usize> {
+        let parent = match c.header.link {
+            Some(CardLink::Addendum { parent_set_id, .. }) => parent_set_id,
+            Some(CardLink::Successor { pred_set_id, .. }) => pred_set_id,
+            None => return None,
+        };
+        of.iter()
+            .position(|p| *p.set_id().as_bytes() == parent && p.digest() != c.digest())
+    };
+    // The oldest card first: a kept key's plates were made for it.
+    let mut rest = std::mem::take(&mut cards);
+    while !rest.is_empty() {
+        let at = rest
+            .iter()
+            .position(|c| parent_of(c, &rest).is_none())
+            .unwrap_or(0);
+        cards.push(rest.remove(at));
+    }
+    let mut old_shapes = Vec::new();
+    for c in &cards {
+        let Some(p) = parent_of(c, &cards).map(|at| cards[at]) else {
+            continue;
+        };
+        let before: Vec<_> = (0..p.shape_count()).flat_map(|k| keys_of(p, k)).collect();
+        old_shapes.extend((0..c.shape_count()).map(|k| {
+            keys_of(c, k)
+                .into_iter()
+                .map(|x| {
+                    let new = !before.contains(&x);
+                    (x.0, x.1, new)
+                })
+                .collect::<Vec<_>>()
+        }));
+    }
     cards.push(new_card);
     let mut keys: Vec<ChainKey> = Vec::new();
+    // The keys that some shape uses whose tie the run cannot work out.
+    let mut unknown: BTreeSet<usize> = BTreeSet::new();
     for c in &cards {
-        let stubs = mr_codec::plates::CardStubSet::of_card(c)?;
+        // The keys the run has on this card: the card's own, and the run's
+        // at the same seat and path (a placeholder's seat is in no shape of
+        // the new card).
+        let card_ties = mr_codec::ties::CardTies::of_card_with(c, &|i| {
+            let at = c.card_seats().paths.get(usize::from(i))?;
+            let k = inputs.get(usize::from(i))?;
+            (ch.used.contains(&i) && k.path == mr_codec::hot::derivation_path(at)).then_some(k.xpub)
+        })?;
         let hot = hot_of(c);
         let used: BTreeSet<u8> = (0..c.shape_count())
             .filter_map(|k| c.shape(k).ok())
@@ -1749,7 +1802,7 @@ pub(crate) fn later_kits(
                         path: path.clone(),
                         fingerprint: None,
                         xpub: None,
-                        stubs: Vec::new(),
+                        ties: Vec::new(),
                         first_card: c.digest().to_hex(),
                         source,
                         hot_of,
@@ -1766,12 +1819,19 @@ pub(crate) fn later_kits(
                     .copied()
                     .flatten();
             }
-            for st in stubs.for_seat(i) {
-                if !k.stubs.contains(&st) {
-                    k.stubs.push(st);
+            let of_card = card_ties.for_seat(i);
+            if of_card.is_empty() {
+                unknown.insert(at);
+            }
+            for t in of_card {
+                if !k.ties.contains(&t) {
+                    k.ties.push(t);
                 }
             }
         }
+    }
+    for at in unknown {
+        keys[at].ties.clear();
     }
     // The run holds a key where a `--keys` value (position > 0) of the new
     // card is at that key's path.
@@ -1784,6 +1844,11 @@ pub(crate) fn later_kits(
     }
     Ok(mr_codec::kits::LaterKits {
         main_seats: ch.changed.clone(),
+        shapes: (0..new_card.shape_count())
+            .filter_map(|k| new_card.shape(k).ok())
+            .map(|s| s.seats().into_iter().collect())
+            .collect(),
+        old_shapes,
         main_letters: ch
             .changed
             .iter()
@@ -1793,6 +1858,183 @@ pub(crate) fn later_kits(
         chain_keys: keys,
         hot_child,
     })
+}
+
+/// The kits of an addendum whose printed check is refused (errata E156),
+/// `None` where there is none, and on every other card. Each kit's check is
+/// judged as `mr verify` judges it ([`crate::app::ties::refused_shapes`]),
+/// with the plates that the kit sheets of the chain give it: each key's plate
+/// names the wallets of the oldest card that uses the key. A kit whose seeds
+/// are all new to the set gets its plates from this run, whose lines name
+/// every wallet of the key where the run has its record and those wallets.
+/// The run lacks the keys of the seats that the addendum does not use. A key
+/// of its own stands for each key, since a plate is only asked whether it
+/// names a wallet that the same keys make.
+pub(crate) fn refused_kits(
+    ch: &ChainRun,
+    new_card: &Card,
+    later: &mr_codec::kits::LaterKits,
+    kits: &mr_codec::kits::Kits,
+    roles: &[mr_codec::kits::RoleDecl],
+    network: Network,
+) -> Result<Option<chain_text::RefusedShapes>, Failure> {
+    use bitcoin::bip32::{Xpriv, Xpub};
+    use mr_codec::plates::{KeyInput, KeySource};
+    if ch.kind != Kind::Addendum {
+        return Ok(None);
+    }
+    let mut cards = vec![new_card.clone()];
+    cards.extend(
+        ch.cards
+            .iter()
+            .enumerate()
+            .filter(|(i, _)| ch.chain.dup_of(*i).is_none())
+            .map(|(_, c)| c.card.clone()),
+    );
+    // A card's key of the seat `i`, at the seat's path on that card.
+    let path_on = |c: &Card, i: u8| {
+        let p = c.card_seats().paths.get(usize::from(i))?;
+        Some(mr_codec::hot::derivation_path(p))
+    };
+    let secp = bitcoin::secp256k1::Secp256k1::new();
+    let master = Xpriv::new_master(network.to_bitcoin(), &[0x5a; 32])
+        .map_err(|e| Failure::invalid(e.to_string()))?;
+    let mut keys: Vec<Xpub> = Vec::new();
+    for k in &later.chain_keys {
+        let own = cards.iter().find_map(|c| {
+            let x = c
+                .card_seats()
+                .xpubs
+                .get(usize::from(k.name.seat))?
+                .as_ref()?;
+            (path_on(c, k.name.seat).as_ref() == Some(&k.path)).then_some(*x)
+        });
+        keys.push(match own {
+            Some(x) => Xpub {
+                network: master.network,
+                ..x
+            },
+            // At the key's own path, since a key elsewhere is seated nowhere.
+            None => {
+                let x = master
+                    .derive_priv(&secp, &k.path)
+                    .map_err(|e| Failure::invalid(e.to_string()))?;
+                Xpub::from_priv(&secp, &x)
+            }
+        });
+    }
+    let mut of_cards = Vec::new();
+    for c in &cards {
+        of_cards.push(mr_codec::ties::CardTies::of_card_with(c, &|i| {
+            let p = path_on(c, i)?;
+            let at = later
+                .chain_keys
+                .iter()
+                .position(|x| x.name.seat == i && x.path == p)?;
+            Some(keys[at])
+        })?);
+    }
+    // Each key's plate as the oldest card's kits have it, and as a line of
+    // this run makes it: with the wallets of every card that uses the key.
+    let mut kept: Vec<Vec<[u8; 4]>> = Vec::new();
+    let mut made: Vec<Vec<[u8; 4]>> = Vec::new();
+    for k in &later.chain_keys {
+        let seat = k.name.seat;
+        let first = cards
+            .iter()
+            .position(|c| c.digest().to_hex() == k.first_card)
+            .expect("the key is of a card of the chain");
+        let oldest = of_cards[first].for_seat(seat);
+        let mut all: Vec<[u8; 4]> = Vec::new();
+        if k.xpub.is_some() && !k.ties.is_empty() {
+            for (c, t) in cards.iter().zip(&of_cards) {
+                if path_on(c, seat).as_ref() == Some(&k.path) {
+                    all.extend(t.for_seat(seat));
+                }
+            }
+        }
+        made.push(if all.is_empty() { oldest.clone() } else { all });
+        kept.push(oldest);
+    }
+    let on_a_card = |l: u8| ch.cards.iter().any(|c| c.card.seat_letters.contains(&l));
+    let mut refused = Vec::new();
+    for kit in &kits.kits {
+        let Some(part) = &kit.new_kit else { continue };
+        let new_holder = roles
+            .iter()
+            .filter(|r| r.name == kit.name && r.role == kit.role)
+            .any(|r| {
+                !r.listed.is_empty()
+                    && r.listed.iter().all(|l| match l {
+                        mr_codec::kits::Listed::Seed(s) => !on_a_card(s.letter),
+                        mr_codec::kits::Listed::Hot => false,
+                    })
+            });
+        let ties = if new_holder { &made } else { &kept };
+        // The plates of this addendum's new seats.
+        let own = kit.plates();
+        let given: Vec<KeyInput> = later
+            .chain_keys
+            .iter()
+            .enumerate()
+            .map(|(at, k)| KeyInput {
+                position: at + 1,
+                source: if part.mk1.contains(&k.name)
+                    || (own.contains(&k.name.seat)
+                        && path_on(new_card, k.name.seat).as_ref() == Some(&k.path))
+                {
+                    KeySource::Plate {
+                        ties: ties[at].clone(),
+                    }
+                } else {
+                    KeySource::Record
+                },
+                fingerprint: k.fingerprint,
+                path: k.path.clone(),
+                xpub: keys[at],
+            })
+            .collect();
+        let shapes = crate::app::ties::refused_shapes(&cards, network, &given)?;
+        if !shapes.is_empty() {
+            refused.push((kit.label.clone(), shapes));
+        }
+    }
+    Ok((!refused.is_empty()).then_some(chain_text::RefusedShapes { kits: refused }))
+}
+
+/// The warning of an addendum whose printed checks are refused (errata
+/// E156): why, then the room successor of AT18. A new seat's letter is the
+/// new card's, so no seed is read a second time.
+pub(crate) fn no_new_seat_warning(
+    a: &CreateRequest,
+    ch: &ChainRun,
+    new_card: &Card,
+    network: Network,
+    refused: &chain_text::RefusedShapes,
+) -> Result<String, Failure> {
+    let all: Vec<Card> = ch.cards.iter().map(|c| c.card.clone()).collect();
+    let live: Vec<usize> = (0..all.len())
+        .filter(|&i| !ch.chain.is_retired(i) && ch.chain.dup_of(i).is_none())
+        .collect();
+    let s7 = Step7::read(
+        a,
+        network,
+        &ch.cards,
+        &all,
+        &ch.chain,
+        &ch.given,
+        &live,
+        &ch.shapes,
+        &|_, added| {
+            let of = |i: &u8| Some((*i, *new_card.seat_letters.get(usize::from(*i))?));
+            added.iter().filter_map(of).collect()
+        },
+    )?;
+    // The successor holds every shape of the chain and the addendum's: the
+    // slots form, which step 7 let through.
+    let first = chain_text::At18First::Slots { need: 0, left: 0 };
+    let way = s7.at18_in(first, &ch.root_made, ch.root_letters.as_ref());
+    Ok(chain_text::no_new_seat_warning(refused, &way))
 }
 
 /// The AT5 lines of a later card's run (A-7), seat and line, in print order:
@@ -1876,6 +2118,10 @@ pub(crate) fn at4_lines(
 
 // ---- fold J slice J2: AT21 and AT18 whole (plan step A) -------------------
 
+/// The letters of the seats a run adds, from its number of seats and those
+/// seats.
+type LettersOf<'a> = &'a dyn Fn(u8, &[u8]) -> BTreeMap<u8, u8>;
+
 /// What step 7 of an addendum run knows when it refuses with AT21 (spec §5e
 /// *AT21*) or AT18 (spec §5e *No room*): both texts' inputs, read before
 /// step 8. No key, seed or root of the run is read for the run here: a
@@ -1919,7 +2165,8 @@ struct Step7 {
 impl Step7 {
     /// Reads step 7's inputs (the `--shapes` blocks already passed
     /// `block_slots`, so `block_mapping` parses each again without a new
-    /// refusal).
+    /// refusal). `letters` gives the letters of the seats the run adds, from
+    /// the number of seats and those seats.
     #[allow(clippy::too_many_arguments)]
     fn read(
         a: &CreateRequest,
@@ -1930,7 +2177,7 @@ impl Step7 {
         given: &[Given],
         live: &[usize],
         specs: &[ShapeSpec],
-        fingerprints: bool,
+        letters: LettersOf<'_>,
     ) -> Result<Step7, Failure> {
         let mut seats: BTreeSet<u8> = BTreeSet::new();
         for s in specs {
@@ -1945,7 +2192,7 @@ impl Step7 {
                     .find_map(|&c| all[c].seat_letters.get(usize::from(i)).copied())
             })
             .collect();
-        let run_letter = step7_letters(a, m, &added, fingerprints, network);
+        let run_letter = letters(m, &added);
         let roles: Vec<mr_codec::kits::RoleDecl> = a
             .role
             .iter()
@@ -2180,6 +2427,16 @@ impl Step7 {
         root_made: &RootMade,
         root_letters: Option<&chain_text::RootLetters>,
     ) -> String {
+        chain_text::at18(&self.at18_in(first, root_made, root_letters))
+    }
+
+    /// AT18's input.
+    fn at18_in(
+        &self,
+        first: chain_text::At18First,
+        root_made: &RootMade,
+        root_letters: Option<&chain_text::RootLetters>,
+    ) -> chain_text::At18In {
         let h = self.hot.map(|x| x.0);
         let heir = |l: u8| {
             self.roles
@@ -2205,7 +2462,7 @@ impl Step7 {
                 at29: false,
             });
         }
-        chain_text::at18(&chain_text::At18In {
+        chain_text::At18In {
             first,
             exports,
             hot: self.hot.map(|(h, _, _, j)| {
@@ -2217,7 +2474,7 @@ impl Step7 {
             }),
             head: self.head(root_letters),
             added: self.added.clone(),
-        })
+        }
     }
 }
 

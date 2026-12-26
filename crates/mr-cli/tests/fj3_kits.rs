@@ -578,7 +578,7 @@ fn g_unstage_c8(name: &str, text: &str) -> String {
 }
 
 /// Golden output `name`'s text with the plain words put back to the project's
-/// labels that the base prints, the addendum sheet's stub flag taken out, and
+/// labels that the base prints, the addendum sheet's tie flag taken out, and
 /// the restore note and rehearsal line taken out of a kit whose plates are all
 /// "if this kit is new to this set" ones.
 fn g_unstage_words(name: &str, text: &str) -> String {
@@ -646,7 +646,7 @@ fn g_unstage_words(name: &str, text: &str) -> String {
             "a set this one replaced, \u{a7}4) and",
         ),
         (
-            ", `--accept-stub-mismatch` (for the mk1 plates minted for a card before this one)),",
+            ", `--accept-tie-mismatch` (for the mk1 plates minted for a card before this one)),",
             "),",
         ),
         (
@@ -654,11 +654,11 @@ fn g_unstage_words(name: &str, text: &str) -> String {
             "every seed the heir holds together (\u{a7}5c)",
         ),
         (
-            "`--accept-stub-mismatch` (for the mk1 plates minted for a card before this one), ",
+            "`--accept-tie-mismatch` (for the mk1 plates minted for a card before this one), ",
             "",
         ),
         (
-            "the consent flags (`--accept-stub-mismatch` (for the mk1 plates minted for a card before this one)), ",
+            "the consent flags (`--accept-tie-mismatch` (for the mk1 plates minted for a card before this one)), ",
             "",
         ),
     ] {
@@ -731,7 +731,8 @@ fn fj3_kit_outputs_gain_only_j3_lines() {
     // base's before that (`g_unstage_rv10`). Errata E108: the re-mint note's
     // `--scheme NAME` is put back to `--template-preset NAME` before all of
     // them (`g_unstage_e108`), and errata E132's and E139's consents before
-    // that (`g_unstage_chain_consent`). First of all, the count of a path's
+    // that (`g_unstage_chain_consent`). First of all, AT53's words of a
+    // holder's own new seat (`g_unstage_new_seat`), then the count of a path's
     // keys in the first-receivable and opening lines is taken out
     // (`g_unstage_quorum`), then the later inputs inside a line
     // (`g_unstage_later`), then the plain words are put back to the base's
@@ -771,7 +772,9 @@ fn fj3_kit_outputs_gain_only_j3_lines() {
                                             &g_unstage_words(
                                                 name,
                                                 &crate::fj1_guard::g_unstage_later(
-                                                    &g_unstage_quorum(stripped)
+                                                    &g_unstage_quorum(&g_unstage_new_seat(
+                                                        stripped
+                                                    ))
                                                 )
                                             )
                                         ))
@@ -962,6 +965,29 @@ fn g_unstage_chain_consent(name: &str, text: &str) -> String {
         "{name}: the flag is listed"
     );
     text.replace(listed, "")
+}
+
+/// The notes before they named the plate of a holder's own new seat: that
+/// plate's own line, the sentence that ends the check lines of a later card,
+/// and AT53's words of it.
+fn g_unstage_new_seat(text: &str) -> String {
+    let ends = format!(". {}", mr_codec::chain_text::NEW_SEAT_PLATES);
+    let kept: String = text
+        .split_inclusive('\n')
+        .filter(|l| {
+            !l.trim_start()
+                .starts_with("this kit also gets the mk1 plate of its own new seat @")
+        })
+        .collect();
+    kept.replace(&ends, "").replace(
+        "came with the new card, your own new seat's too (the older plates name the older card), \
+         one quoted value each, and, where",
+        "came with the new card (one quoted value each), and, where",
+    )
+    .replace(
+        " uses and whose mk1 plate is not among those, at that",
+        " uses, at that",
+    )
 }
 
 /// Errata E108: the kit notes' re-mint note names a preset as

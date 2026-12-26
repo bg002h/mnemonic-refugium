@@ -618,7 +618,7 @@ fn versioning_mr_readers() {
             match f[2] {
                 "ok" => one(&r.strings, None),
                 "any" => one(&r.strings, Some("")),
-                "version" | "mismatch" | "field" | "kind" | "reserved" => {
+                "version" | "mismatch" | "field" | "kind" | "reserved" | "tie" => {
                     one(&r.strings, Some(r.sentence))
                 }
                 "repair" => {
@@ -654,7 +654,7 @@ fn versioning_mr_readers() {
             match f[2] {
                 "ok" => one(&r.strings, None),
                 "any" => one(&r.strings, Some("")),
-                "version" | "mismatch" | "field" | "kind" | "reserved" => {
+                "version" | "mismatch" | "field" | "kind" | "reserved" | "tie" => {
                     one(&r.strings, Some(r.sentence))
                 }
                 "repair" => {
@@ -670,7 +670,7 @@ fn versioning_mr_readers() {
     // Every row of each format, to every reader of it.
     let rows = |format: &str| match format {
         "md1" => 122,
-        "mk1" => 109,
+        "mk1" => 120,
         "ms1" => 57,
         _ => 114,
     };
@@ -880,7 +880,7 @@ fn versioning_repair_warns_about_invalid_readable_string() {
 #[test]
 fn split_key_values_report_unread_version() {
     let known = row("mk1-ok-set");
-    let newer = row("mk1-version-1-set");
+    let newer = row("mk1-version-2-set");
     let fx = crate::m11_common::Fx::new(crate::m13b_common::OH);
     for i in 0..2 {
         let mut parts = known.strings.clone();

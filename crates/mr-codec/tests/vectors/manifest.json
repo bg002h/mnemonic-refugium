@@ -2669,13 +2669,6 @@
       "provisional": []
     },
     {
-      "name": "m10a_refuse_stub_mismatch",
-      "trace_rows": [
-        "m10a_stub_mismatch_refused"
-      ],
-      "provisional": []
-    },
-    {
       "name": "m10a_refuse_seating_rule_surplus",
       "trace_rows": [
         "m10a_seat_rule_failure_named"

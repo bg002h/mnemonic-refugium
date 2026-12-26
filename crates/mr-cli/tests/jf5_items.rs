@@ -64,12 +64,12 @@ fn jf5_3_repair_does_not_blame_the_engraving() {
     }
 }
 
-/// A plate of seat `i` of `fx`'s owner at `path`, on the card's stub.
+/// A plate of seat `i` of `fx`'s owner at `path`, untied.
 fn plate_at_path(fx: &Fx, i: u8, path: &str) -> String {
     let path: bitcoin::bip32::DerivationPath = path.parse().expect("path");
     let seed = fx.owners[usize::from(i)].seed().expect("seed");
     let xpub = seed.xpub_at(&path, Network::Testnet).expect("xpub");
-    let kc = mk_codec::KeyCard::new(vec![fx.stub()], Some(seed.master_fingerprint()), path, xpub);
+    let kc = mk_codec::KeyCard::new(vec![fx.tie()], Some(seed.master_fingerprint()), path, xpub);
     mk_codec::encode(&kc).expect("mk1").join(" ")
 }
 
@@ -789,7 +789,7 @@ fn jf5_9_unquoted_plate_in_groups_of_one_is_read() {
 // ---- batch Q2 (R5-10, R5-11, R5-13, R5-14, R5-15, Nits) --------------------
 
 /// A new card with seat @1 at round 1, and the first round's plate of that
-/// seat on the new card's stub (as `jf4_items::replaced_seat`).
+/// seat untied (as `jf4_items::replaced_seat`).
 fn replaced_seat() -> (c13::Cr, Vec<String>, String) {
     let old = c13::Cr::preset("owner-heir");
     let mut new = c13::Cr::preset("owner-heir");
@@ -797,12 +797,10 @@ fn replaced_seat() -> (c13::Cr, Vec<String>, String) {
     let o = new.run();
     code(&o, 0);
     let card = c13::card_strings(&o);
-    let cd = mr_codec::chunked::decode_strings(&card, Network::Testnet).expect("card");
-    let stub = mr_codec::plates::card_stub(cd.descriptor()).expect("stub");
     let seed = old.owners[1].seed().expect("seed");
     let path: bitcoin::bip32::DerivationPath = old.path(1).parse().expect("path");
     let xpub = seed.xpub_at(&path, Network::Testnet).expect("xpub");
-    let kc = mk_codec::KeyCard::new(vec![stub], Some(seed.master_fingerprint()), path, xpub);
+    let kc = mk_codec::KeyCard::new(Vec::new(), Some(seed.master_fingerprint()), path, xpub);
     let plate = mk_codec::encode(&kc).expect("mk1").join(" ");
     (new, card, plate)
 }
@@ -1088,25 +1086,6 @@ fn jf5_n_heir_card_refusals_list_the_role_names() {
         &o,
         "mr: `--heir-card` value 1: names no heir role (the run declares no heir role)",
     );
-}
-
-#[test]
-fn jf5_n_stub_line_is_not_a_runnable_looking_command() {
-    // J1 N-7: "(0, 0) stub: S (`mk encode --policy-id-stub S`)" fails when
-    // run (mk wants --xpub and --origin-path too).
-    let fx = Fx::new(OH);
-    let o = mr(&args("decode", &fx.strings(), &["--network", "testnet"]));
-    code(&o, 0);
-    let stub = mr_codec::plates::stub_hex(&fx.stub());
-    has(
-        &o,
-        &format!("(0, 0) stub: {stub} (the `--policy-id-stub {stub}` of every `mk encode` line)"),
-    );
-    lacks(&o, "(`mk encode --policy-id-stub");
-    let o = c13::Cr::preset("owner-heir").run();
-    code(&o, 0);
-    has(&o, "(the `--policy-id-stub ");
-    lacks(&o, "(`mk encode --policy-id-stub");
 }
 
 #[test]
@@ -1533,7 +1512,7 @@ fn jf5_q3_seed_given_twice_names_one_given_seed() {
 /// quoted value); the other seat's key stays a record.
 fn create_bound_plate(n: usize) -> std::process::Output {
     let c = c13::Cr::preset("owner-heir");
-    let fx = Fx::new(OH);
+    let fx = Fx::new(OH).untied();
     let mut a = c.args();
     let k = a.iter().position(|x| x == "--keys").expect("--keys") + 1;
     assert!(a[k].starts_with("@0="), "{:?}", a[k]);
@@ -1785,4 +1764,23 @@ fn jf5_q3r1_n6_create_other_coin_remedy_is_said_once_when_the_lead_has_it() {
     assert_eq!(err(&o).matches(REMEDY).count(), 1, "{}", err(&o));
     lacks(&o, "every key is at its seat's path");
     has(&o, "it is this seat's path on a test network: ");
+}
+
+#[test]
+fn jf5_n_tie_line_is_not_a_runnable_looking_command() {
+    // J1 N-7: a line that shows `mk encode --tie T` in backticks fails when
+    // run (mk wants --xpub and --origin-path too).
+    let fx = Fx::new(OH).fully_keyed();
+    let o = mr(&args("decode", &fx.strings(), &["--network", "testnet"]));
+    code(&o, 0);
+    let t = mr_codec::ties::tie_hex(&fx.tie());
+    has(
+        &o,
+        &format!("wallet tie: {t} (the --tie {t} of every mk encode line)"),
+    );
+    lacks(&o, "`mk encode --tie");
+    let o = c13::Cr::preset("owner-heir").run();
+    code(&o, 0);
+    has(&o, "(the --tie ");
+    lacks(&o, "`mk encode --tie");
 }

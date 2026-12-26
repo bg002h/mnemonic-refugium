@@ -2,8 +2,22 @@
 
 ## mr [Unreleased, after 0.1.0-alpha.8]
 
+**Key plates (`mk1`) made by earlier releases do not read any more, and earlier releases do not read the new ones.** The
+key card format has a new version. Cut the plates of a test wallet again with the lines of a new `mr create`.
+
 What guards money:
 
+- **A key plate now names the wallet that it was made for, or no wallet.** Before, it carried four bytes of the template,
+  which every wallet of that template has: the plates of another Refugium with the same template, at the same seat paths,
+  passed `mr verify` with no word about it. The name is worked out from every key of the wallet. It is a name and no
+  proof: a seat that needed its `--seat-check` value still needs it.
+- `mr verify`, `mr member`, `mr address`, `mr create` and `mr upgrade` refuse key plates that name other wallets when none
+  of them names the one that their keys make, exit status 1. `mr export` warns and goes on, so that an heir can still
+  try. If you know that the keys belong together, pass `--accept-tie-mismatch` (not in `mr verify`) and compare the first
+  two addresses with ones you know.
+- `mr` no longer tells you to make a plate again when it names another wallet: the name of whatever the keys make, right
+  or wrong, would then stand on it.
+- On a pass one line says how many of the plates name this wallet, or that they name none.
 - **The kit notes say how many keys a path needs.** The line "the first receivable at this run's tip" in every kit, and
   the lines of `mr create` and `mr upgrade` that say when a path opens, listed the keys of a path and left out the count:
   a 2-of-3 that decays to 1 read "@0, @1, @2" for both paths, as if all three were needed. They now read "2 of @0, @1,
@@ -35,7 +49,7 @@ What guards money:
 - `mr-sitting`: the recovery steps name every kit that a path needs together ("Dave's kit and Erin's kit together") and
   say when a list of keys is one choice of several.
 - The paper of a sealed kit:
-  - The re-mint sheet names the network where it is not mainnet, and on an addendum `--accept-stub-mismatch` for the mk1
+  - The re-mint sheet names the network where it is not mainnet, and on an addendum `--accept-tie-mismatch` for the mk1
     plates minted for the first card.
   - The sheet that makes a card of the same wallet without the hot child asks for the set id and for the horizon: the
     set id leaves the horizon out.
@@ -47,6 +61,27 @@ What guards money:
   two paths of the same keys are told apart.
 - The warning about a passphrase outside 1 to 100 printable ASCII characters gives the place of the character, and names a
   byte order mark, a line end and a tab.
+
+What is new or has another name:
+
+- The `mk encode` lines of `mr create`, `mr upgrade` and the kit sheets end with `--tie` and the wallet's name, once for
+  each shape that uses the seat, or with `--untied` where the run lacks a key of such a shape. A line below them says how
+  to make a shorter plate that names no Refugium.
+- `mr create`, `mr upgrade` and `mr decode` print "wallet tie" in place of "(0, 0) stub".
+- `--accept-stub-mismatch` is now `--accept-tie-mismatch`. The old name is refused.
+- After a successor, or an addendum with a new key, the plates of the seats that were kept name the older card's wallet.
+  Give the older card with `--card`, and the new seat's own plate, which names the new wallet. A run with the new seat's
+  seed or record in place of its plate is refused.
+- `mr create` warns of an addendum of which a shape with no new seat takes keys from older wallets that no plate ties
+  together: `mr verify` refuses its kits' plates, exit status 1, also when every plate is right. The warning names the kits
+  and the seats, and prints the command for a successor card, whose kits pass. The card is still made.
+- An addendum given without its parent card, whose plates name other wallets only, exits 2, not 1, and asks for the
+  parent card.
+- `mr member --as md1` prints an `md descriptor` line that `md` takes for every epoch and slot.
+- `mr-sitting` takes a plate that names no wallet where the plan has one that names it: both hold the same key. It refuses
+  a kit whose plate has strings of both, or lacks one: such a plate does not read.
+- Library: `mr_codec::ties` is new; `api::record_plates` takes what the plates are for (`PlateUse`); `PlateCheck.stub`,
+  `StubVerdict` and `PlateProblem::StubMismatch` are gone.
 
 The rest:
 

@@ -267,8 +267,10 @@ fn continues(last: &str, next: &str) -> bool {
 /// Whether the later chunks `add` of set (`id`, `total`) continue the plate
 /// `key`, one of whose strings fails its checksum: `add` holds no chunk 0,
 /// every string of `key` whose header reads is a chunk of that set at an
-/// index `add` does not repeat, and the set's count is not exceeded. A
-/// string that fails its checksum and reads as no possible chunk (a set of
+/// index `add` does not repeat, and the set's count is not exceeded. The
+/// index of a string that fails its checksum is not trusted (the character
+/// itself left out, the next one is read for it). A string that fails its
+/// checksum and reads as no possible chunk (a set of
 /// fewer than 2, an index past its count: a character left out of its
 /// header shifts it) names no set and is passed over.
 fn joins_damaged(key: &str, id: u32, total: u8, add: &[u8]) -> bool {
@@ -293,7 +295,9 @@ fn joins_damaged(key: &str, id: u32, total: u8, add: &[u8]) -> bool {
             total_chunks,
             chunk_index,
             ..
-        }) => chunk_set_id == id && total_chunks == total && !add.contains(&chunk_index),
+        }) => {
+            chunk_set_id == id && total_chunks == total && (!ok(p) || !add.contains(&chunk_index))
+        }
         Some(_) => false,
     })
 }

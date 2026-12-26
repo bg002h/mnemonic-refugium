@@ -20,20 +20,20 @@ all = "warn"
 [workspace.dependencies]
 # md-codec from git (plan D2): md-codec >= 0.48 patches miniscript to a git rev,
 # so it cannot be published to crates.io. The rev is descriptor-mnemonic
-# e78bfdb (main, with the one version rule: md1 version 1; `authoring` and
-# `chunk::split_unadmitted` as before).
+# cac1b41 (release descriptor-mnemonic-md-cli-v0.28.0, md-codec 0.55.0:
+# `compute_wallet_tie`; `authoring` and `chunk::split_unadmitted` as before).
 # It is pinned in full and checked by the `m1_scaffold_md_codec_pin` test and
 # by ci/repro/vendor-freshness.sh.
-md-codec = { git = "https://github.com/bg002h/descriptor-mnemonic", rev = "e78bfdbb50288506172292af3376ddee7e6c244b" }
+md-codec = { git = "https://github.com/bg002h/descriptor-mnemonic", rev = "cac1b41d7e904607e70e4c236f6bc24d9f83c30c" }
 bitcoin = "0.32"
 # Pinned exactly (plan §1): the facts the word matcher relies on were checked on
 # 2.2.2; `all-languages` carries the ten BIP-39 wordlists (plan D8). M10a:
 # `zeroize` scrubs a `Mnemonic`'s word indices on drop (zeroize is already in
 # the lock and vendored).
 bip39 = { version = "=2.2.2", features = ["all-languages", "zeroize"] }
-# mk-codec from git: a4e2821 (main, with the one version rule for mk1), not yet
-# released. Pinned in full; checked by ci/repro/vendor-freshness.sh.
-mk-codec = { git = "https://github.com/bg002h/mnemonic-key", rev = "a4e28217c30c43dc0c2f51e91256820b138732d6" }
+# mk-codec from git: f91f77e (release mk-cli-v0.24.0, mk-codec 0.9.0: mk1 version
+# 1). Pinned in full; checked by ci/repro/vendor-freshness.sh.
+mk-codec = { git = "https://github.com/bg002h/mnemonic-key", rev = "f91f77ecbe674a1fd39ccdc295d49d49d0559682" }
 # ms-codec 0.11.x is not on crates.io (newest there is 0.9.0): a git dep at a rev,
 # never a `tag =` (a tag source breaks the offline musl build).
 ms-codec = { git = "https://github.com/bg002h/mnemonic-secret", rev = "42befa0450d11c8885800bad27a9d3eb545a12b5" }

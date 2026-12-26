@@ -20,7 +20,7 @@ pub const SEED_Z: &str = "zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zo
 const SEED_L: &str = "legal winner thank year wave sausage worth useful legal winner thank yellow";
 const SEED_AB: &str =
     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about";
-const PLATE_K0: &str = "mk1qpvlprpqqsqs464za2yte2ftlcpue0vssqygrqyqsqygpqyqsqyqgdv8e7plwsak59tq4kasmsq3cvfsvv972e3ynydysth38vyfpwahmtmg mk1qpvlprppp59ddq4y3hqzq42v0kqwyqczp69skq6k9jcrs6p803mdwnulgexwqxl7nsk5sczjmks4adt22z4k0s3n4ycral9qc5q4tts5v";
+const PLATE_K0: &str = "mk1ppsatgpqpjyte2ftlcpue0vssqygrqyqsqygpqyqsqyqgdv8e7plwsak59tq4kasmsq3cvfsvv972e3ynydysrg266p2glp7wxp5zlthtl8z mk1ppsatgpp3hqzq42v0kqwyqczp69skq6k9jcrs6p803mdwnulgexwqxl7nsk5sczjmks4adt22z4cw45gw5dv0sehm2ur4csf8";
 const SC_MIX0: &str = "230f94a666363f1d:@0=sc:f92b-5d51-1aba-6ec9-3769-882d-2eab-c68c";
 const K0: &str = "[88bca92b/270028'/1'/0']tpubDCzf4LxDMRUmHV8m4wMcpQH5mTK2qR6RabQgAY3GG58FGq71xSHSZYGdkQSt8W2qPSL9mP8vNFy5qU46yn4Pk85SyQ4xrvxykjXyaKt93uA";
 const K1: &str = "[244c267a/270028'/1'/1']tpubDDo2Qo3oiq4c4o55wJyvQVSRf6gbKVwQbF36z1YzaahCkAi1hdamcThM9fRKAs6J2cz9fvfEgjpNBh6f6HwEQHSgV3wNaTrca4DHFCbS4ZL";
@@ -213,7 +213,10 @@ fn unescape(t: &str) -> Vec<u8> {
     let b = t.as_bytes();
     let mut i = 0;
     while i < b.len() {
-        if b[i] == b'\\' && i + 1 < b.len() {
+        if b[i..].starts_with(b"\\377") {
+            out.push(0xff);
+            i += 4;
+        } else if b[i] == b'\\' && i + 1 < b.len() {
             match b[i + 1] {
                 b'n' => out.push(b'\n'),
                 b'r' => out.push(b'\r'),
@@ -301,56 +304,6 @@ fn failing(cell: &str, o: &Out) -> Vec<String> {
     fails
 }
 
-/// Errata E105 moved these rows' exit codes (and one help line's); the
-/// spec's table is frozen at the pre-E105 numbers, so each row's Expected cell
-/// takes the replacement below before it is checked. The rows on a control
-/// character and a byte order mark take a whole new cell: the read verbs take
-/// any passphrase since 2026-12-25.
-const E105_EXPECTED: &[(&str, &str, &str)] = &[
-    ("pp_rv_export_nofp_refused", "rc=1", "rc=8"),
-    ("pp_rv_export_zero_refused", "rc=1", "rc=8"),
-    (
-        "pp_rv_file_bom_refused",
-        "rc=1 ;; err~mr: `--passphrase-file 1`: the passphrase has a byte order mark (U+FEFF) at character 1: a passphrase holds none",
-        "rc=1 ;; err1~warning: seed 1's passphrase holds a character at place 1 that is not printable ASCII (a byte order mark), so it cannot go on a plate or into a new kit ;; err~check the seed words and its passphrase (a passphrase was given) ;; err!~a passphrase holds none",
-    ),
-    ("pp_rv_file_empty_refused", "rc=1", "rc=2"),
-    ("pp_rv_file_newline_only_refused", "rc=1", "rc=2"),
-    ("pp_rv_file_not_utf8_refused", "rc=1", "rc=2"),
-    (
-        "pp_rv_file_two_newlines_refused",
-        "rc=1 ;; err~mr: `--passphrase-file 1`: the passphrase has a control character at character 7: a passphrase holds none (the file holds the passphrase and at most one line end after it)",
-        "rc=1 ;; err1~warning: seed 1's passphrase holds a character at place 7 that is not printable ASCII (a line end), so it cannot go on a plate or into a new kit ;; err~check the seed words and its passphrase (a passphrase was given) ;; err!~a passphrase holds none",
-    ),
-    ("pp_rv_file_unreadable", "rc=1", "rc=32"),
-    (
-        "pp_rv_help_verify_passphrase_line",
-        "Refused (exit 2): give a seed's passphrase with",
-        "Refused (exit 8): give a seed's passphrase with",
-    ),
-    ("pp_rv_key_mixed_flags_names_refused_entry", "rc=1", "rc=2"),
-    ("pp_rv_key_letter_none", "rc=1", "rc=2"),
-    ("pp_rv_key_no_seed", "rc=1", "rc=2"),
-    ("pp_rv_no_seeds", "rc=1", "rc=64"),
-    ("pp_rv_order_file_read_before_byte_rule", "rc=1", "rc=32"),
-    ("pp_rv_one_seed_two_passphrases", "rc=1", "rc=2"),
-    (
-        "pp_rv_order_stdin_values_checked_first",
-        "rc=1 ;; err~mr: `--passphrase-stdin 2`: the passphrase has a control character at character 4: a passphrase holds none",
-        "rc=2 ;; err~mr: `--passphrase-stdin 2`: the passphrase is not UTF-8 text",
-    ),
-    ("pp_rv_passphrase_note_new_flags", "rc=2", "rc=64"),
-    ("pp_rv_stdin_eof_refused", "rc=1", "rc=2"),
-    (
-        "pp_rv_stdin_tab_refused",
-        "rc=1 ;; err~mr: `--passphrase-stdin 1`: the passphrase has a control character at character 4: a passphrase holds none",
-        "rc=1 ;; err1~warning: seed 1's passphrase holds a character at place 4 that is not printable ASCII (a tab), so it cannot go on a plate or into a new kit ;; err~check the seed words and its passphrase (a passphrase was given) ;; err!~a passphrase holds none",
-    ),
-    ("pp_rv_verify_hot_record_flag_taken", "rc=1", "rc=2"),
-    ("pp_rv_verify_card_form_note", "rc=2", "rc=64"),
-    ("pp_rv_verify_hot_record_passphrase_text", "rc=2", "rc=8"),
-];
-
 /// Runs the row `name` of the spec's `<!-- gate:red -->` table on the built
 /// `mr` and requires its Expected cell to hold.
 fn gated(name: &str) {
@@ -412,29 +365,16 @@ fn gated_run(name: &str) -> (Vec<String>, Vec<u8>, Out) {
             args.push(t.to_owned());
         }
     }
-    let mut stdin = unescape(
+    let stdin = unescape(
         &cells[2]
             .replace("{AB}", SEED_AB)
             .replace("{A}", SEED_A)
             .replace("{Z}", SEED_Z)
             .replace("{L}", SEED_L),
     );
-    if name == "pp_rv_order_stdin_values_checked_first" {
-        // Of the lines with something in them only one that is not UTF-8 is refused.
-        let tab = b"TRE\tZOR\n";
-        assert!(stdin.ends_with(tab), "{name}: another last line");
-        stdin.truncate(stdin.len() - tab.len());
-        stdin.extend(b"\xff\n");
-    }
     let o = run_mr(&args, &stdin);
     let _ = std::fs::remove_dir_all(&dir);
     let mut expected = cells[4].to_owned();
-    for (row, old, new) in E105_EXPECTED {
-        if *row == name {
-            assert!(expected.contains(old), "{name}: no `{old}` in its Expected");
-            expected = expected.replace(old, new);
-        }
-    }
     // The spec's text is the Linux OS message; take the running OS's own text
     // for a missing file (a real failed open), so only that phrase varies.
     let linux_nf = "No such file or directory (os error 2)";
@@ -458,6 +398,146 @@ fn gated_run(name: &str) -> (Vec<String>, Vec<u8>, Out) {
 }
 
 // ---- P1: the flags, the reading, the refusals ----
+
+/// One passphrase by every road: a file, a line of stdin by either flag, and
+/// `create`'s prompt. A reading verb takes it as given and warns; `create`
+/// takes 1 to 100 printable ASCII characters. A second newline is a character
+/// of a file's passphrase alone: a typed or piped one is one line.
+#[test]
+fn pp_rv_one_passphrase_by_every_road() {
+    let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR"))
+        .join(format!("pp_rv_roads_{}", std::process::id()));
+    std::fs::create_dir_all(&dir).expect("mkdir");
+    let seeds = format!("{SEED_A}\n{SEED_Z}\n\n");
+    let read = |road: &str, pass: &str| {
+        let mut a = s(&["verify", &card("CARD_FP"), "--seeds", "-"]);
+        let mut stdin = seeds.clone();
+        match road {
+            "file" => {
+                let p = dir.join("passphrase");
+                std::fs::write(&p, format!("{pass}\n")).expect("write");
+                a.extend(s(&["--passphrase-file", &format!("1={}", p.display())]));
+            }
+            "1=-" => {
+                a.extend(s(&["--passphrase-file", "1=-"]));
+                stdin.push_str(&format!("{pass}\n"));
+            }
+            _ => {
+                a.extend(s(&["--passphrase-stdin", "1"]));
+                stdin.push_str(&format!("{pass}\n"));
+            }
+        }
+        run_mr(&a, stdin.as_bytes())
+    };
+    let made = |pass: &str| {
+        let (a, _) = card_inputs("CARD_FP");
+        run_mr(&a, format!("{seeds}{pass}\n{pass}\n").as_bytes())
+    };
+    let odd = |at: usize| format!("holds a character at place {at} that is not printable ASCII");
+    let (at100, at101) = ("x".repeat(100), "x".repeat(101));
+    let both = format!("{at100}\u{e9}");
+    // The passphrase, the warning of a reading verb and `create`'s fault.
+    for (pass, warned, fault) in [
+        ("TRE\tZOR", format!("{} (a tab)", odd(4)), odd(4)),
+        ("TREZOR\t", format!("{} (a tab)", odd(7)), odd(7)),
+        (
+            "\u{feff}TREZOR",
+            format!("{} (a byte order mark)", odd(1)),
+            odd(1),
+        ),
+        ("TR\u{c9}ZOR", odd(3), odd(3)),
+        (&at100, String::new(), String::new()),
+        (
+            &at101,
+            "is longer than 100 characters".into(),
+            "is longer than 100 characters".into(),
+        ),
+        (
+            &both,
+            format!("is longer than 100 characters and {}", odd(101)),
+            odd(101),
+        ),
+    ] {
+        for road in ["file", "1=-", "stdin"] {
+            let o = read(road, pass);
+            assert_eq!(o.rc, 1, "{road} {pass:?}: {}", o.err);
+            assert!(
+                o.err.contains("(a passphrase was given)"),
+                "{road} {pass:?}: {}",
+                o.err
+            );
+            let line = format!(
+                "warning: seed 1's passphrase {warned}, so it cannot go on a plate or into a new kit (those take 1 to 100 printable ASCII characters); this run uses it as given"
+            );
+            let n = o.err.matches("cannot go on a plate").count();
+            assert_eq!(
+                n,
+                usize::from(!warned.is_empty()),
+                "{road} {pass:?}: {}",
+                o.err
+            );
+            assert!(
+                warned.is_empty() || o.err.contains(&line),
+                "{road} {pass:?}: {}",
+                o.err
+            );
+        }
+        let o = made(pass);
+        let line = format!(
+            "mr: seed 1's passphrase {fault}, so it was not used. A new card takes a passphrase of 1 to 100 printable ASCII characters"
+        );
+        assert_eq!(
+            o.err.contains(&line),
+            !fault.is_empty(),
+            "{pass:?}: {}",
+            o.err
+        );
+        assert_eq!(
+            o.rc,
+            if fault.is_empty() { 1 } else { 8 },
+            "{pass:?}: {}",
+            o.err
+        );
+    }
+    // No character: a reading verb refuses it, `create` reads "none".
+    for road in ["file", "1=-", "stdin"] {
+        let o = read(road, "");
+        assert_eq!(o.rc, 2, "{road}: {}", o.err);
+        assert!(
+            o.err.contains("the passphrase is empty"),
+            "{road}: {}",
+            o.err
+        );
+    }
+    let o = made("");
+    assert_eq!(o.rc, 1, "{}", o.err);
+    assert!(
+        o.err
+            .contains("mr: seed 1 (letter A, fp 5436d724) derives no seat's key"),
+        "{}",
+        o.err
+    );
+    // A second newline.
+    let o = read("file", "TREZOR\n");
+    assert_eq!(o.rc, 1, "{}", o.err);
+    assert!(
+        o.err.contains(&format!("{} (a line end)", odd(7))),
+        "{}",
+        o.err
+    );
+    for road in ["1=-", "stdin"] {
+        assert_eq!(read(road, "TREZOR\n").rc, 0, "{road}");
+    }
+    let o = made("TREZOR\n");
+    assert_eq!(o.rc, 1, "{}", o.err);
+    assert!(
+        o.err
+            .contains("typed a second time, differs from the first"),
+        "{}",
+        o.err
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}
 
 #[test]
 fn pp_rv_address_passphrase_file_crlf() {

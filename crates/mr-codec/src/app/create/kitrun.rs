@@ -368,7 +368,7 @@ fn kit_body(
             roots.join(", ")
         ));
     }
-    let mk1: Vec<String> = kit.mk1.iter().map(|i| nb.seat(*i)).collect();
+    let mk1: Vec<String> = kit.plates().iter().map(|i| nb.seat(*i)).collect();
     out.push(format!(
         "  mk1 plates: {}",
         if mk1.is_empty() {
@@ -476,8 +476,7 @@ pub fn kit_views(
             let mut ms1_plates: Vec<char> =
                 kit.ms1.iter().map(|p| letter_char(p.letter())).collect();
             ms1_plates.sort_unstable();
-            let mut mk1_plates = kit.mk1.clone();
-            mk1_plates.sort_unstable();
+            let mk1_plates = kit.plates();
             let mut root_plates = kit.root_plates.clone();
             root_plates.sort_unstable();
             tv::KitView {
@@ -517,7 +516,7 @@ pub fn kit_views(
 pub fn plate_lines(
     k: &Kits,
     keys: &[PlateKey],
-    stubs: &plates::CardStubSet,
+    ties: &mr_codec::ties::CardTies,
     nb: &Numbering,
     later: Option<&kits::LaterKits>,
 ) -> Vec<String> {
@@ -529,9 +528,21 @@ pub fn plate_lines(
                 .map(|name| format!("`--heir-holds-hot-path` hands the hot path to heir {name}")),
         );
     }
-    out.extend(mk_encode_lines(k, keys, stubs, nb, later));
+    let mk_lines = mk_encode_lines(k, keys, ties, nb, later);
+    let shorter = shorter_plate_line(&mk_lines);
+    out.extend(mk_lines);
+    out.extend(shorter);
     out.push(keep_old_extra_plates(!k.extras.is_empty()));
     out
+}
+
+/// How to make a shorter plate, under `mk encode` lines of which one names a
+/// wallet.
+pub fn shorter_plate_line(mk_lines: &[String]) -> Option<String> {
+    mk_lines
+        .iter()
+        .any(|l| l.contains(" --tie "))
+        .then(|| mr_codec::ties::SHORTER_PLATE.to_owned())
 }
 
 /// Preserve ordering and duplicates while taking the ownership complement.
@@ -555,7 +566,7 @@ pub struct PlateKey<'a> {
 
 /// One seat's `mk encode` command, in backticks, as [`mk_encode_lines`]
 /// prints it.
-pub fn mk_encode_cmd(pk: &PlateKey, stubs: &[[u8; 4]]) -> String {
+pub fn mk_encode_cmd(pk: &PlateKey, ties: &[[u8; 4]]) -> String {
     let origin = match pk.fingerprint {
         Some(f) => format!("--origin-fingerprint {f}"),
         None => "--privacy-preserving".to_owned(),
@@ -564,7 +575,7 @@ pub fn mk_encode_cmd(pk: &PlateKey, stubs: &[[u8; 4]]) -> String {
         "`mk encode --xpub {} {origin} --origin-path \"{}\" {}{}`",
         pk.xpub,
         plates::show_path(pk.path),
-        plates::stub_flags(stubs),
+        mr_codec::ties::mk_flags(ties),
         mr_codec::network::coin_flag([pk.path], pk.xpub.network)
     )
 }
@@ -572,24 +583,24 @@ pub fn mk_encode_cmd(pk: &PlateKey, stubs: &[[u8; 4]]) -> String {
 /// Spec §7 `create` (L9140, "the `mk encode` command for every plate";
 /// errata E51 item 2): one command per seat that a kit holds an mk1 plate
 /// of, naming its kits (the plate is the same in each), then each extra
-/// plate's command (§5c). A seat's command carries the stub of every shape
-/// that uses the seat (spec §3 *Shapes*, "Plate stubs").
+/// plate's command (§5c). A seat's command carries the tie of every shape
+/// that uses the seat, or `--untied` ([`mr_codec::ties::mk_flags`]).
 pub fn mk_encode_lines(
     k: &Kits,
     keys: &[PlateKey],
-    stubs: &plates::CardStubSet,
+    ties: &mr_codec::ties::CardTies,
     nb: &Numbering,
     later: Option<&mr_codec::kits::LaterKits>,
 ) -> Vec<String> {
-    let cmd = |seat: u8| mk_encode_cmd(&keys[usize::from(seat)], &stubs.for_seat(seat));
-    let plated: BTreeSet<u8> = k.kits.iter().flat_map(|x| x.mk1.iter().copied()).collect();
+    let cmd = |seat: u8| mk_encode_cmd(&keys[usize::from(seat)], &ties.for_seat(seat));
+    let plated: BTreeSet<u8> = k.kits.iter().flat_map(|x| x.plates()).collect();
     let mut out: Vec<String> = plated
         .into_iter()
         .map(|seat| {
             let names: Vec<&str> = k
                 .kits
                 .iter()
-                .filter(|x| x.mk1.contains(&seat))
+                .filter(|x| x.plates().contains(&seat))
                 .map(|x| x.label.as_str())
                 .collect();
             let kits = match names[..] {
@@ -623,19 +634,26 @@ pub fn mk_encode_lines(
                 .filter(|x| x.new_kit.as_ref().is_some_and(|p| p.mk1.contains(&ck.name)))
                 .map(|x| x.label.clone())
                 .collect();
-            out.push(match &ck.xpub {
-                Some(xpub) => mr_codec::chain_text::chain_key_filled(
+            let filled = ck.xpub.as_ref().map(|xpub| {
+                mk_encode_cmd(
+                    &PlateKey {
+                        xpub,
+                        path: &ck.path,
+                        fingerprint: ck.fingerprint,
+                    },
+                    &ck.ties,
+                )
+            });
+            // Untied, or its record not here: a copy of a kit's plate, which
+            // names the card it was made for, comes first.
+            out.push(match filled {
+                Some(cmd) if ck.ties.is_empty() => mr_codec::chain_text::chain_key_copy_or_run(
                     &ck.name,
-                    &mk_encode_cmd(
-                        &PlateKey {
-                            xpub,
-                            path: &ck.path,
-                            fingerprint: ck.fingerprint,
-                        },
-                        &ck.stubs,
-                    ),
+                    &ck.first_card,
+                    &cmd,
                     &names,
                 ),
+                Some(cmd) => mr_codec::chain_text::chain_key_filled(&ck.name, &cmd, &names),
                 None => {
                     let origin = match ck.fingerprint {
                         Some(f) => format!("--origin-fingerprint {f}"),
@@ -646,13 +664,9 @@ pub fn mk_encode_lines(
                         &ck.first_card,
                         &origin,
                         &plates::show_path(&ck.path),
-                        &format!(
-                            "{}{}",
-                            plates::stub_flags(&ck.stubs),
-                            keys.first().map_or("", |k| {
-                                mr_codec::network::coin_flag([&ck.path], k.xpub.network)
-                            })
-                        ),
+                        keys.first().map_or("", |k| {
+                            mr_codec::network::coin_flag([&ck.path], k.xpub.network)
+                        }),
                         ck.source,
                         &names,
                     )

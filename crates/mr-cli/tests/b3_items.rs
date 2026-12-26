@@ -49,7 +49,7 @@ pub(crate) fn co_pair(no_fp: bool) -> (Made, Made) {
 /// item (3a): `{seat}`, `{letter}`, `{card}` and `{chain}` filled by
 /// [`at5_want`]; `{clause}` is where item (3a)'s clause goes (spec §5d AT5,
 /// each `\"` read as `"`, line breaks as one space).
-const AT5_LINE: &str = "to sign for shape 0 with the signer holding seat @{seat} (letter {letter}), register its policy: `mr member {card} --network testnet --epoch 0 --slot 0 --for-spend --as policy --height H --time T --seeds - --keys KIT_PLATES KIT_SEAT_CHECKS {chain}` (at its seeds prompt, KIT_SEEDS), KIT_SEEDS this kit's seeds (words or ms1 plates, one seed per line), KIT_PLATES this kit's mk1 plates (one quoted value each) and KIT_SEAT_CHECKS the `--seat-check` arguments this kit's notes give, each with its flag, leaving `--seeds -` out when no seed is given and `--keys` out when no mk1 plate is given; a seed with a passphrase adds `--passphrase-stdin N`, N its position in KIT_SEEDS, and its passphrase on the line after the empty line that ends the seeds{clause}; for another member, ask the creator for its `--epoch` and `--slot`. Registering to sign needs no `--kits-updated`";
+const AT5_LINE: &str = "to sign for shape 0 with the signer holding seat @{seat} (letter {letter}), register its policy: `mr member {card} --network testnet --epoch 0 --slot 0 --for-spend --as policy --height H --time T --seeds - --keys KIT_PLATES KIT_SEAT_CHECKS {chain}` (at its seeds prompt, KIT_SEEDS), KIT_SEEDS this kit's seeds (words or ms1 plates, one seed per line), KIT_PLATES this kit's mk1 plates (one quoted value each) and KIT_SEAT_CHECKS the `--seat-check` arguments this kit's notes give, each with its flag, leaving `--seeds -` out when no seed is given and `--keys` out when no mk1 plate is given; a seed with a passphrase adds `--passphrase-stdin N`, N its position in KIT_SEEDS, and its passphrase on the line after the empty line that ends the seeds{clause}; for another member, ask the creator for its `--epoch` and `--slot`. Registering to sign needs no `--kits-updated`. Give the mk1 plate of each new seat that this card's kit sheet lists as well, your own seat's too, and no record of a seat whose plate you give: the older plates name the older card";
 
 /// Spec section 18 item 10 (h): the sentence AT5 prints only on a card
 /// without the Fingerprints TLV, `{card}` and `{chain}` the printed
@@ -127,7 +127,7 @@ fn at5_value_route(cona: &Made, rec_b: &str, pp: &str) -> Output {
     let f2 = rec('F', 2, 0);
     let f_xpub = f2.rsplit_once(']').expect("record").1;
     let f_plate = plate_of(&format!(
-        "mk encode --xpub {f_xpub} --privacy-preserving --origin-path \"m/270028'/1'/2'\" --policy-id-stub a235ee75"
+        "mk encode --xpub {f_xpub} --privacy-preserving --origin-path \"m/270028'/1'/2'\" --untied"
     ));
     let mut v = clause_verify_args(&line, &seeds, &[f_plate.clone(), format!("@0={rec_b}")]);
     v.extend(flag.iter().cloned());
@@ -438,7 +438,7 @@ fn b3_at5_unchecked_runs() {
     assert_eq!(
         cmd,
         format!(
-            "mk encode --xpub {RB_TPUB} --privacy-preserving --origin-path \"m/270028'/1'/0'\" --policy-id-stub a235ee75"
+            "mk encode --xpub {RB_TPUB} --privacy-preserving --origin-path \"m/270028'/1'/0'\" --untied"
         )
     );
     let t = out(&o);
@@ -759,12 +759,12 @@ fn b3_extra_plate_later_card_guards() {
         assert!(m.starts_with(wallet_half), "{verb} (e): {m:?}");
     }
     // (f) (a)'s command without `--card <CO>`: the value names no card
-    // given, and the plate carries no stub of COA's shapes (today's lines).
+    // given, and the plate names none of COA's wallets (AT10).
     let o = f.address(&f.xp0, &f.l, true);
     exit(&o, 2);
     let e = err(&o);
     let warn = "warning: `--seat-check` value 1 names no card given here, so it checks nothing";
-    let refuse = "mr: seat @0's plate carries no stub of this addendum's shapes: check the plate and wallet. If this seat came from the parent card, give that card with `--card`";
+    let refuse = "mr: no plate names this addendum's wallets: the plates were made for the parent card; give the parent card with --card, and with --keys the mk1 plate of each new seat as well, your own new seat's too, and no record of a seat whose plate you give: the older plates name the older card";
     let (w, r) = (
         e.lines().position(|l| l == warn),
         e.lines().position(|l| l == refuse),

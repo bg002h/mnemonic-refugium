@@ -43,8 +43,8 @@ mod e105_exit_codes;
 mod fi1_layout;
 #[path = "fi2_root.rs"]
 mod fi2_root;
-#[path = "fi5_stubs.rs"]
-mod fi5_stubs;
+#[path = "fi5_ties.rs"]
+mod fi5_ties;
 #[path = "fi_final_kits.rs"]
 mod fi_final_kits;
 #[path = "fj1_chain.rs"]

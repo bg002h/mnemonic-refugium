@@ -904,7 +904,7 @@ fn jf9_remedy_fragments_capital_placeholders() {
         }
         .to_string(),
         Error::UpgradeNoWitness("@0, @1".into()).to_string(),
-        mr_codec::plates::stub_advice(mr_codec::plates::SeatVerb::Upgrade, 2),
+        mr_codec::ties::SHORTER_PLATE.to_owned(),
     ];
     for t in &texts {
         for s in spans(t) {
@@ -939,7 +939,7 @@ fn jf9_remedy_fragments_capital_placeholders() {
         texts[4]
     );
     assert!(
-        texts[5].ends_with("`--funded-address ADDRESS --index I`"),
+        texts[5].contains("leave out every --tie and the value after it"),
         "{}",
         texts[5]
     );

@@ -13,12 +13,12 @@ use m11_common::*;
 use m12_common::*;
 use mr_codec::Network;
 
-/// A plate of seat `i`'s owner at `path`, on the card's stub.
+/// A plate of seat `i`'s owner at `path`, untied.
 fn plate_at_path(fx: &Fx, i: u8, path: &str) -> String {
     let path: bitcoin::bip32::DerivationPath = path.parse().expect("path");
     let seed = fx.owners[usize::from(i)].seed().expect("seed");
     let xpub = seed.xpub_at(&path, Network::Testnet).expect("xpub");
-    let kc = mk_codec::KeyCard::new(vec![fx.stub()], Some(seed.master_fingerprint()), path, xpub);
+    let kc = mk_codec::KeyCard::new(vec![fx.tie()], Some(seed.master_fingerprint()), path, xpub);
     mk_codec::encode(&kc).expect("mk1").join(" ")
 }
 

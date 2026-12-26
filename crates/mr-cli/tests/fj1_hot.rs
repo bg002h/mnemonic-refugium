@@ -232,7 +232,7 @@ fn fj1_hot_record_run_no_fp_known_names_no_refused_flag() {
             *x = format!("@0={plate}");
         }
     }
-    v.push("--accept-stub-mismatch".into());
+    v.push("--accept-tie-mismatch".into());
     let o = create_output(&v);
     exit(&o, 2);
     holds(
@@ -1178,7 +1178,7 @@ fn fj1_hot_room_successor_without_hot_seat() {
 #[test]
 fn fj1_hot_kit_sheet_new_kit_part() {
     use mr_codec::chain_text::{
-        ChainKeyName, KeySource, chain_key_copy_or_mint, chain_key_filled, new_kit_copies,
+        ChainKeyName, KeySource, chain_key_copy_or_mint, chain_key_copy_or_run, new_kit_copies,
         new_kit_mk1, new_kit_ms1,
     };
     let hn = hn();
@@ -1195,7 +1195,7 @@ fn fj1_hot_kit_sheet_new_kit_part() {
                 .any(|l| l == "  ms1 plates: hot child 24/1 of seed B"),
             "{kit}: {k:#?}"
         );
-        assert!(k.iter().any(|l| l == "  mk1 plates: none"), "{kit}");
+        assert!(k.iter().any(|l| l == "  mk1 plates: seat @2"), "{kit}");
         assert!(
             hn1e.stdout
                 .lines()
@@ -1207,8 +1207,9 @@ fn fj1_hot_kit_sheet_new_kit_part() {
     assert!(
         hn1e.lines()
             .iter()
-            .any(|l| l.starts_with("kit mk1 plate for seat @2:") && l.ends_with("(kit bob)")),
-        "Bob's @2 plate"
+            .any(|l| l.starts_with("kit mk1 plate for seat @2:")
+                && l.ends_with("(kits bob, erin, eve: one plate each)")),
+        "the new hot seat's plate, Erin's and Eve's own too"
     );
     // Parts.
     let copy = format!(
@@ -1259,31 +1260,35 @@ fn fj1_hot_kit_sheet_new_kit_part() {
         }
     }
     // The lines right after HN1E's "kit mk1 plate" lines.
-    let sh = stubs_of(&hn);
-    let (h0, hs1) = (sh[0].clone(), sh[1].clone());
     let names = |v: &[&str]| v.iter().map(|x| (*x).to_owned()).collect::<Vec<_>>();
     let ls = hn1e.lines();
     let last_plate = ls
         .iter()
         .rposition(|l| l.starts_with("kit mk1 plate for seat"))
         .expect("a plate line");
+    // The run has no key of HN's hot seat, so no tie of HN is known.
     let cmd = |seat: u8, l: char| {
         format!(
             "`mk encode --xpub {} --origin-fingerprint {} --origin-path \"m/270028'/1'/{seat}'\" {}`",
             xpub_of(&rec(l, seat, 0)),
             fp(&seed(l, usize::from(seat))),
-            stub_flags(&[h0.clone(), hs1.clone()])
+            tie_flags(&[])
         )
     };
     let want = [
-        chain_key_filled(&kn(0, 1), &cmd(0, 'B'), &names(&["bob", "erin", "eve"])),
-        chain_key_filled(&kn(1, 3), &cmd(1, 'D'), &names(&["eve"])),
+        chain_key_copy_or_run(
+            &kn(0, 1),
+            &hn.digest,
+            &cmd(0, 'B'),
+            &names(&["bob", "erin", "eve"]),
+        ),
+        chain_key_copy_or_run(&kn(1, 3), &hn.digest, &cmd(1, 'D'), &names(&["eve"])),
         chain_key_copy_or_mint(
             &kn(2, lx0),
             &hn.digest,
             &format!("--origin-fingerprint {}", fp(&x0)),
             "m/270028'/1'/2'",
-            &stub_flags(&[hs1.clone()]),
+            "",
             KeySource::HotChild {
                 parent: 1,
                 len: 24,
@@ -1295,11 +1300,20 @@ fn fj1_hot_kit_sheet_new_kit_part() {
     assert_eq!(&ls[last_plate + 1..last_plate + 4], &want[..]);
     // Run what you print.
     let x0rec = record_of(&x0, "m/270028'/1'/2'", NET);
-    assert_eq!(mk_plate(&mk_cmd_of(&want[0]), None), hn.plate(0));
+    assert_eq!(
+        mk_plate(&mk_cmd_of(&want[0]), None),
+        untied_of(&hn.plate(0))
+    );
     // HN's kits hold no mk1 plate of seat @1 (bob's own seed D fills it); HNE
     // (same card) has eve's.
-    assert_eq!(mk_plate(&mk_cmd_of(&want[1]), None), hne(&hn).plate(1));
-    assert_eq!(mk_plate(&mk_cmd_of(&want[2]), Some(&x0rec)), hn.plate(2));
+    assert_eq!(
+        mk_plate(&mk_cmd_of(&want[1]), None),
+        untied_of(&hne(&hn).plate(1))
+    );
+    assert_eq!(
+        mk_plate(&mk_cmd_of(&want[2]), Some(&x0rec)),
+        untied_of(&hn.plate(2))
+    );
 }
 
 #[test]

@@ -525,8 +525,8 @@ fn fj1_add_no_free_letter_refused() {
 }
 
 use mr_codec::chain_text::{
-    ChainKeyName, KeySource, at4, at5, chain_key_copy_or_mint, chain_key_filled, new_kit_copies,
-    new_kit_mk1, new_kit_ms1, order_of_an_addition, pubkeys_mismatch,
+    ChainKeyName, KeySource, at4, at5, chain_key_copy_or_mint, chain_key_copy_or_run,
+    new_kit_copies, new_kit_mk1, new_kit_ms1, order_of_an_addition, pubkeys_mismatch,
 };
 
 fn pubkey_of(v: &[(u8, [u8; 65])], j: u8) -> [u8; 65] {
@@ -678,6 +678,8 @@ fn fj1_add_at4_runs() {
         ),
         "the address of fj1_add_member_chain_formula"
     );
+    // (Below: the plate HN1's sheet prints for its hot seat names HN1's
+    // wallets; the plates kept from HN name HN's alone.)
     // HN1, HN's successor of `fj1_hot_at80_flags_run` (its `--seeds` run).
     let hn = hn();
     let hn1 = hn1(&hn);
@@ -720,7 +722,7 @@ fn fj1_add_at4_runs() {
     let erin_checks = values_of(&hn1e, "erin");
     let mut fe = kit_fills(
         &[words('D', 1), ms1(&x1)],
-        &[hn.plate(0), hn.plate(2), x1rec.clone()],
+        &[hn.plate(0), hn.plate(2), hn1.plate(2)],
         &erin_checks,
     );
     fe.push(("HOT_RECORD", vec![]));
@@ -737,7 +739,7 @@ fn fj1_add_at4_runs() {
     let eve_checks = values_of(&hn1e, "eve");
     let mut fv = kit_fills(
         &[ms1(&x1)],
-        &[hn.plate(0), hne.plate(1), hn.plate(2), x1rec.clone()],
+        &[hn.plate(0), hne.plate(1), hn.plate(2), hn1.plate(2)],
         &eve_checks,
     );
     fv.push(("HOT_RECORD", vec![]));
@@ -1159,7 +1161,7 @@ fn fj1_add_at5_hot_shape_runs() {
     let o = go(
         &s1[1],
         vec![words('D', 1), ms1(&x1)],
-        vec![hn.plate(0), hn.plate(2)],
+        vec![hn.plate(0), hn1.plate(2), hn.plate(2)],
         &erin,
     );
     exit(&o, 0);
@@ -1218,7 +1220,7 @@ fn fj1_add_at5_passphrase_route() {
         .expect("an mk encode line")
         .to_owned();
     let plate = mk_plate(&mk_cmd_of(&cmd_line), None);
-    assert_eq!(plate, a.plate(3), "A's kit mk1 plate for seat @3");
+    assert_eq!(plate, untied_of(&a.plate(3)), "seat @3's key, untied");
     let o = run(&fill(&args, &fills(vec![plate, p0, p1, p2])));
     exit(&o, 0);
     assert_eq!(first(&o).as_deref(), Some(want_first));
@@ -1240,10 +1242,15 @@ fn fj1_add_at5_passphrase_route() {
             ("KIT_SEAT_CHECKS", check_args(&alice)),
         ]
     };
-    let o = run(&fill(
-        &args,
-        &f(vec![words('D', 1), ms1(&x1)], vec![hn.plate(0)]),
-    ));
+    // HN's plate was cut before HN1 had its hot key: the wallet of both is
+    // taken with the consent alone.
+    let first_plate = |seeds: Vec<String>, plates: Vec<String>| {
+        let mut a = fill(&args, &f(seeds, plates));
+        exit(&run(&a), 1);
+        a.push("--accept-tie-mismatch".to_owned());
+        run(&a)
+    };
+    let o = first_plate(vec![words('D', 1), ms1(&x1)], vec![hn.plate(0)]);
     exit(&o, 0);
     let o = run(&fill(
         &args,
@@ -1258,10 +1265,13 @@ fn fj1_add_at5_passphrase_route() {
         .expect("an mk encode line")
         .to_owned();
     let plate = mk_plate(&mk_cmd_of(&cmd_line), None);
-    assert_eq!(plate, hn1.plate(2), "HN1's kit mk1 plate for seat @2");
+    assert_eq!(plate, untied_of(&hn1.plate(2)), "seat @2's key, untied");
+    let o = first_plate(vec![words('D', 1)], vec![hn.plate(0), plate]);
+    exit(&o, 0);
+    // Beside the plate that HN1's sheet prints, no consent is asked for.
     let o = run(&fill(
         &args,
-        &f(vec![words('D', 1)], vec![hn.plate(0), plate]),
+        &f(vec![words('D', 1)], vec![hn.plate(0), hn1.plate(2)]),
     ));
     exit(&o, 0);
     // One-card guard, runnable today: at HNE.
@@ -1302,7 +1312,7 @@ fn fj1_add_at5_passphrase_route() {
         .expect("an mk encode line")
         .to_owned();
     let plate = mk_plate(&mk_cmd_of(&cmd_line), None);
-    assert_eq!(plate, hne.plate(2), "HNE's kit mk1 plate for seat @2");
+    assert_eq!(plate, untied_of(&hne.plate(2)), "seat @2's key, untied");
     let o = member(vec![hne.plate(0), plate]);
     exit(&o, 0);
     assert_eq!(
@@ -1353,19 +1363,27 @@ fn fj1_add_at5_seat_checks_no_fingerprints() {
             .seeds(&[seeds])
             .keys(&[np.plate(1), np.plate(2)])
             .checks(checks)
-            .go()
     };
-    let o = guard(b_prime.words_text().to_string(), &[]);
+    // Without a value the plates still name another wallet than this seed's.
+    let o = guard(b_prime.words_text().to_string(), &[]).go();
+    exit(&o, 1);
+    holds(
+        &err(&o),
+        "mr: key plates of another wallet may be among these: ",
+    );
+    let o = guard(b_prime.words_text().to_string(), &[])
+        .with(&["--accept-tie-mismatch"])
+        .go();
     exit(&o, 0);
     holds(&err(&o), "seat @0: unconfirmed");
     let nv = values_of(&np, "alice");
-    let o = guard(b_prime.words_text().to_string(), &nv);
+    let o = guard(b_prime.words_text().to_string(), &nv).go();
     exit(&o, 1);
     holds(
         &err(&o),
         "no value given here names seat @0 (seed 1): a wrong seed or passphrase there",
     );
-    exit(&guard(words('B', 0), &nv), 0);
+    exit(&guard(words('B', 0), &nv).go(), 0);
 }
 
 /// B′: `own_seed('B', 5, "")`, a seed of letter B that is not B.
@@ -1539,24 +1557,27 @@ fn fj1_add_kit_sheet_new_kit_part() {
         .iter()
         .position(|l| l.starts_with("kit mk1 plate for seat @3:"))
         .expect("seat @3's plate line");
-    let sn = stubs_of(&n);
-    let sa_ = stubs_of(&a);
-    let (n0, n1, a0) = (sn[0].clone(), sn[1].clone(), sa_[0].clone());
+    // The run has no key of seats @1 and @2, so no tie of N is known.
     let cmd0 = format!(
         "`mk encode --xpub {} --origin-fingerprint {} --origin-path \"m/270028'/1'/0'\" {}`",
         xpub_of(&rec('B', 0, 0)),
         fp(&seed('B', 0)),
-        stub_flags(&[n0.clone(), n1.clone(), a0])
+        tie_flags(&[])
     );
     let names = |v: &[&str]| v.iter().map(|x| (*x).to_owned()).collect::<Vec<_>>();
     let want = [
-        chain_key_filled(&keyname(0, 1), &cmd0, &names(&["bob", "carol", "dan"])),
+        chain_key_copy_or_run(
+            &keyname(0, 1),
+            &n.digest,
+            &cmd0,
+            &names(&["bob", "carol", "dan"]),
+        ),
         chain_key_copy_or_mint(
             &keyname(1, 2),
             &n.digest,
             &format!("--origin-fingerprint {}", fp(&seed('C', 1))),
             "m/270028'/1'/1'",
-            &stub_flags(&[n0.clone(), n1]),
+            "",
             KeySource::Seed(2),
             &names(&["alice", "carol", "dan"]),
         ),
@@ -1565,7 +1586,7 @@ fn fj1_add_kit_sheet_new_kit_part() {
             &n.digest,
             &format!("--origin-fingerprint {}", fp(&seed('F', 2))),
             "m/270028'/1'/2'",
-            &stub_flags(&[n0]),
+            "",
             KeySource::Seed(5),
             &names(&["alice", "bob", "dan"]),
         ),
@@ -1578,13 +1599,14 @@ fn fj1_add_kit_sheet_new_kit_part() {
         3
     );
     assert!(
-        ls.iter().any(|l| l == "3 kit mk1 plates + 0 extra plates"),
+        ls.iter().any(|l| l == "4 kit mk1 plates + 0 extra plates"),
         "@3's plates only"
     );
-    // Run what you print: seats @1 and @2 with C1r0's and F2r0's xpubs make N's plates.
+    // Run what you print: seats @1 and @2 with C1r0's and F2r0's xpubs make N's plates
+    // without their ties.
     let [p0, p1, p2] = new_kit_plates(&a);
-    assert_eq!(p1, n.plate(1));
-    assert_eq!(p2, n.plate(2));
+    assert_eq!(p1, untied_of(&n.plate(1)));
+    assert_eq!(p2, untied_of(&n.plate(2)));
     // Dan's kit so made: his AT5 line and `mr verify`, each exit 0.
     let dan = values_of(&a, "dan");
     let l = at5_line(&a, 0, 3);

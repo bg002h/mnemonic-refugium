@@ -697,7 +697,7 @@ fn jf2_5_clean_plates_read_by_every_verb() {
     // r1 N-2), but `upgrade`, whose md1 puts seat 0 at another path than
     // the card the plate was made for: it reads the plate and refuses the
     // key at the seating, after the keys.
-    for (name, a) in key_runs(&Fx::new(OH).plate(0)) {
+    for (name, a) in key_runs(&Fx::new(OH).untied().plate(0)) {
         let o = mr(&a);
         let e = err(&o);
         assert!(!e.contains("checksum"), "{name}: {e}");
@@ -1362,62 +1362,6 @@ fn jf2_16_verify_line_for_every_seed() {
 
 // ---- R2-17: another card's plate -------------------------------------------
 
-#[test]
-fn jf2_17_other_cards_plate_named() {
-    // J7 N5: a plate of another card at seat 0's path (its stub and its
-    // fingerprint both differ) was seated by `export` with two separate
-    // warnings, and `verify` advised "re-mint that plate".
-    let fx = Fx::new(OH);
-    let theirs = Fx::new(MULTI);
-    let stranger = other(0, "jf2-stranger");
-    let plate = theirs.plate_of(0, &stranger, true, None);
-    let stub = mr_codec::plates::stub_hex(&theirs.stub());
-    let note = format!(
-        "plate 1 looks like another card's plate (stub {stub}, fp {}): check that you hold this card's kit",
-        fp_of(&stranger)
-    );
-    let s = seeds_arg(&[&fx.owners[1]]);
-    let tip = tip_args();
-    let t: Vec<&str> = tip.iter().map(String::as_str).collect();
-    let mut a = args("export", &fx.strings(), &["--network", "testnet"]);
-    a.extend(t.iter().map(|x| (*x).to_owned()));
-    a.extend([
-        "--seeds".to_owned(),
-        s.clone(),
-        "--keys".to_owned(),
-        plate.clone(),
-    ]);
-    let o = mr(&a);
-    let e = err(&o);
-    assert_eq!(o.status.code(), Some(0), "{e}");
-    assert!(e.contains(&format!("warning: {note}")), "{e}");
-    let o = mr(&args(
-        "verify",
-        &fx.strings(),
-        &["--network", "testnet", "--seeds", &s, "--keys", &plate],
-    ));
-    let e = err(&o);
-    assert_eq!(o.status.code(), Some(1), "{e}");
-    assert!(
-        e.contains("a plate of another card, or minted wrong"),
-        "{e}"
-    );
-    assert!(e.contains(&note), "{e}");
-    assert!(!e.contains("re-mint that plate before engraving"), "{e}");
-    // This card's own plate with another stub (minted wrong, its
-    // fingerprint the seat's): the re-mint advice stands.
-    let mine = fx.plate_of(0, &fx.owners[0].clone(), true, Some(theirs.stub()));
-    let o = mr(&args(
-        "verify",
-        &fx.strings(),
-        &["--network", "testnet", "--keys", &mine],
-    ));
-    let e = err(&o);
-    assert_eq!(o.status.code(), Some(1), "{e}");
-    assert!(e.contains("re-mint that plate before engraving"), "{e}");
-    assert!(!e.contains("another card"), "{e}");
-}
-
 // ---- Minors M1, review r1 fold (errata E52 "Minors M1: review r1 fold") ----
 
 #[test]
@@ -1487,52 +1431,6 @@ fn jf2_14_against_one_without_fingerprints() {
         e.contains("member (0, 0) does not match the md1 card at seat @1: their xpubs differ"),
         "{e}"
     );
-}
-
-#[test]
-fn jf2_17_member_address_other_cards_plate() {
-    // Review r1 N-1: `member` and `address` refused another card's plate
-    // with only "pass `--accept-stub-mismatch` …"; they name it as
-    // `verify` and `export` do.
-    let fx = Fx::new(OH);
-    let theirs = Fx::new(MULTI);
-    let stranger = other(0, "jf2-stranger");
-    let plate = theirs.plate_of(0, &stranger, true, None);
-    let stub = mr_codec::plates::stub_hex(&theirs.stub());
-    let note = format!(
-        "a plate of another card, or minted wrong: plate 1 looks like another card's plate (stub {stub}, fp {}): check that you hold this card's kit",
-        fp_of(&stranger)
-    );
-    let s = seeds_arg(&[&fx.owners[1]]);
-    let tip = tip_args();
-    let t: Vec<&str> = tip.iter().map(String::as_str).collect();
-    for (verb, rest) in [
-        (
-            "member",
-            [&t[..], &["--epoch", "0", "--slot", "0"]].concat(),
-        ),
-        (
-            "address",
-            [&t[..], &["--epoch", "0", "--slot", "0", "--index", "0"]].concat(),
-        ),
-    ] {
-        let mut a = args(
-            verb,
-            &fx.strings(),
-            &["--network", "testnet", "--seeds", &s, "--keys", &plate],
-        );
-        a.extend(rest.iter().map(|x| (*x).to_owned()));
-        let o = mr(&a);
-        let e = err(&o);
-        assert_eq!(o.status.code(), Some(1), "{verb}: {e}");
-        assert!(e.contains(&note), "{verb}: {e}");
-        assert!(
-            e.contains(&format!(
-                "if it is this card's, pass `--accept-stub-mismatch` to `mr {verb}` to use it"
-            )),
-            "{verb}: {e}"
-        );
-    }
 }
 
 #[test]
@@ -4186,11 +4084,11 @@ fn jf2_r1m3_recipe_rerun_carries_consent_flags() {
         OH,
         &[
             "--open-slot",
-            "--accept-stub-mismatch",
+            "--accept-tie-mismatch",
             "--accept-unconfirmed-seeds",
         ],
     );
-    let flags = "--for-spend --open-slot --accept-stub-mismatch --accept-unconfirmed-seeds";
+    let flags = "--for-spend --open-slot --accept-tie-mismatch --accept-unconfirmed-seeds";
     let reruns: Vec<_> = recipe_commands(&r)
         .into_iter()
         .filter(|c| c.starts_with("mr member "))
@@ -4244,5 +4142,122 @@ fn jf2_r2m1_recipe_rerun_carries_seed_language() {
         .filter(|c| c.starts_with("mr member "))
     {
         assert!(!c.contains("-language"), "{c}");
+    }
+}
+
+/// `fx`'s card with `00000000` declared at seat 0, two plates that name another
+/// card's wallet, seat 0's with another key and no fingerprint of its own
+/// (`00000000`), and what a run on that card with them says.
+fn other_cards_plates(fx: &Fx) -> (Vec<String>, Vec<String>, String) {
+    let theirs = Fx::new(MULTI).tie();
+    let zero = bitcoin::bip32::Fingerprint::from([0u8; 4]);
+    let (mut d, letters) = fx.descriptor();
+    let fps = d.tlv.fingerprints.as_mut().expect("fingerprints");
+    fps.iter_mut().find(|e| e.0 == 0).expect("seat 0").1 = [0u8; 4];
+    let h = fx.header(&d, &letters);
+    let card = mr_codec::chunked::encode_card_strings(&h, &d, fx.network).expect("encodes");
+    let stranger = other(0, "jf2-stranger").seed().unwrap();
+    let x = stranger.xpub_at(&fx.path(0), fx.network).unwrap();
+    let kc = mk_codec::KeyCard::new(vec![theirs], Some(zero), fx.path(0), x);
+    let plates = vec![
+        mk_codec::encode(&kc).expect("mk1").join(" "),
+        fx.plate_of(1, &fx.owners[1].clone(), true, Some(theirs)),
+    ];
+    let t = mr_codec::ties::tie_hex(&fx.tie_with(&[(0, x)]));
+    let n = mr_codec::ties::tie_hex(&theirs);
+    let text = format!(
+        "key plates of another wallet may be among these: the keys make {t}, and no plate names it: plate 1 names {n}; plate 2 names {n}. Do not make a plate again with {t}: it is the name of whatever these keys make, right or wrong. Compare each plate with the person who holds its seed. Plate 1 looks like another card's plate (names {n}, fp 00000000): check that you hold this card's kit."
+    );
+    (card, plates, text)
+}
+
+/// Another card's plates at both seats' paths with fingerprints of their own:
+/// the card's fingerprint refuses them at the seat, in `verb` as in `verify`,
+/// and no new plate is advised.
+fn strangers_refused_at_the_seat(fx: &Fx, verb: &str, rest: &[&str]) {
+    let theirs = Fx::new(MULTI);
+    let plates: Vec<String> = (0u8..2)
+        .map(|i| theirs.plate_of(i, &other(i, "jf2-stranger"), true, None))
+        .collect();
+    let mut a = args(
+        verb,
+        &fx.strings(),
+        &["--network", "testnet", "--keys", &plates[0], &plates[1]],
+    );
+    a.extend(rest.iter().map(|x| (*x).to_owned()));
+    let o = mr(&a);
+    let e = err(&o).replace("\r\n", "\n");
+    assert_eq!(o.status.code(), Some(1), "{verb}: {e}");
+    assert!(
+        e.contains(": most likely another wallet's plate, or the seat's seed exported without its passphrase"),
+        "{verb}: {e}"
+    );
+    assert!(!e.contains("re-mint"), "{verb}: {e}");
+}
+
+#[test]
+fn jf2_17_other_cards_plate_named() {
+    // J7 N5: plates of another card at this card's seat paths (their wallet
+    // and a fingerprint both differ) are named in `export`'s one warning
+    // and in `verify`'s refusal, which advises no new plate.
+    let fx = Fx::new(OH);
+    let (card, plates, text) = other_cards_plates(&fx);
+    let mut a = args("export", &card, &["--network", "testnet"]);
+    a.extend(tip_args());
+    a.push("--keys".to_owned());
+    a.extend(plates.iter().cloned());
+    let o = mr(&a);
+    let e = err(&o).replace("\r\n", "\n");
+    assert_eq!(o.status.code(), Some(0), "{e}");
+    assert!(
+        e.lines().any(|l| l == format!("warning: {text}")),
+        "{text}\n{e}"
+    );
+    let o = mr(&args(
+        "verify",
+        &card,
+        &["--network", "testnet", "--keys", &plates[0], &plates[1]],
+    ));
+    let e = err(&o).replace("\r\n", "\n");
+    assert_eq!(o.status.code(), Some(1), "{e}");
+    assert!(e.lines().any(|l| l == format!("mr: {text}")), "{e}");
+    assert!(!e.contains("re-mint"), "{e}");
+    strangers_refused_at_the_seat(&fx, "verify", &[]);
+}
+
+#[test]
+fn jf2_17_member_address_other_cards_plate() {
+    // Review r1 N-1: `member` and `address` name another card's plates as
+    // `verify` and `export` do.
+    let fx = Fx::new(OH);
+    let (card, plates, text) = other_cards_plates(&fx);
+    let tip = tip_args();
+    let t: Vec<&str> = tip.iter().map(String::as_str).collect();
+    for (verb, rest) in [
+        (
+            "member",
+            [&t[..], &["--epoch", "0", "--slot", "0"]].concat(),
+        ),
+        (
+            "address",
+            [&t[..], &["--epoch", "0", "--slot", "0", "--index", "0"]].concat(),
+        ),
+    ] {
+        strangers_refused_at_the_seat(&fx, verb, &rest);
+        let mut a = args(
+            verb,
+            &card,
+            &["--network", "testnet", "--keys", &plates[0], &plates[1]],
+        );
+        a.extend(rest.iter().map(|x| (*x).to_owned()));
+        let o = mr(&a);
+        let e = err(&o).replace("\r\n", "\n");
+        assert_eq!(o.status.code(), Some(1), "{verb}: {e}");
+        assert!(
+            e.lines().any(|l| l == format!(
+                "mr: {text} If you know that these keys belong together, pass --accept-tie-mismatch to mr {verb}, and compare the first two addresses before you trust it."
+            )),
+            "{verb}: {e}"
+        );
     }
 }

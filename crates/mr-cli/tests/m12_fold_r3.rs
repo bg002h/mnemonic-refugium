@@ -98,8 +98,7 @@ fn m12_export_vec_tlv_stray_fill_beside_fp_candidate() {
 fn plate_at(spec: &SeedSpec, path: &bitcoin::bip32::DerivationPath, sc: &SeatingCard) -> String {
     let seed = spec.seed().expect("seed");
     let xpub = seed.xpub_at(path, sc.network).expect("xpub");
-    let stub = mr_codec::plates::card_stub(&sc.descriptor).expect("stub");
-    let kc = mk_codec::KeyCard::new(vec![stub], None, path.clone(), xpub);
+    let kc = mk_codec::KeyCard::new(Vec::new(), None, path.clone(), xpub);
     mk_codec::encode(&kc).expect("mk1").join(" ")
 }
 

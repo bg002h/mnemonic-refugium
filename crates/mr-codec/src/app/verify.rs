@@ -33,7 +33,7 @@ fn presence(d: &Descriptor) -> Vec<(bool, bool)> {
         .collect()
 }
 
-/// An md1's identity as the mk1 stubs compute it (spec §2, §4): the
+/// An md1's identity, form-aware (spec §2, §4): the
 /// `WalletPolicyId` of a keyed md1, else its `WalletDescriptorTemplateId`.
 /// `--against` compares it only between two keyed cards of the same
 /// presence (journeys r5 R5-2); every other pair is compared per seat
@@ -748,7 +748,6 @@ pub fn run(
     let mut silent = std::collections::BTreeSet::new();
     if cards.len() > 1 {
         let f = ChainFills::new(&cards, network)?;
-        refuse_parents_plate(&f, &keys)?;
         let met = compare_other_cards_inputs(&f, &ch, network, &keys, seeds.as_ref(), r)?;
         remove_other_cards_inputs(&f, &mut keys, &mut seeds, &met.taken);
         others = met.cards;
@@ -777,12 +776,36 @@ pub fn run(
             keys: &keys,
             seeds: seeds.as_ref(),
             verb: SeatVerb::Verify,
-            accept_stub_mismatch: false,
+            accept_tie_mismatch: false,
+            given: crate::app::ties::Given {
+                keys: &keys_given,
+                seeds: seeds_given.as_deref(),
+                verb: SeatVerb::Verify,
+            },
             accept_unconfirmed: false,
             seat_checks: None,
             ties: &[],
         };
-        let (run_sc, mut seating) = seat::run(&run, r)?;
+        let (run_sc, mut seating, wrong) = seat::run_judged(&run, r)?;
+        if let Some(wrong) = wrong {
+            // A key that differs from the md1's, or from the one a value was
+            // made with, is refused by its seat: that text comes first.
+            if let Some(md1) = &md1 {
+                check_against(d, md1, &seated_keys(&seating), &seed_fps(&seating))?;
+            }
+            seating
+                .apply_seat_checks(&checks, false)
+                .map_err(Failure::no)?;
+            other_card_seat_checks(
+                &cards,
+                &all_checks,
+                network,
+                &keys_given,
+                seeds_given.as_deref(),
+                &mut Report::default(),
+            )?;
+            return Err(wrong);
+        }
         if let Some(md1) = &md1 {
             let (line, q) = check_against(d, md1, &seated_keys(&seating), &seed_fps(&seating))?;
             r.out.insert(against_at, line);
@@ -1341,14 +1364,12 @@ const CARD_ONLY_PASS: &str = "verify: passed, but only the card itself was read:
 const CARDS_ONLY_PASS: &str = "verify: passed, but only the cards themselves were read: nothing was given to compare them with. To check that the first is the right card, add --digest with its card digest from your kit notes";
 
 /// How a chain run's cards read the given inputs (spec §5d *Verify's
-/// seat-and-shape lines*): each card's seating view, origin paths and the
-/// stubs of every card given.
+/// seat-and-shape lines*): each card's seating view, origin paths.
 struct ChainFills<'c> {
     cards: &'c [mr_codec::card::Card],
     network: Network,
     scs: Vec<mr_codec::seating::SeatingCard>,
     paths: Vec<Vec<bitcoin::bip32::DerivationPath>>,
-    stubs: Vec<mr_codec::plates::CardStubSet>,
 }
 
 impl<'c> ChainFills<'c> {
@@ -1360,16 +1381,11 @@ impl<'c> ChainFills<'c> {
             .iter()
             .map(|sc| sc.paths())
             .collect::<Result<Vec<_>, _>>()?;
-        let stubs = cards
-            .iter()
-            .map(mr_codec::plates::CardStubSet::of_card)
-            .collect::<Result<Vec<_>, _>>()?;
         Ok(ChainFills {
             cards,
             network,
             scs,
             paths,
-            stubs,
         })
     }
 
@@ -1384,17 +1400,10 @@ impl<'c> ChainFills<'c> {
             }
     }
 
-    /// Whether the plate or record fills seat `i` of card `c`: its origin
-    /// path is that seat's and, for a plate, some card given matches one of
-    /// its stubs.
+    /// Whether the plate or record is at seat `i` of card `c`: its origin
+    /// path is that seat's.
     fn key_fills(&self, c: usize, i: usize, key: &mr_codec::plates::KeyInput) -> bool {
         self.paths[c].get(i) == Some(&key.path)
-            && match &key.source {
-                mr_codec::plates::KeySource::Record => true,
-                mr_codec::plates::KeySource::Plate { stubs } => {
-                    self.stubs.iter().any(|s| s.matched_by(stubs))
-                }
-            }
     }
 
     /// Whether some shape of card `c` uses seat `i`; those shapes.
@@ -1469,64 +1478,6 @@ impl<'c> ChainFills<'c> {
         }
         Ok(found)
     }
-}
-
-/// AT10 in a run given an addendum and another card, but not the addendum's
-/// parent (spec §5d *The stub check across a chain*): a plate at a seat's
-/// path of that addendum that carries no stub of a card given, but the key a
-/// given card carries for a seat there (where none carries one, the master
-/// fingerprint one declares), is the parent's plate, and right: the parent
-/// card is asked for, never a new plate. Led by the addendum's place when it
-/// is not the first card. Another such plate meets §2's stub check.
-fn refuse_parents_plate(f: &ChainFills, keys: &crate::app::keys::Keys) -> Result<(), Failure> {
-    use mr_codec::plates::{KeyInput, KeySource};
-    let given = |k: &KeyInput| match &k.source {
-        KeySource::Plate { stubs } => f.stubs.iter().any(|s| s.matched_by(stubs)),
-        KeySource::Record => false,
-    };
-    // One that another plate at its path makes surplus is set aside, and one
-    // without an origin fingerprint is refused for that (spec §4) where a
-    // card declares fingerprints.
-    let fps = f.scs.iter().any(|sc| sc.has_fingerprints());
-    let failing: Vec<&KeyInput> = keys
-        .inputs
-        .iter()
-        .filter(|k| k.is_plate() && !given(k) && (k.fingerprint.is_some() || !fps))
-        .filter(|k| !keys.inputs.iter().any(|o| given(o) && o.path == k.path))
-        .collect();
-    let is_a_seats = |k: &KeyInput| {
-        let at: Vec<(usize, u8)> = (0..f.cards.len())
-            .flat_map(|c| (0..f.paths[c].len()).map(move |i| (c, i)))
-            .filter(|&(c, i)| f.paths[c][i] == k.path)
-            .map(|(c, i)| (c, i as u8))
-            .collect();
-        let xpubs: Vec<_> = at
-            .iter()
-            .filter_map(|&(c, i)| f.scs[c].keyed_xpub(i))
-            .collect();
-        if xpubs.is_empty() {
-            at.iter()
-                .filter_map(|&(c, i)| f.scs[c].fingerprint(i))
-                .any(|d| d.to_bytes() != [0u8; 4] && k.fingerprint == Some(d))
-        } else {
-            xpubs.iter().any(|x| seat::same_xpub(x, &k.xpub))
-        }
-    };
-    for c in (0..f.cards.len()).filter(|&c| f.scs[c].chain.parent_missing) {
-        let seat = (0..f.paths[c].len()).find(|&i| {
-            failing
-                .iter()
-                .any(|k| k.path == f.paths[c][i] && is_a_seats(k))
-        });
-        if let Some(i) = seat {
-            let mut e = Failure::from(mr_codec::Error::AddendumPlateNoStub(i as u8));
-            if c > 0 {
-                e.message = format!("card {}: {}", c + 1, e.message);
-            }
-            return Err(e);
-        }
-    }
-    Ok(())
 }
 
 /// What [`compare_other_cards_inputs`] compared.

@@ -60,8 +60,8 @@ mod fi2_scan;
 mod fi3_root_child;
 #[path = "fi4_shapes.rs"]
 mod fi4_shapes;
-#[path = "fi5_stubs.rs"]
-mod fi5_stubs;
+#[path = "fi5_ties.rs"]
+mod fi5_ties;
 #[path = "fi6_create_root.rs"]
 mod fi6_create_root;
 #[path = "fi7_kits.rs"]
@@ -396,6 +396,12 @@ mod sw1122b_items;
 mod sw1122c_items;
 #[path = "teu_verdict.rs"]
 mod teu_verdict;
+#[path = "tie_new_seat.rs"]
+mod tie_new_seat;
+#[path = "tie_plates.rs"]
+mod tie_plates;
+#[path = "tie_random.rs"]
+mod tie_random;
 #[path = "triage_ver.rs"]
 mod triage_ver;
 #[path = "upgrade_key_kind.rs"]

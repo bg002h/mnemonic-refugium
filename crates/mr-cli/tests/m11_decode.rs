@@ -81,23 +81,6 @@ fn m11_decode_output_fields() {
 }
 
 #[test]
-fn m11_decode_print_stub_and_md1_00() {
-    let fx = Fx::new(OWNER_HEIR);
-    let card = fx.card();
-    let stub = hex(&fx.stub());
-    let o = decode(&fx.strings());
-    code(&o, 0);
-    has(
-        &o,
-        &format!("(0, 0) stub: {stub} (the `--policy-id-stub {stub}` of every `mk encode` line)"),
-    );
-    has(&o, "(0, 0) md1 card:");
-    for s in card.md1_00().unwrap().strings {
-        has(&o, &s);
-    }
-}
-
-#[test]
 fn m11_decode_print_policy_id_00() {
     let fx = Fx::new(OWNER_HEIR);
     let card = fx.card();
@@ -418,4 +401,33 @@ fn e88_s2_decode_time_older_deadline_seconds() {
         &o,
         "slot 0 at epoch 0: the @1 path: deadline = each UTXO's confirmation + 2,048,000 seconds (≈ 23 days)",
     );
+}
+
+#[test]
+fn m11_decode_print_tie_and_md1_00() {
+    // A card without its keys names no wallet; one with all of them its own.
+    let bare = Fx::new(OWNER_HEIR);
+    let keyed = Fx::new(OWNER_HEIR).fully_keyed();
+    let t = hex(&keyed.tie());
+    for (fx, line) in [
+        (
+            &bare,
+            "wallet tie: not known, it needs every seat's key".to_owned(),
+        ),
+        (
+            &keyed,
+            format!("wallet tie: {t} (the --tie {t} of every mk encode line)"),
+        ),
+    ] {
+        let o = decode(&fx.strings());
+        code(&o, 0);
+        assert!(
+            crate::m11_common::out(&o).lines().any(|l| l == line),
+            "{line}"
+        );
+        has(&o, "(0, 0) md1 card:");
+        for s in fx.card().md1_00().unwrap().strings {
+            has(&o, &s);
+        }
+    }
 }

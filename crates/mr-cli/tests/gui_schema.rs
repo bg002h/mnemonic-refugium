@@ -268,10 +268,11 @@ fn gs_root_child_excluded() {
 }
 
 /// The snapshot, plus the file it is pinned to: the body and one line feed
-/// are the 21,185 bytes of `design/gui-schema-mr-expected.json` (20,799
+/// are the 21,181 bytes of `design/gui-schema-mr-expected.json` (20,799
 /// before errata E113 added `--accept-disproved-card` to `create` and
 /// `upgrade`, 20,961 before errata E120 added `--passphrase-exact` there,
-/// 21,119 before errata E128 added `--next` to `member`).
+/// 21,119 before errata E128 added `--next` to `member`, 21,185 before errata
+/// E153 named `--accept-tie-mismatch`).
 #[test]
 fn gs_output_snapshot() {
     let out = raw();
@@ -285,7 +286,7 @@ fn gs_output_snapshot() {
         &file[..],
         "design/gui-schema-mr-expected.json"
     );
-    assert_eq!(file.len(), 21_185);
+    assert_eq!(file.len(), 21_181);
     insta::assert_snapshot!(out.trim_end_matches('\n'));
 }
 

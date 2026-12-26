@@ -2,7 +2,7 @@
 //! card alone (it takes no keys and no tip).
 
 use mr_codec::eval::Tip;
-use mr_codec::{Network, describe, guard, kits, plates, tip};
+use mr_codec::{Network, describe, guard, kits, tip};
 
 use crate::common::{Failure, Report, hex};
 
@@ -108,7 +108,7 @@ pub fn run(
             "heights are not dated on this network: test chains do not keep 10-minute blocks (give a tip to `member` or `address` for a rough date)",
         ),
     }
-    r.line(plates::stub_line(&plates::CardStubSet::of_card(&card)?));
+    r.line(mr_codec::ties::CardTies::of_card(&card)?.line(false));
     let md1 = card.md1_00()?;
     r.line("(0, 0) md1 card:");
     for s in &md1.strings {

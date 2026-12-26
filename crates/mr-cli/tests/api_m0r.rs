@@ -19,7 +19,7 @@ use mr_codec::api::{
     HandOutMode, HandOutRefusal, HandOutRequest, HandOutRun, HandOutWhat, HandedOut, Io,
     KeyRequest, LeadSource, LeadValue, LongestLead, LongestLeadRequest, MemberForm, MemberRequest,
     Network, PlateCheck, PlateProblem, PlateVerdict, RefusalKind, ScriptedIo, SeatCheckRequest,
-    SeatFit, SeatTie, SlotResult, StubVerdict, TipRequest, VerifyRequest, WindowLead,
+    SeatFit, SeatTie, SlotResult, TipRequest, VerifyRequest, WindowLead,
 };
 use mr_codec::current::LeadFacts;
 use mr_codec::eval::EpochAxis;
@@ -480,8 +480,8 @@ const THREE: &str =
 const GCARD: &str = "mr1ppgqs30yd2rzqqgl74anyqpqggqpsfs2ye5hdsqyeeuq9uynf4ztq9wn3qmkjra00f9wjrukv";
 const GSC0: &str = "d4b55973d663a7a1:@0=sc:8c9f-1fd4-c9cf-b12d-3f25-c97f-8c2e-fde1";
 const GSC1: &str = "d4b55973d663a7a1:@1=sc:a63b-8905-6a60-0b1a-aad8-f6b0-3712-bd7f";
-const PLATE0: &str = "mk1qpe88wpqqsqs464za2dx5fvqlcpue0vssqygrqyqsqygpqyqsqyqgdv8eutaeecz7qknq3hrhwuhnmh73lskjz9v2ghy7gyfjmqank3knfxx mk1qpe88wppgwfe0xylqnymu87dk285xpcr597g4eyzh29tyvrw9ejqgqhkrlw43s0dmzrjhavp078mwhgwft5unnhzkumsmzh2ys08lyfdq";
-const PLATE1: &str = "mk1qplq0wpqqsqs464zafwn3qmklcpue0vssqygrqyqsqygrqyqsqyqgdv8eucqhdw0x6u65620g08tmhcu86w4a6jz8xu7jw49rgyrxvqy6c75 mk1qplq0wpp9fq27ft6c2shapn4vlvfgzszmv90fvh5r8gzfckx099fg9pwrdc7szuznkqum7msg7m4pgqsmv3ls8h9u5futln6j2m7t8pfq";
+const PLATE0: &str = "mk1ppftf6pqpjdx5fvqlcpue0vssqygrqyqsqygpqyqsqyqgdv8eutaeecz7qknq3hrhwuhnmh73lskjz9v2ghy7sunj7vf7rlrrece3ewtw3r0 mk1ppftf6ppqnymu87dk285xpcr597g4eyzh29tyvrw9ejqgqhkrlw43s0dmzrjhavp078mwhgwft5545atav44dek2qrxugr48k";
+const PLATE1: &str = "mk1ppys35pqp3wn3qmklcpue0vssqygrqyqsqygrqyqsqyqgdv8eucqhdw0x6u65620g08tmhcu86w4a6jz8xu7j2jq4ujh5zq5mwuqjcx7faql mk1ppys35ppc2shapn4vlvfgzszmv90fvh5r8gzfckx099fg9pwrdc7szuznkqum7msg7m4pgqsmv3jgg6wf52zy0s8apt506v4d";
 /// The signet set's tip (`api_parity.rs` `TIP`).
 const SIGNET_TIP: (u32, u32) = (324_700, 1_790_985_704);
 
@@ -1642,8 +1642,8 @@ const SSC1: &str = "52f7710efc8c50c5:@1=sc:c6f0-01a3-fdf9-223b-2add-585d-e558-17
 /// The records of the signet set, bound (`api_parity.rs` `REC0`, `REC1`).
 const SREC0: &str = "@0=[9a6a2580/270028h/1h/0h]tpubDCCa6we38HRkaGX8Xt358NCHb2rmXZumb67Bh7JUP2nikAVaWnc6cQ4Ko2raVGuYmYTuQi7PiuvmvPPTdrsyWLydUyRuopMRyBXG3UCUZmZ";
 const SREC1: &str = "@1=[5d388376/270028h/1h/1h]tpubDCNt3mHoq5qgWM9DZioZUvebRTzW5HAC1fuYdGa81eKEkJvKjgcJqyY4SuxpQKE2SZ3LeUCLPvC5euRZLT8vzhLSHNLRQthM3h8gUvAJthn";
-/// A stub that is no fixture card's.
-const OTHER_STUB: [u8; 4] = [1, 2, 3, 4];
+/// A tie that is no fixture card's.
+const OTHER_TIE: [u8; 4] = [1, 2, 3, 4];
 
 /// `api::verify_plate` on a thread of `STACK_BYTES`.
 fn verify_plate(
@@ -1716,15 +1716,15 @@ fn api_verify_passes(card: Vec<String>, keys: Vec<String>, checks: &[&str], n: N
     })
 }
 
-/// A plate of `fx`'s seat 0 path that carries `OTHER_STUB`: seat 0's own
+/// A plate of `fx`'s seat 0 path that carries `OTHER_TIE`: seat 0's own
 /// key and fingerprint (`own`), or another seed's.
-fn other_stub_plate(fx: &Fx, own: bool) -> String {
+fn other_tie_plate(fx: &Fx, own: bool) -> String {
     let owner = if own {
         fx.owners[0].clone()
     } else {
         mr_codec::corpus_m10a::SeedSpec::tag(7, TAG)
     };
-    fx.plate_of(0, &owner, true, Some(OTHER_STUB))
+    fx.plate_of(0, &owner, true, Some(OTHER_TIE))
 }
 
 /// The owner-heir run of `api_parity.rs` (`create_owner_heir`, L93): a copy,
@@ -1758,7 +1758,6 @@ fn m0r_plate_fits_its_seat() {
         assert_eq!(c.bound, None);
         assert_eq!(c.at_path, vec![(i, Some(owner_fp(&fx, i)))]);
         assert_eq!(c.seats, vec![fit(i, SeatTie::Untied)]);
-        assert_eq!(c.stub, StubVerdict::Matches);
         assert_eq!(c.problem, None);
         assert!(c.warnings.is_empty(), "{:?}", c.warnings);
     }
@@ -1827,8 +1826,8 @@ fn m0r_plate_key_tie() {
 }
 
 #[test]
-fn m0r_plate_record_no_stub() {
-    // API M0R §5.3: a record carries no stub.
+fn m0r_plate_record_says_nothing_on_ties() {
+    // API M0R §5.3: a record is no plate, and names no wallet.
     let fx = Fx::new(OH);
     for i in 0..2u8 {
         let c = plate_check(&fx, &fx.record(i));
@@ -1836,7 +1835,6 @@ fn m0r_plate_record_no_stub() {
         assert_eq!(c.fingerprint, Some(owner_fp(&fx, i)));
         assert_eq!(c.bound, None);
         assert_eq!(c.seats, vec![fit(i, SeatTie::Untied)]);
-        assert_eq!(c.stub, StubVerdict::NoStub);
         assert_eq!(c.problem, None);
         let bound = plate_check(&fx, &format!("@{i}={}", fx.record(i)));
         assert_eq!(bound.bound, Some(i));
@@ -1928,163 +1926,6 @@ fn m0r_plate_binding() {
 }
 
 #[test]
-fn m0r_plate_stub_mismatch() {
-    // mr1 §2: a plate with none of the card's stubs; one whose fingerprint
-    // is none the card declares "is called another card's".
-    let fx = Fx::new(OH);
-    let expected = mr_codec::plates::CardStubSet::of_card(&fx.card())
-        .expect("stubs")
-        .shown();
-    let carried = vec!["01020304".to_owned()];
-    let c = plate_check(&fx, &other_stub_plate(&fx, true));
-    assert_eq!(c.seats, vec![fit(0, SeatTie::Untied)]);
-    assert_eq!(
-        c.stub,
-        StubVerdict::Mismatch {
-            expected: expected.clone(),
-            carried: carried.clone(),
-            another_card: false
-        }
-    );
-    assert_eq!(c.problem, Some(PlateProblem::StubMismatch));
-    // `mr` shows the same stubs.
-    let m = mr_verify_keys(&fx, &[&other_stub_plate(&fx, true), &fx.plate(1)]);
-    has(&m, &format!("stub is {expected}; plate 1 carries 01020304"));
-    lacks(&m, "looks like another card's plate");
-    // Another seed's: none of the card's fingerprints, so no seat fits.
-    let c = plate_check(&fx, &other_stub_plate(&fx, false));
-    assert_eq!(
-        c.stub,
-        StubVerdict::Mismatch {
-            expected: expected.clone(),
-            carried: carried.clone(),
-            another_card: true
-        }
-    );
-    assert_eq!(c.seats, vec![]);
-    assert_eq!(c.problem, Some(PlateProblem::NoSeatFingerprint));
-    let m = mr_verify_keys(&fx, &[&other_stub_plate(&fx, false), &fx.plate(1)]);
-    has(&m, "plate 1 looks like another card's plate");
-    // Never on a card without the Fingerprints TLV: there the seat fits.
-    let bare = Fx::new(OH).no_fingerprints();
-    let c = plate_check(&bare, &other_stub_plate(&bare, false));
-    assert_eq!(c.at_path, vec![(0, None)]);
-    assert_eq!(c.seats, vec![fit(0, SeatTie::Untied)]);
-    assert!(
-        matches!(
-            c.stub,
-            StubVerdict::Mismatch {
-                another_card: false,
-                ..
-            }
-        ),
-        "{:?}",
-        c.stub
-    );
-    assert_eq!(c.problem, Some(PlateProblem::StubMismatch));
-    // "`00000000` left out" (the M0R-3 review's m-3): on a card that
-    // declares `00000000` for seat 0 and a fingerprint for seat 1, a
-    // mismatched plate that carries `00000000` carries none the card
-    // declares.
-    let card = on_stack(|| {
-        let mut r = m0r_owner_heir();
-        r.keys.keys[0] = SREC0.replace("9a6a2580", "00000000");
-        r.accept_typed_letter = vec!["@0".to_owned()];
-        let mut io = ScriptedIo::new("");
-        let o = api::create(r, Network::Signet, &mut io);
-        match o.result {
-            Ok((_, Some(minted))) => minted.strings,
-            Ok(_) => panic!("no card minted"),
-            Err(f) => panic!("{}", f.message),
-        }
-    });
-    let zero = bitcoin::bip32::Fingerprint::from([0u8; 4]);
-    let x: bitcoin::bip32::Xpub = SREC0.split(']').nth(1).unwrap().parse().unwrap();
-    let path: bitcoin::bip32::DerivationPath = "m/270028h/1h/0h".parse().unwrap();
-    let plate = |fp| {
-        let kc = mk_codec::KeyCard::new(vec![OTHER_STUB], Some(fp), path.clone(), x);
-        mk_codec::encode(&kc).expect("mk1").join(" ")
-    };
-    let check = |value: String| match verify_plate(&card, &value, Network::Signet) {
-        Ok(PlateVerdict::Read(c)) => c,
-        other => panic!("{other:?}"),
-    };
-    let c = check(plate(zero));
-    assert_eq!(
-        c.at_path,
-        vec![(0, Some("00000000".to_owned()))],
-        "the card declares 00000000 for seat 0"
-    );
-    assert_eq!(c.seats, vec![fit(0, SeatTie::Untied)]);
-    assert!(
-        matches!(
-            c.stub,
-            StubVerdict::Mismatch {
-                another_card: true,
-                ..
-            }
-        ),
-        "{:?}",
-        c.stub
-    );
-    // Seat 1's declared fingerprint is one the card declares.
-    let c = check(plate("5d388376".parse().unwrap()));
-    assert!(
-        matches!(
-            c.stub,
-            StubVerdict::Mismatch {
-                another_card: false,
-                ..
-            }
-        ),
-        "{:?}",
-        c.stub
-    );
-}
-
-#[test]
-fn m0r_plate_agrees_with_verify() {
-    // mr1 §2: "`verify` **fails** on it". No problem on each plate of a set
-    // `verify` passes; `StubMismatch` on the plate of a set it fails.
-    let card = vec![SCARD.to_owned()];
-    for (i, p) in [PLATE0, PLATE1].into_iter().enumerate() {
-        match verify_plate(&card, p, Network::Signet).expect("the card reads") {
-            PlateVerdict::Read(c) => {
-                assert_eq!(c.problem, None);
-                assert_eq!(c.stub, StubVerdict::Matches);
-                assert_eq!(c.seats, vec![fit(i as u8, SeatTie::Untied)]);
-            }
-            other => panic!("{other:?}"),
-        }
-    }
-    assert!(api_verify_passes(
-        card,
-        vec![PLATE0.to_owned(), PLATE1.to_owned()],
-        &[SSC0, SSC1],
-        Network::Signet
-    ));
-    let fx = Fx::new(OH);
-    let bad = other_stub_plate(&fx, true);
-    assert_eq!(
-        plate_check(&fx, &bad).problem,
-        Some(PlateProblem::StubMismatch)
-    );
-    assert!(!api_verify_passes(
-        fx.strings(),
-        vec![bad, fx.plate(1)],
-        &[],
-        fx.network
-    ));
-    // The same set with seat 0's own plate passes.
-    assert!(api_verify_passes(
-        fx.strings(),
-        vec![fx.plate(0), fx.plate(1)],
-        &[],
-        fx.network
-    ));
-}
-
-#[test]
 fn m0r_plate_card_failure() {
     // API M0R §5.3: a card that does not read is `mr`'s failure, the one
     // `api::record_plates` gives for the same card.
@@ -2093,7 +1934,7 @@ fn m0r_plate_card_failure() {
     card[0] = last_changed(&card[0]);
     let f = verify_plate(&card, &fx.plate(0), fx.network).expect_err("the card does not read");
     let (c, k) = (card.clone(), vec![fx.plate(0)]);
-    let g = on_stack(move || api::record_plates(c, k, Network::Testnet))
+    let g = on_stack(move || api::record_plates(c, k, Network::Testnet, api::PlateUse::Cut))
         .expect_err("the card does not read");
     assert_eq!(f.message, g.message);
     assert_eq!(f.code, g.code);
@@ -2120,8 +1961,9 @@ fn m0r_record_plates_match_create_plates() {
         (card, lines)
     });
     let records = vec![SREC0.to_owned(), SREC1.to_owned()];
-    let plates = on_stack(move || api::record_plates(card, records, Network::Signet))
-        .unwrap_or_else(|f| panic!("{}", f.message));
+    let plates =
+        on_stack(move || api::record_plates(card, records, Network::Signet, api::PlateUse::Cut))
+            .unwrap_or_else(|f| panic!("{}", f.message));
     let mut seen = Vec::new();
     for line in &lines {
         let Some(rest) = line.strip_prefix("kit mk1 plate for seat @") else {
@@ -2130,7 +1972,7 @@ fn m0r_record_plates_match_create_plates() {
         let i: usize = rest[..rest.find(':').expect("a seat")]
             .parse()
             .expect("a seat number");
-        let minted = crate::jf8_b_advice::follow(&crate::fj1_common::mk_cmd_of(line), "");
+        let minted = crate::jf8_b_advice::follow(&crate::fj1_common::mk_cmd_of(line));
         let ours = plates[i]
             .strip_prefix(&format!("@{i}="))
             .expect("the binding is kept");
@@ -2161,7 +2003,7 @@ fn m0r_plate_key_gap() {
     let origin = &record[..=record.find(']').expect("an origin")];
     let plate_on = |fx: &Fx| {
         let kc = mk_codec::KeyCard::new(
-            vec![fx.stub()],
+            vec![fx.tie()],
             Some(seed.master_fingerprint()),
             fx.path(0),
             main,
@@ -2272,7 +2114,7 @@ fn m0r_plate_binding_keyed_elsewhere() {
 #[test]
 fn m0r_plate_key_mismatch_two_seats() {
     // API M0R §5.3 step 5 (the M0R-3 review's I-3): `KeyMismatch` for a key
-    // that fits two seats, and its place before `StubMismatch`.
+    // that fits two seats.
     // One seat keyed with another key, one not keyed: no `KeyMismatch`.
     let one = shared_card(&[0]);
     let c = plate_check(&one, &one.plate(1));
@@ -2302,16 +2144,11 @@ fn m0r_plate_key_mismatch_two_seats() {
         vec![fit(0, SeatTie::OtherKey), fit(1, SeatTie::OtherKey)]
     );
     assert_eq!(c.problem, Some(PlateProblem::KeyMismatch { seat: 0 }));
-    // `KeyMismatch` comes before `StubMismatch`.
+    // `KeyMismatch`, whatever wallet the plate names.
     let keyed = Fx::new(OH).no_fingerprints().keyed(&[0]);
     let c = plate_check(
         &keyed,
-        &keyed.plate_of(0, &keyed.owners[1].clone(), false, Some(OTHER_STUB)),
-    );
-    assert!(
-        matches!(c.stub, StubVerdict::Mismatch { .. }),
-        "{:?}",
-        c.stub
+        &keyed.plate_of(0, &keyed.owners[1].clone(), false, Some(OTHER_TIE)),
     );
     assert_eq!(c.seats, vec![fit(0, SeatTie::OtherKey)]);
     assert_eq!(c.problem, Some(PlateProblem::KeyMismatch { seat: 0 }));
@@ -3226,4 +3063,66 @@ fn m0r_current_time_members_end_at_the_2038_boundary() {
     let a = api_current(&fx, req).unwrap();
     assert_eq!(a.slots.len(), 1);
     assert_eq!(a.slots[0].result, SlotResult::TimeMembersEnded);
+}
+
+#[test]
+fn m0r_plate_says_nothing_on_ties() {
+    // `api::verify_plate` looks at one plate: what it names has no verdict
+    // there, whichever wallet that is, and the check is the untied plate's.
+    let fx = Fx::new(OH);
+    let own = plate_check(&fx, &fx.plate(0));
+    assert_eq!(own.problem, None);
+    assert_eq!(own.seats, vec![fit(0, SeatTie::Untied)]);
+    assert_eq!(plate_check(&fx, &other_tie_plate(&fx, true)), own);
+    assert_eq!(plate_check(&fx, &fx.untied_plate(0, true)), own);
+    // Another seed's: none of the card's fingerprints, so no seat fits.
+    let c = plate_check(&fx, &other_tie_plate(&fx, false));
+    assert_eq!(c.seats, vec![]);
+    assert_eq!(c.problem, Some(PlateProblem::NoSeatFingerprint));
+    // A run judges all of them together: `mr` names the plate.
+    let m = mr_verify_keys(&fx, &[&other_tie_plate(&fx, true), &fx.plate(1)]);
+    has(&m, "warning: key plate 1 names another wallet (01020304)");
+    // On a card without the Fingerprints TLV the seat fits.
+    let bare = Fx::new(OH).no_fingerprints();
+    let c = plate_check(&bare, &other_tie_plate(&bare, false));
+    assert_eq!(c.at_path, vec![(0, None)]);
+    assert_eq!(c.seats, vec![fit(0, SeatTie::Untied)]);
+    assert_eq!(c.problem, None);
+}
+
+#[test]
+fn m0r_plate_agrees_with_verify() {
+    // No problem on each plate of a set `verify` passes.
+    let card = vec![SCARD.to_owned()];
+    for (i, p) in [PLATE0, PLATE1].into_iter().enumerate() {
+        match verify_plate(&card, p, Network::Signet).expect("the card reads") {
+            PlateVerdict::Read(c) => {
+                assert_eq!(c.problem, None);
+                assert_eq!(c.seats, vec![fit(i as u8, SeatTie::Untied)]);
+            }
+            other => panic!("{other:?}"),
+        }
+    }
+    assert!(api_verify_passes(
+        card,
+        vec![PLATE0.to_owned(), PLATE1.to_owned()],
+        &[SSC0, SSC1],
+        Network::Signet
+    ));
+    // A set none of whose plates names the keys' wallet: each plate alone is
+    // without a problem, and `verify` fails.
+    let fx = Fx::new(OH);
+    let bad = other_tie_plate(&fx, true);
+    let bads = vec![bad.clone(), fx.untied_plate(1, true)];
+    for b in &bads {
+        assert_eq!(plate_check(&fx, b).problem, None);
+    }
+    assert!(!api_verify_passes(fx.strings(), bads, &[], fx.network));
+    // Beside a plate that names it, the set passes.
+    assert!(api_verify_passes(
+        fx.strings(),
+        vec![bad, fx.plate(1)],
+        &[],
+        fx.network
+    ));
 }

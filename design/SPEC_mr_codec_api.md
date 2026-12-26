@@ -1271,7 +1271,7 @@ the build (it runs `mr` only).
 
 ### 3.11 Record plates (`api::record_plates`)
 
-If a record has no applicable policy stub, identify its unused path and direct a parent-only seat to its parent card.
+If a record is at no seat path of the card, identify its unused path and direct a parent-only seat to its parent card.
 
 **Status.** Ruled by the architect on 2026-11-20 (coordinator repository,
 `agent-reports/architect-d1b-finish-keys.md`, Q1 and Q3), class B. The
@@ -1281,7 +1281,8 @@ Rows in `crates/mr-codec/tests/api_record_plates.rs`.
 **Why.** `export` refuses a record as a key by rule (spec §2); the refusal
 prints the `mk encode` command that mints the record's plate. A caller that
 holds the records of a card it just minted (the wallet's Create finish) needs
-that plate as a value, from the same stub rule the printed command uses.
+that plate as a value. What it is for decides what it names (`PlateUse`,
+errata E153).
 
 **The call** (in `crates/mr-codec/src/api.rs`, after `export`):
 
@@ -1290,21 +1291,29 @@ pub fn record_plates(
     card: Vec<String>,
     keys: Vec<String>,
     network: Network,
+    purpose: PlateUse,
 ) -> Result<Vec<String>, Failure>;
+
+pub enum PlateUse { Cut, Read }
 ```
 
-Its doc comment: "The mk1 plate `mk encode` mints for each of `keys` on
-`card`: for a `[fingerprint/path]xpub` record, the plate of the command
-`export`'s refusal of that record prints (`plates::record_mint`), as one value
-of its strings separated by spaces; an mk1 plate as given. A key's `@i=`
-binding is kept. Refuses as `export` reads the card and the keys, a record
+`Cut` is for plates that are made and kept: each names the wallet of every
+shape that uses its seat, by the keys of the call, and is untied where the
+call lacks one of a shape's keys. `Read` is for a check of a restore, and any
+call that only reads the key: always untied. A plate made there from a record
+would name the wallet that the keys at hand make, and so vouch for another
+wallet's plate beside it.
+
+Its doc comment: "The mk1 plate for each of `keys` on `card`, as one value of
+its strings separated by spaces: for a `[fingerprint/path]xpub` record the
+plate that a `mk encode` line for it makes, tied or untied by `purpose`; an
+mk1 plate as given. A key's `@i=` binding is kept. Refuses as `export` reads the card and the keys, a record
 at no seat path of the card, and a record that satisfies no seat at its path
 (spec §4); never puts the card's fingerprint on a record. Prints nothing;
 mints no card."
 
-`plates::record_mint(k, set, paths, fingerprints)` returns the fingerprint
-(none on a card without fingerprints) and the stubs `mk encode` takes for
-record `k`; it is the one source of the refusal's command and of this call.
+The command that `export`'s refusal of a record prints is `--untied`: that
+run may lack a key.
 The call runs on a caller thread of at least `par::STACK_BYTES` (section 2.5).
 
 Before minting a record's plate, the call checks it against the seats at its path. A record that satisfies (spec §4)
@@ -1354,7 +1363,7 @@ is at no seat path of this card`) comes first for a record at no seat path.
 | `api_record_plates_first_refused_record_decides` (in `crates/mr-cli/tests/jf7_importants.rs`) | PASS (guard) | on the shared-path MULTI card, `[seat @0's record, a foreign record at @1's path]` gives `Err((1, "record 2: it carries fingerprint ce2c74e7, which no seat at m/48'/1'/0'/2' declares (@0 5bd0c5f2, @1 59ead534, @2 55b5e34b): most likely another wallet's record, or the seat's seed exported without its passphrase"))`, and `[@0=<seat @1's record>, a foreign record at @2's path]` gives `Err((1, "record 1: it is bound to seat @0, but it does not satisfy seat @0 (the card declares fingerprint 5bd0c5f2 for it; record 1 carries fingerprint 59ead534, which the card declares for seat @1)"))` |
 | `api_record_plates_zero_text_names_lowest_zero_seat` (in `crates/mr-cli/tests/jf7_importants.rs`) | PASS (guard) | on the shared-path MULTI card with @1 and @2 declaring 00000000, a foreign record gives `Err((1, "record 1: at seat @1's path m/48'/1'/0'/2' it carries fingerprint 9de14dd1, and the card declares master fingerprint 00000000 for seat @1: give it as `[00000000/48'/1'/0'/2']XPUB`, the record its signer exports at m/48'/1'/0'/2' with 00000000 in place of its fingerprint"))` |
 
-Plant (stubs replaced by `[0; 4]`): `_match_mk_encode` and `_keep_plates` fail.
+Plant (ties replaced by `[0; 4]`): `_match_mk_encode` and `_keep_plates` fail.
 Plant (the off-seat rule removed): `_refuse_off_seat_record` fails. Plant (export
 given no seat checks): `_export_with_seat_checks` fails. Plant (the api call
 passes `true` for the card's fingerprints flag):
@@ -1448,7 +1457,7 @@ pub struct MemberRequest {
     pub passphrase_flag: Vec<&'static str>,
     pub tip: TipRequest,
     pub guards: GuardRequest,
-    pub accept_stub_mismatch: bool,
+    pub accept_tie_mismatch: bool,
     pub accept_unconfirmed_seeds: bool,
     pub seat_checks: SeatCheckRequest,
     pub min_deposit: Option<u64>,
@@ -1459,7 +1468,7 @@ pub struct MemberRequest {
 ```
 
 ```text
-fields: MemberArgs - form for_spend = card epoch shape slot keys seeds tip guards accept_stub_mismatch accept_unconfirmed_seeds seat_checks min_deposit compromised chain kits_updated
+fields: MemberArgs - form for_spend = card epoch shape slot keys seeds tip guards accept_tie_mismatch accept_unconfirmed_seeds seat_checks min_deposit compromised chain kits_updated
 ```
 
 Each field's doc comment is its `MemberArgs` twin's doc comment, verbatim;
@@ -1616,8 +1625,8 @@ Mint; `D_CARD`, `A_CARD`, `A_SEEDS` and `D_THEN_A_SC` of
 fixture-arg: GCARD = mr1q2qyyter2scsqz8l40veqyppqqxpxpgnxjakqqn88sqhsjdx5fvq46wyrwcc7fysh2jx3q0s
 fixture-arg: REC0 = @0=[9a6a2580/270028h/1h/0h]tpubDCCa6we38HRkaGX8Xt358NCHb2rmXZumb67Bh7JUP2nikAVaWnc6cQ4Ko2raVGuYmYTuQi7PiuvmvPPTdrsyWLydUyRuopMRyBXG3UCUZmZ
 fixture-arg: REC1 = @1=[5d388376/270028h/1h/1h]tpubDCNt3mHoq5qgWM9DZioZUvebRTzW5HAC1fuYdGa81eKEkJvKjgcJqyY4SuxpQKE2SZ3LeUCLPvC5euRZLT8vzhLSHNLRQthM3h8gUvAJthn
-fixture-arg: PLATE0 = @0=mk1qpe88wpqqsqs464za2dx5fvqlcpue0vssqygrqyqsqygpqyqsqyqgdv8eutaeecz7qknq3hrhwuhnmh73lskjz9v2ghy7gyfjmqank3knfxx mk1qpe88wppgwfe0xylqnymu87dk285xpcr597g4eyzh29tyvrw9ejqgqhkrlw43s0dmzrjhavp078mwhgwft5unnhzkumsmzh2ys08lyfdq
-fixture-arg: PLATE1 = @1=mk1qplq0wpqqsqs464zafwn3qmklcpue0vssqygrqyqsqygrqyqsqyqgdv8eucqhdw0x6u65620g08tmhcu86w4a6jz8xu7jw49rgyrxvqy6c75 mk1qplq0wpp9fq27ft6c2shapn4vlvfgzszmv90fvh5r8gzfckx099fg9pwrdc7szuznkqum7msg7m4pgqsmv3ls8h9u5futln6j2m7t8pfq
+fixture-arg: PLATE0 = @0=mk1ppftf6pqpjdx5fvqlcpue0vssqygrqyqsqygpqyqsqyqgdv8eutaeecz7qknq3hrhwuhnmh73lskjz9v2ghy7sunj7vf7rlrrece3ewtw3r0 mk1ppftf6ppqnymu87dk285xpcr597g4eyzh29tyvrw9ejqgqhkrlw43s0dmzrjhavp078mwhgwft5545atav44dek2qrxugr48k
+fixture-arg: PLATE1 = @1=mk1ppys35pqp3wn3qmklcpue0vssqygrqyqsqygrqyqsqyqgdv8eucqhdw0x6u65620g08tmhcu86w4a6jz8xu7j2jq4ujh5zq5mwuqjcx7faql mk1ppys35ppc2shapn4vlvfgzszmv90fvh5r8gzfckx099fg9pwrdc7szuznkqum7msg7m4pgqsmv3jgg6wf52zy0s8apt506v4d
 fixture-arg: GSC0 = 881b843e8775d317:@0=sc:f671-b294-bc16-fe0e-ecbb-5400-debe-d917
 fixture-arg: GSC1 = 881b843e8775d317:@1=sc:8d6b-b835-09b9-3411-13e5-e3be-dcd7-a193
 fixture-arg: DCARD = mr1q6zplmdfkhnvk6rzyqzqzpqqgqggl74anyqyppqqxppsg2z7zf5639szhfcsdmq582gh67nvy4ll
@@ -2861,8 +2870,8 @@ by one space) and
 its kit notes' seat checks:
 
 - `CARD` = `mr1q2qgytesqqs2pprl6hkvsyppqqxpxpgnxjakqqn88sqhsjdx5fvq46wyrwc8kym3hjfgx6uc`
-- `PLATE0` = `mk1qpe88wpqqsqs464za2dx5fvqlcpue0vssqygrqyqsqygpqyqsqyqgdv8eutaeecz7qknq3hrhwuhnmh73lskjz9v2ghy7gyfjmqank3knfxx mk1qpe88wppgwfe0xylqnymu87dk285xpcr597g4eyzh29tyvrw9ejqgqhkrlw43s0dmzrjhavp078mwhgwft5unnhzkumsmzh2ys08lyfdq`
-- `PLATE1` = `mk1qplq0wpqqsqs464zafwn3qmklcpue0vssqygrqyqsqygrqyqsqyqgdv8eucqhdw0x6u65620g08tmhcu86w4a6jz8xu7jw49rgyrxvqy6c75 mk1qplq0wpp9fq27ft6c2shapn4vlvfgzszmv90fvh5r8gzfckx099fg9pwrdc7szuznkqum7msg7m4pgqsmv3ls8h9u5futln6j2m7t8pfq`
+- `PLATE0` = `mk1ppftf6pqpjdx5fvqlcpue0vssqygrqyqsqygpqyqsqyqgdv8eutaeecz7qknq3hrhwuhnmh73lskjz9v2ghy7sunj7vf7rlrrece3ewtw3r0 mk1ppftf6ppqnymu87dk285xpcr597g4eyzh29tyvrw9ejqgqhkrlw43s0dmzrjhavp078mwhgwft5545atav44dek2qrxugr48k`
+- `PLATE1` = `mk1ppys35pqp3wn3qmklcpue0vssqygrqyqsqygrqyqsqyqgdv8eucqhdw0x6u65620g08tmhcu86w4a6jz8xu7j2jq4ujh5zq5mwuqjcx7faql mk1ppys35ppc2shapn4vlvfgzszmv90fvh5r8gzfckx099fg9pwrdc7szuznkqum7msg7m4pgqsmv3jgg6wf52zy0s8apt506v4d`
 - `SC0` = `2137a84b584e5429:@0=sc:c400-b6d1-75c8-f0f0-9bec-abd1-8fe8-c6f5`
 - `SC1` = `2137a84b584e5429:@1=sc:14cb-7623-adb1-8ddd-d0b4-4567-a689-5f7a`
 - export's first descriptor: `wsh(or_d(pk([9a6a2580/270028h/1h/0h]tpubDC2Q4xK4XH72JKVBAK3TByTBZaHs6VMAtazc5UGtnz8zz3RfFngGQx7NYUd1Tvu373KsA469TZntaq858s3xiL2VTps6cT78Z8GXaPXYXNR/0/*),and_v(v:pkh([5d388376/270028h/1h/1h]tpubDC2Q4xK4XH72K2DzzKR2Doj973o13cDUp8PDy7iJtmdnHkSERXiYW2SEAhJ3nT3znNqThDPrijiWgEa7G44FXYE5zEpGfuopv4ZYaJfRU4N/0/*),after(1260000))))#pgrskta0`

@@ -344,15 +344,15 @@ fn m13a_create_print_c1_mk_encode() {
     let c = multi();
     let o = c.run();
     ok(&o);
-    let stub = line_starting(&o, "(0, 0) stub: ");
-    let stub = &stub["(0, 0) stub: ".len()..][..8];
+    let tie = line_starting(&o, "wallet tie: ");
+    let tie = &tie["wallet tie: ".len()..][..8];
     let ls = lines(&o);
     for j in 0..3u32 {
         let rec = c.record(j);
         let (origin, xpub) = rec.split_once(']').unwrap();
         let fp = &origin[1..9];
         let want = format!(
-            "extra plate for seat @{j}: `mk encode --xpub {xpub} --origin-fingerprint {fp} --origin-path \"{}\" --policy-id-stub {stub}`",
+            "extra plate for seat @{j}: `mk encode --xpub {xpub} --origin-fingerprint {fp} --origin-path \"{}\" --tie {tie}`",
             c.path(j)
         );
         assert!(ls.contains(&want), "{want}");
@@ -370,7 +370,7 @@ fn m13a_create_print_c1_mk_encode() {
         let (origin, xpub) = rec.split_once(']').unwrap();
         let fp = &origin[1..9];
         let want = format!(
-            "kit mk1 plate for seat @{j}: `mk encode --xpub {xpub} --origin-fingerprint {fp} --origin-path \"{}\" --policy-id-stub {stub}` (kit {kit})",
+            "kit mk1 plate for seat @{j}: `mk encode --xpub {xpub} --origin-fingerprint {fp} --origin-path \"{}\" --tie {tie}` (kit {kit})",
             c.path(j)
         );
         assert!(ls.contains(&want), "{want}");

@@ -1253,7 +1253,7 @@ pub fn mint_check(d: &Descriptor) -> Result<(), Error> {
         // resource limit (201 opcodes); name mr's own cause then.
         let a = crate::eval::member_analysis(&d.tree);
         match (&e, a.type_error, a.size_error.or(a.sanity_error)) {
-            (md_codec::authoring::AuthoringError::NotMiniscript, None, Some(r)) => {
+            (md_codec::authoring::AuthoringError::NotMiniscript { .. }, None, Some(r)) => {
                 Error::MintRefused(format!("not sane miniscript: {r}"))
             }
             _ => Error::MintRefused(e.to_string()),

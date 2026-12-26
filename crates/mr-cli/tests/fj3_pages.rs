@@ -433,18 +433,13 @@ fn fj3_proc_page_heir_chain() {
         &err(&o),
         "  path @1: your seeds sign it; opens 52,560 blocks (328 to 402 days) after each UTXO confirms",
     );
-    // K = 1 with RV's @0 plate (another card's, at seat @0's path) in the
-    // B-plate's place: `member` refuses it, exit 2 (E800, E105).
+    // K = 1 with RV's @0 plate in the B-plate's place: the same key, on a
+    // plate that names RV's wallets.
     let rv = rv();
     let o = member(&n, "1", vec![rv.plate(0), n.plate(2)], p_tip_fill());
-    exit(&o, 1);
-    assert!(
-        err(&o)
-            .lines()
-            .any(|l| l.starts_with("mr: the mk1 plates are not bound to this card")),
-        "{}",
-        all(&o)
-    );
+    exit(&o, 0);
+    assert_eq!(untied_of(&rv.plate(0)), untied_of(&n.plate(0)), "one key");
+    holds(&err(&o), "warning: key plate 1 names another wallet (");
     // The page's command on RV (Q1's fixture) with K = 0, KIT_PLATES RV's
     // @0 and @2 plates and `--height 600000000 --time 1900000000`: exit 0,
     // the both-destinations form.
@@ -481,13 +476,18 @@ fn fj3_proc_page_heir_chain() {
         &err(&o),
         "  path @0, @3: nothing you gave signs it: it needs @0, @3; open now",
     );
-    // The same without `--card OTHER_CARD` (the page before the erratum):
-    // `member` refuses N's plate at A's seat @0, exit 1.
+    // The same without `--card OTHER_CARD` (the page before the erratum): A's
+    // own plate names its wallet, so `member` takes it and warns of N's.
     let o = member_on(&a, &[], None, vec![n.plate(0), a.plate(3)], p_tip_fill());
+    exit(&o, 0);
+    holds(&err(&o), "warning: key plate 1 names another wallet (");
+    // With G's plate untied no plate names it, and the parent is asked for.
+    let bare = vec![n.plate(0), untied_of(&a.plate(3))];
+    let o = member_on(&a, &[], None, bare, p_tip_fill());
     exit(&o, 2);
     has_line(
         &err(&o),
-        "mr: seat @0's plate carries no stub of this addendum's shapes: check the plate and wallet. If this seat came from the parent card, give that card with `--card`",
+        "mr: no plate names this addendum's wallets: the plates were made for the parent card; give the parent card with --card, and with --keys the mk1 plate of each new seat as well, your own new seat's too, and no record of a seat whose plate you give: the older plates name the older card",
     );
     // CARD = N's strings in the same chain, `--card` A and `--card` SA,
     // K = 1, KIT_PLATES the B-plate and the F-plate: exit 0, the heir's

@@ -99,8 +99,8 @@ pub struct CreateRequest {
     pub accept_deadline: bool,
     /// Accept a delta below 16,384 blocks or 9,830,400 s.
     pub small_delta: bool,
-    /// Take a plate whose policy-id stub is not this card's.
-    pub accept_stub_mismatch: bool,
+    /// Take key plates that name another wallet than the one the keys make.
+    pub accept_tie_mismatch: bool,
     /// Accept a tip whose height and time disagree with this release's
     /// anchor by more than 180 days.
     pub accept_tip: bool,
@@ -258,7 +258,7 @@ impl Default for CreateRequest {
             min_lead: 30,
             accept_deadline: Default::default(),
             small_delta: Default::default(),
-            accept_stub_mismatch: Default::default(),
+            accept_tie_mismatch: Default::default(),
             accept_tip: Default::default(),
             slots: Default::default(),
             preset: Default::default(),
@@ -492,8 +492,8 @@ pub struct AddressRequest {
     pub change: bool,
     /// The guardrail consents and `--min-lead`.
     pub guards: GuardRequest,
-    /// Seat a plate whose policy-id stub is not this card's.
-    pub accept_stub_mismatch: bool,
+    /// Go on with key plates that name another wallet than the one the keys make.
+    pub accept_tie_mismatch: bool,
     /// Use seeds nothing on the card confirms.
     pub accept_unconfirmed_seeds: bool,
     /// The `--seat-check` values.
@@ -541,8 +541,8 @@ pub struct MemberRequest {
     pub tip: TipRequest,
     /// The guardrail consents and `--min-lead`.
     pub guards: GuardRequest,
-    /// Seat a plate whose policy-id stub is not this card's.
-    pub accept_stub_mismatch: bool,
+    /// Go on with key plates that name another wallet than the one the keys make.
+    pub accept_tie_mismatch: bool,
     /// Use seeds nothing on the card confirms.
     pub accept_unconfirmed_seeds: bool,
     /// The `--seat-check` values.

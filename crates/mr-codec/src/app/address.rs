@@ -41,7 +41,7 @@ pub fn run(
     // Spec §3 *Shapes*: `--shape k`, T14 past the last shape.
     let shape = crate::app::common::card_shape(&card, a.shape)?;
     let printed_shape = crate::app::common::printed_shape(&card, a.shape);
-    let from = r.out.len();
+    let mut from = r.out.len();
     let mut info: Vec<String> = Vec::new();
     let tip = a.tip.check(network, true, &mut info, r)?;
     r.lines(std::mem::take(&mut info));
@@ -261,7 +261,12 @@ pub fn run(
             keys: &keys,
             seeds: seeds.as_ref(),
             verb: SeatVerb::Address,
-            accept_stub_mismatch: a.accept_stub_mismatch,
+            accept_tie_mismatch: a.accept_tie_mismatch,
+            given: crate::app::ties::Given {
+                keys: &keys.inputs,
+                seeds: seeds.as_ref().map(|s| &s.seeds[..]),
+                verb: SeatVerb::Address,
+            },
             accept_unconfirmed: a.accept_unconfirmed_seeds,
             seat_checks: Some(&checks),
             ties: &ties,
@@ -272,6 +277,11 @@ pub fn run(
     for l in &seating.set_aside {
         r.warn(l.clone());
     }
+    // What the key plates say of the wallet they name is the card's, so it
+    // stands before the lines that a shape's label leads.
+    let said = seating.tie_lines.len();
+    r.out.splice(from..from, seating.tie_lines.iter().cloned());
+    from += said;
     let filled = seating.filled_shape_descriptor(shape.descriptor(), &shape.seats())?;
     let addr = render::render_member(&filled, &m, network)?.address(a.change, a.index)?;
     // Spec §7 `address` (batch 1, item (1)): on a card with two or more

@@ -15,41 +15,60 @@ fn note(m: &f::Made, name: &str) -> String {
 }
 
 /// An addendum's sheet names the network and the flag that the first card's
-/// plates need, and the run it describes makes the same card.
+/// plates need, and the run it describes makes the same card. A new seat's
+/// own plate names the addendum's wallet, so the run passes without the flag
+/// too; an addendum with no new seat has no such plate.
 #[test]
 fn sealed_paper_addendum_sheet_takes_the_first_cards_plates() {
+    const FLAG: &str = "--accept-tie-mismatch";
     let base = f::n();
-    let args = f::a_args(&base, &[]);
-    let m = f::create(&args);
-    for name in ["alice", "bob", "carol", "dan"] {
-        let l = note(&m, name);
-        assert!(l.contains("`--network testnet`, "), "{name}: {l}");
-        assert!(
-            l.contains(
-                "`--accept-stub-mismatch` (for the mk1 plates minted for a card before this one)"
-            ),
-            "{name}: {l}"
-        );
+    let mut no_new_seat = f::s(&[
+        "--addendum-to",
+        &base.value(),
+        "--no-other-addenda",
+        "--shapes",
+        &f::shapes(&["wsh(multi(2,@0,@2))"]),
+        "--keys",
+    ]);
+    no_new_seat.extend([f::key('B', 0, 0), f::key('F', 2, 0)]);
+    no_new_seat.extend(f::roles(&f::N_ROLES));
+    for (args, second, needed) in [(f::a_args(&base, &[]), 3, false), (no_new_seat, 2, true)] {
+        let m = f::create(&args);
+        for name in ["alice", "bob", "carol"] {
+            let l = note(&m, name);
+            assert!(l.contains("`--network testnet`, "), "{name}: {l}");
+            assert!(
+                l.contains(&format!(
+                    "`{FLAG}` (for the mk1 plates minted for a card before this one)"
+                )),
+                "{name}: {l}"
+            );
+            assert!(!l.contains("--accept-stub"), "{name}: {l}");
+        }
+        // Each seat by the plate minted for the first card that uses it.
+        let plate = if needed {
+            base.plate(second)
+        } else {
+            m.plate(second)
+        };
+        let at = args.iter().position(|x| x == "--keys").expect("--keys");
+        let mut again = args.clone();
+        again[at + 1] = format!("@0={}", base.plate(0));
+        again[at + 2] = format!("@{second}={plate}");
+        let o = f::create_output(&again);
+        code(&o, i32::from(needed));
+        assert_eq!(err(&o).contains(FLAG), needed, "{}", err(&o));
+        again.push(FLAG.to_owned());
+        assert_eq!(f::create(&again).strings, m.strings);
     }
-    // Seat @0 by the plate minted for the first card, seat @3 by its own.
-    let at = args.iter().position(|x| x == "--keys").expect("--keys");
-    let mut again = args.clone();
-    again[at + 1] = format!("@0={}", base.plate(0));
-    again[at + 2] = format!("@3={}", m.plate(3));
-    let o = f::create_output(&again);
-    code(&o, 1);
-    assert!(err(&o).contains("--accept-stub-mismatch"), "{}", err(&o));
-    again.push("--accept-stub-mismatch".to_owned());
-    let o = f::create(&again);
-    assert_eq!(o.strings, m.strings);
 }
 
-/// A first card's sheet names the network off mainnet and no stub flag.
+/// A first card's sheet names the network off mainnet and no tie flag.
 #[test]
 fn sealed_paper_first_sheet_names_the_network() {
     let l = note(&f::n(), "alice");
     assert!(l.contains("`--network testnet`, "), "{l}");
-    assert!(!l.contains("--accept-stub-mismatch"), "{l}");
+    assert!(!l.contains("--accept-tie-mismatch"), "{l}");
 }
 
 /// A later card's kit that holds kept seeds alone still says how a plate goes

@@ -137,9 +137,8 @@ fn upkk_plate_other_kind_refused() {
         if other {
             x.network = bitcoin::NetworkKind::Main;
         }
-        let stub = mr_codec::plates::card_stub(&up.descriptor()).expect("stub");
         let fp = Some(up.seed(1).master_fingerprint());
-        let kc = mk_codec::KeyCard::new(vec![stub], fp, up.path(1), x);
+        let kc = mk_codec::KeyCard::new(Vec::new(), fp, up.path(1), x);
         mk_codec::encode(&kc).expect("mk1").join(" ")
     };
     let mut u = up.clone();

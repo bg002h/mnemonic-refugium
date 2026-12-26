@@ -98,25 +98,21 @@ fn created_digest(o: &Output) -> String {
         .to_owned()
 }
 
-/// An mk1 plate of `c`'s typed `@j` owner at `path`, on `card`'s stub, with
+/// An mk1 plate of `c`'s typed `@j` owner at `path`, untied, with
 /// its fingerprint when `fp`.
-fn plate_at(card: &[String], c: &c13::Cr, j: u32, path: &str, fp: bool) -> String {
-    let cd = mr_codec::chunked::decode_strings(card, Network::Testnet).expect("card");
-    let stub = mr_codec::plates::card_stub(cd.descriptor()).expect("stub");
+fn plate_at(_card: &[String], c: &c13::Cr, j: u32, path: &str, fp: bool) -> String {
     let seed = c.owners[j as usize].seed().expect("seed");
     let path: bitcoin::bip32::DerivationPath = path.parse().expect("path");
     let xpub = seed.xpub_at(&path, Network::Testnet).expect("xpub");
     let fp = fp.then(|| seed.master_fingerprint());
-    let kc = mk_codec::KeyCard::new(vec![stub], fp, path, xpub);
+    let kc = mk_codec::KeyCard::new(Vec::new(), fp, path, xpub);
     mk_codec::encode(&kc).expect("mk1").join(" ")
 }
 
 /// A plate at `c`'s typed `@j` path holding typed `@k`'s owner's key,
 /// stamped with typed `@j`'s owner's fingerprint (a wrong plate that carries
 /// the right label: journeys r8 J3's `wrong.plate0`).
-fn forged_plate(card: &[String], c: &c13::Cr, j: u32, k: u32) -> String {
-    let cd = mr_codec::chunked::decode_strings(card, Network::Testnet).expect("card");
-    let stub = mr_codec::plates::card_stub(cd.descriptor()).expect("stub");
+fn forged_plate(_card: &[String], c: &c13::Cr, j: u32, k: u32) -> String {
     let path: bitcoin::bip32::DerivationPath = c.path(j).parse().expect("path");
     let xpub = c.owners[k as usize]
         .seed()
@@ -127,7 +123,7 @@ fn forged_plate(card: &[String], c: &c13::Cr, j: u32, k: u32) -> String {
         .seed()
         .expect("seed")
         .master_fingerprint();
-    let kc = mk_codec::KeyCard::new(vec![stub], Some(fp), path, xpub);
+    let kc = mk_codec::KeyCard::new(Vec::new(), Some(fp), path, xpub);
     mk_codec::encode(&kc).expect("mk1").join(" ")
 }
 
@@ -301,7 +297,7 @@ fn jf8_pr64_2_untied_report_line_names_the_value() {
     // Spec §5c untied report line (spec PR 64 (2)): the line names the
     // `--seat-check` value the kit notes or the bag sheet give for set <id>,
     // seat @<i>, before the holder's comparison.
-    let fx = Fx::new(MULTI);
+    let fx = Fx::new(MULTI).untied();
     let id = fx.card().set_id().to_hex();
     let o = m12_common::export_plates(&fx, &[]);
     code(&o, 0);
@@ -320,7 +316,7 @@ fn jf8_pr64_2_nothing_found_names_a_foreign_plate() {
     // Spec §6 *How far `create` checks*, §7 `export`'s causes (spec PR 64
     // (2), J3 F1): a scan that finds nothing names a plate of another wallet
     // among `--keys` and the values that refuse it.
-    let fx = Fx::new(MULTI);
+    let fx = Fx::new(MULTI).untied();
     let o = m12_common::export_plates(&fx, &[]);
     code(&o, 0);
     let want = "  a plate of another wallet among `--keys`, which a scan of its descriptors finds nothing for: give the `--seat-check` values your kit notes or bag sheet give, which refuse such a plate";
@@ -371,7 +367,7 @@ fn jf8_pr64_2_new_placeholders_are_named_when_pasted() {
     // is named when pasted unchanged. The two new ones are words of
     // capitals and `_`, so they are named in `--keys`, where a user who
     // pastes a recovery line unchanged puts them.
-    let fx = Fx::new(MULTI);
+    let fx = Fx::new(MULTI).untied();
     for word in ["THEIR_KIT_SEAT_CHECKS", "EXECUTOR_KIT_SEAT_CHECKS"] {
         for verb in ["verify", "export"] {
             let mut a = args(verb, &fx.strings(), &["--network", "testnet"]);
@@ -532,7 +528,7 @@ fn jf8_pr64_3_key_half_names_another_network() {
     // testnet and a mainnet card of one content share a set id, §3, and
     // differ in every key, so a value copied from the mainnet card's kit
     // differs in its key half; the text names that cause.
-    let fx = Fx::new(MULTI).no_fingerprints();
+    let fx = Fx::new(MULTI).untied().no_fingerprints();
     let main = mainnet_twin(&fx);
     assert_eq!(fx.card().set_id(), main.card().set_id());
     let (p0, p1, p2) = (fx.plate(0), fx.plate(1), fx.plate(2));
@@ -556,7 +552,7 @@ fn jf8_pr64_3_key_half_names_another_network() {
 fn jf8_pr64_3_member_names_another_network_in_its_reason() {
     // `member`'s reason in place (spec PR 64 (3)): the same clause, with the
     // recovery verbs' "or leave the value out" only under `--for-spend`.
-    let fx = Fx::new(MULTI).no_fingerprints();
+    let fx = Fx::new(MULTI).untied().no_fingerprints();
     let main = mainnet_twin(&fx);
     let (p0, p1, p2) = (fx.plate(0), fx.plate(1), fx.plate(2));
     let v = main.seat_check(0);
@@ -577,7 +573,7 @@ fn jf8_pr64_3_a_value_given_under_the_wrong_seat_is_named() {
     // Spec §5c (spec PR 64 (3), J1 N-2): a value equal in both halves to
     // another seat's seat check is that seat's, given under the wrong seat
     // (J1's value given under `@1`); it was called this seat's wrong key.
-    let fx = Fx::new(MULTI).no_fingerprints();
+    let fx = Fx::new(MULTI).untied().no_fingerprints();
     let (p0, p1, p2) = (fx.plate(0), fx.plate(1), fx.plate(2));
     let under_1 = format!("@1={}", fx.sc(0));
     let o = run(
@@ -632,7 +628,7 @@ fn jf8_pr64_3_wallet_half_names_the_seats_no_value_names() {
     // given no value and a forged key sits at another such seat; the value
     // for seat @1 differs in its wallet half, and the text names seats @0
     // and @2 as causes only (it names no key as wrong, review r234 M-1).
-    let fx = Fx::new(MULTI).no_fingerprints();
+    let fx = Fx::new(MULTI).untied().no_fingerprints();
     let stranger = other(2, "jf8-pr64-3");
     let forged2 = fx.plate_of(2, &stranger, false, None);
     let (p1, own) = (fx.plate(1), fx.ms1(0));
@@ -686,7 +682,7 @@ fn stranger_key(fx: &Fx, owner: &SeedSpec, i: u8) -> bitcoin::bip32::Xpub {
 fn jf8_pr64_3_wallet_half_one_digit_typo_is_named_as_copied_wrong() {
     // Spec §5c wallet half (spec PR 64 (3), J8 N5): a one-digit typo in the
     // value's wallet half got no cause; "or it was copied wrong" is one.
-    let fx = Fx::new(MULTI).no_fingerprints();
+    let fx = Fx::new(MULTI).untied().no_fingerprints();
     let (p0, p1, p2) = (fx.plate(0), fx.plate(1), fx.plate(2));
     let good = fx.sc(1);
     let mut typo: Vec<char> = good.chars().collect();
@@ -735,7 +731,7 @@ fn jf8_pr64_4_values_confirm_the_seed_and_hand_out() {
     // nothing and the plates are only filled; the kit notes' values for the
     // plates' seats tie the plates and, matching in both halves, confirm
     // bob's seed: `address` hands out.
-    let fx = Fx::new(MULTI).no_fingerprints();
+    let fx = Fx::new(MULTI).untied().no_fingerprints();
     let (v0, v2) = (fx.seat_check(0), fx.seat_check(2));
     let o = bob_run(&fx, "member", &["--seat-check", &v0, "--seat-check", &v2]);
     code(&o, 0);
@@ -756,7 +752,7 @@ fn jf8_pr64_4_values_confirm_the_seed_and_hand_out() {
 fn jf8_pr64_4_no_value_still_refused() {
     // Q31 stands: with no value nothing confirms the seed, and `member` and
     // `address` refuse it, now naming the kit notes' values.
-    let fx = Fx::new(MULTI).no_fingerprints();
+    let fx = Fx::new(MULTI).untied().no_fingerprints();
     let s = format!("{},{},{}", fx.ms1(0), fx.ms1(1), fx.ms1(2));
     let o = address(&fx.strings(), &["--seeds", &s]);
     code(&o, 8);
@@ -770,7 +766,7 @@ fn jf8_pr64_4_no_value_still_refused() {
 fn jf8_pr64_4_a_value_confirms_every_seed_seat_it_covers() {
     // Every seed-filled seat nothing else confirms is confirmed by one value
     // that matches in both halves, whatever seat it names.
-    let fx = Fx::new(MULTI).no_fingerprints();
+    let fx = Fx::new(MULTI).untied().no_fingerprints();
     let s = format!("{},{},{}", fx.ms1(0), fx.ms1(1), fx.ms1(2));
     let v = fx.seat_check(1);
     let o = member(&fx.strings(), &["--seeds", &s, "--seat-check", &v]);
@@ -789,7 +785,7 @@ fn jf8_pr64_4_a_wrong_plate_is_still_refused_at_the_key_half() {
     // true keys. The value for seat @2 differs in its key half: every
     // key-half refusal is printed, no wallet-half one, and bob's seed is
     // not confirmed.
-    let fx = Fx::new(MULTI).no_fingerprints();
+    let fx = Fx::new(MULTI).untied().no_fingerprints();
     let stranger = other(2, "jf8-pr64-4");
     let (p0, p2, s) = (
         fx.plate(0),
@@ -826,7 +822,7 @@ fn jf8_pr64_4_a_value_matching_only_its_key_half_confirms_nothing() {
     // The key half alone is 64 bits, which a forger who also chooses another
     // seat's key can grind (review r234 M-1): a value that differs in its
     // wallet half confirms no seed, and the run is refused.
-    let fx = Fx::new(MULTI).no_fingerprints();
+    let fx = Fx::new(MULTI).untied().no_fingerprints();
     let stranger = other(2, "jf8-pr64-4b");
     let (p0, p2, s) = (
         fx.plate(0),
@@ -851,7 +847,7 @@ fn jf8_pr64_4_a_plate_seat_still_needs_its_own_value() {
     // "A seat a plate or record fills still needs its own value" (Q31's
     // sibling): the value for seat @0 confirms bob's seed but ties only
     // seat @0; seat @2's plate stays untied, and the run is refused for it.
-    let fx = Fx::new(MULTI).no_fingerprints();
+    let fx = Fx::new(MULTI).untied().no_fingerprints();
     let v0 = fx.seat_check(0);
     let o = bob_run(&fx, "address", &["--seat-check", &v0]);
     code(&o, 2);
@@ -867,7 +863,7 @@ fn jf8_pr64_4_a_plate_seat_still_needs_its_own_value() {
 fn jf8_pr64_4_verify_names_the_values_in_its_remedies() {
     // Spec §7 `verify` (spec PR 64 (4)): the refusal of an unconfirmed seed
     // and the warning when no key is given name the kit notes' values.
-    let fx = Fx::new(MULTI).no_fingerprints();
+    let fx = Fx::new(MULTI).untied().no_fingerprints();
     let all3 = format!("{},{},{}", fx.ms1(0), fx.ms1(1), fx.ms1(2));
     let o = run("verify", &fx.strings(), &["--seeds", &all3]);
     code(&o, 2);
@@ -1105,7 +1101,7 @@ fn forged_fx_plate(fx: &Fx, i: u8, stranger: &SeedSpec) -> String {
         .seed()
         .expect("seed")
         .master_fingerprint();
-    let kc = mk_codec::KeyCard::new(vec![fx.stub()], Some(fp), path, xpub);
+    let kc = mk_codec::KeyCard::new(vec![fx.tie()], Some(fp), path, xpub);
     mk_codec::encode(&kc).expect("mk1").join(" ")
 }
 
@@ -1121,8 +1117,8 @@ fn jf8_pr64_6_forged_plates_are_refused_against_the_true_md1() {
     // forged plates passed "by fingerprint only" while the run held every
     // seat's key. A key the run seats where the md1 carries an xpub and the
     // card none is compared with it, and a difference is refused.
-    let card = Fx::new(MULTI);
-    let md1 = md1_of(&Fx::new(MULTI).fully_keyed());
+    let card = Fx::new(MULTI).untied();
+    let md1 = md1_of(&Fx::new(MULTI).untied().fully_keyed());
     let stranger = other(0, "jf8-pr64-6");
     let plates: Vec<String> = (0..3)
         .map(|i| forged_fx_plate(&card, i, &stranger))
@@ -1158,7 +1154,7 @@ fn same_key_other_chain_code_plate(fx: &Fx, i: u8) -> String {
         .seed()
         .expect("seed")
         .master_fingerprint();
-    let kc = mk_codec::KeyCard::new(vec![fx.stub()], Some(fp), path, xpub);
+    let kc = mk_codec::KeyCard::new(vec![fx.tie()], Some(fp), path, xpub);
     mk_codec::encode(&kc).expect("mk1").join(" ")
 }
 
@@ -1168,8 +1164,8 @@ fn jf8_pr64_6_same_key_other_chain_code_is_refused() {
     // compared with the md1's xpub, "chain code and key alone". A plate with
     // the true public key and another chain code derives other addresses and
     // is refused.
-    let card = Fx::new(MULTI);
-    let md1 = md1_of(&Fx::new(MULTI).fully_keyed());
+    let card = Fx::new(MULTI).untied();
+    let md1 = md1_of(&Fx::new(MULTI).untied().fully_keyed());
     let p0 = same_key_other_chain_code_plate(&card, 0);
     let (p1, p2) = (card.plate(1), card.plate(2));
     let o = run(
@@ -1190,8 +1186,8 @@ fn jf8_pr64_6_the_runs_own_keys_pass_by_xpub() {
     // plates and values `--against` the true keyed md1 were refused "cannot
     // be compared" though the run held the matching keys; a match counts as
     // compared by xpub, so the pass is not qualified.
-    let card = Fx::new(MULTI).no_fingerprints();
-    let md1 = md1_of(&Fx::new(MULTI).no_fingerprints().fully_keyed());
+    let card = Fx::new(MULTI).untied().no_fingerprints();
+    let md1 = md1_of(&Fx::new(MULTI).untied().no_fingerprints().fully_keyed());
     let (p0, p1, p2) = (card.plate(0), card.plate(1), card.plate(2));
     let (v0, v1, v2) = (card.seat_check(0), card.seat_check(1), card.seat_check(2));
     let o = run(
@@ -1236,8 +1232,8 @@ fn jf8_pr64_6_the_runs_own_keys_pass_by_xpub() {
 fn jf8_pr64_6_a_seat_the_run_holds_no_key_for_is_still_by_fingerprint_only() {
     // The fingerprint-only line stays for a seat the run seats no key at: a
     // fingerprinted card given no key at all, against the keyed md1.
-    let card = Fx::new(MULTI);
-    let md1 = md1_of(&Fx::new(MULTI).fully_keyed());
+    let card = Fx::new(MULTI).untied();
+    let md1 = md1_of(&Fx::new(MULTI).untied().fully_keyed());
     let o = run("verify", &card.strings(), &["--against", &md1]);
     code(&o, 0);
     has(
@@ -1401,6 +1397,7 @@ pub fn md_in_process(cmd: &str) -> Result<String, String> {
     let mut phrases: Vec<String> = Vec::new();
     let mut from_mk1: Vec<String> = Vec::new();
     let mut seats: Vec<String> = Vec::new();
+    let mut accept = false;
     let mut network: Option<bitcoin::Network> = None;
     let mut accept_coin = false;
     let mut it = rest.iter().peekable();
@@ -1431,6 +1428,7 @@ pub fn md_in_process(cmd: &str) -> Result<String, String> {
                 }
             }
             "--seat" => seats.push(value(it.next())?),
+            "--accept-tie-mismatch" => accept = true,
             "--accept-coin-type-mismatch" => accept_coin = true,
             f if f.starts_with('-') => {
                 return Err(format!("`{f}` is not modelled: {cmd}"));
@@ -1641,6 +1639,15 @@ pub fn md_in_process(cmd: &str) -> Result<String, String> {
             fps.sort_by_key(|(i, _)| *i);
             d.tlv.fingerprints = Some(fps);
         }
+        // The verdict on what the cards name.
+        let named: Vec<[u8; 4]> = cards
+            .iter()
+            .flat_map(|(_, c)| c.wallet_ties.clone())
+            .collect();
+        let own = md_codec::compute_wallet_tie(&d).map_err(|e| format!("md1: {e}"))?;
+        if !named.is_empty() && !named.contains(&own) && !accept {
+            return Err(format!("no key card names the wallet: {cmd}"));
+        }
         d
     };
     if !descriptor.is_wallet_policy() {
@@ -1707,7 +1714,7 @@ fn jf8_pr64_8_a_seed_filled_seat_on_a_keyless_card_prints_no_command_and_a_note(
     // Spec §4 `member --as md1` (spec PR 64 (8), journeys r8 R8-12, J1 M-1):
     // md-cli 0.20.3 seats every slot or none, so a card whose seat a seed
     // fills gets no command, and a note names the seat.
-    let fx = Fx::new(OH);
+    let fx = Fx::new(OH).untied();
     let (p0, s1) = (fx.plate(0), fx.ms1(1));
     let o = member_md1(
         &fx,
@@ -1727,7 +1734,7 @@ fn jf8_pr64_8_a_seed_filled_seat_on_a_keyless_card_prints_no_command_and_a_note(
         "no `md descriptor` command: md seats only mk1 plates, and seat @1 is filled by seed 1: give seat @1's mk1 plate to get one (`mr member --as descriptor` prints this member's descriptor)",
     );
     // Two such seats read in the plural.
-    let fx = Fx::new(MULTI);
+    let fx = Fx::new(MULTI).untied();
     let s = format!("{},{}", fx.ms1(1), fx.ms1(2));
     let o = member_md1(
         &fx,
@@ -1751,7 +1758,7 @@ fn jf8_pr64_8_a_seed_filled_seat_on_a_keyless_card_prints_no_command_and_a_note(
 fn jf8_pr64_8_plates_for_every_seat_print_the_from_mk1_command_and_md_runs_it() {
     // The command stays where the card keys no seat and the plates fill
     // every seat; run as printed under md-cli 0.20.3 it exits 0.
-    let fx = Fx::new(OH);
+    let fx = Fx::new(OH).untied();
     let (p0, p1) = (fx.plate(0), fx.plate(1));
     let (v0, v1) = (fx.seat_check(0), fx.seat_check(1));
     let o = member_md1(
@@ -1777,7 +1784,7 @@ fn jf8_pr64_8_a_partly_keyed_card_prints_no_command_and_the_keyed_note() {
     // A card that keys some seats but not all, the run seating a plate: no
     // command (md refuses `--from-mk1` beside an md1 that carries keys), and
     // a note names the keyed seats.
-    let fx = Fx::new(MULTI).keyed(&[0]);
+    let fx = Fx::new(MULTI).untied().keyed(&[0]);
     let (p1, p2) = (fx.plate(1), fx.plate(2));
     let (v1, v2) = (fx.seat_check(1), fx.seat_check(2));
     let o = member_md1(
@@ -1791,7 +1798,7 @@ fn jf8_pr64_8_a_partly_keyed_card_prints_no_command_and_the_keyed_note() {
         "no `md descriptor` command: md seats mk1 plates only into an md1 that keys no seat, and this card keys seat @0 (`mr member --as descriptor` prints this member's descriptor)",
     );
     // Two keyed seats read in the plural.
-    let fx = Fx::new(MULTI).keyed(&[0, 1]);
+    let fx = Fx::new(MULTI).untied().keyed(&[0, 1]);
     let p2 = fx.plate(2);
     let o = member_md1(&fx, &["--keys", &p2, "--seat-check", &fx.seat_check(2)]);
     code(&o, 0);
@@ -1800,7 +1807,7 @@ fn jf8_pr64_8_a_partly_keyed_card_prints_no_command_and_the_keyed_note() {
         "and this card keys seats @0 and @1 (`mr member --as descriptor`",
     );
     // No plate seated on a partly keyed card: neither command nor note.
-    let fx = Fx::new(MULTI).keyed(&[0]);
+    let fx = Fx::new(MULTI).untied().keyed(&[0]);
     let s = format!("{},{}", fx.ms1(1), fx.ms1(2));
     let o = member_md1(&fx, &["--seeds", &s]);
     code(&o, 0);
@@ -1814,7 +1821,7 @@ fn jf8_pr64_8_a_fully_keyed_card_prints_the_plain_command_and_md_runs_it() {
     // --network <N>`, which needs no plate, printed whatever the run gives;
     // run as printed under md-cli 0.20.3 it renders the descriptor from the
     // md1's own keys.
-    let fx = Fx::new(MULTI).fully_keyed();
+    let fx = Fx::new(MULTI).untied().fully_keyed();
     let o = member_md1(&fx, &[]);
     code(&o, 0);
     let cmd = md_line(&o).unwrap_or_else(|| panic!("no command: {}", text(&o)));
@@ -1848,7 +1855,7 @@ fn jf8_pr64_8_a_changed_md_command_is_refused_with_or_without_md() {
         assert_ne!(rc, 0, "{bad}: {t}");
     };
     // The plain command of a fully keyed card.
-    let fx = Fx::new(MULTI).fully_keyed();
+    let fx = Fx::new(MULTI).untied().fully_keyed();
     let plain = md_line(&member_md1(&fx, &[])).expect("plain command");
     assert_eq!(run_md(&plain).0, 0, "{plain}");
     let first = plain.split(' ').nth(2).expect("an md1 string");
@@ -1861,7 +1868,7 @@ fn jf8_pr64_8_a_changed_md_command_is_refused_with_or_without_md() {
         refused(&bad);
     }
     // The `--from-mk1` command of a keyless card.
-    let fx = Fx::new(OH);
+    let fx = Fx::new(OH).untied();
     let (p0, p1) = (fx.plate(0), fx.plate(1));
     let (v0, v1) = (fx.seat_check(0), fx.seat_check(1));
     let o = member_md1(
@@ -1893,12 +1900,17 @@ fn jf8_pr64_8_a_changed_md_command_is_refused_with_or_without_md() {
 
 /// The OH card's plate for seat 0, its strings.
 fn plate_strings() -> Vec<String> {
-    Fx::new(OH).plate(0).split(' ').map(str::to_owned).collect()
+    Fx::new(OH)
+        .untied()
+        .plate(0)
+        .split(' ')
+        .map(str::to_owned)
+        .collect()
 }
 
 /// `verify` of the OH card with the plate `strings` as one `--keys` value.
 fn verify_plate(strings: &[String]) -> Output {
-    let fx = Fx::new(OH);
+    let fx = Fx::new(OH).untied();
     let joined = strings.join(" ");
     run("verify", &fx.strings(), &["--keys", &joined])
 }
@@ -1971,7 +1983,7 @@ fn jf8_pr64_10_one_text_whichever_order_the_strings_are_typed_in() {
         .map(|c| std::str::from_utf8(c).expect("ascii"))
         .collect::<Vec<_>>()
         .join(" ");
-    let fx = Fx::new(OH);
+    let fx = Fx::new(OH).untied();
     let o = run(
         "verify",
         &fx.strings(),
@@ -2383,7 +2395,7 @@ fn jf8_pr64_13_an_untied_seat_and_an_unconfirmed_seed_are_refused_in_one_run() {
     // refuse once, printing the untied lines first, then the unconfirmed
     // seeds' text, which names the kit notes' values (J1's `address` on its
     // `--no-fingerprints` card with no values).
-    let fx = Fx::new(MULTI).no_fingerprints();
+    let fx = Fx::new(MULTI).untied().no_fingerprints();
     for verb in ["member", "address"] {
         let o = bob_run(&fx, verb, &[]);
         code(&o, 2);
@@ -2411,7 +2423,7 @@ fn jf8_pr64_13_an_untied_seat_and_an_unconfirmed_seed_are_refused_in_one_run() {
 fn jf8_pr64_13_the_values_hand_out_and_the_seed_consent_lifts_only_the_seeds_half() {
     // With the kit notes' values both halves clear; `--accept-unconfirmed-seeds`
     // lifts only the seeds' half and the untied seats are still refused.
-    let fx = Fx::new(MULTI).no_fingerprints();
+    let fx = Fx::new(MULTI).untied().no_fingerprints();
     let (v0, v2) = (fx.seat_check(0), fx.seat_check(2));
     let o = bob_run(&fx, "address", &["--seat-check", &v0, "--seat-check", &v2]);
     code(&o, 0);
@@ -2427,7 +2439,7 @@ fn jf8_pr64_13_the_values_hand_out_and_the_seed_consent_lifts_only_the_seeds_hal
 #[test]
 fn jf8_pr64_13_an_unconfirmed_seed_alone_keeps_the_library_refusal() {
     // No untied seat: the seeds' refusal alone, as before.
-    let fx = Fx::new(MULTI).no_fingerprints();
+    let fx = Fx::new(MULTI).untied().no_fingerprints();
     let s = format!("{},{},{}", fx.ms1(0), fx.ms1(1), fx.ms1(2));
     let o = member(&fx.strings(), &["--seeds", &s]);
     code(&o, 8);

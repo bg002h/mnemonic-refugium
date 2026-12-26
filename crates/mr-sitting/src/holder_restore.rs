@@ -106,6 +106,9 @@ struct Recovered {
     signers: BTreeMap<char, Seed>,
     roots_unchecked: usize,
     links_unchecked: usize,
+    /// The key plates name no wallet, or the one they name was not compared:
+    /// said beside the result.
+    plates_warning: Option<String>,
 }
 
 /// Read only the passphrases that this packet can actually check. A root
@@ -201,6 +204,7 @@ fn private_keys(
         signers,
         roots_unchecked,
         links_unchecked,
+        plates_warning: None,
     })
 }
 
@@ -495,15 +499,15 @@ fn public_subset(
             );
         }
     }
+    // The key plates as they were read, for the verdict on the wallet they name.
+    let mut read = Vec::new();
     for (j, parts) in plates_by_seat {
         let key =
             plates::read_key(1, &parts).map_err(|e| mr_codec::error::version_text_or(&e, BAD))?;
-        if let (Some(c), plates::KeySource::Plate { stubs }) = (&card, &key.source) {
-            let expected = plates::CardStubSet::of_card(c).map_err(|_| BAD)?;
-            if !expected.matched_by(stubs) {
-                return Err(CONFLICT.into());
-            }
-        }
+        read.push(plates::KeyInput {
+            position: read.len() + 1,
+            ..key.clone()
+        });
         add_key(keys, j, key, None, network)?;
     }
     if let Some(c) = &card {
@@ -529,6 +533,18 @@ fn public_subset(
         }
     }
     key_checks(&checks, card.as_ref(), keys)?;
+    if let Some(c) = &card {
+        let held: Vec<_> = keys
+            .iter()
+            .map(|(&seat, (key, _))| mr_codec::app::ties::Held {
+                seat,
+                path: key.path.clone(),
+                xpub: key.xpub,
+            })
+            .collect();
+        recovered.plates_warning =
+            crate::native_restore::plates_say(c, network, &held, &read, CONFLICT)?;
+    }
     if out.is_empty() {
         Ok(String::new())
     } else {
@@ -599,6 +615,10 @@ pub(crate) fn verify(
     }
     status
         .push_str(" Complete wallet recovery and custody of other kits require separate evidence.");
+    if let Some(w) = recovered.plates_warning {
+        status.push(' ');
+        status.push_str(&w);
+    }
     Ok((text, status))
 }
 

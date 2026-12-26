@@ -118,7 +118,13 @@ fn executor_public_only_subset_decodes_plate_and_refuses_secret_export() {
         .filter(|s| s.starts_with('@'))
         .cloned()
         .collect();
-    let plates = mr_codec::api::record_plates(cards.clone(), keys, Network::Signet).unwrap();
+    let plates = mr_codec::api::record_plates(
+        cards.clone(),
+        keys,
+        Network::Signet,
+        mr_codec::api::PlateUse::Cut,
+    )
+    .unwrap();
     let (binding, chunks) = plates[1].split_once('=').unwrap();
     let mut subset = records
         .into_iter()
@@ -219,4 +225,49 @@ fn independently_derive_every_public_seat_marked_with_a_held_letter() {
     let info = holder(&original, "helper", "executor", &[], &[unsafe_text]);
     let frame = crate::sheet::scanner_batch(&packet(&info, &[]).join("\n")).unwrap();
     assert!(verify(&info, &frame, Network::Signet, |_| panic!()).is_err());
+}
+
+/// The key plates of a holder's packet are judged by the wallet that all keys
+/// make: none named is said beside the result, another one stops the restore;
+/// with a seat's key missing there is no verdict.
+#[test]
+fn holder_restore_judges_what_the_key_plates_name() {
+    use crate::native_restore::tests::plates_naming;
+    let (original, _) = fixture();
+    let records = Vec::<String>::deserialize(&original["public_records"]).unwrap();
+    let run = |plates: &[String]| {
+        let mut own = records
+            .iter()
+            .filter(|s| {
+                s.starts_with("mr1")
+                    || s.starts_with("card digest: ")
+                    || plates.iter().any(|p| {
+                        let (binding, _) = p.split_once('=').unwrap();
+                        s.starts_with("--seat-check ") && s.contains(&format!(":{binding}="))
+                    })
+            })
+            .cloned()
+            .collect::<Vec<_>>();
+        for p in plates {
+            let (binding, strings) = p.split_once('=').unwrap();
+            own.extend(strings.split(' ').map(|s| format!("{binding}={s}")));
+        }
+        let info = holder(&original, "helper", "executor", &[], &own);
+        let frame = crate::sheet::scanner_batch(&packet(&info, &[]).join("\n")).unwrap();
+        verify(&info, &frame, Network::Signet, |_| {
+            panic!("public kit prompted for a password")
+        })
+        .map(|(_, status)| status)
+    };
+    let none =
+        " These key plates name no wallet. Compare the first two addresses with ones you know.";
+    let tied = plates_naming(&original, |t, _| t);
+    let said = run(&tied).unwrap();
+    assert!(!said.contains("wallet. Compare"), "{said}");
+    let untied = plates_naming(&original, |_, _| Vec::new());
+    assert_eq!(run(&untied).unwrap(), format!("{said}{none}"));
+    let odd = plates_naming(&original, |_, _| vec![[0xde, 0xad, 0xbe, 0xef]]);
+    assert_eq!(run(&odd).unwrap_err(), CONFLICT);
+    // Seat @0's key is missing: nothing to compare with.
+    assert_eq!(run(&odd[1..]).unwrap(), run(&tied[1..]).unwrap());
 }
