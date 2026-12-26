@@ -7,7 +7,7 @@
 //!   shape, so a card without its keys has none.
 //! - A `mk encode` line carries `--tie` for each shape that uses its seat, and
 //!   `--untied` when the run lacks a key of one of them ([`mk_flags`]).
-//! - The **verdict** on the key plates of a run ([`judge`]) is on the wallet
+//! - The **verdict** on the key plates of a run ([`Judged::judge`]) is on the wallet
 //!   that all keys make together, per shape, never on one plate alone.
 //!
 //! A tie is a name, not a proof: a plate that carries it was made for that
@@ -219,7 +219,7 @@ impl CardTies {
     }
 }
 
-/// One shape as [`judge`] reads it.
+/// One shape as [`Judged::judge`] reads it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct JudgedShape {
     /// The card's place in the run (0: the positional card, or the new one).
