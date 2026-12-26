@@ -368,6 +368,111 @@ fn m13b_upgrade_print_p_differs() {
     );
 }
 
+/// One wallet makes one card, however its md1 spells the origin paths: the
+/// standard path left out or written, one path shared or repeated for each
+/// key, a base path that an override hides. The card holds the shared form
+/// where all paths are equal, else one path for each key, and no override.
+#[test]
+fn m13b_upgrade_writes_one_path_form() {
+    use md_codec::{Descriptor, OriginPath, PathComponent, PathDeclPaths};
+    let path = |c: &[u32]| OriginPath {
+        components: c
+            .iter()
+            .map(|&value| PathComponent {
+                hardened: true,
+                value,
+            })
+            .collect(),
+    };
+    const SAYS: &str = "its origin paths are written in the one form `upgrade` writes (the shared path where all are equal, else one path for each seat)";
+    let check =
+        |u: &Up, spelled: Vec<(PathDeclPaths, Vec<(u8, OriginPath)>)>, want: PathDeclPaths| {
+            let mut cards = Vec::new();
+            for (paths, over) in spelled {
+                let mut d: Descriptor = u.descriptor();
+                d.path_decl.paths = paths.clone();
+                d.tlv.origin_path_overrides = (!over.is_empty()).then(|| over.clone());
+                let (bytes, bits) = md_codec::encode_payload_unadmitted(&d).expect("payload");
+                let s = md_codec::codex32::wrap_payload(&bytes, bits).expect("md1");
+                let mut a = u.args();
+                a[1] = s;
+                let o = mr(&a);
+                ok(&o);
+                let c = minted_card(&o, u.network);
+                let made = c.descriptor();
+                assert_eq!(made.path_decl.paths, want, "{paths:?} {over:?}");
+                assert_eq!(made.tlv.origin_path_overrides, None, "{paths:?} {over:?}");
+                if paths == want && over.is_empty() {
+                    has(&o, "P equals the md1 card's payload bits");
+                } else {
+                    has(&o, SAYS);
+                    has(&o, "your card declares its origin paths in another form");
+                }
+                cards.push((c.set_id().to_hex(), c.digest().to_hex()));
+            }
+            cards.dedup();
+            assert_eq!(cards.len(), 1, "one wallet, one card: {cards:?}");
+        };
+    // One key at its standard path.
+    let std84 = path(&[84, 0, 0]);
+    let mut u = Up::new("wpkh(@0)");
+    u.network = Network::Main;
+    u.paths = Paths::SharedAt(mr_codec::hot::derivation_path(&std84));
+    let shared = PathDeclPaths::Shared(std84.clone());
+    check(
+        &u,
+        vec![
+            (shared.clone(), vec![]),
+            (PathDeclPaths::Shared(path(&[])), vec![]),
+            (PathDeclPaths::Divergent(vec![std84.clone()]), vec![]),
+            (
+                PathDeclPaths::Shared(path(&[49, 0, 7])),
+                vec![(0, std84.clone())],
+            ),
+        ],
+        shared,
+    );
+    // Two keys at one path, not the wrapper's standard one.
+    let one = path(&[48, 1, 0, 2]);
+    let mut u = oh();
+    u.paths = Paths::Shared;
+    let shared = PathDeclPaths::Shared(one.clone());
+    check(
+        &u,
+        vec![
+            (shared.clone(), vec![]),
+            (
+                PathDeclPaths::Divergent(vec![one.clone(), one.clone()]),
+                vec![],
+            ),
+            (
+                PathDeclPaths::Shared(path(&[48, 1, 9, 2])),
+                vec![(0, one.clone()), (1, one.clone())],
+            ),
+        ],
+        shared,
+    );
+    // Two keys at two paths.
+    let two = [path(&[48, 1, 0, 2]), path(&[48, 1, 1, 2])];
+    let u = oh();
+    let each = PathDeclPaths::Divergent(two.to_vec());
+    check(
+        &u,
+        vec![
+            (each.clone(), vec![]),
+            (
+                PathDeclPaths::Shared(two[0].clone()),
+                vec![(1, two[1].clone())],
+            ),
+            (
+                PathDeclPaths::Divergent(vec![two[0].clone(), path(&[7])]),
+                vec![(1, two[1].clone())],
+            ),
+        ],
+        each,
+    );
+}
+
 #[test]
 fn m13b_upgrade_convention_conversion_print() {
     // An md1 whose paths are the Refugium convention written out: the card

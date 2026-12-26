@@ -25,6 +25,14 @@ What guards money:
 
 The rest:
 
+- `mr upgrade` writes the key paths of the md1 card inside its card in one form: the shared path where all seats have the
+  same one, else one path for each seat, with no separate override. The same wallet given in another spelling now gives
+  the same card. A card that an earlier release made from another spelling stays valid and is read as before; a re-mint of
+  it by this release has another set id and digest, and says that the paths are written in the one form.
+- The format specification (`design/SPEC_refugium_mr1.md`) can be read alone: it names the revision of the `md1` text
+  that a card embeds, says which values version 1 fixes, and says what the digest does not prove.
+- A frozen file of 500 cards with the scripts, waits and addresses of 2,160 members is run by a test, so that a change of
+  a library cannot change what an engraved card means.
 - `mr export` exits 8, not 2, when the only thing missing is the choice that `--try-seatings` makes.
 - Printed commands that stopped for want of an input now run as printed:
   - The worked example of "The first sitting" (`mr procedure the-first-sitting`) gives the tip, the answer about other

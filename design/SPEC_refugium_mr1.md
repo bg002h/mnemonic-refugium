@@ -11065,6 +11065,28 @@ their own seed and those plates.
 - **Prefix `mr`** (strings `mr1…`). Checked 2026-09-27 against SLIP-0173
   master: `md`, `mk`, `ms` are registered, `mr` and `mt` are not. Both
   were filed for registration on 2026-10-04 (§9 Q7).
+- **The text that defines the carried payload.** P is an md1 payload, and
+  this specification does not repeat md1's grammar. It is the BIP draft
+  `bip/bip-mnemonic-descriptor.mediawiki` of
+  https://github.com/bg002h/descriptor-mnemonic at commit
+  `e78bfdbb50288506172292af3376ddee7e6c244b`, the revision of md-codec
+  this release builds with (`Cargo.toml`). Its *Bytecode layer* gives the
+  7-bit header, the path and use-site declarations, the operator tags and
+  their bodies, the TLV section and the **LP4-ext varint**, which is the
+  "md1 varint" of the header fields below; its *Round-trip canonical form*
+  and *Decoder canonical-form validators* give the canonical form. The
+  draft leaves the recipe of the `UNSPENDABLE(liana)` key to another file;
+  §4 below gives it. The program text is in this repository,
+  `vendor/md-codec`. **A reader of an `mr1` card needs both texts**: keep
+  a copy of both.
+- **What version 1 fixes.** Every value and rule of §3 to §5 that a card
+  is written or read by stands as it is written here, whatever mark
+  stands beside it: *default* or *open* says who wrote it first, not that
+  it can change. Version 1 has no spare bit: its header flags, presets 0
+  and 1, opcodes 0 to 9, bundle kinds 0 to 2 and three TLV tags are all
+  there is, and a reader refuses anything else. Every later addition is
+  version 2, which a program that reads version 1 names and refuses; it
+  never passes over what it does not know.
 - **Layout:** an epoch header, **padded to a 5-bit boundary**, followed by the
   **md1 payload bits verbatim** (md1's own 7-bit header, path declarations,
   tree, TLVs), in their canonical form P (below; under the path
@@ -11093,8 +11115,8 @@ their own seed and those plates.
   the run.
 - **Shapes: one card per seed set** (fold I; one card, many shapes,
   addendum cards later, before v1.0: ruled, owner, 2026-10-07 04:28 UTC,
-  "1, 2, and 4"; the caps and the layout below *default*). A card has K
-  shapes (1 … 8, *default*), each a complete wallet set as a one-shape
+  "1, 2, and 4"; the caps and the layout below stand). A card has K
+  shapes (1 … 8), each a complete wallet set as a one-shape
   card is: template, slot table, deltas, anchors, own-wallet marks,
   guardrails run against its own slot 0. All shapes share **one seat
   list** (m seats, m ≤ 32), one seat map, one bundle list, one purpose
@@ -11151,7 +11173,7 @@ their own seed and those plates.
 
   ```
   card  := header ‖ pad to 5 bits ‖ P_0 ‖ … ‖ P_{K−1} ‖ final pad
-  header: version 5 bits = 1 (SPEC_versioning_v0_1.md), then chunk flag 1 bit = 0
+  header: version 5 bits = 1 (*Version* below), then chunk flag 1 bit = 0
           card flags 8 bits: horizon(0), successor(1), addendum(2), shape-table(3),
                              bundle(4), path-convention(5), rounds(6), seat=letter(7)
           horizon 6 bits: 5, then the high bit  iff horizon flag
@@ -11198,15 +11220,21 @@ their own seed and those plates.
   the new card format as version 1, reopening your version-0 ruling?"
   the owner typed "Keep 0". So §9 Q1's version 0 stands as ruled on
   2026-10-04 and is not reopened; the 3-bit field is written 0, and
-  every other value is refused as today. (Superseded by
-  `SPEC_versioning_v0_1.md`: the field is 5 bits, value 1.) **No pre-release card exists
+  every other value is refused as today. (Superseded: the field is 5
+  bits, the whole first symbol, value 1; 0 is unassigned. A reader checks
+  the version of every string, in the order given, before the chunk flag
+  and before any field, and refuses one it does not read, older or newer:
+  "mr1 version <N> is not one this release reads (it reads 1)". In a
+  chunk set the version of the joined content must be the strings' own,
+  checked before the set id is recomputed, else "mr1: the strings say
+  version <A> and their content says version <B>".) **No pre-release card exists
   outside the signet test set**, so the build carries no text for an
   old card. **The signet test cards are re-made** with the new build
   (the M15 rehearsal's cards and plates, test coins only, nothing to
   sweep), and the old build is retired with them: the old and new
   layouts share one version value, so a signet card from before this
   change must not be kept (it would decode at shifted offsets).
-  **Shape block k** (*default*): (a) 6 shape flags: delta_blocks,
+  **Shape block k**: (a) 6 shape flags: delta_blocks,
   delta_seconds, anchor_height, anchor_time, preset, own-wallet; (b)
   delta_blocks, md1 varint, iff its flag; (c) delta_seconds, 32 bits,
   iff its flag; (d) anchor_height, md1 varint, iff its flag; (e)
@@ -11230,12 +11258,12 @@ their own seed and those plates.
   review r1 I-8). Each P_k
   keeps the 20,480-bit cap (below; `identity.rs` `check_p`) and the card
   its 64-chunk cap; `create` refuses past either with the capacity text
-  per shape (*default*). A K ≥ 2 card is chunked as any card is, only
+  per shape. A K ≥ 2 card is chunked as any card is, only
   when it does not fit one string; measured at the fold I build (build
   readings of fold I, item (3)): journey J3's card, three shapes over
   seven seats, is 4 chunks, J4's, two shapes, 2 chunks, and the largest
   P_k is 1.8 % of its cap.
-  **Canonical form** (*default*; decode refuses each; rules 1, 2, 4, 5
+  **Canonical form** (decode refuses each; rules 1, 2, 4, 5
   and 9 as fold J, slice J1, writes them, §5d): 1 the successor and
   addendum flags both set; the addendum flag without the
   shape-table flag; the successor or the addendum flag without the
@@ -11291,7 +11319,7 @@ their own seed and those plates.
   keys of a `sortedmulti` were sorted: "shape <k>: the card stores this
   template as <template>; every template of this shape printed from here on
   is the stored one") (errata E122).
-  **Identity** (*default*; it replaces the preimages of *Identity* and
+  **Identity** (it replaces the preimages of *Identity* and
   *Card digest* below). Set id `SHA-256("mr1/set" ‖ B)` cut to 64 bits,
   B = the header re-encoded with the horizon, bundle, seat-letter and
   every shape's own-wallet flag cleared, the horizon field, m, the seat
@@ -11348,10 +11376,12 @@ their own seed and those plates.
   convention: this md1 card's origin paths are not the Refugium path
   convention, so `upgrade` cannot reserve room for later shapes on it"
   (build readings of fold I, item (11)).
-- **Header fields, in order:** a format version (**5 bits**, the
+- **Header fields, in order:** (the order and the flag places of the time
+  before fold I, now void: they are those of *The card's grammar* above;
+  this item keeps what each field means) a format version (**5 bits**, the
   whole first symbol, this release writing **version 1**; no number is
   reserved, and a reader refuses a version it does not read, naming it,
-  `SPEC_versioning_v0_1.md`); the **chunked flag** (1 bit, 0 on a
+  *Version* above); the **chunked flag** (1 bit, 0 on a
   single string, *Chunked form* below); a
   presence flag for each
   delta, each anchor, the horizon, the reserved successor flag (0, below),
@@ -11721,7 +11751,8 @@ their own seed and those plates.
   which §4's use-site rule refuses. On a card with the path-convention
   flag, OriginPathOverrides is refused too (D): the convention decides
   every path. Any other tag is refused (D),
-  and md-codec refuses it by name (SPEC_versioning_v0_1.md T3): a tag that
+  and md-codec refuses it by name ("md1 field 0x<hh> is not one this
+  release reads"): a tag that
   changes derivation (as 0x03 did) and that an older release or port
   ignored would make it derive different members from the same card. A new
   tag needs a new md1 payload version. P is never computed with md-codec's admitting encoder
@@ -11934,7 +11965,15 @@ with shapes, the card seat, §3 *Shapes*); and **r**
   the flag, the purpose number and the rounds instead, and says that P
   differs from the input bits. An md1 at any other purpose (BIP 84's
   `m/84'/0'/0'`, or the provisional 499' of cards minted before the
-  number was chosen) keeps its explicit paths. This refusal does not
+  number was chosen) keeps its explicit paths. md1 spells one wallet's
+  paths in several ways: the wrapper's standard path left out or written,
+  one path for all keys or one for each, a base path that an
+  OriginPathOverrides entry hides. A reader takes every spelling, and the
+  set id and the digest cover the spelling. **`upgrade` writes one:** each
+  path written out, once for all keys where all are equal, else one for
+  each key in seat order, and no OriginPathOverrides TLV; so one wallet
+  makes one card, and `upgrade` says that P differs when the md1 spells
+  them otherwise. The refusal of the convention written out does not
   look at the network (r19 M4): a funded md1 at `m/270028'/1'/…` used
   on mainnet cannot be upgraded, since with the flag clear the refusal
   fires and with the flag set the rebuilt paths use coin 0 and the
@@ -12066,8 +12105,8 @@ with shapes, the card seat, §3 *Shapes*); and **r**
     the constellation's rule that each format's domain separation lies
     in its own target residue, so no `mr` port can pass by reusing
     md-codec's `bch_verify_regular` with HRP `mr`, and the reading "as
-    md1" has one meaning. *(default: the new residue and its domain
-    string are this fold's choice, pending the owner.)*
+    md1" has one meaning. *(The residue and its domain string stand as
+    given here.)*
   - **Error correction** (r26 M3), mirroring md-codec (`bch.rs`,
     `bch_decode.rs`, `chunk.rs`'s `correct_chunks` and
     `decode_with_correction`, md-cli's `md repair`): every verb that
@@ -12341,7 +12380,9 @@ with shapes, the card seat, §3 *Shapes*); and **r**
     which decodes, though `create` writes such content as one string
     (the one-digest vector, *Card digest* below). This is the one
     non-canonical form decode admits: the physical form is not
-    canonicalised, only the count is (r36 N-5, r47 m3). Concrete
+    canonicalised, only the count is (r36 N-5, r47 m3). So one card can
+    stand on steel in two forms, with one set id and one digest, and
+    every reader of version 1 takes both. Concrete
     strings use the header layout closed at §9 Q1.
 - **Bit packing** (r12 M1). Wherever a hash preimage concatenates bit
   strings (the set id and the card digest, below), the bits are packed into bytes **most significant bit first**:
@@ -12432,6 +12473,13 @@ with shapes, the card seat, §3 *Shapes*); and **r**
   `total_bits` ≡ 0 (mod 8), so pad is empty; and (Q11 closed, *Chunked
   form* above) the same content as a single string and as a chunked
   card of 2 chunks, with one digest.
+  **What the digest is not.** It finds a slip: a card copied, typed or
+  made again with another content. At 64 bits it is no proof against
+  somebody who makes cards on purpose: two cards with one digest cost
+  about 2³² steps, a second card to a given one about 2⁶⁴. So compare a
+  card with the digest your own kit gives; a card and a digest that come
+  from one stranger prove nothing. The same holds for the set id, which
+  is 64 bits long too.
   Two cards with the same set id and different digests are different
   engravings, and only the digest tells them apart. `create` and `upgrade` print it
   beside the set id; `decode` and `verify` print it; `verify --digest D`
@@ -13498,7 +13546,7 @@ slots, then epoch-0 validity.
 > declares exactly the slots it wants, and the heir scans exactly those.
 > A preset modelled on the old table remains (§5b).
 
-**Branch.** A card declares S slots, 1 ≤ S ≤ 32 *(default for the cap:
+**Branch.** A card declares S slots, 1 ≤ S ≤ 32 *(the cap is
 the old table's scan budget)*. Member (e, s), 0 ≤ s < S, uses
 `/<c;c+1>/*` with `c = 2·(S·e + s)`. Slot 0 is always the template as
 written, so epoch 0 slot 0 is `<0;1>` and an ordinary md1 wallet is
@@ -13578,7 +13626,10 @@ descriptor tool accepts a miniscript lock above 2³¹ − 1 (rust-miniscript's
 produce one. **Both kinds stay, heights by default** (owner, 2026-09-28,
 §9 Q37): `create` suggests heights, and prints for a time delta that
 its set ends by 2038 in this release. The card's time fields are 32 bits
-wide (§3), so lifting the 2038 bound later needs no new field widths.
+wide (§3), so lifting the 2038 bound later needs no new field widths. It
+is a change of version 2 all the same: it moves the epoch from which a
+member is invalid, and a program that reads version 1 would call such a
+member ended.
 Height sets run far longer (`after(900000)`, Δ = 52,560:
 epochs 0 … 9,495). A row with a positive j (shift, to-deadline,
 add-deadline) or one that produces a time lock in a height set ends only
@@ -13671,8 +13722,8 @@ open refusal and the deadline guardrail again, as on a `create`d card.
 
 A template has U units, 1 ≤ U ≤ 16 (D) *(the operator's 16-branch cap,
 now counted over every unit rather than lock-bearing branches only,
-because a slot can remove a branch or add a lock to one that has none;
-default)*: a template with a branch has at least one, and one without has
+because a slot can remove a branch or add a lock to one that has
+none)*: a template with a branch has at least one, and one without has
 its root unit. A whole-script root unit takes add-wait and add-deadline
 (below), except on a `sortedmulti` (below); the root unit of a template
 with branches takes neither. A script-less root unit has no script for
@@ -13719,8 +13770,8 @@ their kind's minimum.
 These are accepted, so a row carrying one, beside other operations,
 derives the same members as that row with keep there, under other
 bytes and another set id; two such cards are two sets. The `open`
-refusal above covers only a unit with no lock. Refusing these (P, or D
-where the template decides it) is *open* for the owner.
+refusal above covers only a unit with no lock. A card that holds one is
+read: version 1 does not refuse it.
 
 **Evaluation.** All lock arithmetic is in signed 64-bit integers, and a
 lock's kind always comes from the lock (and the swap that made it), never
@@ -14085,7 +14136,7 @@ unchanged, r148 N-7), so lowering one site never changes another's
 needs. X's last opcode, which the `and_n` and `and_v` sites read, and
 its base type, which the `and_v` site reads, are read on the **written**
 X, after every site inside X is lowered: sites are lowered from the
-leaves up (*default* reading, as the harness's `lower.py` does; build
+leaves up (as the harness's `lower.py` does; build
 question of 2026-10-05). Lowering keeps every node's base type, so only
 X's last opcode can differ between the two readings: a site on X's
 `and_v` spine (X, and while the node is an `and_v`, its last child,
@@ -14136,7 +14187,7 @@ one set of in-range values each of its lock's kind (such as each lock at
 its kind's minimum), and the result holds at every valid epoch of the
 slot; the script limits grow with the epoch, *Rows must yield valid
 members* (above) judges them at E_s, and the written form is never
-larger in bytes or ops (*default* reading, the PR 40 build's). A
+larger in bytes or ops (the PR 40 build's reading). A
 written-form failure found by a check run once per slot names the slot,
 not an epoch, "mr: internal error (a bug): the written form of every
 valid member of slot <s> fails its type or sanity check; please report
@@ -14169,7 +14220,7 @@ epoch left out; §7 `mr units`). The per-site forms below are the spec's,
 from the consult's R-A with two corrections that keep every written form
 typed (the `and_v` site's B and no-u condition, and the `and_n` site's
 needs-u form; r147) and `or_i` read conservatively; where they differ
-from the consult, these govern (*default* detail of the owner's choice,
+from the consult, these govern (a detail of the owner's choice,
 r148 M-3).
 
 - *Needs* (BIP 379's type rules, read from the root down). The root's slot (a

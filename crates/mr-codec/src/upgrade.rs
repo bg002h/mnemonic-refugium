@@ -443,10 +443,29 @@ fn keyed_xpub(entry: &[u8; 65], path: &DerivationPath, network: Network) -> Resu
     })
 }
 
+/// Writes `d`'s origin paths in the one form a card of `upgrade` holds
+/// (spec §3 *Cards without the convention*): each key's resolved path
+/// written out, once for all where they are equal, else one for each key,
+/// and no OriginPathOverrides TLV. md1 spells one wallet's paths in several
+/// ways, and a set id covers the payload, so without this one wallet would
+/// make cards that differ.
+fn one_path_form(d: &mut Descriptor) -> Result<(), Error> {
+    let paths = card::resolved_paths(d)?;
+    d.path_decl.paths = match paths.split_first() {
+        Some((first, rest)) if rest.iter().all(|p| p == first) => {
+            md_codec::PathDeclPaths::Shared(first.clone())
+        }
+        _ => md_codec::PathDeclPaths::Divergent(paths),
+    };
+    d.tlv.origin_path_overrides = None;
+    Ok(())
+}
+
 /// The payload the new card embeds (spec §7 `upgrade`): the md1's decoded
 /// payload, with the convention's paths (and no OriginPathOverrides TLV)
-/// when its paths are the convention written out, and the Fingerprints TLV
-/// `add` when the md1 lacked one.
+/// when its paths are the convention written out, else its origin paths in
+/// one form ([`one_path_form`]), and the Fingerprints TLV `add` when the md1
+/// lacked one.
 pub fn payload(
     md1: &Admitted,
     add: Option<&[Fingerprint]>,
@@ -457,6 +476,8 @@ pub fn payload(
         let r = md1.rounds_field();
         d = card::with_convention_paths(&d, r.as_deref(), network)?;
         d.tlv.origin_path_overrides = None;
+    } else {
+        one_path_form(&mut d)?;
     }
     if let Some(fps) = add {
         if d.tlv.fingerprints.is_none() {
@@ -479,6 +500,13 @@ pub fn p_differs(input: &Md1Input, md1: &Admitted, fingerprints_added: bool) -> 
         out.push(
             "the path convention's flag, purpose number and rounds replace its origin paths (§3)",
         );
+    } else {
+        let mut d = md1.descriptor.clone();
+        if one_path_form(&mut d).is_ok() && d != md1.descriptor {
+            out.push(
+                "its origin paths are written in the one form `upgrade` writes (the shared path where all are equal, else one path for each seat)",
+            );
+        }
     }
     if fingerprints_added {
         out.push("a Fingerprints TLV is added");
