@@ -49,6 +49,11 @@ pub fn mk_flags(ties: &[[u8; 4]]) -> String {
         .join(" ")
 }
 
+/// Whether `line` holds a `mk encode` command for an untied plate.
+pub(crate) fn mints_untied(line: &str) -> bool {
+    line.contains("mk encode ") && line.contains(" --untied")
+}
+
 /// The tie of one shape, or why there is none.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ShapeTie {
@@ -713,5 +718,42 @@ impl Judged {
         } else {
             Said::Fine
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::mints_untied;
+    use bitcoin::bip32::{Xpriv, Xpub};
+
+    /// TRACE `wallet_tie_line_sees_untied_plate_with_coin_flag`: the wallet-tie
+    /// line finds a `mk encode` line for an untied plate by the command and
+    /// `--untied`, whatever stands after that word.
+    #[test]
+    fn wallet_tie_line_sees_untied_plate_with_coin_flag() {
+        let secp = bitcoin::secp256k1::Secp256k1::new();
+        // BIP-32's published test vector 1.
+        let seed: [u8; 16] = std::array::from_fn(|i| i as u8);
+        let master = Xpriv::new_master(bitcoin::NetworkKind::Test, &seed).expect("key");
+        let xpub = Xpub::from_priv(&secp, &master);
+        let line = |path: &str, ties: &[[u8; 4]]| {
+            let path = path.parse().expect("path");
+            let cmd = crate::plates::mint_command(&xpub, None, &path, ties);
+            format!("kit mk1 plate for seat @0: {cmd} (kit bob)")
+        };
+        let flagged = line("m/48'/0'/0'/2'", &[]);
+        assert!(
+            flagged.contains(" --untied --accept-coin-type-mismatch`"),
+            "{flagged}"
+        );
+        assert!(mints_untied(&flagged), "{flagged}");
+        let plain = line("m/48'/1'/0'/2'", &[]);
+        assert!(mints_untied(&plain), "{plain}");
+        for path in ["m/48'/0'/0'/2'", "m/48'/1'/0'/2'"] {
+            let tied = line(path, &[[1, 2, 3, 4]]);
+            assert!(!mints_untied(&tied), "{tied}");
+        }
+        // A sentence about the flag is no command.
+        assert!(!mints_untied(super::SHORTER_PLATE));
     }
 }

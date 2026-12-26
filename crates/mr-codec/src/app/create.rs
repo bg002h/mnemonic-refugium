@@ -4971,7 +4971,13 @@ fn run_numbered(
     for s in &strings {
         r.line(format!("  {s}"));
     }
-    r.line(card_ties.line(public_plates.iter().any(|l| l.contains(" --untied`"))));
+    r.line(
+        card_ties.line(
+            public_plates
+                .iter()
+                .any(|l| mr_codec::ties::mints_untied(l)),
+        ),
+    );
     r.lines(tie_lines);
     r.line("(0, 0) md1 card:");
     for s in &md1.strings {

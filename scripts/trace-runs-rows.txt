@@ -1017,6 +1017,7 @@
 ["xrkk_hot_key_upgrade_refused", "not printed"]
 ["mixed_coin_type_several_seats", "not printed"]
 ["mixed_coin_type_bag_step_lines_run", "printed"]
+["wallet_tie_line_sees_untied_plate_with_coin_flag", "not printed"]
 ["sec_tl_member_for_spend_time_lock_at_tip", "printed"]
 ["m13a_create_ms1_secret_share_refused", "printed"]
 ["m13a_create_ms1_share_combine_runs", "printed"]
