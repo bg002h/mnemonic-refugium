@@ -1175,6 +1175,13 @@ impl Quorum {
             )),
         }
     }
+
+    /// The keys of path `p` as every line names them: this quorum
+    /// ([`Quorum::text`]), else all of them.
+    pub fn path_text(&self, p: &Path) -> String {
+        self.text(&p.keys, &|k| format!("@{k}"))
+            .unwrap_or_else(|| p.keys_text())
+    }
 }
 
 /// Path `p`'s quorum read from the tree, with no enumeration: the seats of

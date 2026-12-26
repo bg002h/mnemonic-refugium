@@ -611,7 +611,9 @@ fn fj3_kit_outputs_gain_only_j3_lines() {
     // base's before that (`g_unstage_rv10`). Errata E108: the re-mint note's
     // `--scheme NAME` is put back to `--template-preset NAME` before all of
     // them (`g_unstage_e108`), and errata E132's and E139's consents before
-    // that (`g_unstage_chain_consent`).
+    // that (`g_unstage_chain_consent`). First of all, the count of a path's
+    // keys in the first-receivable and opening lines is taken out
+    // (`g_unstage_quorum`).
     let text = std::fs::read_to_string(k_base_file())
         .expect("tests/fj3_base/kits.json (the RED step captures it)");
     let base: serde_json::Value = serde_json::from_str(&text).expect("json");
@@ -642,7 +644,10 @@ fn fj3_kit_outputs_gain_only_j3_lines() {
                                     name,
                                     &g_unstage_rv10(
                                         name,
-                                        &g_unstage_e108(&g_unstage_chain_consent(name, stripped))
+                                        &g_unstage_e108(&g_unstage_chain_consent(
+                                            name,
+                                            &g_unstage_quorum(stripped)
+                                        ))
                                     )
                                 )
                             )))
@@ -773,6 +778,40 @@ fn g_unstage_e101(text: &str) -> String {
 /// still fails the hash.
 const G_E102_VECTOR: &str = "vector/m10a_kit_vec_heir_older2400_passes.json";
 const G_E102_TEXT: &str = "from 2026-08-17 (time lock), and ";
+
+/// The kit notes' first-receivable line and `create`'s opening lines before
+/// they gave the count of a path's keys: "2 of @0, @1, @2" is "@0, @1, @2".
+fn g_unstage_quorum(text: &str) -> String {
+    let uncounted = |s: &str| -> String {
+        let mut parts = s.split(" of @");
+        let mut out = parts.next().unwrap_or_default().to_owned();
+        for p in parts {
+            let digits = out.len() - out.trim_end_matches(|c: char| c.is_ascii_digit()).len();
+            if digits == 0 {
+                out.push_str(" of ");
+            }
+            out.truncate(out.len() - digits);
+            out.push('@');
+            out.push_str(p);
+        }
+        out
+    };
+    text.split('\n')
+        .map(|l| {
+            if let Some((a, b)) = l.split_once("the first receivable at this run's tip: ") {
+                format!(
+                    "{a}the first receivable at this run's tip: {}",
+                    uncounted(b)
+                )
+            } else if l.contains(" path opens at ") || l.contains(" path is estimated to open ") {
+                uncounted(l)
+            } else {
+                l.to_owned()
+            }
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+}
 
 /// Errata E132: AH is made with `--hot-cold-seed` (@0 spends alone on HN),
 /// which each of its re-mint notes lists. Errata E139: UK and U are

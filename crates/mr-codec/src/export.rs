@@ -1056,10 +1056,7 @@ pub fn member_unlocks(
         };
         // The quorum the role table shows ("3 of @0, …"), else the keys
         // (errata E52 R2-23).
-        let keys = q
-            .text(&p.keys, &|k| format!("@{k}"))
-            .unwrap_or_else(|| p.keys_text());
-        parts.push(format!("{keys} {when}"));
+        parts.push(format!("{} {when}", q.path_text(&p)));
     }
     Ok(parts.join("; "))
 }

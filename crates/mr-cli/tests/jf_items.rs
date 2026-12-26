@@ -3976,6 +3976,73 @@ fn jfm_create_kit_network_and_opening() {
     );
 }
 
+/// The kit notes and the opening lines of `create` say how many keys a path
+/// needs, not only which: a 2-of-3 that decays to 1 is not a 3-of-3 that
+/// decays to 2. The kit line names each path as `mr export` labels the member.
+#[test]
+fn jfm_create_paths_name_the_quorum() {
+    const THREE: &str = "@0, @1, @2";
+    let wait = "each UTXO's confirmation + 52,560 blocks (328 to 402 days)";
+    let decays =
+        |k: usize, lock: &str| format!("wsh(thresh({k},pk(@0),s:pk(@1),s:pk(@2),sln:{lock}))");
+    let head = "member (0, 0), the first receivable at this run's tip: ";
+    for (template, want) in [
+        (
+            "wsh(multi(2,@0,@1,@2))".to_owned(),
+            format!("2 of {THREE} any time"),
+        ),
+        (
+            decays(2, "older(52560)"),
+            format!("2 of {THREE} any time; 1 of {THREE} {wait}"),
+        ),
+        (
+            decays(3, "older(52560)"),
+            format!("{THREE} any time; 2 of {THREE} {wait}"),
+        ),
+    ] {
+        let o = c13::Cr::new(&template).run();
+        c13::ok(&o);
+        let t = out(&o).replace("\r\n", "\n");
+        let kits: Vec<&str> = t
+            .lines()
+            .filter_map(|l| l.trim_start().strip_prefix(head))
+            .collect();
+        assert!(!kits.is_empty(), "{t}");
+        for l in kits {
+            assert_eq!(l, want, "{template}");
+        }
+        let card = c13::minted(&o, mr_codec::Network::Testnet);
+        let map = mr_codec::paths::CardSeatMap::new(vec![0, 1, 2]);
+        let ev = card.evaluator();
+        assert_eq!(
+            mr_codec::export::member_unlocks(ev, 0, 0, None, &map).expect("a member"),
+            want,
+            "{template}"
+        );
+    }
+    // The opening line of `create`, for a height and for a wait.
+    for (lock, axis, tail) in [
+        (
+            "after(1260000)",
+            &["--delta-blocks", "52560"][..],
+            "(block 1,260,000)",
+        ),
+        ("older(52560)", &[][..], wait),
+    ] {
+        for (k, keys) in [(2, format!("1 of {THREE}")), (3, format!("2 of {THREE}"))] {
+            let o = c13::Cr::new(&decays(k, lock)).with(axis).run();
+            c13::ok(&o);
+            let t = all(&o).replace("\r\n", "\n");
+            let start = format!("slot 0: the {keys} path is estimated to open between ");
+            assert!(
+                t.lines()
+                    .any(|l| l.starts_with(&start) && l.ends_with(tail)),
+                "{start}: {t}"
+            );
+        }
+    }
+}
+
 #[test]
 fn jfm_create_all_twelve_word_seeds_named() {
     // J1: two 12-word seeds are named in one refusal, with every flag.

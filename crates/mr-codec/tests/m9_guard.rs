@@ -2124,7 +2124,7 @@ fn m9_guard_lockup() {
         v.lines,
         vec![
             "slot 1 is a lock-up: no path spends without a lock, while slot 0 has one".to_owned(),
-            "the @0, @1, @2 path is estimated to open between 2023-12-13 and 2023-12-16 (block \
+            "the 2 of @0, @1, @2 path is estimated to open between 2023-12-13 and 2023-12-16 (block \
              1,204,320) for a deposit at the tip: each UTXO's confirmation + 4,320 blocks (27 \
              to 33 days)"
                 .to_owned(),

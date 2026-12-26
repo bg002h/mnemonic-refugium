@@ -277,8 +277,8 @@ fn fi_final_first_receivable_line_per_shape() {
         .map(str::trim_start)
         .collect();
     let want = [
-        "shape 0: member (0, 0), the first receivable at this run's tip: @0, @1, @2 any time; @3 each UTXO's confirmation + 52,560 blocks (328 to 402 days)",
-        "shape 1: member (0, 0), the first receivable at this run's tip: @0, @1, @2, @4, @5 any time; @6 each UTXO's confirmation + 52,560 blocks (328 to 402 days)",
+        "shape 0: member (0, 0), the first receivable at this run's tip: 2 of @0, @1, @2 any time; @3 each UTXO's confirmation + 52,560 blocks (328 to 402 days)",
+        "shape 1: member (0, 0), the first receivable at this run's tip: 3 of @0, @1, @2, @4, @5 any time; @6 each UTXO's confirmation + 52,560 blocks (328 to 402 days)",
         "shape 2: member (0, 0), the first receivable at this run's tip: @4, @5 any time; @3 each UTXO's confirmation + 52,560 blocks (328 to 402 days)",
     ];
     assert_eq!(carol, want, "{text}");

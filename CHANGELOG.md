@@ -4,6 +4,10 @@
 
 What guards money:
 
+- **The kit notes say how many keys a path needs.** The line "the first receivable at this run's tip" in every kit, and
+  the lines of `mr create` and `mr upgrade` that say when a path opens, listed the keys of a path and left out the count:
+  a 2-of-3 that decays to 1 read "@0, @1, @2" for both paths, as if all three were needed. They now read "2 of @0, @1,
+  @2" and "1 of @0, @1, @2", as `mr export` does. Print the kit notes of a decaying or k-of-n wallet again.
 - **A passphrase outside 1 to 100 printable ASCII characters makes nothing new any more.** `mr create`, `mr upgrade`,
   `mr create --root -` and `mr root` refuse it, exit status 8, and no flag lifts that; `mr-sitting` asks for it again.
   Before, a wallet could be made with a passphrase that holds a tab, and `mr verify`, `mr member`, `mr address` and

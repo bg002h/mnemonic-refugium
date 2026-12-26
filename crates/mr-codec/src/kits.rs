@@ -787,14 +787,6 @@ impl View<'_> {
         self.ev.walk().root.key_order(&mut own);
         self.card(&own.into_iter().collect())
     }
-
-    /// `text` (in this shape's own `@j`) with each `@j` as its card seat.
-    fn in_card(&self, text: &str) -> String {
-        match self.map {
-            None => text.to_owned(),
-            Some(m) => crate::card::in_card_seats(text, m),
-        }
-    }
 }
 
 /// What the kits need from a card and a run.
@@ -5434,11 +5426,15 @@ fn run_lines(
             continue;
         };
         let tip = card.ctx.tip;
-        let paths: Vec<String> = sh
-            .ev
-            .member_paths(e, 0)?
+        // In card seats, as `export::member_unlocks`: "2 of @0, @1, @2", never
+        // the keys alone, which reads as all of them.
+        let mut sets = sh.ev.member_key_sets(e, 0)?;
+        if let Some(m) = sh.map {
+            sets = crate::paths::CardSeatMap::new(m.to_vec()).key_sets_to_card(&sets);
+        }
+        let paths: Vec<String> = sets
             .iter()
-            .map(|p| {
+            .map(|(p, q)| {
                 // Each kind's latest lock: the path opens when all have.
                 let most = |k: LockKind| {
                     p.locks
@@ -5469,7 +5465,7 @@ fn run_lines(
                 if when.is_empty() {
                     when.push("any time".to_owned());
                 }
-                format!("{} {}", sh.in_card(&p.keys_text()), when.join(" and "))
+                format!("{} {}", q.path_text(p), when.join(" and "))
             })
             .collect();
         out.push(card.tagged(

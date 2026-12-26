@@ -1853,15 +1853,15 @@ pub fn is_lockup(ev: &Evaluator, s: usize) -> Result<bool, Error> {
 }
 
 /// Each path's opening at epoch e for a deposit at the tip, one line per
-/// path: `@0, @1: opens at height 1,260,000 (≈ 2029-04-02)` (the lock-up and
+/// path, with its quorum: `the 2 of @0, @1, @2 path opens at …` (the lock-up and
 /// far-lock prints; dates at 9 minutes per block), a path with a relative
 /// lock adding "for a deposit at the tip: each UTXO's confirmation + N
 /// blocks".
 pub fn opening_lines(ev: &Evaluator, e: u64, s: usize, tip: Tip) -> Result<Vec<String>, Error> {
     Ok(ev
-        .member_paths(e, s)?
+        .member_key_sets(e, s)?
         .iter()
-        .map(|p| path_opening(p, tip).0)
+        .map(|(p, q)| path_opening(p, &q.path_text(p), tip).0)
         .collect())
 }
 
@@ -1869,8 +1869,8 @@ pub fn opening_lines(ev: &Evaluator, e: u64, s: usize, tip: Tip) -> Result<Vec<S
 /// opening** in unix seconds (spec §6 *Late unlocks are refused*: the first
 /// date of the line, the band's early edge for a height above the tip, the
 /// date of a time), `None` for a path with no lock or whose locks the tip
-/// has reached.
-fn path_opening(p: &Path, tip: Tip) -> (String, Option<i128>) {
+/// has reached. `keys` names the path's keys.
+fn path_opening(p: &Path, keys: &str, tip: Tip) -> (String, Option<i128>) {
     let axis = axis_of(&p.locks);
     let at = opening(&p.locks, axis, Rate::Fast, tip).at(tip_on(axis, tip));
     // A relative lock opens at each deposit's confirmation plus its wait:
@@ -1886,8 +1886,7 @@ fn path_opening(p: &Path, tip: Tip) -> (String, Option<i128>) {
         // Form P (the date band): the path's opening, a height above the
         // tip.
         let line = format!(
-            "the {} path is {} (block {}){per}",
-            p.keys_text(),
+            "the {keys} path is {} (block {}){per}",
             tip::band_phrase("estimated to open", at, tip),
             tip::fmt_int(at)
         );
@@ -1896,8 +1895,7 @@ fn path_opening(p: &Path, tip: Tip) -> (String, Option<i128>) {
         return (line, Some(early));
     }
     let line = format!(
-        "the {} path opens at {}{per}",
-        p.keys_text(),
+        "the {keys} path opens at {}{per}",
         axis_value(axis, at, tip)
     );
     let earliest = (axis == Axis::Time && at > i128::from(tip.time)).then_some(at);
@@ -1945,8 +1943,8 @@ pub struct LatePath {
 pub fn late_paths(ev: &Evaluator, e: u64, tip: Tip) -> Result<Vec<LatePath>, Error> {
     let mut out = Vec::new();
     for slot in 0..ev.slot_count() {
-        for p in ev.member_paths(e, slot)? {
-            let (line, opens) = path_opening(&p, tip);
+        for (p, q) in ev.member_key_sets(e, slot)? {
+            let (line, opens) = path_opening(&p, &q.path_text(&p), tip);
             if let Some(opens) = opens.filter(|u| *u >= LATE_UNLOCK_UNIX) {
                 out.push(LatePath { slot, opens, line });
             }
