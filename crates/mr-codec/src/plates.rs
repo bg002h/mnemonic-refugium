@@ -2703,9 +2703,10 @@ pub fn mint_command(
         None => "--privacy-preserving".to_owned(),
     };
     format!(
-        "`mk encode --xpub {xpub} {origin} --origin-path \"{}\" {}`",
+        "`mk encode --xpub {xpub} {origin} --origin-path \"{}\" {}{}`",
         show_path(path),
-        stub_flags(stubs)
+        stub_flags(stubs),
+        crate::network::coin_flag([path], xpub.network)
     )
 }
 

@@ -17160,7 +17160,12 @@ the header cleaner than a must-be-0 flag would. With it goes
   plates therefore depend on the `--role` inputs alone, and the
   Fingerprints TLV depends on neither (below). `create` prints the `mk
   encode` command for every plate, kit plates included (one per seat
-  any kit holds, §7 `create`; *default*, E51 item 2), the **total mk1
+  any kit holds, §7 `create`; *default*, E51 item 2; every `mk encode`
+  command printed with a concrete path, in any verb, and `member --as
+  md1`'s `md descriptor` commands end with ` --accept-coin-type-mismatch`
+  where a path in them has the coin type of the other network, `0'` or
+  `1'` after a first step of 44', 48', 49', 84', 86', 87', 352' or
+  270028': `mk` and `md` refuse it without, E148), the **total mk1
   plate count** over
   all kits, and the advice "never store an mk1 plate with its own seed's
   ms1 plate: they burn together, and together they give an offline test

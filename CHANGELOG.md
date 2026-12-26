@@ -47,8 +47,8 @@ The rest:
   - The printed `importdescriptors` and `rescanblockchain` calls carry `-rpcclienttimeout=0`. A rescan takes hours;
     without the option `bitcoin-cli` stops waiting after 15 minutes and says that the node is not running, while the
     node goes on. If you run a line that an earlier release printed, add the option.
-  - The `md encode` line that `mr upgrade` prints for a wrong master fingerprint ends with
-    `--accept-coin-type-mismatch` where a key path has the other network's coin type; `md` refuses it without.
+  - The `mk encode`, `md encode` and `md descriptor` lines end with `--accept-coin-type-mismatch` where a key path has the
+    other network's coin type; `mk` and `md` refuse them without.
 - `mr-sitting`: a new copy on paper that was answered `matches` is kept when a kit run stops before anything was put on
   the SeedHammer; `verify` asks for the plate "not from memory"; the print notes say which word of a line is the job and
   that a deleted page's data can stay on the disk; the list of backups names a skip only where it is offered; a wallet

@@ -433,7 +433,12 @@ pub fn run(
                 r.warn(w);
             }
             let (command, note) = md_lines(&md1.strings, network, &order, &sc, &seating, &keys);
-            output.extend(command);
+            let paths = sc.paths()?;
+            let coin = mr_codec::network::coin_flag(
+                order.iter().filter_map(|i| paths.get(usize::from(*i))),
+                network.to_bitcoin().into(),
+            );
+            output.extend(command.map(|c| c + coin));
             if let Some(n) = note {
                 r.note(n);
             }

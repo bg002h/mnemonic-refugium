@@ -205,6 +205,7 @@ pub fn mk_in_process(cmd: &str) -> Result<String, String> {
         return Err(format!("only `mk encode` is modelled: {cmd}"));
     }
     let (mut xpub, mut fp, mut path, mut pp) = (None, None, None, false);
+    let mut accept_coin = false;
     let mut stubs: Vec<String> = Vec::new();
     let mut it = rest.iter();
     while let Some(t) = it.next() {
@@ -240,6 +241,7 @@ pub fn mk_in_process(cmd: &str) -> Result<String, String> {
                 }
                 pp = true;
             }
+            "--accept-coin-type-mismatch" => accept_coin = true,
             other => return Err(format!("`{other}` is not modelled: {cmd}")),
         }
     }
@@ -272,6 +274,9 @@ pub fn mk_in_process(cmd: &str) -> Result<String, String> {
         .transpose()?;
     let path = DerivationPath::from_str(&path).map_err(|e| format!("--origin-path: {e}"))?;
     let xpub = Xpub::from_str(&xpub).map_err(|e| format!("--xpub: {e}"))?;
+    if crate::jf8_pr64::other_coin(&path, xpub.network.is_mainnet()) && !accept_coin {
+        return Err(format!("network mismatch (coin type): {cmd}"));
+    }
     let kc = mk_codec::KeyCard::new(stubs, fp, path, xpub);
     mk_codec::encode(&kc)
         .map(|v| v.join(" "))

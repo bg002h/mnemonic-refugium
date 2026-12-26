@@ -397,14 +397,7 @@ pub fn md_route(
     paths: &[DerivationPath],
     network: Network,
 ) -> String {
-    let coin = if paths
-        .iter()
-        .any(|p| crate::plates::coin_of(p).is_some_and(|c| c != network.coin_type()))
-    {
-        " --accept-coin-type-mismatch"
-    } else {
-        ""
-    };
+    let coin = crate::network::coin_flag(paths, network.to_bitcoin().into());
     let mut args = String::new();
     for (i, fp) in fps.iter().enumerate() {
         if let Some((_, x)) = keyed.iter().find(|(s, _)| usize::from(*s) == i) {

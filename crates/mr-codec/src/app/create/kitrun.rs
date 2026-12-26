@@ -564,7 +564,8 @@ pub fn mk_encode_cmd(pk: &PlateKey, stubs: &[[u8; 4]]) -> String {
         "`mk encode --xpub {} {origin} --origin-path \"{}\" {}`",
         pk.xpub,
         plates::show_path(pk.path),
-        plates::stub_flags(stubs)
+        plates::stub_flags(stubs),
+        mr_codec::network::coin_flag([pk.path], pk.xpub.network)
     )
 }
 
@@ -645,7 +646,13 @@ pub fn mk_encode_lines(
                         &ck.first_card,
                         &origin,
                         &plates::show_path(&ck.path),
-                        &plates::stub_flags(&ck.stubs),
+                        &format!(
+                            "{}{}",
+                            plates::stub_flags(&ck.stubs),
+                            keys.first().map_or("", |k| {
+                                mr_codec::network::coin_flag([&ck.path], k.xpub.network)
+                            })
+                        ),
                         ck.source,
                         &names,
                     )

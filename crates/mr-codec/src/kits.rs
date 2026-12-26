@@ -3862,9 +3862,11 @@ fn bag_step(
         };
         named.push(format!("@{i}"));
         commands.push(format!(
-            "`mk encode --xpub {xpub} {origin} --origin-path \"{}\" {}` for seat @{i}",
-            card.seat_path(i)?,
-            seat_stub_flags(card, i)
+        let path = card.seat_path(i)?;
+            "`mk encode --xpub {xpub} {origin} --origin-path \"{path}\" {}{}` for seat @{i}",
+            seat_stub_flags(card, i),
+            path.parse()
+                .map_or("", |p| crate::network::coin_flag([&p], xpub.network))
         ));
     }
     let from_md1 = if upgrade && !commands.is_empty() {
