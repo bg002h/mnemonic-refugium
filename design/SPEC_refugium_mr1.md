@@ -17136,12 +17136,14 @@ the header cleaner than a must-be-0 flag would. With it goes
   Fingerprints TLV depends on neither (below). `create` prints the `mk
   encode` command for every plate, kit plates included (one per seat
   any kit holds, §7 `create`; *default*, E51 item 2; every `mk encode`
-  command printed with a concrete path, in any verb, and `member --as
+  command printed with a concrete path, in any verb, every command of the
+  bag step's route, which writes `PATH` and is for a seat whose path `mr`
+  knows (one command per seat where the seats differ), and `member --as
   md1`'s `md descriptor` commands end with ` --accept-coin-type-mismatch`
-  where a path in them has the coin type of the other network, `0'` or
-  `1'` after a first step of 44', 48', 49', 84', 86', 87', 352' or
-  270028': `mk` and `md` refuse it without, E148), the **total mk1
-  plate count** over
+  where a path in them, or that seat's path, has the coin type of the
+  other network, `0'` or `1'` after a first step of 44', 48', 49', 84',
+  86', 87', 352' or 270028': `mk` and `md` refuse it without, E148), the
+  **total mk1 plate count** over
   all kits, and the advice "never store an mk1 plate with its own seed's
   ms1 plate: they burn together, and together they give an offline test
   of that seed's passphrase"; within one kit this holds by construction
@@ -20178,7 +20180,9 @@ the header cleaner than a must-be-0 flag would. With it goes
        --origin-fingerprint FP --origin-path "PATH" --untied`, XPUB and
        PATH the export's, FP the export's or the `00000000` the card
        declares for the seat (on a card without fingerprints,
-       `--privacy-preserving` in place of `--origin-fingerprint FP`);
+       `--privacy-preserving` in place of `--origin-fingerprint FP`; add
+       `--accept-coin-type-mismatch` when PATH is on purpose of the other
+       network and `mk` asks for it);
      - an md1 whose fingerprint for the seat is missing or differs from
        the export's: encode the md1 again with md, `md encode "TEMPLATE"
        --key @i=XPUB_i --fingerprint @i=FP_i … --network NETWORK`,

@@ -229,6 +229,8 @@ fn mr_line_without_all_keys_is_untied() {
     let o = mr(&["--help"]);
     let help = out(&o).split_whitespace().collect::<Vec<_>>().join(" ");
     assert!(help.contains("mint the mk1 plate again from it with `mk encode --xpub XPUB --origin-fingerprint FP --origin-path \"PATH\" --untied`"));
+    // The route takes a path, which may be of the other network.
+    assert!(help.contains("`--privacy-preserving` in place of `--origin-fingerprint FP`; add `--accept-coin-type-mismatch` when PATH is on purpose of the other network and `mk` asks for it);"));
     assert!(!help.contains("STUB"));
     // And the ready command for a record that a verb takes no key from.
     let fx = Fx::new(OH);

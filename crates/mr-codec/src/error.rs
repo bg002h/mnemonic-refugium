@@ -76,7 +76,9 @@ stop. For each seat it names:
      --origin-fingerprint FP --origin-path "PATH" --untied`, XPUB and
      PATH the export's, FP the export's or the `00000000` the card
      declares for the seat (on a card without fingerprints,
-     `--privacy-preserving` in place of `--origin-fingerprint FP`);
+     `--privacy-preserving` in place of `--origin-fingerprint FP`; add
+     `--accept-coin-type-mismatch` when PATH is on purpose of the other
+     network and `mk` asks for it);
    - an md1 whose fingerprint for the seat is missing or differs from
      the export's: encode the md1 again with md, `md encode "TEMPLATE"
      --key @i=XPUB_i --fingerprint @i=FP_i … --network NETWORK`,
