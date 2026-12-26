@@ -2182,6 +2182,12 @@ fn seatings(
     // nothing confirms (spec §18 item 6).
     if !unconfirmed.is_empty() {
         if !accept_unconfirmed {
+            // The seats nothing fills too, so one run names all that is owed.
+            for i in seating.missing() {
+                r.warn(format!(
+                    "{card_tag}seat @{i} has no key yet: give its mk1 plate or its seed too"
+                ));
+            }
             return Err(mr_codec::Error::ExportSeatsUnconfirmed {
                 seats: unconfirmed
                     .iter()

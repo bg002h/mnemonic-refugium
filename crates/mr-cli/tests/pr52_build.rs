@@ -129,7 +129,12 @@ fn pr52_create_plain_bare_sh_bodies_mint() {
     ] {
         let o = Cr::new(t).run();
         code(&o, 0);
-        let line = c13::line_starting(&o, "  the @0");
+        let who = if t.contains("multi") {
+            "  the 2 of @0, @1, @2 path"
+        } else {
+            "  the @0 path"
+        };
+        let line = c13::line_starting(&o, who);
         assert!(line.contains(&format!("path: {vb};")), "{t}: {line}");
         lacks(&o, "bare `sh()`");
         lacks(&o, "self-check");

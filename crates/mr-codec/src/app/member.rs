@@ -273,6 +273,7 @@ pub fn run(
         .iter()
         .map(|c| cost::PathCost {
             path: card_map.path_to_card(&c.path),
+            quorum: card_map.quorum_to_card(&c.quorum),
             weight_wu: c.weight_wu,
         })
         .collect();

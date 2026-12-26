@@ -631,12 +631,12 @@ fn passphrase_limit_root_refuses_child_warns() {
         (
             "TRE\tZOR",
             "holds a character at place 4 that is not printable ASCII",
-            "holds a character outside printable ASCII",
+            "holds a character at place 4 that is not printable ASCII (a tab)",
         ),
         (
             "caf\u{e9}",
             "holds a character at place 4 that is not printable ASCII",
-            "holds a character outside printable ASCII",
+            "holds a character at place 4 that is not printable ASCII",
         ),
         (
             long.as_str(),

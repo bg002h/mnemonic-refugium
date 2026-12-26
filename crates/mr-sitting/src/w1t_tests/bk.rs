@@ -198,6 +198,26 @@ fn ms_w1t_back_root_pass_grown_words() {
     );
 }
 
+/// A jump out of a typed backup check ends that block: a passphrase typed twice after it is
+/// asked for twice.
+#[test]
+fn practice_passphrase_after_a_jump_out_of_a_check() {
+    let mut d = Driver::practice("full-1");
+    d.enter_until("Check seed D from its backup", 200);
+    d.esc();
+    d.choose_label("  passphrase", 2);
+    d.keys(b"\r");
+    assert!(text(&d).contains(ROOT_PASS), "{}", d.rows_text());
+    // Enter takes the filled-in passphrase: the second one is asked for, not answered with nothing.
+    d.keys(b"c\r");
+    let t = text(&d);
+    assert!(
+        !t.contains("the two passphrases differ") && t.contains("the same passphrase again:"),
+        "{}",
+        d.rows_text()
+    );
+}
+
 /// Root 1's 237 coin flips (base `common::root_coins`).
 pub(super) const ROOT_COINS: &str = "HTTHTHTTHHTHTTTHTTHTHTTTHHTHTTHHTTHTHHHHTTHTTTHHTT|HHHHTHTHTHTTHTHTTHTTTTHTTTHHHHTTHHTHHTTHTTTTHHTTTT|HTHTTHTTHHHHTHHHHHTTTTHTHTTTHHHHTHTTHTHHTTTHHTHHHT|TTTHTHHHTHHHTTTHTHTTHHHTTHHTHHTTHTTHTTHHTHTTHHHTHT|HTHTHTTHHTTHTHHTTHTHTHTHHTHTTHTTHHTHT";
 

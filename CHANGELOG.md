@@ -41,7 +41,11 @@ What guards money:
   - A later card's kit that holds only kept seeds has the note on restoring an ms1 plate.
   - The closing list says to record the digest of a re-mint only once the check with the kit's own digest passed.
 - Release programs check every sum for overflow.
-- Typed seed words and dice rolls are wiped from the memory that reading them used.
+- Typed seed words, passphrases and dice rolls, and a passphrase file, are wiped from the memory that reading them used.
+- The cost lines and the lines about a shape's first and a far path say how many keys a path needs, "2 of @0, @1, @2", so
+  two paths of the same keys are told apart.
+- The warning about a passphrase outside 1 to 100 printable ASCII characters gives the place of the character, and names a
+  byte order mark, a line end and a tab.
 
 The rest:
 
@@ -69,6 +73,9 @@ The rest:
   "T8", "the move check" for "T21". `mr --help` says that a `§` number is a section of the format specification.
 - `mr-sitting kit-view` and `kit-write` name the way to a public kit file that Refugium Wallet has today.
 - `README.md`: install by tag, the Rust version, and `mr-finalize-sitting`, which `mr-sitting sit` needs.
+- `mr export` names the seats that have no key in the same run that refuses an unconfirmed seat.
+- `mr-sitting practice`: a passphrase typed again after a jump out of a plate check is compared as typed; a Tab in a
+  passphrase stays there too.
 - `mr-sitting`: a new copy on paper that was answered `matches` is kept when a kit run stops before anything was put on
   the SeedHammer; `verify` asks for the plate "not from memory"; the print notes say which word of a line is the job and
   that a deleted page's data can stay on the disk; the list of backups names a skip only where it is offered; a wallet

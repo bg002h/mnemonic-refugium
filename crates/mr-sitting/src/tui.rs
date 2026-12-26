@@ -415,6 +415,8 @@ pub struct Tui<P: Port = FdPort> {
     block_at: Option<usize>,
     seed_form: Option<seed_form::SeedForm>,
     seed_editing: bool,
+    /// The next answer keeps a Tab (a passphrase shown as it is typed).
+    tab: bool,
     seed_rows: Vec<usize>,
     /// The step the holder chose in the list (§T6).
     goto: Option<crate::steps::Id>,
@@ -525,6 +527,7 @@ impl<P: Port> Tui<P> {
             block_at: None,
             seed_form: None,
             seed_editing: false,
+            tab: false,
             seed_rows: Vec::new(),
             goto: None,
             prefill: None,
@@ -1038,6 +1041,7 @@ impl<P: Port> Tui<P> {
 
     /// One answer line. `hold`: ST-UI-01's Enter, kept off the screen.
     fn line(&mut self, hidden: bool, hold: bool) -> Option<Zeroizing<String>> {
+        let tab = std::mem::take(&mut self.tab) || hidden;
         if self.toggle.is_some() {
             // ST-PL-17's words screen: single keys (E-SIT-41).
             loop {
@@ -1061,10 +1065,10 @@ impl<P: Port> Tui<P> {
         self.draw();
         let t = loop {
             loop {
-                // A Tab in a hidden answer is a character of it, as on a terminal: dropped
+                // A Tab in a passphrase is a character of it, as on a terminal: dropped
                 // without a word, another passphrase than the typed one would be taken.
                 let key = self.key().map(|k| match k {
-                    Key::Tab if hidden => Key::Byte(b'\t'),
+                    Key::Tab if tab => Key::Byte(b'\t'),
                     k => k,
                 });
                 match key {
@@ -1337,6 +1341,10 @@ impl<P: Port> Ui for Tui<P> {
             self.valve_consent()?;
             line = self.line(false, false)?;
         }
+    }
+
+    fn keep_tab(&mut self) {
+        self.tab = true;
     }
 
     fn ask_hidden(&mut self) -> Option<Zeroizing<String>> {
@@ -1922,6 +1930,19 @@ mod plain_frame_tests {
         let mut t = Tui::with_port(port, true);
         let got = t.ask_hidden().expect("an answer");
         assert!(got.as_str() == "a\tb", "the Tab was dropped");
+        // Practice shows the passphrase, and keeps the Tab too.
+        let port = Typed {
+            keys: keys::parse(b"a\tb\ra\tb\r", 0).0.into(),
+            frames: std::rc::Rc::default(),
+        };
+        let mut t = Tui::with_port(port, true);
+        t.keep_tab();
+        let got = t.ask_z().expect("an answer");
+        assert!(got.as_str() == "a\tb", "the Tab was dropped");
+        assert!(
+            t.ask_z().expect("an answer").as_str() == "ab",
+            "one answer only"
+        );
     }
 
     /// Q3 (Brian 2026-12-03, reaffirmed 2026-12-04): `verify`'s plate form
@@ -1975,12 +1996,12 @@ mod plain_frame_tests {
             Zeroizing::new("first line".to_owned()),
             Zeroizing::new(long.trim_end().to_owned()),
         ];
-        t.model.input = Some(Zeroizing::new(b"ab".to_vec()));
+        t.model.input = Some(Zeroizing::new(b"xy".to_vec()));
         let f = t.frame_now();
         assert!(f.contains("REFUGIUM  /  VERIFY") && f.contains("first line"));
-        assert!(f.contains("ab"));
+        assert!(f.contains("xy"));
         t.model.hidden = true;
-        assert!(!t.frame_now().contains("ab"));
+        assert!(!t.frame_now().contains("xy"));
     }
 
     #[test]

@@ -39624,9 +39624,12 @@ gets it too), and then go on as without it (no exit code changes):
 "warning: seed <n>'s passphrase <why>, so it cannot go on a plate or
 into a new kit (those take 1 to 100 printable ASCII characters); this
 run uses it as given". <n> is the seed's position in `--seeds`; <why>
-is "is longer than 100 characters", "holds a character outside
-printable ASCII", or, when both hold, "is longer than 100 characters
-and holds a character outside printable ASCII". Characters are counted
+is "is longer than 100 characters", "holds a character at place
+<k> that is not printable ASCII", <k> the first such character's place
+from 1, or, when both hold, "is longer than 100 characters and holds a
+character at place <k> that is not printable ASCII"; " (a byte order
+mark)", " (a line end)" or " (a tab)" follows where that character is
+one of these, which no one sees (E149). Characters are counted
 as Unicode scalar values of the value as read (before NFKD). It prints
 once per seed per run (one value per seed, item 3 (j)), at item 2's
 step 8, after every value is read and before the run, in seed-position
@@ -39634,7 +39637,7 @@ order, so it prints whatever the run then does; in the parentage form,
 where item 11 (b) takes seed L's value. A passphrase of 1 to
 100 printable ASCII characters draws none; nothing else draws it (not
 `create`'s or `upgrade`'s `--passphrase`, not the parentage prompt). It
-names no character, position or length beyond the two facts (rule 9).
+names no other character, position or length (rule 9).
 
 **RED rows** (one per rule; each runs on master `725d131d8` and fails
 there as its "Today" cell says; `scripts/spec-gate-mr-read-verbs.sh red`
@@ -39712,8 +39715,8 @@ printf text ({A} and {Z} the seeds' words), and a check is `rc=N`,
 | pp_rv_verify_hot_record_flag_taken | verify CARD_FP --seeds - --hot-record A/24/0 --hot-key K0 --hot-parent-passphrase yes --passphrase-stdin A | {A}\n{Z}\n\nTREZOR\n | rc=2 ;; err~unexpected argument | rc=1 ;; err~mr: this card has no child entry: the parentage form checks the hot child a card names ;; err!~unexpected argument |
 | pp_rv_verify_hot_record_passphrase_text | verify CARD_FP --seeds - --hot-record A/24/0 --hot-key K0 --hot-parent-passphrase yes --passphrase 1=- | {A}\n{Z}\n\n | rc=2 ;; err~it asks for the hot child's parent's passphrase on stdin, twice | rc=2 ;; err~mr: `verify` takes no `--passphrase`: give seed A's passphrase with `--passphrase-stdin A` or `--passphrase-file A=PATH`, or type it at the prompt `--hot-parent-passphrase yes` asks with when neither is given; a passphrase is never typed on the command line |
 | pp_rv_warn_long_passphrase | member CARD_FP --seeds - TIPA --epoch 0 --slot 0 --passphrase-stdin 1 --passphrase-file 2=F_LONG | {A}\n{Z}\n\nTREZOR\n | rc=2 ;; err~unexpected argument | rc=1 ;; err1~warning: seed 2's passphrase is longer than 100 characters, so it cannot go on a plate or into a new kit (those take 1 to 100 printable ASCII characters); this run uses it as given ;; err~(a passphrase was given) |
-| pp_rv_warn_non_ascii | export CARD_FP --seeds - TIP --passphrase-stdin 1 --passphrase-file 2=F_NONASCII | {A}\n{Z}\n\nTREZOR\n | rc=2 ;; err~unexpected argument | rc=1 ;; err1~warning: seed 2's passphrase holds a character outside printable ASCII, so it cannot go on a plate or into a new kit ;; err~(a passphrase was given) ;; out!~wsh( |
-| pp_rv_warn_two_seeds_once_each | address CARD_FP --seeds - TIPA --epoch 0 --slot 0 --index 0 --passphrase-file 2=F_LONG_NONASCII --passphrase-file 1=F_LONG | {A}\n{Z}\n\n | rc=2 ;; err~unexpected argument | rc=1 ;; err1~warning: seed 1's passphrase is longer than 100 characters, so ;; err1~warning: seed 2's passphrase is longer than 100 characters and holds a character outside printable ASCII, so |
+| pp_rv_warn_non_ascii | export CARD_FP --seeds - TIP --passphrase-stdin 1 --passphrase-file 2=F_NONASCII | {A}\n{Z}\n\nTREZOR\n | rc=2 ;; err~unexpected argument | rc=1 ;; err1~warning: seed 2's passphrase holds a character at place 3 that is not printable ASCII, so it cannot go on a plate or into a new kit ;; err~(a passphrase was given) ;; out!~wsh( |
+| pp_rv_warn_two_seeds_once_each | address CARD_FP --seeds - TIPA --epoch 0 --slot 0 --index 0 --passphrase-file 2=F_LONG_NONASCII --passphrase-file 1=F_LONG | {A}\n{Z}\n\n | rc=2 ;; err~unexpected argument | rc=1 ;; err1~warning: seed 1's passphrase is longer than 100 characters, so ;; err1~warning: seed 2's passphrase is longer than 100 characters and holds a character at place 1 that is not printable ASCII, so |
 | pp_rv_warn_none_at_100 | member CARD_FP --seeds - TIPA --epoch 0 --slot 0 --passphrase-stdin 1 --passphrase-file 2=F_100 | {A}\n{Z}\n\nTREZOR\n | rc=2 ;; err~unexpected argument | rc=1 ;; err!~cannot go on a plate ;; err~(a passphrase was given) |
 | pp_rv_warn_seat_lines | verify --seeds - --seat-lines SL_A --passphrase-file 1=F_LONG | {A}\n\n | rc=2 ;; err~unexpected argument | rc=1 ;; err1~warning: seed 1's passphrase is longer than 100 characters, so it cannot go on a plate ;; err~no given seed of letter A has the line's fingerprint 88bca92b: a wrong seed or passphrase, or a line copied wrong (check the seed words and its passphrase (a passphrase was given)) |
 | pp_rv_export_spend_line_carries_passphrase_flag | export CARD_FP --seeds - TIP --passphrase-stdin 1 | {A}\n{Z}\n\nTREZOR\n | rc=2 ;; err~unexpected argument | rc=0 ;; out~spend line of [card d2c2ad8b]: GIVEN_SEED_1 is seed 1 (letter A, fp 88bca92b), GIVEN_SEED_2 is seed 2 (letter P, fp 244c267a); type, after the empty line that ends the seeds, the passphrase of GIVEN_SEED_1, one line each, in that order; the command is the next line ;; out~--height HEIGHT --time TIME --seeds - --passphrase-stdin 1 |

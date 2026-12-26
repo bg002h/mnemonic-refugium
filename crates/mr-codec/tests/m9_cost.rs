@@ -87,7 +87,7 @@ fn m9_cost_spending_cost() {
     assert_eq!(
         cost_lines(&costs),
         vec![
-            "the @0, @1, @2 path: 104.5 vB; fee at 5 / 20 / 100 sat/vB: 523 / 2,090 / 10,450 \
+            "the 2 of @0, @1, @2 path: 104.5 vB; fee at 5 / 20 / 100 sat/vB: 523 / 2,090 / 10,450 \
              sat; sweep of 1 / 5 / 20 UTXOs: 158.0 / 576.0 / 2,143.5 vB"
                 .to_owned()
         ]

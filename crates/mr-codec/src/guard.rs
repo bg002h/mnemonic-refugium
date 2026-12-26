@@ -31,7 +31,7 @@ use md_codec::tree::{Body, Node};
 use crate::eval::{EpochAxis, Evaluator, Lead, Row, ScriptSize, Tip, member_analysis};
 use crate::header::{OwnMark, SlotTable};
 use crate::paths::{
-    Axis, Cons, LockKind, LockOrigin, Opening, Path, PathLock, Piece, Rat, Rate, axis_of,
+    Axis, Cons, LockKind, LockOrigin, Opening, Path, PathLock, Piece, Quorum, Rat, Rate, axis_of,
     correspond, decision_points, extent, keys_text, le, lock_piece, lt, max_at, max_gap, opening,
     pieces, removed, span, span_any, tip_on, tree_paths,
 };
@@ -2304,14 +2304,15 @@ pub fn far_lock_verdict(ev: &Evaluator, s: usize, ctx: &Ctx) -> Result<Verdict, 
     let mut far = false;
     for e in window_first_epochs(ev, s, ctx)? {
         let upgrade_zero = ctx.verb == Verb::Upgrade && e == 0 && first > 0;
-        let paths = ev.member_paths(e, s)?;
+        let named = ev.member_key_sets(e, s)?;
         for f in far_delays(ev, e, s, ctx.tip, ctx.lead, upgrade_zero)? {
             if !f.far {
                 continue;
             }
             far = true;
-            let date = paths
+            let date = named
                 .iter()
+                .map(|(p, _)| p)
                 .find(|p| p.leaves == f.leaves)
                 .map(|p| {
                     let axis = axis_of(&p.locks);
@@ -2331,7 +2332,7 @@ pub fn far_lock_verdict(ev: &Evaluator, s: usize, ctx: &Ctx) -> Result<Verdict, 
                 .unwrap_or_else(|| " (≈ )".to_owned());
             lines.push(format!(
                 "the {} path opens {} years later than at slot 0{date}, epoch {e}",
-                keys_text(&f.keys),
+                path_name(&named, &f.leaves, &f.keys),
                 years_text(f.delay, f.axis)
             ));
         }
@@ -3227,12 +3228,12 @@ pub const CARD_CHECK_HEAD: &str = "`mr` cannot tell which seat a holder belongs 
 /// sets*, errata E101).
 pub const CARD_CHECK_PLAN: &str = "read the role table this run prints against your own plan: each seat's letter, and each holder's seeds, as you planned them";
 
-/// §6's card check (spec §6 *Unengraved sets*, errata E101): `mr` cannot tell
 /// The record item's end on a run that may be a re-mint: the digest it names
 /// is the run's own, which a wrong re-mint passes too.
 pub const RECORD_REMINT: &str =
     "; in a re-mint, only once the card check above passed with your kit's digest";
 
+/// §6's card check (spec §6 *Unengraved sets*, errata E101): `mr` cannot tell
 /// a first run from a re-mint, so every run prints both checks, the re-mint
 /// check with the kit notes' digest (never `digest`, this run's own) and the
 /// role table read against the plan. A `--root` run is never a re-mint, so
@@ -4045,6 +4046,7 @@ fn open_test(
 /// short-delay threshold of the deposit or earlier than slot 0's (by any
 /// amount), each for some common rate (errata E28).
 fn early_lines(ev: &Evaluator, e: u64, s: usize, tip: Tip) -> Result<Vec<String>, Error> {
+    let named = ev.member_key_sets(e, s)?;
     let mp = ev.member_paths(e, s)?;
     let sp = ev.reference_paths(e)?;
     let mut out = Vec::new();
@@ -4083,11 +4085,21 @@ fn early_lines(ev: &Evaluator, e: u64, s: usize, tip: Tip) -> Result<Vec<String>
         };
         out.push(format!(
             "the {} path opens {how}, {}: epoch {e}",
-            m.keys_text(),
+            path_name(&named, &m.leaves, &m.keys),
             axis_opening(axis, max_at(&mpc, t, crate::paths::RATE_MIN)?, tip)
         ));
     }
     Ok(out)
+}
+
+/// A member's path as every line names it, by its quorum
+/// ([`Quorum::path_text`]): `named` is the member's paths with theirs,
+/// `leaves` the path's identity, `keys` its keys.
+fn path_name(named: &[(Path, Quorum)], leaves: &BTreeSet<u32>, keys: &BTreeSet<u8>) -> String {
+    named
+        .iter()
+        .find(|(p, _)| p.leaves == *leaves)
+        .map_or_else(|| keys_text(keys), |(p, q)| q.path_text(p))
 }
 
 /// The open test's path lines: one per path (by its keys), with the epochs

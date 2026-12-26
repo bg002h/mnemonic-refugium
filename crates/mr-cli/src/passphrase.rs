@@ -127,9 +127,10 @@ impl Plan {
                 raw.push((key.clone(), FILE, line));
                 continue;
             }
-            let bytes = std::fs::read(path)
+            let bytes = crate::common::WipedFile::open(path)
+                .and_then(|mut f| crate::common::read_wiped(&mut f, None))
                 .map_err(|e| Failure::io(format!("`{FILE} {key}`: cannot read the file: {e}")))?;
-            raw.push((key.clone(), FILE, Zeroizing::new(bytes)));
+            raw.push((key.clone(), FILE, bytes));
         }
         for (key, flag, bytes) in raw {
             let pass = byte_rule(&bytes, flag, &key)?;
@@ -166,7 +167,7 @@ fn byte_rule(bytes: &[u8], flag: &'static str, key: &str) -> Result<Zeroizing<St
 /// On a terminal: the label, with the echo off while it is typed (E91's way);
 /// on a pipe or a file nothing is printed.
 fn read_line(key: &str) -> Result<Zeroizing<Vec<u8>>, Failure> {
-    use std::io::{BufRead, IsTerminal};
+    use std::io::IsTerminal;
     let tty = std::io::stdin().is_terminal();
     let quiet = crate::noecho::Echo::stdin();
     if let crate::noecho::Echo::Held = quiet {
@@ -182,13 +183,11 @@ fn read_line(key: &str) -> Result<Zeroizing<Vec<u8>>, Failure> {
         }
         crate::out::prompt(&format!("seed {key}'s passphrase (not shown):"));
     }
-    let mut buf = Zeroizing::new(Vec::new());
-    let read = std::io::stdin().lock().read_until(b'\n', &mut buf);
+    let read = crate::common::read_wiped(&mut std::io::stdin().lock(), Some(b'\n'));
     if let crate::noecho::Echo::Off(e) = quiet {
         drop(e);
         // The typed newline was not echoed: end the label's line.
         Sink::stderr().line(format_args!(""));
     }
-    read.map_err(|e| Failure::io(format!("reading stdin: {e}")))?;
-    Ok(buf)
+    read.map_err(|e| Failure::io(format!("reading stdin: {e}")))
 }

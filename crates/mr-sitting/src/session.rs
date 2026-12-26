@@ -1196,10 +1196,12 @@ impl Session<'_, '_> {
         self.ui.block(true);
         loop {
             let line = if seed_scan {
-                self.ask_seed_scan()?
+                self.ask_seed_scan()
             } else {
-                self.ask_z()?
+                self.ask_z()
             };
+            // A step chosen from the list, or a stop, ends the block too.
+            let line = line.inspect_err(|_| self.ui.block(false))?;
             if line.trim().is_empty() {
                 self.ui.block(false);
                 return Ok(text);

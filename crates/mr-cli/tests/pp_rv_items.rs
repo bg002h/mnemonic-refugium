@@ -312,7 +312,7 @@ const E105_EXPECTED: &[(&str, &str, &str)] = &[
     (
         "pp_rv_file_bom_refused",
         "rc=1 ;; err~mr: `--passphrase-file 1`: the passphrase has a byte order mark (U+FEFF) at character 1: a passphrase holds none",
-        "rc=1 ;; err1~warning: seed 1's passphrase holds a character outside printable ASCII, so it cannot go on a plate or into a new kit ;; err~check the seed words and its passphrase (a passphrase was given) ;; err!~a passphrase holds none",
+        "rc=1 ;; err1~warning: seed 1's passphrase holds a character at place 1 that is not printable ASCII (a byte order mark), so it cannot go on a plate or into a new kit ;; err~check the seed words and its passphrase (a passphrase was given) ;; err!~a passphrase holds none",
     ),
     ("pp_rv_file_empty_refused", "rc=1", "rc=2"),
     ("pp_rv_file_newline_only_refused", "rc=1", "rc=2"),
@@ -320,7 +320,7 @@ const E105_EXPECTED: &[(&str, &str, &str)] = &[
     (
         "pp_rv_file_two_newlines_refused",
         "rc=1 ;; err~mr: `--passphrase-file 1`: the passphrase has a control character at character 7: a passphrase holds none (the file holds the passphrase and at most one line end after it)",
-        "rc=1 ;; err1~warning: seed 1's passphrase holds a character outside printable ASCII, so it cannot go on a plate or into a new kit ;; err~check the seed words and its passphrase (a passphrase was given) ;; err!~a passphrase holds none",
+        "rc=1 ;; err1~warning: seed 1's passphrase holds a character at place 7 that is not printable ASCII (a line end), so it cannot go on a plate or into a new kit ;; err~check the seed words and its passphrase (a passphrase was given) ;; err!~a passphrase holds none",
     ),
     ("pp_rv_file_unreadable", "rc=1", "rc=32"),
     (
@@ -344,7 +344,7 @@ const E105_EXPECTED: &[(&str, &str, &str)] = &[
     (
         "pp_rv_stdin_tab_refused",
         "rc=1 ;; err~mr: `--passphrase-stdin 1`: the passphrase has a control character at character 4: a passphrase holds none",
-        "rc=1 ;; err1~warning: seed 1's passphrase holds a character outside printable ASCII, so it cannot go on a plate or into a new kit ;; err~check the seed words and its passphrase (a passphrase was given) ;; err!~a passphrase holds none",
+        "rc=1 ;; err1~warning: seed 1's passphrase holds a character at place 4 that is not printable ASCII (a tab), so it cannot go on a plate or into a new kit ;; err~check the seed words and its passphrase (a passphrase was given) ;; err!~a passphrase holds none",
     ),
     ("pp_rv_verify_hot_record_flag_taken", "rc=1", "rc=2"),
     ("pp_rv_verify_card_form_note", "rc=2", "rc=64"),
