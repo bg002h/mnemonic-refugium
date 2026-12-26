@@ -457,7 +457,7 @@ fn one_path_form(d: &mut Descriptor) -> Result<(), Error> {
 /// The payload the new card embeds (spec §7 `upgrade`): the md1's decoded
 /// payload, with the convention's paths (and no OriginPathOverrides TLV)
 /// when its paths are the convention written out, else its origin paths in
-/// one form ([`one_path_form`]), and the Fingerprints TLV `add` when the md1
+/// one form (`one_path_form`), and the Fingerprints TLV `add` when the md1
 /// lacked one.
 pub fn payload(
     md1: &Admitted,
