@@ -20399,7 +20399,8 @@ the header cleaner than a must-be-0 flag would. With it goes
   create "wsh(or_d(pk(@0),and_v(v:pkh(@1),older(52560))))" --network mainnet
   --root - --root-first-card --keys
   @0=REC_B @1=REC_D --role alice=creator:B,D --role bob=heir:D --seat-map
-  B,D > report.txt`; root plate engraved from root 1's printed string; the root check (`mr child --check`) exits 0; the
+  B,D --height H --time T --no-other-cards-on-these-paths --preset none > report.txt`,
+  H and T the tip's `blocks` and `mediantime`; root plate engraved from root 1's printed string; the root check (`mr child --check`) exits 0; the
   card and its second copy engraved and the kit notes printed; Bob's
   plate, the mk1 plates and the two extras engraved; the `verify` line on keys exported
   again exits 0 with `record 1 → seat @0`; the extras lines and Bob's plate

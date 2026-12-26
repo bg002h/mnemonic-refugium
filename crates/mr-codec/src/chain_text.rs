@@ -531,6 +531,25 @@ pub fn at89_kept_fingerprint(seat: u8, fp: &str, letter: u8, fp_seat: &str) -> S
     )
 }
 
+/// A replaced or added seat's key whose fingerprint a card given declares
+/// for another letter's seed (`old`, at its seat `old_seat`), exit 2: one
+/// seed under two letters, as `equal master fingerprints need one letter`
+/// refuses inside one card.
+pub fn replaced_seat_old_seed(
+    seat: u8,
+    letter: u8,
+    fp: &str,
+    old: u8,
+    d: &str,
+    old_seat: u8,
+    path: &str,
+) -> String {
+    let (l, o) = (letter_char(letter), letter_char(old));
+    format!(
+        "seat @{seat}: this key's fingerprint {fp} is seed {o}'s, which card {d} gives for seat @{old_seat}: it is not the new seed {l}'s key, and whoever holds seed {o} could still sign for this seat; export the key at {path} from seed {l}'s signer"
+    )
+}
+
 /// A predecessor without the path convention and no `--room` (spec §5d
 /// L20544-20546), exit 2.
 pub fn no_path_convention(d: &str) -> String {

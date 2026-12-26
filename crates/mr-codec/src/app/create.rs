@@ -1139,6 +1139,36 @@ fn seat_keys(
                     }
                 }
             }
+            // A replaced or added seat's new seed: no card given declares its
+            // key's fingerprint for a seed of another letter.
+            if let (Some(k), Some(&l)) = (&k, ch.new_letters.get(&i)) {
+                let known = k.fingerprint.filter(|fp| fp.to_bytes() != [0; 4]);
+                let old = known.and_then(|fp| {
+                    ch.cards.iter().find_map(|x| {
+                        let fps = &x.card.card_seats().fingerprints;
+                        let j = fps.iter().position(|f| *f == Some(fp))?;
+                        let o = *x.card.seat_letters.get(j)?;
+                        let j = u8::try_from(j).ok()?;
+                        (o != l).then(|| (fp, o, j, x.card.digest().to_hex()))
+                    })
+                });
+                if let Some((fp, o, j, d)) = old {
+                    let want = mr_codec::hot::derivation_path(&card::convention_path(
+                        i, rounds[&i], network,
+                    )?);
+                    return Err(Failure::invalid(
+                        mr_codec::chain_text::replaced_seat_old_seed(
+                            i,
+                            l,
+                            &fp.to_string(),
+                            o,
+                            &d,
+                            j,
+                            &plates::show_path(&want),
+                        ),
+                    ));
+                }
+            }
             // A seat a given card's Pubkeys TLV keys: the entry is its key,
             // and a key given for it must be the entry (Build impact (23),
             // (31); spec §5d *Pubkeys on later cards*).

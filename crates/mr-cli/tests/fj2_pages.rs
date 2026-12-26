@@ -351,8 +351,8 @@ fn fj2_proc_first_sitting_text() {
         .expect("the worked example");
     holds(&squeezed(example), "--root - --root-first-card --keys");
     // Run what you print: the worked example's command, `--network
-    // testnet`, REC_B FX1.B0r0, REC_D FX1.D1r0, `> report.txt` dropped,
-    // with the inputs the example does not print.
+    // testnet`, REC_B FX1.B0r0, REC_D FX1.D1r0, H and T the test tip,
+    // `> report.txt` dropped, and nothing the example does not print.
     let cmd = shell_words(&backticked_command(example, "mr create"));
     assert_eq!(
         cmd,
@@ -374,6 +374,13 @@ fn fj2_proc_first_sitting_text() {
             "bob=heir:D",
             "--seat-map",
             "B,D",
+            "--height",
+            "H",
+            "--time",
+            "T",
+            "--no-other-cards-on-these-paths",
+            "--preset",
+            "none",
             ">",
             "report.txt",
         ]),
@@ -385,11 +392,11 @@ fn fj2_proc_first_sitting_text() {
             "mainnet" => "testnet".to_owned(),
             "@0=REC_B" => fxkey(FX_1, 'B', 0, 0),
             "@1=REC_D" => fxkey(FX_1, 'D', 1, 0),
+            "H" => tip()[1].clone(),
+            "T" => tip()[3].clone(),
             w => w.to_owned(),
         });
     }
-    a.extend(s(&["--preset", "none", "--no-other-cards-on-these-paths"]));
-    a.extend(tip());
     let o = crate::m13a_common::run_with_stdin(&a, &fx_stdin(FX_1));
     exit(&o, 0);
     holds(&out(&o), "card digest: ");
