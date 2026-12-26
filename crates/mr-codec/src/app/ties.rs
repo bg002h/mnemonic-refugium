@@ -158,6 +158,53 @@ pub fn judged(
     Ok(Some(out))
 }
 
+/// The shapes for which `mr verify` of `cards[0]`, with every other card
+/// given, refuses the key plates among `keys`: [`judged`] and its report, as
+/// that run has them. `keys` holds a key for every seat of every card; a
+/// record stands for a seed's key.
+pub fn refused_shapes(
+    cards: &[Card],
+    network: Network,
+    keys: &[KeyInput],
+) -> Result<Vec<mr_codec::chain_text::RefusedShape>, Failure> {
+    let sc = crate::app::common::chain_seating_card(cards, 0, network);
+    let paths = sc.paths()?;
+    let used: std::collections::BTreeSet<u8> =
+        sc.shapes().into_iter().flat_map(|(_, s)| s).collect();
+    let first: Vec<Held> = used
+        .into_iter()
+        .filter_map(|seat| {
+            let path = paths.get(usize::from(seat))?;
+            let k = keys.iter().find(|k| k.path == *path)?;
+            Some(Held {
+                seat,
+                path: path.clone(),
+                xpub: k.xpub,
+            })
+        })
+        .collect();
+    let verb = SeatVerb::Verify;
+    let given = Given {
+        keys,
+        seeds: None,
+        verb,
+    };
+    let Some(j) = judged(cards, 0, network, &first, given)? else {
+        return Ok(Vec::new());
+    };
+    if j.report(verb, &|_| true, false, false).refusal.is_none() {
+        return Ok(Vec::new());
+    }
+    Ok(j.wrong()
+        .into_iter()
+        .map(|s| mr_codec::chain_text::RefusedShape {
+            name: s.name.clone(),
+            seats: s.seats.clone(),
+            card: s.of_card.clone(),
+        })
+        .collect())
+}
+
 /// The master fingerprints the cards declare, `00000000` left out.
 pub fn declared(scs: &[SeatingCard]) -> Vec<Fingerprint> {
     scs.iter()

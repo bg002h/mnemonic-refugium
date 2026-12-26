@@ -1753,7 +1753,11 @@ pub struct At18In {
 
 /// AT18's line 1 after its first sentence (spec §5e *No room*, line 1),
 /// with its leading space.
-pub const AT18_ROOM_TEXT: &str = " Room is the spare slots kept at the first card so that a later shape's addresses never collide with an earlier one's. You do not need a new wallet: a room successor keeps your seeds, ms1 plates, root plate and letters, and gives every seat a new round, so new keys, new addresses and new mk1 plates, with fresh room; the funds are swept into it and each signer registers the new card. First each holder exports their seat's key at its new path:";
+pub const AT18_ROOM_TEXT: &str = " Room is the spare slots kept at the first card so that a later shape's addresses never collide with an earlier one's. You do not need a new wallet: a room successor ";
+
+/// What a room successor keeps and changes, up to the lines of AT76: the end
+/// of [`AT18_ROOM_TEXT`] and of [`no_new_seat_warning`]'s first line.
+const ROOM_SUCCESSOR_KEEPS: &str = "keeps your seeds, ms1 plates, root plate and letters, and gives every seat a new round, so new keys, new addresses and new mk1 plates, with fresh room; the funds are swept into it and each signer registers the new card. First each holder exports their seat's key at its new path:";
 
 /// AT18's line 5 (spec §5e *No room*).
 pub const AT18_LINE5: &str = "Or start a new seed set with new seeds, giving every card of this set as `--sibling`. Never make a new first card from these seeds at round 0: it repeats this set's keys";
@@ -1771,7 +1775,15 @@ pub fn at18(x: &At18In) -> String {
         At18First::Slots { need, left } => at18_slots(need, left),
         At18First::EightShapes => AT18_EIGHT_SHAPES.to_owned(),
     };
-    let mut lines = vec![format!("{first}{AT18_ROOM_TEXT}")];
+    let mut lines = vec![format!("{first}{AT18_ROOM_TEXT}{ROOM_SUCCESSOR_KEEPS}")];
+    lines.extend(room_successor_lines(x));
+    lines.push(AT18_LINE5.to_owned());
+    lines.join("\n")
+}
+
+/// AT18's lines 2 to 4: the exports, the hot line, the command.
+fn room_successor_lines(x: &At18In) -> Vec<String> {
+    let mut lines = Vec::new();
     for e in &x.exports {
         debug_assert!(
             !e.at29 || e.letter.is_some(),
@@ -1808,8 +1820,123 @@ pub fn at18(x: &At18In) -> String {
         }
     };
     lines.push(format!("Then run {cmd}{file}{CONSENT_CLAUSE}."));
-    lines.push(AT18_LINE5.to_owned());
+    lines
+}
+
+/// The shapes that the check of an addendum with no new seat refuses, and
+/// where (errata E156).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RefusedShapes {
+    /// Each kit whose check is refused, and the shapes it is refused for.
+    pub kits: Vec<(String, Vec<RefusedShape>)>,
+}
+
+/// One such shape.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RefusedShape {
+    /// "shape 0", "shape 0 of card \<digest\>".
+    pub name: String,
+    /// Its card seats.
+    pub seats: Vec<u8>,
+    /// The digest of its card, when it is an earlier addendum's.
+    pub card: Option<String>,
+}
+
+impl RefusedShapes {
+    /// The kits' names.
+    fn names(&self) -> Vec<&str> {
+        self.kits.iter().map(|(n, _)| n.as_str()).collect()
+    }
+
+    /// The shapes of all the kits, each once.
+    fn shapes(&self) -> Vec<RefusedShape> {
+        let mut out: Vec<RefusedShape> = Vec::new();
+        for s in self.kits.iter().flat_map(|(_, v)| v) {
+            if !out.contains(s) {
+                out.push(s.clone());
+            }
+        }
+        out
+    }
+}
+
+/// Why such a check is refused, for the plates of `whose`.
+fn no_new_seat_why(shapes: &[RefusedShape], whose: &str) -> String {
+    let named: Vec<String> = shapes
+        .iter()
+        .map(|s| {
+            let what = if s.seats.len() == 1 { "seat" } else { "seats" };
+            format!("{} ({what} {})", s.name, seats_list(&s.seats))
+        })
+        .collect();
+    let (takes, its) = if shapes.len() == 1 {
+        ("takes", "its own wallet, as it has no new seat")
+    } else {
+        ("take", "their own wallets, as they have no new seat")
+    };
+    format!(
+        "exit 1, also when every plate is right: {} {takes} keys from older wallets that no plate of {whose} ties together, and no plate names {its}. No plate can cure it",
+        crate::seeds::and_list(&named)
+    )
+}
+
+/// The note beside the check line of a kit whose check of the new card is
+/// refused.
+pub fn no_new_seat_note(shapes: &[RefusedShape]) -> String {
+    format!(
+        "`mr verify` of this card with this kit's mk1 plates is refused, {}; a successor card does: see the warning of the `create` run that made this card",
+        no_new_seat_why(shapes, "this kit")
+    )
+}
+
+/// The same after the closing list's line on the holders' checks.
+pub fn no_new_seat_item(x: &RefusedShapes) -> String {
+    format!(
+        "at {} that run is refused, {}; a successor card does: see the warning of this run",
+        kits_of(&x.names()),
+        no_new_seat_why(&x.shapes(), "theirs")
+    )
+}
+
+/// The warning of `create` on an addendum with no new seat of which a kit's
+/// check is refused (errata E156), its lines joined by "\n" as AT18's: why,
+/// then AT18's lines 2 to 4, the room successor's exports and command, then a
+/// line on each earlier addendum that is refused too. `way` is AT18's input in
+/// the slots form.
+pub fn no_new_seat_warning(x: &RefusedShapes, way: &At18In) -> String {
+    let mut lines = vec![format!(
+        "at {} `mr verify` of this addendum with the kit's mk1 plates is refused, {}: this run prints none that names that wallet, `mr` refuses a second plate of one key, and a plate made again with that wallet's name would pass with wrong keys too. Do not use this addendum. Make a successor card in its place, or an addendum whose shape also has a new seat, one that no card of this set has: that seat's mk1 plate names the wallet. A room successor {ROOM_SUCCESSOR_KEEPS}",
+        kits_of(&x.names()),
+        no_new_seat_why(&x.shapes(), "theirs")
+    )];
+    lines.extend(room_successor_lines(way));
+    let mut old: Vec<String> = Vec::new();
+    for d in x.shapes().into_iter().filter_map(|s| s.card) {
+        if !old.contains(&d) {
+            old.push(d);
+        }
+    }
+    if !old.is_empty() {
+        let (cards, that, it) = if old.len() == 1 {
+            ("card", "that card", "it")
+        } else {
+            ("cards", "those cards", "them")
+        };
+        lines.push(format!(
+            "No successor cures {cards} {}: give the successor's check every other card of this set, and leave out {that} and the mk1 plates that came with {it}, since a check that has {that} too is refused for {that} alone",
+            crate::seeds::and_list(&old)
+        ));
+    }
     lines.join("\n")
+}
+
+/// "the kit of alice", "the kits of alice and bob".
+fn kits_of(names: &[&str]) -> String {
+    format!(
+        "the {} of {}",
+        if names.len() == 1 { "kit" } else { "kits" },
+        crate::seeds::and_list(names)
+    )
 }
 
 /// A seat AT21's option (2) adds (spec §5e *AT21*, *Letters*): the seat

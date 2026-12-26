@@ -1140,3 +1140,7 @@
 ["a_kit_of_untied_plates_can_be_refused_as_its_lines_say", "not printed"]
 ["a_device_record_goes_beside_the_kit_s_plates", "not printed"]
 ["the_extra_plates_line_of_a_later_card_runs", "printed"]
+["an_addendum_across_two_wallets_with_no_new_seat", "not printed"]
+["the_ways_out_of_an_addendum_with_no_new_seat", "printed"]
+["no_warning_where_every_kit_passes", "not printed"]
+["addenda_with_no_new_seat_warn_when_a_check_is_refused", "printed"]

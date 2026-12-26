@@ -226,6 +226,8 @@ pub struct JudgedShape {
     pub card: usize,
     /// How a text names the shape ("shape 1", "shape 1 of card \<digest\>").
     pub name: String,
+    /// The card seats it uses, as its card lists them.
+    pub seats: Vec<u8>,
     /// The tie its seats' keys make.
     pub tie: ShapeTie,
     /// The keys known at its seats.
@@ -235,7 +237,7 @@ pub struct JudgedShape {
     /// The key plates at its own seats, by position.
     pub plates: BTreeSet<usize>,
     /// The digest of its card, when it is not the first of the run.
-    of_card: Option<String>,
+    pub of_card: Option<String>,
 }
 
 /// A key plate as it was read: its position, the wallets it names and its
@@ -342,6 +344,7 @@ impl Judged {
                     Some(d) => format!("shape {k} of card {d}"),
                     None => format!("shape {k}"),
                 },
+                seats: seats.clone(),
                 tie: shape_tie(d, seats, &at)?,
                 keys: seats
                     .iter()
@@ -414,6 +417,17 @@ impl Judged {
                     Verdict::NotKnown
                 }
             })
+            .collect()
+    }
+
+    /// The shapes whose own wallet no plate names, though one of their plates
+    /// names another: what [`Judged::report`] refuses.
+    pub fn wrong(&self) -> Vec<&JudgedShape> {
+        self.shapes
+            .iter()
+            .zip(self.judge())
+            .filter(|(_, v)| *v == Verdict::Wrong)
+            .map(|(s, _)| s)
             .collect()
     }
 

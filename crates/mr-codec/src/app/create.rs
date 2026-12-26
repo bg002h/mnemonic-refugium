@@ -4548,7 +4548,24 @@ fn run_numbered(
         .map(|(i, pk)| kitrun::mk_encode_cmd(pk, &card_ties.for_seat(i as u8)))
         .collect();
     kc.card_length = Some(card_length.clone());
-    let kits = mr_codec::kits::build_kits(&kc, &roles).map_err(Failure::from)?;
+    let mut kits = mr_codec::kits::build_kits(&kc, &roles).map_err(Failure::from)?;
+    // Errata E156: an addendum with no new seat whose printed checks are
+    // refused. The note stands beside the kit's check line; where a kit's
+    // notes have none (the closing list gives it), it comes first.
+    let refused = match (&chain, &kc.later) {
+        (Some(ch), Some(later)) => chainrun::refused_kits(ch, &c, later, &kits, network)?,
+        _ => None,
+    };
+    for (label, shapes) in refused.iter().flat_map(|x| &x.kits) {
+        for kit in kits.kits.iter_mut().filter(|k| k.label == *label) {
+            let line = kit
+                .notes
+                .iter()
+                .position(|l| l.starts_with("your check: `mr verify "));
+            let note = mr_codec::chain_text::no_new_seat_note(shapes);
+            kit.notes.insert(line.map_or(0, |at| at + 1), note);
+        }
+    }
     // Spec §16 items 2 and 3: the unlock-order warnings and note, per refuge,
     // as `Io` lines on stderr, so before the report and the card text.
     for l in mr_codec::kits::order_lines(&kc, &roles)? {
@@ -5137,6 +5154,9 @@ fn run_numbered(
     r.lines(shorter);
     r.line(kitrun::keep_old_extra_plates(!kits.extras.is_empty()));
     io.record_other_plate_lines(&kitrun::other_plate_lines(&kits, &public_plates));
+    if let (Some(ch), Some(x)) = (chain.as_ref(), &refused) {
+        r.warn(chainrun::no_new_seat_warning(a, ch, network, x)?);
+    }
     // A later card (spec §5d *`create` prints no address*, *The order of an
     // addition*; D-AS6 places them): the order of an addition's three lines,
     // AT4 once per shape, AT5 per shape and seat.
@@ -5408,6 +5428,14 @@ fn run_numbered(
     close.pop();
     // The library's first line repeats the set id printed above.
     close.retain(|l| *l != format!("set id {set_id}"));
+    // Errata E156: after the line that each holder runs.
+    if let Some(x) = &refused {
+        let at = close.iter().position(|l| l.starts_with("each co-signer"));
+        close.insert(
+            at.map_or(close.len(), |at| at + 1),
+            mr_codec::chain_text::no_new_seat_item(x),
+        );
+    }
     // API M0R §6.3: each line's source, kept beside `close`, one entry per
     // line. `sourced` gives every line added since the last call its source.
     // The sources are kept by position: every append to `close` below is

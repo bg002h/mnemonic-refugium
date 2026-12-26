@@ -9,6 +9,10 @@
 //! must say of them is worked out here once more, from md's ties alone
 //! ([`judge`]).
 //!
+//! A second run draws addenda with no new seat, and holds `create`'s warning
+//! on them to the printed checks of the kits; `MR_TIE_ADDENDA` sets their
+//! number.
+//!
 //! `MR_TIE_CASES` sets the number of cards and `MR_TIE_SEED` the generator's
 //! seed; with `MR_TIE_CORE` a `bitcoin-cli` command line, up to
 //! `MR_TIE_CORE_CASES` shapes are also compared with Bitcoin Core. Without md
@@ -431,8 +435,8 @@ impl Refugium {
     }
 }
 
-/// `mr create`'s arguments for `shapes` over `keys`.
-fn create_args(shapes: &[Shape], keys: &Holders, fingerprints: bool) -> Vec<String> {
+/// The `--shapes` file of `shapes`.
+fn shapes_file(shapes: &[Shape]) -> String {
     let blocks: Vec<String> = shapes
         .iter()
         .map(|s| {
@@ -446,8 +450,13 @@ fn create_args(shapes: &[Shape], keys: &Holders, fingerprints: bool) -> Vec<Stri
         })
         .collect();
     let blocks: Vec<&str> = blocks.iter().map(String::as_str).collect();
+    c::shapes(&blocks)
+}
+
+/// `mr create`'s arguments for `shapes` over `keys`.
+fn create_args(shapes: &[Shape], keys: &Holders, fingerprints: bool) -> Vec<String> {
     let letters: Vec<String> = keys.values().map(|h| seed_letter(h).to_string()).collect();
-    let mut a = c::s(&["--shapes", &c::shapes(&blocks), "--seat-map"]);
+    let mut a = c::s(&["--shapes", &shapes_file(shapes), "--seat-map"]);
     a.push(letters.join(","));
     a.push("--keys".to_owned());
     a.extend(keys.iter().map(|(i, h)| format!("@{i}={}", record(h, *i))));
@@ -1213,13 +1222,376 @@ fn number(name: &str, default: u64) -> u64 {
     std::env::var(name).map_or(default, |v| v.parse().expect("a number"))
 }
 
+/// The origin path of a key, a plate or a record, without its "m/".
+fn origin(key: &str) -> String {
+    if let Some(rest) = key.strip_prefix('[') {
+        let path = rest.split(']').next().expect("a record");
+        return path.split_once('/').expect("a path").1.to_owned();
+    }
+    let read = mk_codec::decode(&key.split(' ').collect::<Vec<_>>()).expect("mk1");
+    let path = read.origin_path.to_string();
+    path.trim_start_matches("m/").to_owned()
+}
+
+/// Who holds which seeds of a set: a kit's name, and its letters' seats.
+type People = Vec<(String, Vec<u8>)>;
+
+/// `people` as a card of `m` seats lists them: a role names no seed of
+/// another seat.
+fn listed(people: &People, m: u8) -> People {
+    people
+        .iter()
+        .map(|(name, at)| {
+            let on = at.iter().copied().filter(|i| *i < m).collect();
+            (name.clone(), on)
+        })
+        .filter(|(name, on): &(String, Vec<u8>)| !on.is_empty() || name == "aid")
+        .collect()
+}
+
+/// `--role` for each of `people`; one with no seat is a helper.
+fn people_args(people: &People, keys: &Holders) -> Vec<String> {
+    let mut a = Vec::new();
+    for (j, (name, seats)) in people.iter().enumerate() {
+        let letters: Vec<String> = seats
+            .iter()
+            .map(|i| seed_letter(&keys[i]).to_string())
+            .collect();
+        a.push("--role".to_owned());
+        a.push(match (j, letters.is_empty()) {
+            (_, true) => format!("{name}=helper"),
+            (0, _) => format!("{name}=creator:{}", letters.join(",")),
+            _ => format!("{name}=cosigner:{}", letters.join(",")),
+        });
+    }
+    a
+}
+
+/// `n` shapes over some of `seats`, none of them one of `old`; the first
+/// uses `must` when it is given.
+fn more_shapes(r: &mut Rng, n: usize, seats: u8, must: Option<u8>, old: &[Shape]) -> Vec<Shape> {
+    let mut out: Vec<Shape> = Vec::new();
+    while out.len() < n {
+        let script = SHAPES[r.below(SHAPES.len())];
+        if arity(script) > usize::from(seats) || (r.pct(60) && arity(script) > 2) {
+            continue;
+        }
+        let mut at: Vec<u8> = (0..seats).collect();
+        r.shuffle(&mut at);
+        at.truncate(arity(script));
+        if let Some(i) = must.filter(|i| out.is_empty() && !at.contains(i)) {
+            at[0] = i;
+        }
+        let s = Shape { script, seats: at };
+        if !old.iter().chain(&out).any(|x| x.ordered() == s.ordered()) {
+            out.push(s);
+        }
+    }
+    out
+}
+
+/// An addendum with no new seat, in a chain of two or three cards: `create`
+/// warns of it exactly when the printed check of a kit is refused, and names
+/// those kits. The successor that a warning names, run as printed, makes kits
+/// that pass.
+fn no_new_seat(seed: u64) -> Counts {
+    use crate::tie_new_seat::{kit_names, new_stores, refused, stores, warned};
+    let r = &mut Rng(seed);
+    let mut n_of: Counts = BTreeMap::new();
+    let mut did = |k: &'static str, n: usize| *n_of.entry(k).or_default() += n;
+    let n = 3 + r.below(3);
+    let tag = format!("tie-none-{seed}");
+    // Often two wallets with no common key.
+    let mut shapes = if n > 3 && r.pct(60) {
+        let mut of = |from: u8, to: u8| {
+            let fit = |x: &&&str| arity(x) == usize::from(to - from);
+            let all: Vec<&'static str> = SHAPES.iter().filter(fit).copied().collect();
+            let script = all[r.below(all.len())];
+            let seats = (from..to).collect();
+            Shape { script, seats }
+        };
+        vec![of(0, 2), of(2, n as u8)]
+    } else {
+        draw_shapes(r, n)
+    };
+    let fps = r.pct(60);
+    let mut keys = draw_keys(r, n, &tag);
+    let mut seats: Vec<u8> = (0..n as u8).collect();
+    r.shuffle(&mut seats);
+    let holders = 2 + r.below(n - 1);
+    let mut people: People = (0..holders)
+        .map(|j| (format!("p{j}"), vec![seats[j]]))
+        .collect();
+    for i in &seats[holders..] {
+        let j = r.below(holders);
+        people[j].1.push(*i);
+    }
+    if r.pct(30) {
+        people.push(("aid".to_owned(), Vec::new()));
+    }
+    let mut a = create_args(&shapes, &keys, fps);
+    while let Some(at) = a.iter().position(|x| x == "--role") {
+        a.drain(at..at + 2);
+    }
+    a.extend(people_args(&people, &keys));
+    let mut cards = vec![create(a)];
+    let mut seeds: Vec<(usize, String, Vec<String>)> = Vec::new();
+    let words = |keys: &Holders, i: u8| {
+        let s = keys[&i].seed.seed().expect("seed");
+        s.words_text().to_string()
+    };
+    for (name, at) in &people {
+        let own = at.iter().map(|i| words(&keys, *i)).collect::<Vec<_>>();
+        if !own.is_empty() {
+            seeds.push((0, name.clone(), own));
+        }
+    }
+    let mut what = format!("no new seat {seed}: {shapes:?}, {people:?}, fingerprints {fps}");
+    // Half of the time an addendum before it, half of these with a new seat.
+    let before = r.pct(50);
+    let mut m = 0;
+    for last in [false, true] {
+        if !last && !before {
+            continue;
+        }
+        let mut a = c::s(&["--addendum-to", &cards[0].value()]);
+        if cards.len() == 1 {
+            a.push("--no-other-addenda".to_owned());
+        }
+        for x in &cards[1..] {
+            a.extend(["--card".to_owned(), x.value()]);
+        }
+        let old = keys.len() as u8;
+        let new = !last && r.pct(50);
+        if new {
+            let mut h = draw_keys(r, 1, &format!("{tag}-new"))
+                .remove(&0)
+                .expect("it");
+            while keys.values().any(|x| seed_letter(x) == seed_letter(&h)) {
+                h.seed = SeedSpec::tag(r.below(16) as u8, &format!("{tag}-new"));
+            }
+            let w = h.seed.seed().expect("seed").word1().to_owned();
+            a.extend(["--word1".to_owned(), format!("@{old}={w}")]);
+            keys.insert(old, h);
+            let name = if r.pct(50) {
+                people.push(("late".to_owned(), vec![old]));
+                "late".to_owned()
+            } else {
+                let j = r.below(holders);
+                people[j].1.push(old);
+                people[j].0.clone()
+            };
+            seeds.push((cards.len(), name, vec![words(&keys, old)]));
+        }
+        let count = 1 + r.below(2);
+        let add = more_shapes(r, count, keys.len() as u8, new.then_some(old), &shapes);
+        a.extend([
+            "--shapes".to_owned(),
+            shapes_file(&add),
+            "--keys".to_owned(),
+        ]);
+        let used: BTreeSet<u8> = add.iter().flat_map(|s| s.seats.clone()).collect();
+        a.extend(
+            keys.iter()
+                .filter(|(i, _)| used.contains(i))
+                .map(|(i, h)| format!("@{i}={}", record(h, *i))),
+        );
+        m = used.last().map_or(0, |i| i + 1);
+        a.extend(people_args(&listed(&people, m), &keys));
+        what.push_str(&format!("; then {add:?}, new seat {new}"));
+        cards.push(create(a));
+        shapes.extend(add);
+    }
+    let rows: Vec<_> = seeds
+        .iter()
+        .map(|(at, name, w)| (*at, name.as_str(), w.clone()))
+        .collect();
+    let chain: Vec<&c::Made> = cards.iter().collect();
+    let made = chain.last().expect("the addendum");
+    did("addenda with no new seat", 1);
+    let names = |v: Vec<String>| -> BTreeSet<String> {
+        v.iter()
+            .map(|b| {
+                assert!(
+                    b.contains(": Some(1) mr: ") && b.contains("key plates of another wallet"),
+                    "{what}\n{b}"
+                );
+                b.split(": ").next().expect("a name").to_owned()
+            })
+            .collect()
+    };
+    // Without fingerprints a seed's seat is confirmed by its record, as the
+    // kit's notes ask, or by the seat's own plate where the kit has it.
+    let own = |mut kits: BTreeMap<String, crate::tie_new_seat::Kit>, round: u32| {
+        for (name, at) in people.iter().filter(|_| !fps) {
+            let Some(k) = kits.get_mut(name) else {
+                continue;
+            };
+            let has: BTreeSet<String> = k.plates.iter().map(|p| origin(p)).collect();
+            for i in at {
+                for round in 0..=round {
+                    if !has.contains(&c::path(*i, round)[2..]) {
+                        let seed = keys[i].seed.clone();
+                        k.plates.push(record(&Holder { seed, round }, *i));
+                    }
+                }
+            }
+            k.checks.clear();
+        }
+        kits
+    };
+    let bad = names(refused(&chain, &own(stores(&chain, &rows, false), 0)));
+    let fresh = names(refused(&chain, &own(new_stores(&chain, &rows), 0)));
+    let said: BTreeSet<String> = warned(&made.stderr).into_iter().collect();
+    // `create` judges the kit that its sheets list. So not a holder of a seed
+    // too that the addendum's roles cannot list, nor a kit that came with an
+    // earlier addendum, whose plates that card's run made with its names on.
+    let more: BTreeSet<String> = people
+        .iter()
+        .filter(|(name, at)| name == "late" || at.iter().any(|i| *i >= m))
+        .map(|(name, _)| name.clone())
+        .collect();
+    let sure = |v: &BTreeSet<String>| -> BTreeSet<String> { v - &more };
+    assert_eq!(sure(&said), sure(&bad), "{what}\n{}", made.stderr);
+    assert!(sure(&fresh).is_subset(&said), "{what}: {fresh:?}, {said:?}");
+    for name in kit_names(made).iter().filter(|n| more.contains(*n)) {
+        did(
+            match (said.contains(name), bad.contains(name)) {
+                (true, false) => "a kit that the sheets do not show whole: named, and passes",
+                (false, true) => "a kit that the sheets do not show whole: refused, not named",
+                _ => "a kit that the sheets do not show whole: as `create` says",
+            },
+            1,
+        );
+    }
+    did("kits' checks run", 2 * kit_names(made).len());
+    for name in kit_names(made) {
+        let notes = made.notes(&name);
+        let noted = notes.iter().any(|l| l.contains("No plate can cure it"));
+        assert_eq!(noted, said.contains(&name), "{what}: {name}");
+    }
+    if said.is_empty() {
+        did("no kit refused, no warning", 1);
+        return n_of;
+    }
+    did("a kit refused, and the warning", 1);
+    did("kits refused", said.len());
+    did(
+        "refused at some kits only",
+        usize::from(said.len() < kit_names(made).len()),
+    );
+    did("refused for new kits too", usize::from(fresh == said));
+    // The successor.
+    let printed = c::span_args(&made.stderr, "mr create --supersedes ");
+    let next: Holders = keys
+        .iter()
+        .map(|(i, h)| {
+            let seed = h.seed.clone();
+            (*i, Holder { seed, round: 1 })
+        })
+        .collect();
+    let mut rest = c::tip();
+    rest.push("--no-other-cards-on-these-paths".to_owned());
+    rest.extend(people_args(&people, &next));
+    rest.push("--keys".to_owned());
+    rest.extend(next.iter().map(|(i, h)| format!("@{i}={}", record(h, *i))));
+    if !fps {
+        rest.extend(typed_letters(&next));
+    }
+    let swaps = [("<file>", shapes_file(&shapes))];
+    let mut o = None;
+    for flag in ["", "--hot-cold-seed", "--small-delta"] {
+        if !flag.is_empty() {
+            rest.push(flag.to_owned());
+        }
+        let run = crate::fj2_common::fill_printed(&printed, &swaps, &rest);
+        let x = crate::fj2_common::run_words(&run, c::DEVICE);
+        if x.status.code() == Some(0) {
+            o = Some(c::made_from(&run, &x));
+            break;
+        }
+        o = None;
+        what.push_str(&format!("\n{}", err(&x)));
+    }
+    let next = o.unwrap_or_else(|| panic!("{what}"));
+    let mut chain: Vec<&c::Made> = cards[..cards.len() - 1].iter().collect();
+    chain.push(&next);
+    let stays: Vec<&c::Made> = chain
+        .iter()
+        .copied()
+        .filter(|x| {
+            let line = format!("No successor cures card {}: ", x.digest);
+            made.stderr.lines().any(|l| l.starts_with(&line))
+        })
+        .collect();
+    let fine: Vec<&c::Made> = chain
+        .iter()
+        .copied()
+        .filter(|x| !stays.iter().any(|y| y.digest == x.digest))
+        .collect();
+    for kits in [stores(&chain, &rows, false), new_stores(&chain, &rows)] {
+        let kits = own(kits, 1);
+        // What came with a card that is left out is left out too.
+        let mut rest = kits.clone();
+        for k in rest.values_mut().filter(|_| !stays.is_empty()) {
+            let came = |p: &String| origin(p) == c::path(n as u8, 0)[2..];
+            k.plates.retain(|p| !came(p));
+        }
+        let v = refused(&fine, &rest);
+        assert!(v.is_empty(), "{what}\n{}", v.join("\n"));
+        did("kits' checks run after the successor", kits.len());
+        // With an earlier addendum that is refused: for that card alone.
+        if !stays.is_empty() {
+            for b in refused(&chain, &kits) {
+                assert!(
+                    b.contains(": Some(1) mr: card 3: key plates of another wallet"),
+                    "{what}\n{b}"
+                );
+            }
+        }
+    }
+    did("successors as the warning prints them", 1);
+    did(
+        "successors after an addendum that stays refused",
+        stays.len(),
+    );
+    n_of
+}
+
+/// 24 addenda in the suite; `MR_TIE_ADDENDA=600` for the large run.
+#[test]
+fn addenda_with_no_new_seat_warn_when_a_check_is_refused() {
+    let cases = number("MR_TIE_ADDENDA", 24);
+    let total = on_random(cases, &|_, seed| no_new_seat(seed));
+    let of = |k| total.get(k).copied().unwrap_or(0);
+    assert_eq!(of("addenda with no new seat") as u64, cases);
+    assert!(of("a kit refused, and the warning") > 0);
+    assert!(of("no kit refused, no warning") > 0);
+}
+
 /// 24 cards in seconds; `MR_TIE_CASES=3000` for the large run.
 #[test]
 fn mr_ties_on_random_refugiums() {
     let cases = number("MR_TIE_CASES", 24);
-    let first = number("MR_TIE_SEED", 1);
     let core = std::env::var("MR_TIE_CORE").ok();
     let core_cases = number("MR_TIE_CORE_CASES", 200);
+    // One card in six comes of an md1 card.
+    let total = on_random(cases, &|i, seed| match i % 6 {
+        5 => upgraded(seed),
+        _ => case(seed, core.as_deref().filter(|_| i < core_cases)),
+    });
+    let cards: usize = total
+        .iter()
+        .filter(|(k, _)| **k == "cards" || k.starts_with("upgraded cards"))
+        .map(|(_, n)| n)
+        .sum();
+    assert_eq!(cards as u64, cases);
+}
+
+/// `run` on `cases` seeds from `MR_TIE_SEED`'s on, over the cores; what they
+/// did, printed.
+fn on_random(cases: u64, run: &(dyn Fn(u64, u64) -> Counts + Sync)) -> Counts {
+    let first = number("MR_TIE_SEED", 1);
     let next = std::sync::atomic::AtomicU64::new(0);
     let total = std::sync::Mutex::new(Counts::new());
     let failed = std::sync::Mutex::new(Vec::new());
@@ -1233,13 +1605,8 @@ fn mr_ties_on_random_refugiums() {
                         return;
                     }
                     let seed = first.wrapping_mul(1_000_003).wrapping_add(i);
-                    let with = core.as_deref().filter(|_| i < core_cases);
-                    // One card in six comes of an md1 card.
-                    let run = || match i % 6 {
-                        5 => upgraded(seed),
-                        _ => case(seed, with),
-                    };
-                    match std::panic::catch_unwind(run) {
+                    let one = std::panic::AssertUnwindSafe(|| run(i, seed));
+                    match std::panic::catch_unwind(one) {
                         Ok(n) => {
                             let mut t = total.lock().expect("lock");
                             for (k, v) in n {
@@ -1258,10 +1625,5 @@ fn mr_ties_on_random_refugiums() {
     }
     let failed = failed.into_inner().expect("lock");
     assert!(failed.is_empty(), "{} cases: {failed:?}", failed.len());
-    let cards: usize = total
-        .iter()
-        .filter(|(k, _)| **k == "cards" || k.starts_with("upgraded cards"))
-        .map(|(_, n)| n)
-        .sum();
-    assert_eq!(cards as u64, cases);
+    total
 }

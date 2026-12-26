@@ -16426,6 +16426,14 @@ cli-5; no shipped verb holds two, so no holder reaches it); neither changes othe
 
 No rule of §2 changes: a run without such a plate is still refused.
 
+## E156 (erratum): `create` warns of an addendum with no new seat whose checks are refused (owner ruling 2026-12-25)
+
+§5d. An addendum with no new seat has no plate that names its own wallets. Where a shape of it takes keys from two or more older wallets that no plate ties together, the check of every kit whose plates name those wallets is refused, exit 1, also when every plate is right. `create` said nothing of it. Now it warns, on stderr, exit status unchanged, and names the kits, the shapes and their seats, says that no plate can cure it, and prints the way out: AT18's exports and room successor command, or an addendum whose shape also has a new seat. The kit's check line and the closing list's line stand beside a note that says the same. No verdict of `verify` changes.
+
+- *The condition.* It is `verify`'s own judgement (`Judged::report`) of the plates that the chain's kit sheets give each kit, with a stand-in for each key that the run lacks: a plate is only asked whether it names a wallet that the same keys make. So a kit that holds the seeds of a whole older wallet can be refused where the others pass, and the warning names that kit alone.
+- *What it cannot see.* A kit is judged by the plates that the sheets list for a kit of the first card. A role lists only seeds of the addendum's own seats, so for a holder who has the seed of a seat above the addendum's highest too, that is not the whole kit; and the plates of a kit that came with an earlier addendum can name that addendum.
+- *An earlier addendum of this kind.* It stays refused in every check that it is given to, a successor's too, and the warning says so: `verify` judges every card given.
+
 ## E138 (erratum): the API's input weight of a member without a witness
 
 API §3.13. `api::input_weights` left out the 1 WU that an input without a witness weighs beside an input with one (BIP 144: its witness is written as an item count of 0), and that Bitcoin Core counts for every input. So the figure of a `pkh`, `sh(multi)` or `sh(sortedmulti)` member was 1 WU below the input's weight when its signatures had their full size. Found by comparing with 330 signed inputs on regtest; every other kind of member was right. What `mr` prints does not change.
