@@ -1390,16 +1390,16 @@ pub fn open_handout(
 pub fn clamped_verdict(ev: &Evaluator, e: u64, s: usize) -> Result<Verdict, Error> {
     let mut lines = Vec::new();
     let mut spend = Vec::new();
-    for p in ev.member_paths(e, s)? {
+    for (p, q) in ev.member_key_sets(e, s)? {
         let clamped = p.locks.iter().any(|l| {
             l.clamped && matches!(l.origin, LockOrigin::Shift(_) | LockOrigin::Deadline(_))
         });
         if clamped {
+            let keys = q.path_text(&p);
             lines.push(format!(
-                "slot {s}, epoch {e}: the {} path has a lock clamped at its minimum",
-                p.keys_text()
+                "slot {s}, epoch {e}: the {keys} path has a lock clamped at its minimum"
             ));
-            spend.push(format!("spendable immediately by {}", p.keys_text()));
+            spend.push(format!("spendable immediately by {keys}"));
         }
     }
     if lines.is_empty() {
@@ -2969,7 +2969,7 @@ pub fn unlocked_path_warning(ev: &Evaluator) -> Result<Verdict, Error> {
             format!(
                 "the {} path has no lock at slot 0 and at every slot that does not lock it, so it \
                  spends at any time there; locked at {}",
-                keys_text(&keys),
+                keys,
                 slots_text(&slots)
             )
         })
@@ -2987,13 +2987,7 @@ pub fn unlocked_path_warning(ev: &Evaluator) -> Result<Verdict, Error> {
 pub fn unlocked_here_lines(ev: &Evaluator) -> Result<Vec<String>, Error> {
     Ok(unlocked_paths(ev)?
         .into_iter()
-        .map(|(keys, slots)| {
-            format!(
-                "unlocked here: {}; locked at {}",
-                keys_text(&keys),
-                slots_text(&slots)
-            )
-        })
+        .map(|(keys, slots)| format!("unlocked here: {}; locked at {}", keys, slots_text(&slots)))
         .collect())
 }
 
@@ -3721,8 +3715,8 @@ fn slots_text(slots: &[usize]) -> String {
     }
 }
 
-/// A lockless slot-0 path's keys and the rows that lock it.
-type Unlocked = (BTreeSet<u8>, Vec<usize>);
+/// A lockless slot-0 path by its quorum, and the rows that lock it.
+type Unlocked = (String, Vec<usize>);
 
 /// Each lockless slot-0 path some row locks, with the rows that lock it.
 fn unlocked_paths(ev: &Evaluator) -> Result<Vec<Unlocked>, Error> {
@@ -3735,6 +3729,7 @@ fn unlocked_paths(ev: &Evaluator) -> Result<Vec<Unlocked>, Error> {
             ev.shape_paths(s)?
         });
     }
+    let named = ev.member_key_sets(0, 0)?;
     let mut out = Vec::new();
     for p in slot0.iter().filter(|p| p.is_lockless() && !p.key_path) {
         let locked: Vec<usize> = rows
@@ -3748,7 +3743,11 @@ fn unlocked_paths(ev: &Evaluator) -> Result<Vec<Unlocked>, Error> {
             .map(|(i, _)| i + 1)
             .collect();
         if !locked.is_empty() {
-            out.push((p.keys.clone(), locked));
+            let keys = named
+                .iter()
+                .find(|(m, _)| m.leaves == p.leaves && m.is_lockless())
+                .map_or_else(|| p.keys_text(), |(m, q)| q.path_text(m));
+            out.push((keys, locked));
         }
     }
     Ok(out)

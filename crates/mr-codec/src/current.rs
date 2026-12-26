@@ -569,7 +569,7 @@ pub fn floored_lead(
 /// `current`, r43 M-1, r44 N-4). The card records no roles, so every such
 /// path is marked "if this is an heir's path".
 fn older_lines(ev: &Evaluator, e: u64, q: &Query<'_>, a: &mut Answer) -> Result<(), Error> {
-    for p in ev.member_paths(e, q.slot)? {
+    for (p, quorum) in ev.member_key_sets(e, q.slot)? {
         // The lock that sets the wait: the largest; a block `older()` wins a
         // tie with a time lock (spec §17 item 2). `blocks` is its count when
         // it is block-based.
@@ -586,7 +586,7 @@ fn older_lines(ev: &Evaluator, e: u64, q: &Query<'_>, a: &mut Answer) -> Result<
             })
             .max_by_key(|&(w, b)| (w, b.is_some()));
         let Some((wait, blocks)) = set else { continue };
-        let keys = p.keys_text();
+        let keys = quorum.path_text(&p);
         let short = wait < 3_600;
         let n = match blocks {
             Some(b) => blocks_wait_text(b),
@@ -728,8 +728,8 @@ pub(crate) fn boundary_warning(
 /// when the tip has reached it, the warning (spec §16; `current` is given no
 /// heir seats, so j is any path with a height `after()`).
 fn boundary_part(ev: &Evaluator, e: u64, q: &Query<'_>, a: &mut Answer) -> Result<(), Error> {
-    let paths = ev.member_paths(e, q.slot)?;
-    let f: Vec<unlock::Facts> = paths.iter().map(unlock::facts).collect();
+    let paths = ev.member_key_sets(e, q.slot)?;
+    let f: Vec<unlock::Facts> = paths.iter().map(|(p, _)| unlock::facts(p)).collect();
     let Some(b) = unlock::boundary(&f, |_| true) else {
         return Ok(());
     };
@@ -757,12 +757,13 @@ fn boundary_part(ev: &Evaluator, e: u64, q: &Query<'_>, a: &mut Answer) -> Resul
             }
         }
     }
+    let name = |x: usize| paths[x].1.path_text(&paths[x].0);
     a.warnings.push(boundary_warning(
         q.slot,
         e,
         b.value,
-        &paths[b.j].keys_text(),
-        &paths[b.i].keys_text(),
+        &name(b.j),
+        &name(b.i),
         next,
     ));
     Ok(())

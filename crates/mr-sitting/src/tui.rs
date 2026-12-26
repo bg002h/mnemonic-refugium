@@ -1061,7 +1061,13 @@ impl<P: Port> Tui<P> {
         self.draw();
         let t = loop {
             loop {
-                match self.key() {
+                // A Tab in a hidden answer is a character of it, as on a terminal: dropped
+                // without a word, another passphrase than the typed one would be taken.
+                let key = self.key().map(|k| match k {
+                    Key::Tab if hidden => Key::Byte(b'\t'),
+                    k => k,
+                });
+                match key {
                     None => {
                         self.model.input = None;
                         return None;
@@ -1903,6 +1909,19 @@ mod plain_frame_tests {
         let last = frames.borrow().last().cloned().unwrap_or_default();
         assert!(last.contains("Seed words or ms1"), "not the seed form");
         assert!(last.contains("this answer holds a character"), "{last:?}");
+    }
+
+    /// A Tab typed into a hidden answer stays in it, so that the passphrase check refuses it by
+    /// its place; dropped, "ab" would be taken for a, Tab, b, twice, and make another wallet.
+    #[test]
+    fn hidden_answer_keeps_a_tab() {
+        let port = Typed {
+            keys: keys::parse(b"a\tb\r", 0).0.into(),
+            frames: std::rc::Rc::default(),
+        };
+        let mut t = Tui::with_port(port, true);
+        let got = t.ask_hidden().expect("an answer");
+        assert!(got.as_str() == "a\tb", "the Tab was dropped");
     }
 
     /// Q3 (Brian 2026-12-03, reaffirmed 2026-12-04): `verify`'s plate form

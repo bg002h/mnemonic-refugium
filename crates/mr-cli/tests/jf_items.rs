@@ -4043,6 +4043,82 @@ fn jfm_create_paths_name_the_quorum() {
     }
 }
 
+/// The verbs that read a card say how many keys a path needs too: with the
+/// keys alone, both paths of a decaying 2-of-3 read "@0, @1, @2", and one of
+/// two heirs reads that he needs the other.
+#[test]
+fn jfm_reading_verbs_name_the_quorum() {
+    const THREE: &str = "@0, @1, @2";
+    const WAIT: &str = "52,560 blocks (328 to 402 days)";
+    let run = |fx: &Fx, verb: &str, rest: &[&str]| {
+        let mut a = args(verb, &fx.strings(), &["--network", "testnet"]);
+        a.extend(tip_args());
+        a.extend(rest.iter().map(|s| (*s).to_owned()));
+        let o = mr(&a);
+        code(&o, 0);
+        all(&o).replace("\r\n", "\n")
+    };
+    let line = |t: &str, want: &str| {
+        assert!(t.lines().any(|l| l.contains(want)), "{want:?} in:\n{t}");
+    };
+    let decays = Fx::new("wsh(thresh(2,pk(@0),s:pk(@1),s:pk(@2),sln:older(52560)))")
+        .axis(NO_AXIS)
+        .fully_keyed();
+    line(
+        &run(&decays, "current", &["--lead", "2y"]),
+        &format!("path 1 of {THREE} opens {WAIT} after each deposit confirms"),
+    );
+    let member = ["--epoch", "0", "--slot", "0"];
+    let t = run(&decays, "member", &[&member[..], &["--for-spend"]].concat());
+    line(
+        &t,
+        &format!(
+            "slot 0 at epoch 0: the 1 of {THREE} path: deadline = each UTXO's confirmation + {WAIT}"
+        ),
+    );
+    line(
+        &t,
+        &format!("  the 2 of {THREE} path: no lock: the defaults work"),
+    );
+    line(
+        &t,
+        &format!("  the 1 of {THREE} path: that input's `sequence` 52560"),
+    );
+    // Two paths to their heirs: the boundary's warning names both.
+    let heirs = Fx::new(
+        "wsh(or_d(pk(@0),or_i(and_v(v:thresh(1,pkh(@1),a:pkh(@2)),older(52560)),and_v(v:thresh(1,pkh(@3),a:pkh(@4)),after(1010000)))))",
+    )
+    .fully_keyed();
+    line(
+        &run(&heirs, "current", &["--lead", "1d"]),
+        "if path 1 of @3, @4 is an heir's: at slot 0, epoch 0 passed its boundary at block 957,440: a coin deposited now opens path 1 of @1, @2 no earlier than path 1 of @3, @4's after() date",
+    );
+    // A row that moves, clamps or adds a lock.
+    let rows = |row: &str| {
+        Fx::new("wsh(or_d(multi(2,@0,@1,@2),and_v(v:thresh(1,pkh(@3),a:pkh(@4)),after(1260000))))")
+            .rows(&[row])
+            .fully_keyed()
+    };
+    let slot1 = ["--epoch", "0", "--slot", "1", "--index", "0"];
+    line(
+        &run(&rows("keep shift:+1"), "address", &slot1),
+        "1 of @3, @4 path is estimated to open between ",
+    );
+    let consents = ["--open-slot", "--accept-deadline", "--accept-clamped"];
+    line(
+        &run(
+            &rows("keep shift:-24"),
+            "address",
+            &[&slot1[..], &consents[..]].concat(),
+        ),
+        "spendable immediately by 1 of @3, @4",
+    );
+    line(
+        &run(&rows("add-wait:144 keep"), "member", &member),
+        &format!("unlocked here: 2 of {THREE}; locked at slot 1"),
+    );
+}
+
 #[test]
 fn jfm_create_all_twelve_word_seeds_named() {
     // J1: two 12-word seeds are named in one refusal, with every flag.

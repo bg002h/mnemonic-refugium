@@ -547,13 +547,13 @@ pub fn dropped_keys(ev: &Evaluator, s: usize) -> Vec<u8> {
 /// block). Heights are dated from `reference` when given.
 pub fn deadline_lines(ev: &Evaluator, e: u64, s: usize, reference: Option<Tip>) -> Vec<String> {
     let at = format!("slot {s} at epoch {e}");
-    let paths = match ev.member_paths(e, s) {
+    let paths = match ev.member_key_sets(e, s) {
         Ok(p) => p,
         Err(err) => return vec![format!("{at}: no member ({err})")],
     };
     let mut out = Vec::new();
     let mut seen = BTreeSet::new();
-    for p in &paths {
+    for (p, _) in &paths {
         for l in &p.locks {
             if !l.kind.is_absolute() || !seen.insert((l.kind, l.value)) {
                 continue;
@@ -576,7 +576,7 @@ pub fn deadline_lines(ev: &Evaluator, e: u64, s: usize, reference: Option<Tip>) 
             });
         }
     }
-    for p in &paths {
+    for (p, q) in &paths {
         for l in &p.locks {
             // A block `older()`: its block count and range (spec §17 row 9);
             // a time `older()` keeps "+ <n> seconds (≈ …)".
@@ -591,7 +591,7 @@ pub fn deadline_lines(ev: &Evaluator, e: u64, s: usize, reference: Option<Tip>) 
             };
             out.push(format!(
                 "{at}: the {} path: deadline = each UTXO's confirmation + {wait}",
-                p.keys_text()
+                q.path_text(p)
             ));
         }
     }

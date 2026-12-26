@@ -454,7 +454,7 @@ pub fn single_key_lines_of(
 /// (block `<H>`, `<W>`)" (spec §17 row 5).
 pub fn path_opens_lines(ev: &Evaluator, e: u64, s: usize, tip: Tip) -> Result<Vec<String>, Error> {
     let mut out = Vec::new();
-    for p in ev.member_paths(e, s)? {
+    for (p, q) in ev.member_key_sets(e, s)? {
         let moved = p
             .locks
             .iter()
@@ -467,7 +467,7 @@ pub fn path_opens_lines(ev: &Evaluator, e: u64, s: usize, tip: Tip) -> Result<Ve
         if p.locks.iter().all(|l| tip_reached(l, tip)) {
             out.push(format!(
                 "{} path is {}",
-                p.keys_text(),
+                q.path_text(&p),
                 open_now_text(&p.locks, tip)
             ));
             continue;
@@ -496,14 +496,14 @@ pub fn path_opens_lines(ev: &Evaluator, e: u64, s: usize, tip: Tip) -> Result<Ve
         out.push(match block {
             Some(h) => format!(
                 "{} path is {} (block {}, {})",
-                p.keys_text(),
+                q.path_text(&p),
                 tip::band_phrase("estimated to open", h, tip),
                 tip::fmt_int(h),
                 blocks_wait_text(h - i128::from(tip.height))
             ),
             None => format!(
                 "{} path opens {} ({years} years)",
-                p.keys_text(),
+                q.path_text(&p),
                 guard::axis_date(axis, at, tip)
             ),
         });
@@ -1115,8 +1115,7 @@ pub fn compromised_reminder(hot: &HotEntry) -> String {
 /// E54 R4-15): "your seeds sign it", or what they lack and to skip it. It
 /// ends the line: the line's head, `  the @i path: `, is what the regtest
 /// rows (and a reader) look a path up by.
-fn recipe_path_line(p: &crate::paths::Path, note: Option<&str>) -> String {
-    let keys = p.keys_text();
+fn recipe_path_line(p: &crate::paths::Path, keys: &str, note: Option<&str>) -> String {
     let note = note.map_or(String::new(), |n| format!(" ({n})"));
     let absolute: Vec<_> = p.locks.iter().filter(|l| l.kind.is_absolute()).collect();
     let relative: Vec<_> = p.locks.iter().filter(|l| !l.kind.is_absolute()).collect();
@@ -1376,14 +1375,15 @@ pub fn spend_recipe(
     } else {
         "the devices of your plates"
     };
-    let mut listed: Vec<(bool, crate::paths::Path, Option<String>)> = Vec::new();
+    let mut listed: Vec<(bool, crate::paths::Path, String, Option<String>)> = Vec::new();
     for (local, lq) in ev.member_key_sets(e, s)? {
         let p = map.path_to_card(&local);
+        let q = map.quorum_to_card(&lq);
+        let keys = q.path_text(&p);
         if signing.signers.is_empty() {
-            listed.push((true, p, None));
+            listed.push((true, p, keys, None));
             continue;
         }
-        let q = map.quorum_to_card(&lq);
         let (signs, text) = path_verdict(ev, map, s, &local, &p, &q, signing.signers, who)?;
         // A co-signer's path is the one he builds the PSBT on: the others
         // sign it in step (4), and he does not skip it (errata E56 R6-12;
@@ -1395,18 +1395,18 @@ pub fn spend_recipe(
             ),
             Signs::No => format!("{text}; skip it, or add the keys it needs"),
         };
-        listed.push((signs == Signs::All, p, Some(note)));
+        listed.push((signs == Signs::All, p, keys, Some(note)));
     }
     // The labels tell the paths apart: when the run signs every path they
     // say nothing, and are left out.
-    if listed.iter().all(|(signs, _, _)| *signs) {
+    if listed.iter().all(|(signs, ..)| *signs) {
         for l in &mut listed {
-            l.2 = None;
+            l.3 = None;
         }
     }
-    listed.sort_by_key(|(signs, _, _)| !*signs);
-    for (_, p, note) in &listed {
-        out.push(recipe_path_line(p, note.as_deref()));
+    listed.sort_by_key(|(signs, ..)| !*signs);
+    for (_, p, keys, note) in &listed {
+        out.push(recipe_path_line(p, keys, note.as_deref()));
         out.push(recipe_sendall(&cli, p));
     }
     // A seed held only as an ms1 plate reaches a signer through its words

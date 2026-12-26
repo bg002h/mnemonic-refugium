@@ -3902,7 +3902,7 @@ fn jf6_r6_12_partial_signer_is_told_to_build_the_psbt_and_cosign() {
     let e = recipe_of(1);
     let line = e
         .lines()
-        .find(|l| l.starts_with("  the @0, @1, @2 path: "))
+        .find(|l| l.starts_with("  the 2 of @0, @1, @2 path: "))
         .unwrap_or_else(|| panic!("{e}"));
     assert!(
         line.ends_with(
