@@ -3912,14 +3912,19 @@ fn bag_step(
     // as the kit-plate lines print it (spec PR 67 (15), FOLLOWUPS
     // `mr-bag-own-seed-zero-fingerprint`: a seat whose card keeps a declared
     // `00000000` is filled only by a plate that carries it, §4 step (1)).
-    // Every command carries the tie of each shape that uses its seat: one
-    // command for all the creator's seats when they share their ties (every
-    // one-shape card), else one command per seat.
+    // Every command carries the tie of each shape that uses its seat, and the
+    // coin flag of its seat's path: one command for all the creator's seats
+    // when they share both, else one command per seat.
     let creator_seats: Vec<u8> = card.covered(creator).into_iter().collect();
-    let flags: Vec<String> = creator_seats
-        .iter()
-        .map(|&i| seat_tie_flags(card, i))
-        .collect();
+    let kind = bitcoin::NetworkKind::from(card.network.to_bitcoin());
+    let mut flags = Vec::with_capacity(creator_seats.len());
+    for &i in &creator_seats {
+        let coin = card
+            .seat_path(i)?
+            .parse::<bitcoin::bip32::DerivationPath>()
+            .map_or("", |p| crate::network::coin_flag([&p], kind));
+        flags.push(format!("{}{coin}", seat_tie_flags(card, i)));
+    }
     let origin_form = if card.fingerprints {
         "--origin-fingerprint FP"
     } else {
