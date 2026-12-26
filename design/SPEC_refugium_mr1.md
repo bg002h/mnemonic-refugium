@@ -11052,7 +11052,7 @@ their own seed and those plates.
   this specification does not repeat md1's grammar. It is the BIP draft
   `bip/bip-mnemonic-descriptor.mediawiki` of
   https://github.com/bg002h/descriptor-mnemonic at commit
-  `36e456fe01b0585cebf41516bbc9140398be23cf`, the revision of md-codec
+  `cac1b41d7e904607e70e4c236f6bc24d9f83c30c`, the revision of md-codec
   this release builds with (`Cargo.toml`). Its *Bytecode layer* gives the
   7-bit header, the path and use-site declarations, the operator tags and
   their bodies, the TLV section and the **LP4-ext varint**, which is the
