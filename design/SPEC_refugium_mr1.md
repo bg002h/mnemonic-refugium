@@ -20288,8 +20288,8 @@ the header cleaner than a must-be-0 flag would. With it goes
 
   **What you need:** the offline computer ("The offline computer"), every signer, a sitting
   signer for each heir whose seed the root makes, coins, dice or an Entropia
-  pill bag, paper, the plate tools, and every co-signer's and independent
-  heir's exported key.
+  pill bag, paper, the plate tools, every co-signer's and independent
+  heir's exported key, and the chain's tip of that day, written down (`blocks` and `mediantime` in your node's `bitcoin-cli getblockchaininfo`).
 
   1. **Settle the seat map.** Write down, for every seat, its letter and its
      holder: your letters, each heir's letter whose seed the root will make,
@@ -20327,10 +20327,10 @@ the header cleaner than a must-be-0 flag would. With it goes
   4. **Load and export.** Load each child's words on its signer (a sitting
      signer for an heir's), **with no passphrase**, and export each key at
      its seat's path.
-  5. **Make the card.** On the offline computer, `mr create … --network NET
+  5. **Make the card.** On the offline computer, `mr create … --network NET --height H --time T
      --root - --root-first-card --keys @0=… --role … --seat-map … > report.txt`, NET the
-     network of step 3 (with no `--network`, `create` makes a mainnet card),
-     the root typed at its prompt, the same passphrase. `> report.txt` sends
+     network of step 3 (with no `--network`, `create` makes a mainnet card), H and T the tip's `blocks` and `mediantime`,
+     the root typed at its prompt, the same passphrase. The line also says two things `create` never assumes: `--no-other-cards-on-these-paths` where no other card of yours is on these origin paths (else `--sibling CARD` for each one that is), and the slot table (`--preset none`, `--preset classic` or `--slots FILE`). `> report.txt` sends
      only `create`'s report (stdout: the card's strings, the kit notes and
      the closing checklist) to that file; never redirect stderr (no `2>`,
      `2>&1` or `&>`), where the prompts and every secret print, so they stay
@@ -21026,9 +21026,9 @@ the header cleaner than a must-be-0 flag would. With it goes
      and types his plate only on an offline computer, in a shell started
      with history off (as "The offline computer": bash or zsh, `unset HISTFILE` as its first
      command; fish, `fish --private`): his plate alone now spends the heir
-     path. There he checks the card with `mr verify MR1_CARD --digest
-     DIGEST` (the digest his bag sheet gives), then runs `mr export --seeds -
-     --keys <the bag's mk1 plates>` (at its seeds prompt, BOB_PLATE). His plate seats by letter and fingerprint; on
+     path. There he checks the card with `mr verify MR1_CARD --network NET --digest
+     DIGEST` (the digest his bag sheet gives), then runs `mr export MR1_CARD --network NET --seeds -
+     --keys <the bag's mk1 plates> --height H --time T` (at its seeds prompt, BOB_PLATE; H and T the tip's `blocks` and `mediantime` in a node's `bitcoin-cli getblockchaininfo`, written down that day before he goes to the offline computer). His plate seats by letter and fingerprint; on
      a card with several shapes, `--shape` is in every spend line it prints.
   3. To put his seed on a signer: decode his ms1 plate to its words on the
      offline computer, in a shell started with history off, with `ms decode
@@ -21127,7 +21127,10 @@ the header cleaner than a must-be-0 flag would. With it goes
   `--key` for a seat the md1 does not key), and FP_i that seat's master
   fingerprint, filled in by `mr`; re-encoding changes no script and
   moves no funds", one `--key` and one `--fingerprint` printed per seat,
-  <md-net> the run's network in md's words (`mainnet` for `main`) (moved
+  <md-net> the run's network in md's words (`mainnet` for `main`), and
+  ` --accept-coin-type-mismatch` after it where a seat's origin path
+  carries the other network's coin type, which `md encode` (0.27.0)
+  refuses without it, exit 8 (moved
   here unchanged from the mixed-md1 refusal by the same ruling; XPUB_i
   filled in, *default*, not yet built, review r263 I-1: `md descriptor`
   prints mainnet xpubs unless given `--network`, md-cli 0.20.3
@@ -33238,9 +33241,9 @@ at slot 0 draws none (*default*, E53 M-v, batch N3 choice 3). Without
       every entry is `{"desc": "<descriptor>", "range": [0, 999],
       "active": false, "timestamp": 0}`, with no label (Core refuses a
       label on a ranged descriptor); printed as `printf '%s\n'
-      '[<requests>]' | bitcoin-cli <chain> -rpcwallet=WALLET_NAME -stdin
+      '[<requests>]' | bitcoin-cli <chain> -rpcclienttimeout=0 -rpcwallet=WALLET_NAME -stdin
       importdescriptors`, at most 1,000 descriptors a call (E51 item 4,
-      E52 R2-1). It needs **no `--next`**, but may
+      E52 R2-1; without `-rpcclienttimeout=0` `bitcoin-cli` gives up after 900 seconds, while the rescan goes on in the node). It needs **no `--next`**, but may
       need **repeated rescans** (r24 M3): during a rescan Core extends
       every imported ranged descriptor, active or not, to `-keypool`
       indexes (1000 by default) past each used index it has seen, but
@@ -33248,7 +33251,7 @@ at slot 0 draws none (*default*, E53 M-v, batch N3 choice 3). Without
       range applies only to later blocks: an output at index I is found
       only if, when its block is scanned, some index within 1000 below I
       has already been seen. So after the import the user **reruns
-      `bitcoin-cli <chain> -rpcwallet=WALLET_NAME rescanblockchain` while
+      `bitcoin-cli <chain> -rpcclienttimeout=0 -rpcwallet=WALLET_NAME rescanblockchain` while
       `bitcoin-cli <chain> -rpcwallet=WALLET_NAME getwalletinfo`'s
       `txcount` rose during the last pass** (Core refuses either without
       the wallet, "Wallet file not specified", when more wallets are
@@ -34120,7 +34123,7 @@ instead, and the heir decides how hard to look (operator, 2026-09-27):
   the run's `--compromised`, `--open-slot`,
   `--accept-stub-mismatch`, `--accept-unconfirmed-seeds`,
   `--seed-language` and `--accept-seed-language` as given), then `tr -d
-  '\n' < import.json | bitcoin-cli … -rpcwallet=WALLET_NAME -stdin
+  '\n' < import.json | bitcoin-cli … -rpcclienttimeout=0 -rpcwallet=WALLET_NAME -stdin
   importdescriptors` (`-stdin` reads one argument per line); (2)
   `listunspent`, noting the member's `txid` and `vout` (the wallet
   holds every member imported in (1)); (3) beneath each path's lock

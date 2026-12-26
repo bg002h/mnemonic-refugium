@@ -125,7 +125,7 @@ fn m12_export_history_rescan_rule_print() {
     let o = export_plates(&Fx::new(OH), &["--history"]);
     has(
         &o,
-        "rerun `bitcoin-cli -testnet -rpcwallet=WALLET_NAME rescanblockchain` while `bitcoin-cli -testnet -rpcwallet=WALLET_NAME getwalletinfo`'s `txcount` rose during the last pass",
+        "rerun `bitcoin-cli -testnet -rpcclienttimeout=0 -rpcwallet=WALLET_NAME rescanblockchain` while `bitcoin-cli -testnet -rpcwallet=WALLET_NAME getwalletinfo`'s `txcount` rose during the last pass",
     );
     has(
         &o,

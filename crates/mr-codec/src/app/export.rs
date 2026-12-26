@@ -3615,7 +3615,14 @@ fn history_calls(
             fmt_int(b.len() as i128 * 1_000)
         ));
         r.line(ex::stdin_call(
-            &ex::call_options(network, &format!("-rpcwallet={}", ex::WALLET_PLACEHOLDER)),
+            &ex::call_options(
+                network,
+                &format!(
+                    "{} -rpcwallet={}",
+                    ex::NO_CLIENT_TIMEOUT,
+                    ex::WALLET_PLACEHOLDER
+                ),
+            ),
             "importdescriptors",
             objs,
         )?);

@@ -345,7 +345,8 @@ fn stdin_form(text: &str) -> usize {
     for (cmd, json) in call_blocks(text) {
         assert!(
             cmd == "bitcoin-cli -testnet -stdin scantxoutset start"
-                || cmd == "bitcoin-cli -testnet -rpcwallet=WALLET_NAME -stdin importdescriptors",
+                || cmd
+                    == "bitcoin-cli -testnet -rpcclienttimeout=0 -rpcwallet=WALLET_NAME -stdin importdescriptors",
             "not the stdin form: {cmd}"
         );
         assert!(json.starts_with('[') && json.ends_with(']'));
@@ -679,7 +680,8 @@ fn jf4_export_printed_call_runs_in_sh() {
                     let stdin = std::fs::read_to_string(rec.with_extension("stdin")).unwrap();
                     if cmd.contains("importdescriptors") {
                         assert_eq!(
-                            args, "-testnet\n-rpcwallet=WALLET_NAME\n-stdin\nimportdescriptors\n",
+                            args,
+                            "-testnet\n-rpcclienttimeout=0\n-rpcwallet=WALLET_NAME\n-stdin\nimportdescriptors\n",
                             "{}",
                             shell.0
                         );
@@ -861,7 +863,7 @@ fn jf4_export_note_grep_extracts_calls() {
                 );
                 let args = std::fs::read_to_string(rec.with_extension("args")).unwrap();
                 assert!(
-                    args == "-testnet\n-rpcwallet=w\n-stdin\nimportdescriptors\n"
+                    args == "-testnet\n-rpcclienttimeout=0\n-rpcwallet=w\n-stdin\nimportdescriptors\n"
                         || args == "-testnet\n-stdin\nscantxoutset\nstart\n",
                     "{args}"
                 );
@@ -1993,7 +1995,7 @@ fn jf4_export_wallet_placeholder_inert() {
     lacks(&o, "<name>");
     has(
         &o,
-        "bitcoin-cli -testnet -rpcwallet=WALLET_NAME -stdin importdescriptors\n",
+        "bitcoin-cli -testnet -rpcclienttimeout=0 -rpcwallet=WALLET_NAME -stdin importdescriptors\n",
     );
     has(
         &o,
@@ -3109,7 +3111,7 @@ fn jf4_export_rescan_calls_name_wallet() {
     code(&o, 0);
     has(
         &o,
-        "rerun `bitcoin-cli -testnet -rpcwallet=WALLET_NAME rescanblockchain` while `bitcoin-cli -testnet -rpcwallet=WALLET_NAME getwalletinfo`'s `txcount` rose",
+        "rerun `bitcoin-cli -testnet -rpcclienttimeout=0 -rpcwallet=WALLET_NAME rescanblockchain` while `bitcoin-cli -testnet -rpcwallet=WALLET_NAME getwalletinfo`'s `txcount` rose",
     );
     has(
         &o,

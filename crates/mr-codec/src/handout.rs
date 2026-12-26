@@ -1344,7 +1344,8 @@ pub fn spend_recipe(
             call.range[0], call.range[1]
         ),
         format!(
-            "  `tr -d '\\n' < import.json | {cli} -rpcwallet=WALLET_NAME -stdin importdescriptors` (`-stdin` takes one argument per line, so `tr` joins the JSON to one line; read each entry's `success`)"
+            "  `tr -d '\\n' < import.json | {cli} {} -rpcwallet=WALLET_NAME -stdin importdescriptors` (`-stdin` takes one argument per line, so `tr` joins the JSON to one line; read each entry's `success`)",
+            crate::export::NO_CLIENT_TIMEOUT
         ),
         format!(
             "(2) list the UTXOs, receive and change chains both, and note the `txid` and `vout` of the member to be swept (the wallet holds every member imported in (1)): `{cli} -rpcwallet=WALLET_NAME listunspent`"

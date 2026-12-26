@@ -339,6 +339,48 @@ fn fj2_proc_later_cards_text() {
 }
 
 #[test]
+fn fj2_proc_heir_spending_lines_run() {
+    // Run what you print: every `mr …` command of the page "An heir
+    // spending" that he runs on his card, its placeholders filled from RN's
+    // heir kit and nothing added: the check before sealing, his own check of
+    // the card, and the scan that finds his coins: exit 0 each.
+    let page = procedure_page("an-heir-spending");
+    let m = rn();
+    let head = "kit bob, ms1 plate of D: engrave this ms1 string:";
+    let plate = m
+        .stderr
+        .lines()
+        .find_map(|l| l.split_once(head).map(|(_, p)| p.trim().to_owned()))
+        .unwrap_or_else(|| panic!("no {head:?} in:\n{}", m.stderr));
+    let cmds: Vec<String> = page
+        .split('`')
+        .skip(1)
+        .step_by(2)
+        .map(squeezed)
+        .filter(|c| c.starts_with("mr verify ") || c.starts_with("mr export "))
+        .collect();
+    assert_eq!(cmds.len(), 3, "{cmds:?}");
+    for c in &cmds {
+        let words = shell_words(&c.replace("<the bag's mk1 plates>", "BAG_PLATES"));
+        let mut a: Vec<String> = Vec::new();
+        for w in &words[1..] {
+            match w.as_str() {
+                "MR1_CARD" => a.extend(m.strings.iter().cloned()),
+                "NET" => a.push("testnet".to_owned()),
+                "ID" => a.push(m.set_id.clone()),
+                "DIGEST" => a.push(m.digest.clone()),
+                "BAG_PLATES" => a.push(m.plate(0)),
+                "H" => a.push(crate::m11_common::TIP.0.to_string()),
+                "T" => a.push(crate::m11_common::TIP.1.to_string()),
+                w => a.push(w.to_owned()),
+            }
+        }
+        let o = crate::m13a_common::run_with_stdin(&a, &format!("{plate}\n\n"));
+        assert_eq!(o.status.code(), Some(0), "{c}:\n{}", err(&o));
+    }
+}
+
+#[test]
 fn fj2_proc_first_sitting_text() {
     // Spec §5e *Texts J2 amends*: "The first sitting", step 5, and its
     // worked example run `create --root - --root-first-card`.
@@ -350,10 +392,25 @@ fn fj2_proc_first_sitting_text() {
         .find(|p| p.starts_with("**Worked example.**"))
         .expect("the worked example");
     holds(&squeezed(example), "--root - --root-first-card --keys");
-    // Run what you print: the worked example's command, `--network
-    // testnet`, REC_B FX1.B0r0, REC_D FX1.D1r0, H and T the test tip,
-    // `> report.txt` dropped, and nothing the example does not print.
+    // Run what you print: the worked example's command, its placeholders
+    // filled (`mainnet` read as testnet, REC_B FX1.B0r0, REC_D FX1.D1r0, H
+    // and T the fixture tip), `> report.txt` dropped and nothing added.
     let cmd = shell_words(&backticked_command(example, "mr create"));
+    assert_eq!(cmd[cmd.len() - 2..], s(&[">", "report.txt"]));
+    let mut a: Vec<String> = Vec::new();
+    for w in &cmd[1..cmd.len() - 2] {
+        a.push(match w.as_str() {
+            "mainnet" => "testnet".to_owned(),
+            "@0=REC_B" => fxkey(FX_1, 'B', 0, 0),
+            "@1=REC_D" => fxkey(FX_1, 'D', 1, 0),
+            "H" => crate::m11_common::TIP.0.to_string(),
+            "T" => crate::m11_common::TIP.1.to_string(),
+            w => w.to_owned(),
+        });
+    }
+    let o = crate::m13a_common::run_with_stdin(&a, &fx_stdin(FX_1));
+    exit(&o, 0);
+    holds(&out(&o), "card digest: ");
     assert_eq!(
         cmd,
         s(&[
@@ -386,20 +443,14 @@ fn fj2_proc_first_sitting_text() {
         ]),
         "the worked example's command"
     );
-    let mut a: Vec<String> = Vec::new();
-    for w in &cmd[1..cmd.len() - 2] {
-        a.push(match w.as_str() {
-            "mainnet" => "testnet".to_owned(),
-            "@0=REC_B" => fxkey(FX_1, 'B', 0, 0),
-            "@1=REC_D" => fxkey(FX_1, 'D', 1, 0),
-            "H" => tip()[1].clone(),
-            "T" => tip()[3].clone(),
-            w => w.to_owned(),
-        });
-    }
-    let o = crate::m13a_common::run_with_stdin(&a, &fx_stdin(FX_1));
-    exit(&o, 0);
-    holds(&out(&o), "card digest: ");
+    // The person at the offline computer is told what H and T are, and to
+    // bring them.
+    let need = sitting
+        .split("\n\n")
+        .find(|p| p.starts_with("**What you need:**"))
+        .expect("what you need");
+    holds(&squeezed(need), "the chain's tip");
+    holds(&squeezed(need), "`blocks` and `mediantime`");
     // The same without `--root-first-card`: T25 (AT23), usage, exit 2.
     let b: Vec<String> = a
         .iter()

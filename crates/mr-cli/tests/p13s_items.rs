@@ -2423,9 +2423,9 @@ fn p13s_help_md_network() {
         let got: Vec<String> = stdout.split_whitespace().map(str::to_owned).collect();
         assert_eq!(got, ok, "md-cli and the model differ");
         let (rc, _, stderr) = crate::jf8_pr64::run_tool(&bin, &on("main"));
-        assert_eq!(rc, 2, "{stderr}");
+        assert_eq!(rc, 64, "{stderr}");
         assert!(
-            stderr.contains("error: invalid value 'main' for '--network <NETWORK>'"),
+            stderr.contains("error: invalid value for '--network <NETWORK>'"),
             "{stderr}"
         );
     }

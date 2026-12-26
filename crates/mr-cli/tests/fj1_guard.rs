@@ -1109,7 +1109,9 @@ fn fj1_first_card_outputs_gain_only_j1_lines() {
                 "correct the input that differs. On every run, read the role table",
                 "correct the input that differs; otherwise, read the role table",
             );
-            r.stderr = g_unstage_e88(&r.stderr);
+            // The import calls wait for the rescan (`-rpcclienttimeout=0`);
+            // the frozen baseline's calls had bitcoin-cli's 15-minute limit.
+            r.stderr = g_unstage_e88(&r.stderr).replace("-rpcclienttimeout=0 ", "");
             (k, r)
         })
         .collect();

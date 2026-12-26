@@ -1278,14 +1278,21 @@ pub const WALLET_PLACEHOLDER: &str = "WALLET_NAME";
 /// The line before the import calls that names the placeholder.
 pub const WALLET_PLACEHOLDER_NOTE: &str = "in each `bitcoin-cli` call, replace WALLET_NAME with the name of the watch-only wallet created for this scan (`createwallet wallet_name=WALLET_NAME`, above)";
 
+/// The option of every printed call that rescans the chain: `bitcoin-cli`
+/// stops waiting for an answer after 900 seconds unless told otherwise
+/// (`-rpcclienttimeout`, 0 for no limit) and then says that the node is not
+/// running, while a rescan takes hours and goes on in the node.
+pub const NO_CLIENT_TIMEOUT: &str = "-rpcclienttimeout=0";
+
 /// The rescan-repeat rule (spec §7, r24 M3, r25 N1, N2); its calls name the
 /// wallet as the import calls do, since Core refuses a call without
 /// `-rpcwallet` while more than one wallet is loaded (review r1-N-5), each
-/// with `network`'s chain option (errata E52 R2-1).
+/// with `network`'s chain option (errata E52 R2-1), the rescan with
+/// [`NO_CLIENT_TIMEOUT`].
 pub fn rescan_rule(network: Network) -> [String; 3] {
     let cli = bitcoin_cli(network);
     [
-        format!("after the import, rerun `{cli} -rpcwallet=WALLET_NAME rescanblockchain` while `{cli} -rpcwallet=WALLET_NAME getwalletinfo`'s `txcount` rose during the last pass: any pass that finds something needs another, the first included (a pass widens a descriptor's range only when it sees a newly used index, that is a new transaction)"),
+        format!("after the import, rerun `{cli} {NO_CLIENT_TIMEOUT} -rpcwallet=WALLET_NAME rescanblockchain` while `{cli} -rpcwallet=WALLET_NAME getwalletinfo`'s `txcount` rose during the last pass: any pass that finds something needs another, the first included (a pass widens a descriptor's range only when it sees a newly used index, that is a new transaction)"),
         "a node with `-blockfilterindex=1` (Core v25 or later) makes the repeated passes cheap; building that index on an existing node itself takes hours, and each rescan takes hours without it".to_owned(),
         "read the entries' `success` fields, then `listunspent` and `getbalances` on that wallet"
             .to_owned(),

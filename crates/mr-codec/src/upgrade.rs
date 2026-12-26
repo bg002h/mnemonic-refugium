@@ -388,8 +388,23 @@ pub fn admit(input: &Md1Input, network: Network) -> Result<Admitted, Error> {
 /// @i=FP_i … --network <md-net>`, TEMPLATE double-quoted and left for the
 /// user to fill in from `md inspect`, one `--key` per seat the md1 keys
 /// (`keyed`, its xpub filled in for `network`; none for a seat it does not
-/// key), and one `--fingerprint` per seat, `fps`'s value filled in.
-pub fn md_route(keyed: &[(u8, Xpub)], fps: &[Fingerprint], network: Network) -> String {
+/// key), and one `--fingerprint` per seat, `fps`'s value filled in; ended by
+/// `--accept-coin-type-mismatch` when one of the md1's `paths` carries the
+/// other network's coin type, which `md encode` refuses without it.
+pub fn md_route(
+    keyed: &[(u8, Xpub)],
+    fps: &[Fingerprint],
+    paths: &[DerivationPath],
+    network: Network,
+) -> String {
+    let coin = if paths
+        .iter()
+        .any(|p| crate::plates::coin_of(p).is_some_and(|c| c != network.coin_type()))
+    {
+        " --accept-coin-type-mismatch"
+    } else {
+        ""
+    };
     let mut args = String::new();
     for (i, fp) in fps.iter().enumerate() {
         if let Some((_, x)) = keyed.iter().find(|(s, _)| usize::from(*s) == i) {
@@ -402,7 +417,7 @@ pub fn md_route(keyed: &[(u8, Xpub)], fps: &[Fingerprint], network: Network) -> 
         n => n.as_str(),
     };
     format!(
-        "`md inspect MD1_STRINGS` prints its template and each seat's origin path, and `md encode \"TEMPLATE\"{args} --network {md_net}` re-encodes it, MD1_STRINGS the md1's strings, TEMPLATE the template `md inspect` prints with each `@i` followed by seat @i's origin path as its `origins:` line prints it, without the `m/` and without a bracketed fingerprint (`@0/48'/0'/0'/2'/<0;1>/*`), in double quotes, since a `'` ends a single-quoted word, XPUB_i the xpub the md1 carries for seat @i, filled in by `mr` for the run's network (no `--key` for a seat the md1 does not key), and FP_i that seat's master fingerprint, filled in by `mr`; re-encoding changes no script and moves no funds"
+        "`md inspect MD1_STRINGS` prints its template and each seat's origin path, and `md encode \"TEMPLATE\"{args} --network {md_net}{coin}` re-encodes it, MD1_STRINGS the md1's strings, TEMPLATE the template `md inspect` prints with each `@i` followed by seat @i's origin path as its `origins:` line prints it, without the `m/` and without a bracketed fingerprint (`@0/48'/0'/0'/2'/<0;1>/*`), in double quotes, since a `'` ends a single-quoted word, XPUB_i the xpub the md1 carries for seat @i, filled in by `mr` for the run's network (no `--key` for a seat the md1 does not key), and FP_i that seat's master fingerprint, filled in by `mr`; re-encoding changes no script and moves no funds"
     )
 }
 
