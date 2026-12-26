@@ -148,6 +148,7 @@ const BASE_NOCARD_D_OUT: &str = r"this plate names letters B and D
 const BASE_NOCARD_D_ERR: &str = r#"root fingerprint with this passphrase: 6e47ee8e; network signet, base index 274124
 not checked against any card: at a first card's sitting, `create --root` checks the keys exported from them before any card exists; otherwise check them, on the offline computer, before any use: see "Restoring from the root plate" in `mr --help`
 this plate names only the letters planned when it was made; its first card may have grown others: bring a card of this Refugium, or give `--letters` from the kit notes
+letter D, index 274131:
 creek inmate put goddess ship aunt roast anger emotion snack foster address glimpse have bottom cable essence flight announce casino kick have capable rain
 these words carry no passphrase: load them with none, and export their keys with none
 do not wipe the offline computer in the middle of a procedure: at a first card's sitting it is wiped once, at its end, after the closing checklist; see "The offline computer" in `mr --help` says when each other procedure ends

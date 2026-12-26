@@ -3026,14 +3026,14 @@ fn jf3_nit_repair_points_to_the_sibling_tools() {
     // J7 N-4: `mr repair mk1…` named no tool that corrects it.
     // Item T: the `ms repair` line, run as printed with the holder's ms1
     // string on stdin (one substitution of a public test plate), corrects
-    // it (ms-cli exit 4).
+    // it (ms-cli exit 20: corrected, verify).
     let good = "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f";
     let bad = "ms10entrsqqqqqqqqqqqzqqqqqqqqqqqqqqqqcj9sxraq34v7f";
     let o = mr(&["repair", bad]);
     code(&o, 2);
     let (cmd, run) = crate::jf8_pr64::ms_repair_as_printed(&err(&o), bad);
     if let Some((rc, out, se)) = run {
-        assert_eq!(rc, 4, "`{cmd}` as printed: {se}");
+        assert_eq!(rc, 20, "`{cmd}` as printed: {se}");
         assert!(out.lines().any(|l| l == good), "{out}");
     }
     assert_eq!(cmd, "ms repair --ms1 -");

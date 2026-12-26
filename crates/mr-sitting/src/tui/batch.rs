@@ -197,7 +197,17 @@ impl<P: Port> Tui<P> {
                 dirty = false;
             }
             match self.port.preview_event() {
-                Event::Eof | Event::Key(Key::CtrlQ | Key::CtrlC) => break None,
+                Event::Eof => break None,
+                Event::Key(Key::CtrlQ | Key::CtrlC) => {
+                    if self.verify {
+                        break crate::wipe::typed_stop();
+                    }
+                    match self.quit_question() {
+                        Some(false) => paint = true,
+                        Some(true) => break crate::wipe::typed_stop(),
+                        None => break None,
+                    }
+                }
                 Event::Key(Key::Esc) => break Some(None),
                 Event::Key(Key::CtrlU) => {
                     input.bytes.zeroize();
@@ -348,6 +358,34 @@ impl<P: Port> Tui<P> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    struct Keys(std::collections::VecDeque<Key>, String);
+    impl Port for Keys {
+        fn size(&mut self) -> (u16, u16) {
+            (80, 24)
+        }
+        fn write(&mut self, frame: &Zeroizing<String>) {
+            self.1.push_str(frame);
+        }
+        fn event(&mut self) -> Event {
+            self.0.pop_front().map_or(Event::Eof, Event::Key)
+        }
+    }
+
+    /// Ctrl-C on the scan screen asks before it ends the sitting; `n` goes back to the scan.
+    #[test]
+    fn dr_scan_screen_asks_before_it_quits() {
+        for key in [Key::CtrlC, Key::CtrlQ] {
+            let port = Keys([key, Key::Byte(b'n'), Key::Esc].into(), String::new());
+            let mut t = Tui::with_port(port, false);
+            let got = t.scan_records(ScanScope::Creator, None);
+            assert!(t.port.1.contains("quit the sitting?"), "no quit question");
+            assert!(
+                matches!(got, Some(None)),
+                "the scan screen ended the sitting"
+            );
+        }
+    }
 
     #[test]
     fn multiline_buffer_edits_hide_every_seed_character() {

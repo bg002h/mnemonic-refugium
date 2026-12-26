@@ -153,6 +153,15 @@ fn ms_w1b_valve_unlocks() {
             && shown.last().expect("one") - shown[0] + 1 == shown.len(),
         "body rows holding ST-HARD-06, per screen: {seen:?}"
     );
+    // RV-2 (review): the warning comes before the text that follows the unlock.
+    let first = bodies[shown[0]].join(" ");
+    let first = first.split_whitespace().collect::<Vec<_>>().join(" ");
+    assert!(
+        first.contains(
+            "You chose best-effort, so mr-sitting goes on its letter is K (read from its words)"
+        ),
+        "{first}"
+    );
     assert!(
         !out.contains("warning: could not lock its memory in RAM ("),
         "{out:?}"

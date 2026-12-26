@@ -1116,21 +1116,23 @@ impl Evaluator {
             Err(Error::TooManyPaths(_)) => None,
             Err(x) => return Err(x),
         };
-        let tree = self.shape_tree(s)?;
-        let mut multis = BTreeMap::new();
-        collect_multis(tree, &mut multis);
-        Ok(paths
-            .into_iter()
-            .map(|p| {
-                let sets = subsets.as_deref().and_then(|v| key_sets(&p, v, &multis));
-                let q = match sets {
-                    Some(v) => Quorum::Sets(v),
-                    None => groups_of(tree, &p),
-                };
-                (p, q)
-            })
-            .collect())
+        let quorums = path_quorums(self.shape_tree(s)?, &paths, subsets.as_deref());
+        Ok(paths.into_iter().zip(quorums).collect())
     }
+}
+
+/// The quorum of each of `paths` of `tree`, from its signing subsets where
+/// they were counted ([`Evaluator::member_key_sets`]).
+pub(crate) fn path_quorums(tree: &ENode, paths: &[Path], subsets: Option<&[Path]>) -> Vec<Quorum> {
+    let mut multis = BTreeMap::new();
+    collect_multis(tree, &mut multis);
+    paths
+        .iter()
+        .map(|p| match subsets.and_then(|v| key_sets(p, v, &multis)) {
+            Some(v) => Quorum::Sets(v),
+            None => groups_of(tree, p),
+        })
+        .collect()
 }
 
 /// What signs one path (errata E51 item 13): its minimal key sets, or, past
@@ -1174,6 +1176,13 @@ impl Quorum {
                 list(keys)
             )),
         }
+    }
+
+    /// The keys of path `p` as every line names them: this quorum
+    /// ([`Quorum::text`]), else all of them.
+    pub fn path_text(&self, p: &Path) -> String {
+        self.text(&p.keys, &|k| format!("@{k}"))
+            .unwrap_or_else(|| p.keys_text())
     }
 }
 

@@ -860,7 +860,7 @@ fn pr31_create_checklist_heir_lines() {
         "each heir whose card is sealed or with an executor runs `mr verify --network testnet --seeds - --seat-lines \"THEIR_KIT_SEAT_LINES\"` (at its seeds prompt, THEIR_OWN_SEED) at their kit, without opening the bag; seal each heir's bag only after your own run above passes with that bag's mk1 plates in `--keys`"
     );
     assert!(cl.iter().any(|l| l.ends_with(&format!(
-        "check each kit's card with `mr verify MR1_CARD --network testnet --digest {digest}` (a sealed heir's card by the creator before sealing its bag, and by the heir once it is opened, §5c) before the first deposit"
+        "check each kit's card with `mr verify MR1_CARD --network testnet --digest {digest}` (a sealed heir's card by the creator before sealing its bag, and by the heir once it is opened, §5c) before the first deposit; in a re-mint, only once the card check above passed with your kit's digest"
     ))), "{cl:#?}");
     // An executor-mode heir: the seat-line check, no bag clause, no
     // parenthetical.

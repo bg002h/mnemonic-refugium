@@ -98,6 +98,9 @@ pub(crate) struct ChainRun {
     /// `--seeds` gives (an addendum's: empty): the seat map's entries for the
     /// seats `kept_letters` leaves open.
     pub new_letters: BTreeMap<u8, u8>,
+    /// The letter of each seat that takes a new one, from `--seat-map`,
+    /// `--word1` or a seed in `--seeds`: an addendum's new seats too.
+    pub key_letters: BTreeMap<u8, u8>,
     /// A carry-over's privacy replacements (a `--replace` seat given its old
     /// letter), by seat: the AT15 text a key whose master fingerprint differs
     /// from the seat's on the cards given draws (S-3 item 3).
@@ -930,6 +933,10 @@ fn addendum(
             }
         }
     }
+    let key_letters: BTreeMap<u8, u8> = new_seats
+        .iter()
+        .filter_map(|&i| seat_letter(i).map(|l| (i, l)))
+        .collect();
     // Step 9 (hot): none on an addendum.
     // Fill `ChainRun` (A-3).
     let rounds: BTreeMap<u8, u32> = (0..m)
@@ -977,6 +984,7 @@ fn addendum(
         pubkeys,
         seat_lines: Vec::new(),
         new_letters,
+        key_letters,
         privacy: BTreeMap::new(),
         hot: None,
         root_made,
@@ -1614,6 +1622,7 @@ fn successor(
         fingerprints,
         pubkeys,
         seat_lines,
+        key_letters: new_letters.clone(),
         new_letters,
         privacy,
         hot,

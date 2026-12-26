@@ -261,7 +261,7 @@ impl Session<'_, '_> {
         self.print_recovery_with(
             title,
             tiles,
-            "Open {path} in a local offline viewer. Fit the whole page on screen for a photo, or print one page. Close the viewer and press Enter to remove the RAM copy. The print system (CUPS) keeps each printed page as a file on this computer's disk for a day, and clearing the queue does not remove it; this program cannot check that file. After printing, run lpstat -W all -o, then cancel -x <job> for each of your jobs it lists.",
+            "Open {path} in a local offline viewer. Fit the whole page on screen for a photo, or print one page. Close the viewer and press Enter to remove the RAM copy. The print system (CUPS) keeps each printed page as a file on this computer's disk for a day, and clearing the queue does not remove it; this program cannot check that file, and its data can stay on the disk after it is deleted. After printing, run lpstat -W all -o, then cancel -x <job> (the first word of each line) for each of your jobs it lists.",
         )
         .map(|_| ())
     }
@@ -674,7 +674,7 @@ mod tests {
         }
         let _ = std::fs::remove_dir_all(&d);
         let line = format!(
-            "Open {} in a local offline viewer. Fit the whole page on screen for a photo, or print one page. Close the viewer and press Enter to remove the RAM copy. The print system (CUPS) keeps each printed page as a file on this computer's disk for a day, and clearing the queue does not remove it; this program cannot check that file. After printing, run lpstat -W all -o, then cancel -x <job> for each of your jobs it lists.",
+            "Open {} in a local offline viewer. Fit the whole page on screen for a photo, or print one page. Close the viewer and press Enter to remove the RAM copy. The print system (CUPS) keeps each printed page as a file on this computer's disk for a day, and clearing the queue does not remove it; this program cannot check that file, and its data can stay on the disk after it is deleted. After printing, run lpstat -W all -o, then cancel -x <job> (the first word of each line) for each of your jobs it lists.",
             path.display()
         );
         let said = ui.0.join("\n");

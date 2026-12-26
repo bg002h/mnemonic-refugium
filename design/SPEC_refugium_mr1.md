@@ -11065,6 +11065,28 @@ their own seed and those plates.
 - **Prefix `mr`** (strings `mr1…`). Checked 2026-09-27 against SLIP-0173
   master: `md`, `mk`, `ms` are registered, `mr` and `mt` are not. Both
   were filed for registration on 2026-10-04 (§9 Q7).
+- **The text that defines the carried payload.** P is an md1 payload, and
+  this specification does not repeat md1's grammar. It is the BIP draft
+  `bip/bip-mnemonic-descriptor.mediawiki` of
+  https://github.com/bg002h/descriptor-mnemonic at commit
+  `e78bfdbb50288506172292af3376ddee7e6c244b`, the revision of md-codec
+  this release builds with (`Cargo.toml`). Its *Bytecode layer* gives the
+  7-bit header, the path and use-site declarations, the operator tags and
+  their bodies, the TLV section and the **LP4-ext varint**, which is the
+  "md1 varint" of the header fields below; its *Round-trip canonical form*
+  and *Decoder canonical-form validators* give the canonical form. The
+  draft leaves the recipe of the `UNSPENDABLE(liana)` key to another file;
+  §4 below gives it. The program text is in this repository,
+  `vendor/md-codec`. **A reader of an `mr1` card needs both texts**: keep
+  a copy of both.
+- **What version 1 fixes.** Every value and rule of §3 to §5 that a card
+  is written or read by stands as it is written here, whatever mark
+  stands beside it: *default* or *open* says who wrote it first, not that
+  it can change. Version 1 has no spare bit: its header flags, presets 0
+  and 1, opcodes 0 to 9, bundle kinds 0 to 2 and three TLV tags are all
+  there is, and a reader refuses anything else. Every later addition is
+  version 2, which a program that reads version 1 names and refuses; it
+  never passes over what it does not know.
 - **Layout:** an epoch header, **padded to a 5-bit boundary**, followed by the
   **md1 payload bits verbatim** (md1's own 7-bit header, path declarations,
   tree, TLVs), in their canonical form P (below; under the path
@@ -11093,8 +11115,8 @@ their own seed and those plates.
   the run.
 - **Shapes: one card per seed set** (fold I; one card, many shapes,
   addendum cards later, before v1.0: ruled, owner, 2026-10-07 04:28 UTC,
-  "1, 2, and 4"; the caps and the layout below *default*). A card has K
-  shapes (1 … 8, *default*), each a complete wallet set as a one-shape
+  "1, 2, and 4"; the caps and the layout below stand). A card has K
+  shapes (1 … 8), each a complete wallet set as a one-shape
   card is: template, slot table, deltas, anchors, own-wallet marks,
   guardrails run against its own slot 0. All shapes share **one seat
   list** (m seats, m ≤ 32), one seat map, one bundle list, one purpose
@@ -11151,7 +11173,7 @@ their own seed and those plates.
 
   ```
   card  := header ‖ pad to 5 bits ‖ P_0 ‖ … ‖ P_{K−1} ‖ final pad
-  header: version 5 bits = 1 (SPEC_versioning_v0_1.md), then chunk flag 1 bit = 0
+  header: version 5 bits = 1 (*Version* below), then chunk flag 1 bit = 0
           card flags 8 bits: horizon(0), successor(1), addendum(2), shape-table(3),
                              bundle(4), path-convention(5), rounds(6), seat=letter(7)
           horizon 6 bits: 5, then the high bit  iff horizon flag
@@ -11198,15 +11220,21 @@ their own seed and those plates.
   the new card format as version 1, reopening your version-0 ruling?"
   the owner typed "Keep 0". So §9 Q1's version 0 stands as ruled on
   2026-10-04 and is not reopened; the 3-bit field is written 0, and
-  every other value is refused as today. (Superseded by
-  `SPEC_versioning_v0_1.md`: the field is 5 bits, value 1.) **No pre-release card exists
+  every other value is refused as today. (Superseded: the field is 5
+  bits, the whole first symbol, value 1; 0 is unassigned. A reader checks
+  the version of every string, in the order given, before the chunk flag
+  and before any field, and refuses one it does not read, older or newer:
+  "mr1 version <N> is not one this release reads (it reads 1)". In a
+  chunk set the version of the joined content must be the strings' own,
+  checked before the set id is recomputed, else "mr1: the strings say
+  version <A> and their content says version <B>".) **No pre-release card exists
   outside the signet test set**, so the build carries no text for an
   old card. **The signet test cards are re-made** with the new build
   (the M15 rehearsal's cards and plates, test coins only, nothing to
   sweep), and the old build is retired with them: the old and new
   layouts share one version value, so a signet card from before this
   change must not be kept (it would decode at shifted offsets).
-  **Shape block k** (*default*): (a) 6 shape flags: delta_blocks,
+  **Shape block k**: (a) 6 shape flags: delta_blocks,
   delta_seconds, anchor_height, anchor_time, preset, own-wallet; (b)
   delta_blocks, md1 varint, iff its flag; (c) delta_seconds, 32 bits,
   iff its flag; (d) anchor_height, md1 varint, iff its flag; (e)
@@ -11230,12 +11258,12 @@ their own seed and those plates.
   review r1 I-8). Each P_k
   keeps the 20,480-bit cap (below; `identity.rs` `check_p`) and the card
   its 64-chunk cap; `create` refuses past either with the capacity text
-  per shape (*default*). A K ≥ 2 card is chunked as any card is, only
+  per shape. A K ≥ 2 card is chunked as any card is, only
   when it does not fit one string; measured at the fold I build (build
   readings of fold I, item (3)): journey J3's card, three shapes over
   seven seats, is 4 chunks, J4's, two shapes, 2 chunks, and the largest
   P_k is 1.8 % of its cap.
-  **Canonical form** (*default*; decode refuses each; rules 1, 2, 4, 5
+  **Canonical form** (decode refuses each; rules 1, 2, 4, 5
   and 9 as fold J, slice J1, writes them, §5d): 1 the successor and
   addendum flags both set; the addendum flag without the
   shape-table flag; the successor or the addendum flag without the
@@ -11291,7 +11319,7 @@ their own seed and those plates.
   keys of a `sortedmulti` were sorted: "shape <k>: the card stores this
   template as <template>; every template of this shape printed from here on
   is the stored one") (errata E122).
-  **Identity** (*default*; it replaces the preimages of *Identity* and
+  **Identity** (it replaces the preimages of *Identity* and
   *Card digest* below). Set id `SHA-256("mr1/set" ‖ B)` cut to 64 bits,
   B = the header re-encoded with the horizon, bundle, seat-letter and
   every shape's own-wallet flag cleared, the horizon field, m, the seat
@@ -11348,10 +11376,12 @@ their own seed and those plates.
   convention: this md1 card's origin paths are not the Refugium path
   convention, so `upgrade` cannot reserve room for later shapes on it"
   (build readings of fold I, item (11)).
-- **Header fields, in order:** a format version (**5 bits**, the
+- **Header fields, in order:** (the order and the flag places of the time
+  before fold I, now void: they are those of *The card's grammar* above;
+  this item keeps what each field means) a format version (**5 bits**, the
   whole first symbol, this release writing **version 1**; no number is
   reserved, and a reader refuses a version it does not read, naming it,
-  `SPEC_versioning_v0_1.md`); the **chunked flag** (1 bit, 0 on a
+  *Version* above); the **chunked flag** (1 bit, 0 on a
   single string, *Chunked form* below); a
   presence flag for each
   delta, each anchor, the horizon, the reserved successor flag (0, below),
@@ -11604,8 +11634,7 @@ their own seed and those plates.
   `export` once per group of at most 16 seeds" (r11 M6). A seed that fills
   no seat, such as a Lightning seed, is named by its own letter or by
   `held` (§9 Q34). A letter
-  names one seed only while letters stay distinct across every seed the
-  heir holds together (§5c); `create` prints that rule beside a letter no
+  names one seed only while letters stay distinct across every seed the heir holds together; `create` prints that rule beside a letter no
   seat uses, since nothing on the card ties that letter to a key.
   `export` derives `held` accounts from **every** seed it is given,
   whether or not its letter fills a seat and even when two seeds share a
@@ -11721,7 +11750,8 @@ their own seed and those plates.
   which §4's use-site rule refuses. On a card with the path-convention
   flag, OriginPathOverrides is refused too (D): the convention decides
   every path. Any other tag is refused (D),
-  and md-codec refuses it by name (SPEC_versioning_v0_1.md T3): a tag that
+  and md-codec refuses it by name ("md1 field 0x<hh> is not one this
+  release reads"): a tag that
   changes derivation (as 0x03 did) and that an older release or port
   ignored would make it derive different members from the same card. A new
   tag needs a new md1 payload version. P is never computed with md-codec's admitting encoder
@@ -11934,7 +11964,15 @@ with shapes, the card seat, §3 *Shapes*); and **r**
   the flag, the purpose number and the rounds instead, and says that P
   differs from the input bits. An md1 at any other purpose (BIP 84's
   `m/84'/0'/0'`, or the provisional 499' of cards minted before the
-  number was chosen) keeps its explicit paths. This refusal does not
+  number was chosen) keeps its explicit paths. md1 spells one wallet's
+  paths in several ways: the wrapper's standard path left out or written,
+  one path for all keys or one for each, a base path that an
+  OriginPathOverrides entry hides. A reader takes every spelling, and the
+  set id and the digest cover the spelling. **`upgrade` writes one:** each
+  path written out, once for all keys where all are equal, else one for
+  each key in seat order, and no OriginPathOverrides TLV; so one wallet
+  makes one card, and `upgrade` says that P differs when the md1 spells
+  them otherwise. The refusal of the convention written out does not
   look at the network (r19 M4): a funded md1 at `m/270028'/1'/…` used
   on mainnet cannot be upgraded, since with the flag clear the refusal
   fires and with the flag set the rebuilt paths use coin 0 and the
@@ -12066,8 +12104,8 @@ with shapes, the card seat, §3 *Shapes*); and **r**
     the constellation's rule that each format's domain separation lies
     in its own target residue, so no `mr` port can pass by reusing
     md-codec's `bch_verify_regular` with HRP `mr`, and the reading "as
-    md1" has one meaning. *(default: the new residue and its domain
-    string are this fold's choice, pending the owner.)*
+    md1" has one meaning. *(The residue and its domain string stand as
+    given here.)*
   - **Error correction** (r26 M3), mirroring md-codec (`bch.rs`,
     `bch_decode.rs`, `chunk.rs`'s `correct_chunks` and
     `decode_with_correction`, md-cli's `md repair`): every verb that
@@ -12341,7 +12379,9 @@ with shapes, the card seat, §3 *Shapes*); and **r**
     which decodes, though `create` writes such content as one string
     (the one-digest vector, *Card digest* below). This is the one
     non-canonical form decode admits: the physical form is not
-    canonicalised, only the count is (r36 N-5, r47 m3). Concrete
+    canonicalised, only the count is (r36 N-5, r47 m3). So one card can
+    stand on steel in two forms, with one set id and one digest, and
+    every reader of version 1 takes both. Concrete
     strings use the header layout closed at §9 Q1.
 - **Bit packing** (r12 M1). Wherever a hash preimage concatenates bit
   strings (the set id and the card digest, below), the bits are packed into bytes **most significant bit first**:
@@ -12432,6 +12472,13 @@ with shapes, the card seat, §3 *Shapes*); and **r**
   `total_bits` ≡ 0 (mod 8), so pad is empty; and (Q11 closed, *Chunked
   form* above) the same content as a single string and as a chunked
   card of 2 chunks, with one digest.
+  **What the digest is not.** It finds a slip: a card copied, typed or
+  made again with another content. At 64 bits it is no proof against
+  somebody who makes cards on purpose: two cards with one digest cost
+  about 2³² steps, a second card to a given one about 2⁶⁴. So compare a
+  card with the digest your own kit gives; a card and a digest that come
+  from one stranger prove nothing. The same holds for the set id, which
+  is 64 bits long too.
   Two cards with the same set id and different digests are different
   engravings, and only the digest tells them apart. `create` and `upgrade` print it
   beside the set id; `decode` and `verify` print it; `verify --digest D`
@@ -13476,8 +13523,7 @@ slots, then epoch-0 validity.
     **Every** `create` and `upgrade` prints, with or without a
     `--sibling` and whatever the new set's shape (r32 M-1, N-5): "if this
     set replaces another, keep the old set's extra plates, if it minted
-    any, at their places until `mr export` on the old card finds nothing
-    (§4)", followed, when this command minted extra plates, by "; store
+    any, at their places until `mr export` on the old card finds nothing", followed, when this command minted extra plates, by "; store
     this set's at the places printed for each, which may differ from the
     old set's" (r32 N-4: the new places follow the new card's seat
     order). The old set's extra plates are never
@@ -13498,7 +13544,7 @@ slots, then epoch-0 validity.
 > declares exactly the slots it wants, and the heir scans exactly those.
 > A preset modelled on the old table remains (§5b).
 
-**Branch.** A card declares S slots, 1 ≤ S ≤ 32 *(default for the cap:
+**Branch.** A card declares S slots, 1 ≤ S ≤ 32 *(the cap is
 the old table's scan budget)*. Member (e, s), 0 ≤ s < S, uses
 `/<c;c+1>/*` with `c = 2·(S·e + s)`. Slot 0 is always the template as
 written, so epoch 0 slot 0 is `<0;1>` and an ordinary md1 wallet is
@@ -13578,7 +13624,10 @@ descriptor tool accepts a miniscript lock above 2³¹ − 1 (rust-miniscript's
 produce one. **Both kinds stay, heights by default** (owner, 2026-09-28,
 §9 Q37): `create` suggests heights, and prints for a time delta that
 its set ends by 2038 in this release. The card's time fields are 32 bits
-wide (§3), so lifting the 2038 bound later needs no new field widths.
+wide (§3), so lifting the 2038 bound later needs no new field widths. It
+is a change of version 2 all the same: it moves the epoch from which a
+member is invalid, and a program that reads version 1 would call such a
+member ended.
 Height sets run far longer (`after(900000)`, Δ = 52,560:
 epochs 0 … 9,495). A row with a positive j (shift, to-deadline,
 add-deadline) or one that produces a time lock in a height set ends only
@@ -13671,8 +13720,8 @@ open refusal and the deadline guardrail again, as on a `create`d card.
 
 A template has U units, 1 ≤ U ≤ 16 (D) *(the operator's 16-branch cap,
 now counted over every unit rather than lock-bearing branches only,
-because a slot can remove a branch or add a lock to one that has none;
-default)*: a template with a branch has at least one, and one without has
+because a slot can remove a branch or add a lock to one that has
+none)*: a template with a branch has at least one, and one without has
 its root unit. A whole-script root unit takes add-wait and add-deadline
 (below), except on a `sortedmulti` (below); the root unit of a template
 with branches takes neither. A script-less root unit has no script for
@@ -13719,8 +13768,8 @@ their kind's minimum.
 These are accepted, so a row carrying one, beside other operations,
 derives the same members as that row with keep there, under other
 bytes and another set id; two such cards are two sets. The `open`
-refusal above covers only a unit with no lock. Refusing these (P, or D
-where the template decides it) is *open* for the owner.
+refusal above covers only a unit with no lock. A card that holds one is
+read: version 1 does not refuse it.
 
 **Evaluation.** All lock arithmetic is in signed 64-bit integers, and a
 lock's kind always comes from the lock (and the swap that made it), never
@@ -14085,7 +14134,7 @@ unchanged, r148 N-7), so lowering one site never changes another's
 needs. X's last opcode, which the `and_n` and `and_v` sites read, and
 its base type, which the `and_v` site reads, are read on the **written**
 X, after every site inside X is lowered: sites are lowered from the
-leaves up (*default* reading, as the harness's `lower.py` does; build
+leaves up (as the harness's `lower.py` does; build
 question of 2026-10-05). Lowering keeps every node's base type, so only
 X's last opcode can differ between the two readings: a site on X's
 `and_v` spine (X, and while the node is an `and_v`, its last child,
@@ -14136,7 +14185,7 @@ one set of in-range values each of its lock's kind (such as each lock at
 its kind's minimum), and the result holds at every valid epoch of the
 slot; the script limits grow with the epoch, *Rows must yield valid
 members* (above) judges them at E_s, and the written form is never
-larger in bytes or ops (*default* reading, the PR 40 build's). A
+larger in bytes or ops (the PR 40 build's reading). A
 written-form failure found by a check run once per slot names the slot,
 not an epoch, "mr: internal error (a bug): the written form of every
 valid member of slot <s> fails its type or sanity check; please report
@@ -14169,7 +14218,7 @@ epoch left out; §7 `mr units`). The per-site forms below are the spec's,
 from the consult's R-A with two corrections that keep every written form
 typed (the `and_v` site's B and no-u condition, and the `and_n` site's
 needs-u form; r147) and `or_i` read conservatively; where they differ
-from the consult, these govern (*default* detail of the owner's choice,
+from the consult, these govern (a detail of the owner's choice,
 r148 M-3).
 
 - *Needs* (BIP 379's type rules, read from the root down). The root's slot (a
@@ -16051,8 +16100,7 @@ the header cleaner than a must-be-0 flag would. With it goes
     with no receivable epoch at the tip is left out of the spend-today test.
     The other-rows note below reads the new card's own shapes only. `upgrade` runs the same
     test at the first receivable epoch, and at **epoch 0 only warns**
-    ("heir <name>: the heir's kit spends the funds at (0, 0) today:
-    sweep them, §6", the heir named first, *default*, E29),
+    ("heir <name>: the heir's kit spends the funds at (0, 0) today: sweep them", the heir named first, *default*, E29),
     since an upgraded wallet whose heir deadline has passed is a main use
     case (§6). **Other rows** (r23 M6; scope *default*, decided in the
     r23 fold, pending owner confirmation, r24 N5; outside §9 Q25's ruling
@@ -16592,8 +16640,7 @@ the header cleaner than a must-be-0 flag would. With it goes
     no seed for, as `--seat-check <id>:@I=sc:X`), X as `mr verify --keys`
     prints it for the new plates, compared with the seat holder's; and on
     an `upgrade` set the (0, 0) md1), run `mr verify` on them, seal it,
-    write its serial here, and if later deposits must stay hidden, move
-    the funds to a new set (§7a)" (*default*; the broken or lost bag's
+    write its serial here, and if later deposits must stay hidden, move the funds to a new set" (*default*; the broken or lost bag's
     step, *default*, journeys r6 J7 §4, review r197 M-11, r198 M-10, r199
     M-4, r201 M-7, r202 M-4: the label says to tell the creator, and the
     creator had no step; the creator's kit keeps no `mk encode` line, and
@@ -17109,7 +17156,12 @@ the header cleaner than a must-be-0 flag would. With it goes
   plates therefore depend on the `--role` inputs alone, and the
   Fingerprints TLV depends on neither (below). `create` prints the `mk
   encode` command for every plate, kit plates included (one per seat
-  any kit holds, §7 `create`; *default*, E51 item 2), the **total mk1
+  any kit holds, §7 `create`; *default*, E51 item 2; every `mk encode`
+  command printed with a concrete path, in any verb, and `member --as
+  md1`'s `md descriptor` commands end with ` --accept-coin-type-mismatch`
+  where a path in them has the coin type of the other network, `0'` or
+  `1'` after a first step of 44', 48', 49', 84', 86', 87', 352' or
+  270028': `mk` and `md` refuse it without, E148), the **total mk1
   plate count** over
   all kits, and the advice "never store an mk1 plate with its own seed's
   ms1 plate: they burn together, and together they give an offline test
@@ -17125,8 +17177,7 @@ the header cleaner than a must-be-0 flag would. With it goes
   with `--hot @1 --hot-child A:24 --first-hot-child A` (the mandatory
   history input, r28, r41 M-4) and the other usual mandatory arguments
   (hot seat, below), roles `alice=creator:A` and
-  `bob=heir:H`: `create` warns "seed A is a single-sig cold key and a
-  BIP-85 root: §1a advises against it", since A alone satisfies
+  `bob=heir:H`: `create` warns "seed A is a single-sig cold key and a BIP-85 root: the `mr1` specification (§1a) advises against it", since A alone satisfies
   `pk(@0)` (r23 N5; a port that omits it fails this vector); Bob's kit note names the cheap hot wallet as not
   restorable and suggests **neither** `hot` nor seed A, since `pk(@1)`,
   the hot seat, spends at slot 0 today, so the test with `hot` counted
@@ -17174,8 +17225,7 @@ the header cleaner than a must-be-0 flag would. With it goes
   tip, and `upgrade` then refuses with no override (r41 M-3); at this
   Δ and tip it does not. At epoch 0 Bob's seeds
   fire the test without `hot` (the heir path spends (0, 0) today), so
-  `upgrade` prints that test's warning ("heir bob: the heir's kit spends the
-  funds at (0, 0) today: sweep them, §6", r43 M-6) and no rerun refusal at
+  `upgrade` prints that test's warning ("heir bob: the heir's kit spends the funds at (0, 0) today: sweep them", r43 M-6) and no rerun refusal at
   epoch 0, with or without `--heir-holds-hot-path`; at the first
   receivable epoch, where the test without `hot` passes, the rerun fires through `pk(@1)` and decides as
   in `create`: refused without the flag, naming it, and Bob's kit above
@@ -18668,8 +18718,7 @@ the header cleaner than a must-be-0 flag would. With it goes
     that seat's seed is another seed, `create` **warns** instead: "hot
     child <len>/<i> has letter <K>, which set <id> uses for seat @j with
     another seed: an heir holding both may hold two seeds of letter <K>;
-    letters should stay distinct across every seed the heir holds
-    together (§5c)". That base rule is the owner's; the **floor**
+    letters should stay distinct across every seed the heir holds together". That base rule is the owner's; the **floor**
     restricts its candidates to indexes above it, and **retired or
     earlier-issued children are not free** (the **retired-index rule**,
     stress-2 I2, made monotone by r26 I-1 and r27 I-2, simplified by r28;
@@ -19347,7 +19396,7 @@ the header cleaner than a must-be-0 flag would. With it goes
     <name> holds seed <L>, the hot child's parent, and so the hot path
     and the cheap hot wallet", and for a parent that alone satisfies a
     single-key path other than the hot seat's "seed <L> is a single-sig
-    cold key and a BIP-85 root: §1a advises against it" (a signer path,
+    cold key and a BIP-85 root: the `mr1` specification (§1a) advises against it" (a signer path,
     in any row at the first receivable epoch, that one seat of the
     parent's seed alone satisfies, §6 *Paths*, by its counting reading;
     the hot seat does not count, *default*, E29, r43 M-8, r44 M-4). The child is its own seed
@@ -19429,14 +19478,12 @@ the header cleaner than a must-be-0 flag would. With it goes
     For each such row with **no owner-cold path**, `create` prints "at
     slot s no cold owner key can spend: if the hot device is lost, your
     only recovery for deposits there is racing the thief with the hot
-    key re-derived from seed <L> to a plain cold single-sig wallet of
-    yours (§7a)", and, when that holds at every such row, "this set has
+    key re-derived from seed <L> to a plain cold single-sig wallet of yours", and, when that holds at every such row, "this set has
     no cold owner key". For each such row whose owner-cold paths are
     **all locked** (none open at once, however short the lock), it
     prints the softer "at slot s your cold path opens <N blocks after
     each deposit | <duration> after each deposit | at <date>>: if the
-    hot device is lost, deposits there younger than that can only be
-    raced for (§7a)", describing the owner-cold path that opens first
+    hot device is lost, deposits there younger than that can only be raced for", describing the owner-cold path that opens first
     (at 600 s per block, as the lock-up window, for a deposit at the tip)
     by its **binding** lock, the one that opens last on that path: a
     block wait prints "N blocks after each deposit", a time wait
@@ -20195,7 +20242,7 @@ the header cleaner than a must-be-0 flag would. With it goes
      --private`; dash keeps none), or use a live system with no persistent
      storage". Fish writes each command to its history file as it runs, so
      start the private shell *before* the first such command, never after.
-     (The zsh and fish forms are owed a check, `mr-wipe-line-shells`.)
+     (The zsh and fish forms have not been tried on such a computer yet.)
   2. **Type secrets at the prompt.** The root (its 24 words or its ms1
      string), a root's passphrase and the draws of `mr root` are typed at
      `mr`'s prompts, never on the command line (`mr` refuses them there,
@@ -20288,8 +20335,8 @@ the header cleaner than a must-be-0 flag would. With it goes
 
   **What you need:** the offline computer ("The offline computer"), every signer, a sitting
   signer for each heir whose seed the root makes, coins, dice or an Entropia
-  pill bag, paper, the plate tools, and every co-signer's and independent
-  heir's exported key.
+  pill bag, paper, the plate tools, every co-signer's and independent
+  heir's exported key, and the chain's tip of that day, written down (`blocks` and `mediantime` in your node's `bitcoin-cli getblockchaininfo`).
 
   1. **Settle the seat map.** Write down, for every seat, its letter and its
      holder: your letters, each heir's letter whose seed the root will make,
@@ -20327,10 +20374,10 @@ the header cleaner than a must-be-0 flag would. With it goes
   4. **Load and export.** Load each child's words on its signer (a sitting
      signer for an heir's), **with no passphrase**, and export each key at
      its seat's path.
-  5. **Make the card.** On the offline computer, `mr create … --network NET
+  5. **Make the card.** On the offline computer, `mr create … --network NET --height H --time T
      --root - --root-first-card --keys @0=… --role … --seat-map … > report.txt`, NET the
-     network of step 3 (with no `--network`, `create` makes a mainnet card),
-     the root typed at its prompt, the same passphrase. `> report.txt` sends
+     network of step 3 (with no `--network`, `create` makes a mainnet card), H and T the tip's `blocks` and `mediantime`,
+     the root typed at its prompt, the same passphrase. The line also says two things `create` never assumes: `--no-other-cards-on-these-paths` where no other card of yours is on these origin paths (else `--sibling CARD` for each one that is), and the slot table (`--preset none`, `--preset classic` or `--slots FILE`). `> report.txt` sends
      only `create`'s report (stdout: the card's strings, the kit notes and
      the closing checklist) to that file; never redirect stderr (no `2>`,
      `2>&1` or `&>`), where the prompts and every secret print, so they stay
@@ -20344,12 +20391,12 @@ the header cleaner than a must-be-0 flag would. With it goes
      screen, never in a saved report). Label it as `create` prints.
   7. **Check the plate.** `mr child --check --network NET --letters LETTERS
      MR1_CARD`, MR1_CARD the card's strings from `report.txt` and LETTERS
-     the `--letters` of the root's T8 line there, the plate's ms1 string
+     the `--letters` of that root's check line there, the plate's ms1 string
      typed at its prompt, the passphrase from memory.
      It must exit 0 (it prints no words). If not: "When a day-0 check fails". Do not wipe.
      **With two roots** (`--root -` twice), the two plates carry the same
      label and nothing else tells them apart: engrave them one at a time,
-     and run the root check (`mr child --check`) on each just after engraving it, with that root's LETTERS (its own T8 line); it
+     and run the root check (`mr child --check`) on each just after engraving it, with that root's LETTERS (its own check line); it
      must exit 0, and it prints "this plate names letters …", which must be what the notes' line "root N: its plate names letters …" says for that root. Add nothing to the labels; keep the plates
      apart, each at its own place, in the order the notes list the roots.
   8. **Engrave and check the rest.** The card, from the strings in
@@ -20399,7 +20446,8 @@ the header cleaner than a must-be-0 flag would. With it goes
   create "wsh(or_d(pk(@0),and_v(v:pkh(@1),older(52560))))" --network mainnet
   --root - --root-first-card --keys
   @0=REC_B @1=REC_D --role alice=creator:B,D --role bob=heir:D --seat-map
-  B,D > report.txt`; root plate engraved from root 1's printed string; the root check (`mr child --check`) exits 0; the
+  B,D --height H --time T --no-other-cards-on-these-paths --preset none > report.txt`,
+  H and T the tip's `blocks` and `mediantime`; root plate engraved from root 1's printed string; the root check (`mr child --check`) exits 0; the
   card and its second copy engraved and the kit notes printed; Bob's
   plate, the mk1 plates and the two extras engraved; the `verify` line on keys exported
   again exits 0 with `record 1 → seat @0`; the extras lines and Bob's plate
@@ -21025,9 +21073,9 @@ the header cleaner than a must-be-0 flag would. With it goes
      and types his plate only on an offline computer, in a shell started
      with history off (as "The offline computer": bash or zsh, `unset HISTFILE` as its first
      command; fish, `fish --private`): his plate alone now spends the heir
-     path. There he checks the card with `mr verify MR1_CARD --digest
-     DIGEST` (the digest his bag sheet gives), then runs `mr export --seeds -
-     --keys <the bag's mk1 plates>` (at its seeds prompt, BOB_PLATE). His plate seats by letter and fingerprint; on
+     path. There he checks the card with `mr verify MR1_CARD --network NET --digest
+     DIGEST` (the digest his bag sheet gives), then runs `mr export MR1_CARD --network NET --seeds -
+     --keys <the bag's mk1 plates> --height H --time T` (at its seeds prompt, BOB_PLATE; H and T the tip's `blocks` and `mediantime` in a node's `bitcoin-cli getblockchaininfo`, written down that day before he goes to the offline computer). His plate seats by letter and fingerprint; on
      a card with several shapes, `--shape` is in every spend line it prints.
   3. To put his seed on a signer: decode his ms1 plate to its words on the
      offline computer, in a shell started with history off, with `ms decode
@@ -21126,7 +21174,10 @@ the header cleaner than a must-be-0 flag would. With it goes
   `--key` for a seat the md1 does not key), and FP_i that seat's master
   fingerprint, filled in by `mr`; re-encoding changes no script and
   moves no funds", one `--key` and one `--fingerprint` printed per seat,
-  <md-net> the run's network in md's words (`mainnet` for `main`) (moved
+  <md-net> the run's network in md's words (`mainnet` for `main`), and
+  ` --accept-coin-type-mismatch` after it where a seat's origin path
+  carries the other network's coin type, which `md encode` (0.27.0)
+  refuses without it, exit 8 (moved
   here unchanged from the mixed-md1 refusal by the same ruling; XPUB_i
   filled in, *default*, not yet built, review r263 I-1: `md descriptor`
   prints mainnet xpubs unless given `--network`, md-cli 0.20.3
@@ -21504,6 +21555,17 @@ O10; owner 2026-10-13 on reviews r1 to r8):
   carried test compares letters and rounds only, so without this check
   a carry-over given another seed's key at a kept seat's path would
   report a shape carried that is not.
+- **A new seat's key** (errata E145). On a later card, the key of a seat
+  that takes a new letter (a seed replacement, or a seat the card adds)
+  whose master fingerprint a card of the chain declares for a seed of another
+  letter is refused, exit 2, whether its letter comes from `--seat-map`,
+  `--word1` or `--seeds`: "seat @<i>: this key's fingerprint <fp> is
+  seed <O>'s, which card <digest> gives for seat @<j>: it is not the new
+  seed <L>'s key, and whoever holds seed <O> could still sign for this
+  seat; export the key at <path> from seed <L>'s signer". Every card
+  of the chain that is given counts, the retired ones too; a `--sibling`
+  card does not, for its letters are its own. A chain without the Fingerprints TLV holds nothing to compare,
+  and the line that says that nothing in the run checks the key stands.
 - **Changed seats and rounds** (review r1 I6; review r2 I-B; owner
   2026-10-13). The **changed seats** are the `--replace` seats of a
   carry-over successor, and every seat of a room successor. **Rounds
@@ -22644,7 +22706,7 @@ network, a usage error, exit 2, as printed):
   THEIR_SEEDS --keys THEIR_KIT_MK1_PLATES THEIR_KIT_SEAT_CHECKS`,
   with every mr1 card in this kit as `--card` except one a move marked
   (its set id and digest lines marked just 'old set <set id>', or the
-  card \"old set <set id>: keep until …\": a set this one replaced, §4)
+  card \"old set <set id>: keep until …\": a set this one replaced)
   and one marked \"old set …, replaced by D\", on the card or its
   lines, when card D, the card with that digest, is neither the new
   card nor given here (an earlier card of a set a move replaced; any
@@ -22769,7 +22831,7 @@ network, a usage error, exit 2, as printed):
   THEIR_SEEDS), with every mr1 card in
   your kit as `--card` except one a move marked (its set id and digest
   lines marked just 'old set <set id>', or the card \"old set <set id>:
-  keep until …\": a set this one replaced, §4) and one marked \"old set
+  keep until …\": a set this one replaced) and one marked \"old set
   …, replaced by D\", on the card or its lines, when card D, the card
   with that digest, is neither the new card nor given here (an earlier
   card of a set a move replaced; any other card so marked is this
@@ -23250,8 +23312,7 @@ root is never given again, so `create` takes them as typed input:
   a later card of a set made with `--root`: the `--root-letters` values
   of the line \"later cards …\" in the kit notes of this set's newest
   card, as printed (one value `<n>:<letters>` per root, or the bare list
-  when the set has one root): `create` then prints each root's move check
-  (T21), and a new root (`--root -`) must replace every seat they fill".
+  when the set has one root): `create` then prints each root's move check, and a new root (`--root -`) must replace every seat they fill".
 - **Required with `--supersedes` and `--root -`**: without it, usage,
   exit 2, before any prompt: "`--root` on `--supersedes` needs
   `--root-letters`, the letters your old roots made (the `--root-letters` values of the line \"later cards …\" in the kit notes of this set's newest card, as printed (one value per root, or the bare list when the set has one root)): a
@@ -23790,8 +23851,7 @@ rule.
 F3:142-147). AT30 is §5d's. Every `--root` run's creator kit notes (a
 first card's, and a new-root successor's) carry, right after the
 later-card line (§7 `create`), **AT31**: "later cards of this set keep
-fingerprints: `mr child` checks nothing without them, and the move check
-(T21) cannot pass".
+fingerprints: `mr child` checks nothing without them, and the move check cannot pass".
 
 **No room** (walk J-D1, J-D2, J-D3; review r8 I-2 (3); J1 Q1's carried
 remedy for the 8-shapes form; owner 2026-10-12, O5). `create
@@ -24949,9 +25009,7 @@ AT46's destroyed form, AT51) the same words. <ids> are display ids, as
      every shape of this set's chain (the predecessor's and each
      addendum's, in card seats); a room successor takes every shape from
      <file>, and one left out is dropped" (review r8 I-2 (4)); then, on
-     every form, " (… also takes every consent flag, such as
-     `--hot-cold-seed`, that a card of this set was made with, as its kit
-     notes list them; the successor checks its shapes at its own tip, so
+     every form, " (… stands for what the run needs beside these: `--height H --time T`, the tip; `--keys @i=KEY` for each seat that stays, its mk1 plate or its exported key (with `--room`, only its key exported at the new round's path); one `--role` for each person, as the re-mint sheet of your kit notes lists them; `--no-other-cards-on-these-paths`, or `--sibling CARD` for each other card on these origin paths; and every consent flag, such as `--hot-cold-seed`, that a card of this set was made with, as its kit notes list them. The successor checks its shapes at its own tip, so
      it may still refuse, naming a flag and why, before anything is made:
      add the flag if you accept it, and run the command again)";
   9. the root line, when it prints (below);
@@ -25300,7 +25358,7 @@ passphrase", reworded (*Texts J3 retires*, below).
   names a wallet of your own (you sign by an heir's path, after the
   owner), or offers one \"if you are an heir spending after the
   owner\" (this page's reader is), sweep it there with no change, never
-  to a card of this set (§7a); when it names only the address `mr
+  to a card of this set; when it names only the address `mr
   address` gave (you sign on the owner's path, with the other keys),
   send it to an address `mr address` gives on the live card, never to
   the card that held it (its \"migrate on spend\" line does not
@@ -26788,7 +26846,10 @@ Every refusal below names its override flag and prints why it exists.
   `mr-spec-pr31-build-defaults` (4)),
   before the first deposit and,
   when the set replaces another, before the old set is swept (§4, §7a,
-  r18 I2).
+  r18 I2), and on every run but a `--root` run the item ends "; in a
+  re-mint, only once the card check above passed with your kit's digest"
+  (E149: the digest it names is the run's own, which a wrong re-mint
+  passes too).
   `verify --keys` is part of minting for every card, with or without
   fingerprints, since it is the step that checks the plates against the
   card (stubs and seating). The last step before the first deposit is
@@ -28472,7 +28533,7 @@ Under that ruling, the build's bounds and mechanisms are adopted as
   "Unengraved sets"), each printed after the words prefix: "after
   `create`, export each seat's key again now from its loaded signer (a
   co-signer exports again from theirs; not the file given to `create`,
-  which T20c already checked; a seat whose signer is not at this
+  which `create` already checked; a seat whose signer is not at this
   sitting: its mk1 plate) and run `mr verify MR1_CARD --network <net>
   --set-id <id> --seeds <every word set `mr child` printed for this
   card, and every other seed your role lists: its ms1 plate or its
@@ -29367,8 +29428,7 @@ register the `-tr` members
   "your kit gains no mk1 plate: engrave this card and put it in every
   kit before the first deposit" (r18 M5, stress-2 C1); on every run,
   "if this set replaces another, keep the old set's extra plates, if it
-  minted any, at their places until `mr export` on the old card finds
-  nothing (§4)", with "; store this set's at the places printed for
+  minted any, at their places until `mr export` on the old card finds nothing", with "; store this set's at the places printed for
   each, which may differ from the old set's" when it minted extra
   plates (r31 I-1, r32 M-1, N-4, N-5, §4); "before the first
   deposit, register the policy on a signer and check the first `mr
@@ -29441,8 +29501,7 @@ register the `-tr` members
   with this kit the horizon in years (`--horizon <N>`), the key of every
   cold seat (`--keys`: its mk1 plate where one was minted, else its key
   record; a seed never supplies a cold seat's key, and the hot seat's
-  comes from the hot child; a seat whose declared fingerprint came from
-  its seed, §2, by its mk1 plate minted with that fingerprint, else by
+  comes from the hot child; a seat whose declared fingerprint came from its seed, by its mk1 plate minted with that fingerprint, else by
   its record with that seed given in `--seeds` from the kit that holds it,
   never stored with this one[; this kit's own seats' keys are its seat-key
   lines, given in `--keys` as these records: `"@<j>=[<fp>/<path>]XPUB"`,
@@ -29461,7 +29520,7 @@ register the `-tr` members
   fingerprints the printed one declares), the horizon in years (`--horizon
   <N>`), the key of every cold seat that md1 does not key (`--keys`: its
   mk1 plate where one was minted, else its key record; a seat whose
-  declared fingerprint came from its seed, §2, by its mk1 plate minted
+  declared fingerprint came from its seed, by its mk1 plate minted
   with that fingerprint, else by its record with that seed given in
   `--seeds` from the kit that holds it, never stored with this one[; this
   kit's own seats' keys …, as above]), a witness of the wallet when the
@@ -29580,7 +29639,10 @@ register the `-tr` members
   and the digest the re-mint must give checks them)"; in the note of a card of the same wallet with no hot child, whose
   digest is another, always one of the last two glosses, without its last
   clause (errata E139); `--epochs` when given (errata E128); `--check-all-epochs` when given, not a consent but it
-  changes the kit notes' checked-to lines; and "`--sibling` with the cards
+  changes the kit notes' checked-to lines; off mainnet `--network
+  <network>`; on an addendum, among the consent flags,
+  "`--accept-stub-mismatch` (for the mk1 plates minted for a card before
+  this one)" (E149); and "`--sibling` with the cards
   on these paths (with `--sibling-keys` for a keyless md1), or
   `--no-other-cards-on-these-paths`")
   (*default*, E53 M-t, batch N2 choice 9, Minors fold r1 nit 6; the
@@ -29841,7 +29903,9 @@ register the `-tr` members
   - *The ms1 restore note* (§9 Q45, *default*; facts checked in
     `design/agent-reports/FACTCHECK-mr1-codex32-kitnote.md` against Coldcard
     firmware `3e32e32`, mnemonic-secret `8fef227` and SeedSigner `b2199c6`;
-    reviewed in r143), once in the notes of every kit that holds an ms1 plate;
+    reviewed in r143), once in the notes of every kit that holds an ms1 plate,
+    a later card's kit whose plates are all kept seeds' (its bag lists them
+    "if this kit is new to this set") included (E149);
     in a `--root` run a root plate does not count, and the creator's kit
     carries the root-plate note (§5c *Root mode*; fold I):
     "to put a seed on a signer, enter its words, never its ms1 string: decode
@@ -30835,15 +30899,14 @@ register the `-tr` members
   only after `create` accepts it, as the ms1 string `create` then prints
   for it; until then the words live on paper at this sitting" (`mr
   root` itself prints no ms1 string, so nothing is engraved before
-  `create` accepts), and the **destroy line**: "destroy nothing until T8
-  has passed on each root's kept plate and the closing checklist's
+  `create` accepts), and the **destroy line**: "destroy nothing until the root check (`mr child --check`) has passed on each root's kept plate and the closing checklist's
   `verify` lines pass; then destroy this paper root, every paper copy of
   its children's words, the record of your flips, rolls or draws, for
-  each root every plate of it but the one that passed T8, every heir
+  each root every plate of it but the one that passed the root check, every heir
   plate that failed its check (grind or cut through every character),
   and any copy of an ms1 string `create` printed that is written on
   paper, photographed or saved in a file (never a plate this line keeps:
-  each root's plate that passed T8, each heir's plate that passed its
+  each root's plate that passed the root check, each heir's plate that passed its
   check, and the hot child's plate where a role lists `hot`): each is
   this root or a seed it made; <the procedure pointer "The first
   sitting">" (the same line is the `--root` closing checklist's last
@@ -33086,7 +33149,7 @@ at slot 0 draws none (*default*, E53 M-v, batch N3 choice 3). Without
     scantxoutset start '<objects>'`, which Linux refuses above 131,072
     bytes, `MAX_ARG_STRLEN`, and which the 3-of-5 preset's default scan
     already passed): `printf '%s\n' '[<objects>]' | bitcoin-cli <chain>
-    -stdin scantxoutset start`. Core's `-stdin` appends each stdin line
+    -rpcclienttimeout=0 -stdin scantxoutset start`. Core's `-stdin` appends each stdin line
     to the command's arguments, so the JSON line is `scanobjects` (or
     `importdescriptors`' `requests`); `printf` is a builtin of bash, zsh,
     sh and fish, so the JSON is never an `execve` argument and no
@@ -33110,7 +33173,8 @@ at slot 0 draws none (*default*, E53 M-v, batch N3 choice 3). Without
     `bitcoin-cli` reads every option before the command, so `-stdin`
     and the command keep their meaning). Every `bitcoin-cli` command
     `export` prints, on stdout and in the heir file, carries it so,
-    then `-rpcwallet=WALLET_NAME` where present, then `-stdin` and the
+    then `-rpcclienttimeout=0` where the call scans or rescans, then
+    `-rpcwallet=WALLET_NAME` where present, then `-stdin` and the
     command: the scan calls, the Core rescan's `importdescriptors`
     calls and the `createwallet`, `rescanblockchain` and
     `getwalletinfo` texts below. The chain option is a `bitcoin-cli`
@@ -33237,9 +33301,9 @@ at slot 0 draws none (*default*, E53 M-v, batch N3 choice 3). Without
       every entry is `{"desc": "<descriptor>", "range": [0, 999],
       "active": false, "timestamp": 0}`, with no label (Core refuses a
       label on a ranged descriptor); printed as `printf '%s\n'
-      '[<requests>]' | bitcoin-cli <chain> -rpcwallet=WALLET_NAME -stdin
+      '[<requests>]' | bitcoin-cli <chain> -rpcclienttimeout=0 -rpcwallet=WALLET_NAME -stdin
       importdescriptors`, at most 1,000 descriptors a call (E51 item 4,
-      E52 R2-1). It needs **no `--next`**, but may
+      E52 R2-1; without `-rpcclienttimeout=0` `bitcoin-cli` gives up after 900 seconds, while the rescan goes on in the node). It needs **no `--next`**, but may
       need **repeated rescans** (r24 M3): during a rescan Core extends
       every imported ranged descriptor, active or not, to `-keypool`
       indexes (1000 by default) past each used index it has seen, but
@@ -33247,7 +33311,7 @@ at slot 0 draws none (*default*, E53 M-v, batch N3 choice 3). Without
       range applies only to later blocks: an output at index I is found
       only if, when its block is scanned, some index within 1000 below I
       has already been seen. So after the import the user **reruns
-      `bitcoin-cli <chain> -rpcwallet=WALLET_NAME rescanblockchain` while
+      `bitcoin-cli <chain> -rpcclienttimeout=0 -rpcwallet=WALLET_NAME rescanblockchain` while
       `bitcoin-cli <chain> -rpcwallet=WALLET_NAME getwalletinfo`'s
       `txcount` rose during the last pass** (Core refuses either without
       the wallet, "Wallet file not specified", when more wallets are
@@ -34119,7 +34183,7 @@ instead, and the heir decides how hard to look (operator, 2026-09-27):
   the run's `--compromised`, `--open-slot`,
   `--accept-stub-mismatch`, `--accept-unconfirmed-seeds`,
   `--seed-language` and `--accept-seed-language` as given), then `tr -d
-  '\n' < import.json | bitcoin-cli … -rpcwallet=WALLET_NAME -stdin
+  '\n' < import.json | bitcoin-cli … -rpcclienttimeout=0 -rpcwallet=WALLET_NAME -stdin
   importdescriptors` (`-stdin` reads one argument per line); (2)
   `listunspent`, noting the member's `txid` and `vout` (the wallet
   holds every member imported in (1)); (3) beneath each path's lock
@@ -34445,8 +34509,7 @@ instead, and the heir decides how hard to look (operator, 2026-09-27):
 - **Presigned moves** (§10) stay broadcastable until their inputs are spent
   and do not protect coins past the epoch deadline: migrate to a fresh epoch
   before leaving, and on return treat the transaction as live until its
-  coins are moved. Their fee is fixed at signing, so they need a fee
-  ladder or a P2A anchor (§10).
+  coins are moved. Their fee is fixed at signing, so they need a fee ladder or a P2A anchor.
 
 ## 8. Placement and ports
 
@@ -38825,7 +38888,7 @@ example: m10a_kits::m10a_kitnote_hot_empty_list_form | this kit's hot child spen
 example: m10a_kits::m10a_kitnote_hot_empty_list_form | (from then, every deposit to this epoch's slot 0 144 blocks (21 to 27 hours) after it)
 example: m9_guard::m9_guard_lockup | for a deposit at the tip: each UTXO's confirmation + 4,320 blocks (27 to 33 days)
 example: fx_export_epoch_axis::fx_export_mixed_card_default_scan_reaches_later_shape_epochs | @1 each UTXO's confirmation + 52,560 blocks (328 to 402 days)
-example: m10a_kits::m10a_hot_cold_path_locked_text | at slot 0 your cold path opens 4,032 blocks (25 to 31 days) after each deposit: if the hot device is lost, deposits there younger than that can only be raced for (§7a)
+example: m10a_kits::m10a_hot_cold_path_locked_text | at slot 0 your cold path opens 4,032 blocks (25 to 31 days) after each deposit: if the hot device is lost, deposits there younger than that can only be raced for
 example: fj3_los::fj3_destroyed_at43 | shape 1: spendable by C 52,560 blocks (328 to 402 days) after each deposit (its C path)
 example: fj3_at47::fj3_at48_text | you can sweep every deposit to shape 1 older than 52,560 blocks (328 to 402 days) now with the seeds you hold, by its D path, and each younger deposit once it is 52,560 blocks (328 to 402 days) old
 example: fi6_create_root::fi_create_root_report_per_shape_and_one_root_lines | after 52,560 blocks (328 to 402 days), root 1 alone spends shape 0's heir path
@@ -39563,9 +39626,12 @@ gets it too), and then go on as without it (no exit code changes):
 "warning: seed <n>'s passphrase <why>, so it cannot go on a plate or
 into a new kit (those take 1 to 100 printable ASCII characters); this
 run uses it as given". <n> is the seed's position in `--seeds`; <why>
-is "is longer than 100 characters", "holds a character outside
-printable ASCII", or, when both hold, "is longer than 100 characters
-and holds a character outside printable ASCII". Characters are counted
+is "is longer than 100 characters", "holds a character at place
+<k> that is not printable ASCII", <k> the first such character's place
+from 1, or, when both hold, "is longer than 100 characters and holds a
+character at place <k> that is not printable ASCII"; " (a byte order
+mark)", " (a line end)" or " (a tab)" follows where that character is
+one of these, which no one sees (E149). Characters are counted
 as Unicode scalar values of the value as read (before NFKD). It prints
 once per seed per run (one value per seed, item 3 (j)), at item 2's
 step 8, after every value is read and before the run, in seed-position
@@ -39573,7 +39639,7 @@ order, so it prints whatever the run then does; in the parentage form,
 where item 11 (b) takes seed L's value. A passphrase of 1 to
 100 printable ASCII characters draws none; nothing else draws it (not
 `create`'s or `upgrade`'s `--passphrase`, not the parentage prompt). It
-names no character, position or length beyond the two facts (rule 9).
+names no other character, position or length (rule 9).
 
 **RED rows** (one per rule; each runs on master `725d131d8` and fails
 there as its "Today" cell says; `scripts/spec-gate-mr-read-verbs.sh red`
@@ -39651,8 +39717,8 @@ printf text ({A} and {Z} the seeds' words), and a check is `rc=N`,
 | pp_rv_verify_hot_record_flag_taken | verify CARD_FP --seeds - --hot-record A/24/0 --hot-key K0 --hot-parent-passphrase yes --passphrase-stdin A | {A}\n{Z}\n\nTREZOR\n | rc=2 ;; err~unexpected argument | rc=1 ;; err~mr: this card has no child entry: the parentage form checks the hot child a card names ;; err!~unexpected argument |
 | pp_rv_verify_hot_record_passphrase_text | verify CARD_FP --seeds - --hot-record A/24/0 --hot-key K0 --hot-parent-passphrase yes --passphrase 1=- | {A}\n{Z}\n\n | rc=2 ;; err~it asks for the hot child's parent's passphrase on stdin, twice | rc=2 ;; err~mr: `verify` takes no `--passphrase`: give seed A's passphrase with `--passphrase-stdin A` or `--passphrase-file A=PATH`, or type it at the prompt `--hot-parent-passphrase yes` asks with when neither is given; a passphrase is never typed on the command line |
 | pp_rv_warn_long_passphrase | member CARD_FP --seeds - TIPA --epoch 0 --slot 0 --passphrase-stdin 1 --passphrase-file 2=F_LONG | {A}\n{Z}\n\nTREZOR\n | rc=2 ;; err~unexpected argument | rc=1 ;; err1~warning: seed 2's passphrase is longer than 100 characters, so it cannot go on a plate or into a new kit (those take 1 to 100 printable ASCII characters); this run uses it as given ;; err~(a passphrase was given) |
-| pp_rv_warn_non_ascii | export CARD_FP --seeds - TIP --passphrase-stdin 1 --passphrase-file 2=F_NONASCII | {A}\n{Z}\n\nTREZOR\n | rc=2 ;; err~unexpected argument | rc=1 ;; err1~warning: seed 2's passphrase holds a character outside printable ASCII, so it cannot go on a plate or into a new kit ;; err~(a passphrase was given) ;; out!~wsh( |
-| pp_rv_warn_two_seeds_once_each | address CARD_FP --seeds - TIPA --epoch 0 --slot 0 --index 0 --passphrase-file 2=F_LONG_NONASCII --passphrase-file 1=F_LONG | {A}\n{Z}\n\n | rc=2 ;; err~unexpected argument | rc=1 ;; err1~warning: seed 1's passphrase is longer than 100 characters, so ;; err1~warning: seed 2's passphrase is longer than 100 characters and holds a character outside printable ASCII, so |
+| pp_rv_warn_non_ascii | export CARD_FP --seeds - TIP --passphrase-stdin 1 --passphrase-file 2=F_NONASCII | {A}\n{Z}\n\nTREZOR\n | rc=2 ;; err~unexpected argument | rc=1 ;; err1~warning: seed 2's passphrase holds a character at place 3 that is not printable ASCII, so it cannot go on a plate or into a new kit ;; err~(a passphrase was given) ;; out!~wsh( |
+| pp_rv_warn_two_seeds_once_each | address CARD_FP --seeds - TIPA --epoch 0 --slot 0 --index 0 --passphrase-file 2=F_LONG_NONASCII --passphrase-file 1=F_LONG | {A}\n{Z}\n\n | rc=2 ;; err~unexpected argument | rc=1 ;; err1~warning: seed 1's passphrase is longer than 100 characters, so ;; err1~warning: seed 2's passphrase is longer than 100 characters and holds a character at place 1 that is not printable ASCII, so |
 | pp_rv_warn_none_at_100 | member CARD_FP --seeds - TIPA --epoch 0 --slot 0 --passphrase-stdin 1 --passphrase-file 2=F_100 | {A}\n{Z}\n\nTREZOR\n | rc=2 ;; err~unexpected argument | rc=1 ;; err!~cannot go on a plate ;; err~(a passphrase was given) |
 | pp_rv_warn_seat_lines | verify --seeds - --seat-lines SL_A --passphrase-file 1=F_LONG | {A}\n\n | rc=2 ;; err~unexpected argument | rc=1 ;; err1~warning: seed 1's passphrase is longer than 100 characters, so it cannot go on a plate ;; err~no given seed of letter A has the line's fingerprint 88bca92b: a wrong seed or passphrase, or a line copied wrong (check the seed words and its passphrase (a passphrase was given)) |
 | pp_rv_export_spend_line_carries_passphrase_flag | export CARD_FP --seeds - TIP --passphrase-stdin 1 | {A}\n{Z}\n\nTREZOR\n | rc=2 ;; err~unexpected argument | rc=0 ;; out~spend line of [card d2c2ad8b]: GIVEN_SEED_1 is seed 1 (letter A, fp 88bca92b), GIVEN_SEED_2 is seed 2 (letter P, fp 244c267a); type, after the empty line that ends the seeds, the passphrase of GIVEN_SEED_1, one line each, in that order; the command is the next line ;; out~--height HEIGHT --time TIME --seeds - --passphrase-stdin 1 |

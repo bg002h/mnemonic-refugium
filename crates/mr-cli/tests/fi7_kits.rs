@@ -758,7 +758,7 @@ fn fi_kits_later_card_line() {
     assert_eq!(
         n.get(at[0] + 1).map(String::as_str),
         Some(
-            "later cards of this set keep fingerprints: `mr child` checks nothing without them, and the move check (T21) cannot pass"
+            "later cards of this set keep fingerprints: `mr child` checks nothing without them, and the move check cannot pass"
         ),
         "{}",
         n.join("\n")

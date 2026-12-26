@@ -44,7 +44,7 @@ use miniscript::plan::AssetProvider;
 use miniscript::{Descriptor, MiniscriptKey};
 
 use crate::Error;
-use crate::paths::{LockKind, Path, subset_paths, tree_paths};
+use crate::paths::{LockKind, Path, Quorum, path_quorums, subset_paths, tree_paths};
 use crate::tip::fmt_int;
 use crate::tree::{AbsKind, AfterVal, AsWritten, EBody, ENode, Ids, NUMS_X_ONLY_HEX, Renderer};
 
@@ -60,8 +60,11 @@ pub const SWEEP_COUNTS: [u64; 3] = [1, 5, 20];
 /// One path's input weight.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PathCost {
-    /// The path (its keys name it in the lines).
+    /// The path.
     pub path: Path,
+    /// How many of its keys sign; with [`PathCost::path`] it names the path
+    /// in the lines.
+    pub quorum: Quorum,
     /// The input's weight in WU.
     pub weight_wu: u64,
 }
@@ -114,6 +117,7 @@ fn tree_weights(tree: &Node) -> Result<Vec<(PathCost, u64)>, Error> {
     };
     let paths = tree_paths(&e, u32::MAX, &BTreeSet::new(), &value)?;
     let subsets = subset_paths(&e, u32::MAX, &BTreeSet::new(), &value)?;
+    let quorums = path_quorums(&e, &paths, Some(&subsets));
     let has_thresh = contains_thresh(&e);
     // An unspendable internal key never signs: cost it as the NUMS point,
     // which the renderer writes through its Liana hook as a full key.
@@ -195,7 +199,7 @@ fn tree_weights(tree: &Node) -> Result<Vec<(PathCost, u64)>, Error> {
     // Bitcoin Core counts it always (`GetTransactionInputWeight`).
     let no_witness = u64::from(desc.desc_type().segwit_version().is_none());
     let mut out = Vec::with_capacity(paths.len());
-    for p in paths {
+    for (p, quorum) in paths.into_iter().zip(quorums) {
         // A path is the group of subsets with its locks whose leaves it
         // holds: it weighs what its largest subset weighs (a planner given
         // the union of the group's keys would pick the cheapest).
@@ -215,7 +219,12 @@ fn tree_weights(tree: &Node) -> Result<Vec<(PathCost, u64)>, Error> {
                     p.keys_text()
                 ))
             })?;
-        out.push((PathCost { path: p, weight_wu }, max_wu + no_witness));
+        let cost = PathCost {
+            path: p,
+            quorum,
+            weight_wu,
+        };
+        out.push((cost, max_wu + no_witness));
     }
     // The self-check is exact only without `thresh`; with one, the
     // one-sided backstop (errata E28). The exact check compares in
@@ -582,7 +591,7 @@ pub fn cost_lines(costs: &[PathCost]) -> Vec<String> {
             format!(
                 "the {} path: {} vB; fee at 5 / 20 / 100 sat/vB: {} sat; sweep of 1 / 5 / 20 \
                  UTXOs: {} vB",
-                c.path.keys_text(),
+                c.quorum.path_text(&c.path),
                 vbytes_text(w),
                 fees.join(" / "),
                 sweeps.join(" / ")

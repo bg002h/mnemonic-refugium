@@ -137,6 +137,7 @@ impl crate::handout::GuardArgs {
             accept_deadline: take(accept_deadline),
             beyond_horizon: take(beyond_horizon),
             min_lead: take(min_lead),
+            min_lead_given: crate::common::min_lead_given(),
         }
     }
 
@@ -161,6 +162,7 @@ impl crate::handout::GuardArgs {
             accept_deadline: *accept_deadline,
             beyond_horizon: *beyond_horizon,
             min_lead: *min_lead,
+            min_lead_given: crate::common::min_lead_given(),
         }
     }
 

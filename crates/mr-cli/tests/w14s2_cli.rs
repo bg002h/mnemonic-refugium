@@ -639,7 +639,6 @@ fn w14s2_late_unlock_remint() {
                 a.extend(flag.split_whitespace().map(str::to_owned));
             }
         }
-        a.extend(s(&["--network", "regtest"]));
         a.extend(q_inputs());
         let o = run(&a);
         if with {

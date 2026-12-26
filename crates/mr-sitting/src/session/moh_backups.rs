@@ -1212,6 +1212,14 @@ impl Session<'_, '_> {
         };
         let who = self.moh_who(i);
         let (_, owner, heir) = self.moh_plates();
+        // No backup holds a passphrase: without it these words give another wallet.
+        let lacks = |m: &Made| {
+            if m.pass.is_empty() {
+                ""
+            } else {
+                " (only with its passphrase, which no backup holds)"
+            }
+        };
         let first = if matches!(self.plates[i].plate, Plate::Root(_)) {
             let root_key = self.plates[i].key;
             let letters: Vec<String> = [owner, heir]
@@ -1221,7 +1229,10 @@ impl Session<'_, '_> {
                     matches!(self.made[self.plates[j].key].kind,
                         Kind::Grown { root, .. } if root == root_key)
                 })
-                .map(|j| format!("seed {}", self.made[self.plates[j].key].letter))
+                .map(|j| {
+                    let m = &self.made[self.plates[j].key];
+                    format!("seed {}{}", m.letter, lacks(m))
+                })
                 .collect();
             format!(
                 "Checked: {who}'s {form} matches. It restores {}.",
@@ -1230,8 +1241,9 @@ impl Session<'_, '_> {
         } else {
             let m = &self.made[self.plates[i].key];
             format!(
-                "Checked: {who}'s {form} matches. It restores {who}, {}'s key.",
-                display_person(&m.person)
+                "Checked: {who}'s {form} matches. It restores {who}, {}'s key{}.",
+                display_person(&m.person),
+                lacks(m)
             )
         };
         let name = self.made[self.plates[i].key].name.clone();

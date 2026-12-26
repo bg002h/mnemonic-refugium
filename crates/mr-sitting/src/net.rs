@@ -270,6 +270,8 @@ pub trait Ui {
     fn ask_hidden(&mut self) -> Option<zeroize::Zeroizing<String>> {
         self.ask_z()
     }
+    /// The next answer is a passphrase shown as it is typed: a Tab in it stays.
+    fn keep_tab(&mut self) {}
     /// Interpret a seed verification line after the ordinary secret-input gate.
     fn seed_scan_line(
         &mut self,

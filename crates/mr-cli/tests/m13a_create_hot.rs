@@ -813,7 +813,7 @@ fn m13a_create_hot_child_sibling_letter_warn() {
     has(
         &o,
         &format!(
-            "hot child 24/0 has letter C, which set {id} uses for seat @2 with another seed: an heir holding both may hold two seeds of letter C; letters should stay distinct across every seed the heir holds together (§5c)"
+            "hot child 24/0 has letter C, which set {id} uses for seat @2 with another seed: an heir holding both may hold two seeds of letter C; letters should stay distinct across every seed the heir holds together"
         ),
     );
     // Without that card's fingerprints nothing decides: the letter-only

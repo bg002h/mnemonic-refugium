@@ -1819,3 +1819,45 @@ fn retry_root_password_without_reentering_plate() {
     assert!(actual.as_slice() == expected);
     assert!(ui.has("KS-08") && !ui.has("KS-13"));
 }
+
+/// A root made with `letters none` (mask 0) also grows seeds: its plate must be tried too.
+#[test]
+fn dr_root_without_letters_is_tried() {
+    let mut entropy = root();
+    entropy[0] &= 0xf0;
+    entropy[1] = 0;
+    entropy[2] &= 0x1f;
+    assert_eq!(mr_codec::seeds::mask_of(&entropy), 0);
+    let expected = grown(&entropy, "", 'F');
+    let req = req_of(&[block('F', "bob", 2, &expected, "")]);
+    let env = Env {
+        rng,
+        runtime: Err("no folder".into()),
+        runner: Runner::current(),
+        markers: None,
+        write,
+    };
+    let mut ui = Ui1::new(&lines(&[""]));
+    let mut run = Run {
+        ui: StopUi(&mut ui),
+        r: &req,
+        env: &env,
+        ram: None,
+        chosen: 0,
+        at_marker: false,
+        earlier: false,
+        wrote: false,
+        blank: false,
+        left: false,
+        matched: false,
+        done: None,
+        asked: false,
+        no_marker_said: false,
+    };
+    let got = run.judge(Zeroizing::new(entropy));
+    assert!(
+        matches!(got, Ok(Some((_, kf::From::Root, kf::Passphrase::None)))),
+        "the right root is refused; KS-13 shown: {}",
+        ui.has("KS-13")
+    );
+}

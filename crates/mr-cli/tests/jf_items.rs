@@ -79,7 +79,7 @@ fn jf3_export_zero_descriptors_exit_1() {
     sh.shared_path = true;
     let p = plates(&sh);
     let o = export(&sh, &["--keys", &p[0], &p[1]]);
-    code(&o, 2);
+    code(&o, 8);
     has(&o, "seats @0, @1 are undecided");
     has(&o, "rerun with `--try-seatings`");
     no_scan_printed(&o);
@@ -344,8 +344,9 @@ fn stdin_form(text: &str) -> usize {
     let mut n = 0;
     for (cmd, json) in call_blocks(text) {
         assert!(
-            cmd == "bitcoin-cli -testnet -stdin scantxoutset start"
-                || cmd == "bitcoin-cli -testnet -rpcwallet=WALLET_NAME -stdin importdescriptors",
+            cmd == "bitcoin-cli -testnet -rpcclienttimeout=0 -stdin scantxoutset start"
+                || cmd
+                    == "bitcoin-cli -testnet -rpcclienttimeout=0 -rpcwallet=WALLET_NAME -stdin importdescriptors",
             "not the stdin form: {cmd}"
         );
         assert!(json.starts_with('[') && json.ends_with(']'));
@@ -679,13 +680,14 @@ fn jf4_export_printed_call_runs_in_sh() {
                     let stdin = std::fs::read_to_string(rec.with_extension("stdin")).unwrap();
                     if cmd.contains("importdescriptors") {
                         assert_eq!(
-                            args, "-testnet\n-rpcwallet=WALLET_NAME\n-stdin\nimportdescriptors\n",
+                            args,
+                            "-testnet\n-rpcclienttimeout=0\n-rpcwallet=WALLET_NAME\n-stdin\nimportdescriptors\n",
                             "{}",
                             shell.0
                         );
                     } else {
                         assert_eq!(
-                            args, "-testnet\n-stdin\nscantxoutset\nstart\n",
+                            args, "-testnet\n-rpcclienttimeout=0\n-stdin\nscantxoutset\nstart\n",
                             "{}",
                             shell.0
                         );
@@ -861,8 +863,8 @@ fn jf4_export_note_grep_extracts_calls() {
                 );
                 let args = std::fs::read_to_string(rec.with_extension("args")).unwrap();
                 assert!(
-                    args == "-testnet\n-rpcwallet=w\n-stdin\nimportdescriptors\n"
-                        || args == "-testnet\n-stdin\nscantxoutset\nstart\n",
+                    args == "-testnet\n-rpcclienttimeout=0\n-rpcwallet=w\n-stdin\nimportdescriptors\n"
+                        || args == "-testnet\n-rpcclienttimeout=0\n-stdin\nscantxoutset\nstart\n",
                     "{args}"
                 );
                 ran += 1;
@@ -1993,7 +1995,7 @@ fn jf4_export_wallet_placeholder_inert() {
     lacks(&o, "<name>");
     has(
         &o,
-        "bitcoin-cli -testnet -rpcwallet=WALLET_NAME -stdin importdescriptors\n",
+        "bitcoin-cli -testnet -rpcclienttimeout=0 -rpcwallet=WALLET_NAME -stdin importdescriptors\n",
     );
     has(
         &o,
@@ -3109,7 +3111,7 @@ fn jf4_export_rescan_calls_name_wallet() {
     code(&o, 0);
     has(
         &o,
-        "rerun `bitcoin-cli -testnet -rpcwallet=WALLET_NAME rescanblockchain` while `bitcoin-cli -testnet -rpcwallet=WALLET_NAME getwalletinfo`'s `txcount` rose",
+        "rerun `bitcoin-cli -testnet -rpcclienttimeout=0 -rpcwallet=WALLET_NAME rescanblockchain` while `bitcoin-cli -testnet -rpcwallet=WALLET_NAME getwalletinfo`'s `txcount` rose",
     );
     has(
         &o,
@@ -3973,6 +3975,149 @@ fn jfm_create_kit_network_and_opening() {
     has(
         &o,
         "member (0, 0), the first receivable at this run's tip: @0 any time; @1 from height ",
+    );
+}
+
+/// The kit notes and the opening lines of `create` say how many keys a path
+/// needs, not only which: a 2-of-3 that decays to 1 is not a 3-of-3 that
+/// decays to 2. The kit line names each path as `mr export` labels the member.
+#[test]
+fn jfm_create_paths_name_the_quorum() {
+    const THREE: &str = "@0, @1, @2";
+    let wait = "each UTXO's confirmation + 52,560 blocks (328 to 402 days)";
+    let decays =
+        |k: usize, lock: &str| format!("wsh(thresh({k},pk(@0),s:pk(@1),s:pk(@2),sln:{lock}))");
+    let head = "member (0, 0), the first receivable at this run's tip: ";
+    for (template, want) in [
+        (
+            "wsh(multi(2,@0,@1,@2))".to_owned(),
+            format!("2 of {THREE} any time"),
+        ),
+        (
+            decays(2, "older(52560)"),
+            format!("2 of {THREE} any time; 1 of {THREE} {wait}"),
+        ),
+        (
+            decays(3, "older(52560)"),
+            format!("{THREE} any time; 2 of {THREE} {wait}"),
+        ),
+    ] {
+        let o = c13::Cr::new(&template).run();
+        c13::ok(&o);
+        let t = out(&o).replace("\r\n", "\n");
+        let kits: Vec<&str> = t
+            .lines()
+            .filter_map(|l| l.trim_start().strip_prefix(head))
+            .collect();
+        assert!(!kits.is_empty(), "{t}");
+        for l in kits {
+            assert_eq!(l, want, "{template}");
+        }
+        let card = c13::minted(&o, mr_codec::Network::Testnet);
+        let map = mr_codec::paths::CardSeatMap::new(vec![0, 1, 2]);
+        let ev = card.evaluator();
+        assert_eq!(
+            mr_codec::export::member_unlocks(ev, 0, 0, None, &map).expect("a member"),
+            want,
+            "{template}"
+        );
+    }
+    // The opening line of `create`, for a height and for a wait.
+    for (lock, axis, tail) in [
+        (
+            "after(1260000)",
+            &["--delta-blocks", "52560"][..],
+            "(block 1,260,000)",
+        ),
+        ("older(52560)", &[][..], wait),
+    ] {
+        for (k, keys) in [(2, format!("1 of {THREE}")), (3, format!("2 of {THREE}"))] {
+            let o = c13::Cr::new(&decays(k, lock)).with(axis).run();
+            c13::ok(&o);
+            let t = all(&o).replace("\r\n", "\n");
+            let start = format!("slot 0: the {keys} path is estimated to open between ");
+            assert!(
+                t.lines()
+                    .any(|l| l.starts_with(&start) && l.ends_with(tail)),
+                "{start}: {t}"
+            );
+        }
+    }
+}
+
+/// The verbs that read a card say how many keys a path needs too: with the
+/// keys alone, both paths of a decaying 2-of-3 read "@0, @1, @2", and one of
+/// two heirs reads that he needs the other.
+#[test]
+fn jfm_reading_verbs_name_the_quorum() {
+    const THREE: &str = "@0, @1, @2";
+    const WAIT: &str = "52,560 blocks (328 to 402 days)";
+    let run = |fx: &Fx, verb: &str, rest: &[&str]| {
+        let mut a = args(verb, &fx.strings(), &["--network", "testnet"]);
+        a.extend(tip_args());
+        a.extend(rest.iter().map(|s| (*s).to_owned()));
+        let o = mr(&a);
+        code(&o, 0);
+        all(&o).replace("\r\n", "\n")
+    };
+    let line = |t: &str, want: &str| {
+        assert!(t.lines().any(|l| l.contains(want)), "{want:?} in:\n{t}");
+    };
+    let decays = Fx::new("wsh(thresh(2,pk(@0),s:pk(@1),s:pk(@2),sln:older(52560)))")
+        .axis(NO_AXIS)
+        .fully_keyed();
+    line(
+        &run(&decays, "current", &["--lead", "2y"]),
+        &format!("path 1 of {THREE} opens {WAIT} after each deposit confirms"),
+    );
+    let member = ["--epoch", "0", "--slot", "0"];
+    let t = run(&decays, "member", &[&member[..], &["--for-spend"]].concat());
+    line(
+        &t,
+        &format!(
+            "slot 0 at epoch 0: the 1 of {THREE} path: deadline = each UTXO's confirmation + {WAIT}"
+        ),
+    );
+    line(
+        &t,
+        &format!("  the 2 of {THREE} path: no lock: the defaults work"),
+    );
+    line(
+        &t,
+        &format!("  the 1 of {THREE} path: that input's `sequence` 52560"),
+    );
+    // Two paths to their heirs: the boundary's warning names both.
+    let heirs = Fx::new(
+        "wsh(or_d(pk(@0),or_i(and_v(v:thresh(1,pkh(@1),a:pkh(@2)),older(52560)),and_v(v:thresh(1,pkh(@3),a:pkh(@4)),after(1010000)))))",
+    )
+    .fully_keyed();
+    line(
+        &run(&heirs, "current", &["--lead", "1d"]),
+        "if path 1 of @3, @4 is an heir's: at slot 0, epoch 0 passed its boundary at block 957,440: a coin deposited now opens path 1 of @1, @2 no earlier than path 1 of @3, @4's after() date",
+    );
+    // A row that moves, clamps or adds a lock.
+    let rows = |row: &str| {
+        Fx::new("wsh(or_d(multi(2,@0,@1,@2),and_v(v:thresh(1,pkh(@3),a:pkh(@4)),after(1260000))))")
+            .rows(&[row])
+            .fully_keyed()
+    };
+    let slot1 = ["--epoch", "0", "--slot", "1", "--index", "0"];
+    line(
+        &run(&rows("keep shift:+1"), "address", &slot1),
+        "1 of @3, @4 path is estimated to open between ",
+    );
+    let consents = ["--open-slot", "--accept-deadline", "--accept-clamped"];
+    line(
+        &run(
+            &rows("keep shift:-24"),
+            "address",
+            &[&slot1[..], &consents[..]].concat(),
+        ),
+        "spendable immediately by 1 of @3, @4",
+    );
+    line(
+        &run(&rows("add-wait:144 keep"), "member", &member),
+        &format!("unlocked here: 2 of {THREE}; locked at slot 1"),
     );
 }
 

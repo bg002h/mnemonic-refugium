@@ -148,7 +148,7 @@
         ],
         "total": "2 kit mk1 plates + 0 extra plates",
         "warnings": [
-          "at slot 0 no cold owner key can spend: if the hot device is lost, your only recovery for deposits there is racing the thief with the hot key re-derived from seed A to a plain cold single-sig wallet of yours (§7a)",
+          "at slot 0 no cold owner key can spend: if the hot device is lost, your only recovery for deposits there is racing the thief with the hot key re-derived from seed A to a plain cold single-sig wallet of yours",
           "this set has no cold owner key"
         ]
       }

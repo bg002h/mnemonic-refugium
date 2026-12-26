@@ -1364,6 +1364,15 @@ pub fn sh_words(cmd: &str) -> Result<Vec<String>, String> {
     Ok(words)
 }
 
+/// Whether `md` and `mk` read a coin type in `path`, and it is not the one of
+/// the run's network: they refuse it without `--accept-coin-type-mismatch`.
+pub fn other_coin(path: &bitcoin::bip32::DerivationPath, main: bool) -> bool {
+    let t = path.to_string().replace('h', "'");
+    let v: Vec<&str> = t.split('/').collect();
+    ["44'", "48'", "49'", "84'", "86'", "87'", "352'", "270028'"].contains(&v[0])
+        && v.get(1) == Some(&if main { "1'" } else { "0'" })
+}
+
 /// What md-cli 0.20.3 prints on stdout for a printed `md descriptor`
 /// command, computed in-process with md-codec and mk-codec (BRIEF 15 item
 /// 1), or why it refuses. It models the two forms `member --as md1` prints
@@ -1393,6 +1402,7 @@ pub fn md_in_process(cmd: &str) -> Result<String, String> {
     let mut from_mk1: Vec<String> = Vec::new();
     let mut seats: Vec<String> = Vec::new();
     let mut network: Option<bitcoin::Network> = None;
+    let mut accept_coin = false;
     let mut it = rest.iter().peekable();
     while let Some(t) = it.next() {
         let value = |v: Option<&String>| -> Result<String, String> {
@@ -1421,6 +1431,7 @@ pub fn md_in_process(cmd: &str) -> Result<String, String> {
                 }
             }
             "--seat" => seats.push(value(it.next())?),
+            "--accept-coin-type-mismatch" => accept_coin = true,
             f if f.starts_with('-') => {
                 return Err(format!("`{f}` is not modelled: {cmd}"));
             }
@@ -1634,6 +1645,12 @@ pub fn md_in_process(cmd: &str) -> Result<String, String> {
     };
     if !descriptor.is_wallet_policy() {
         return Err(format!("a keyless template has no concrete form: {cmd}"));
+    }
+    for e in md_codec::canonicalize::expand_per_at_n(&descriptor).map_err(|e| e.to_string())? {
+        let path = mr_codec::hot::derivation_path(&e.origin_path);
+        if other_coin(&path, network == bitcoin::Network::Bitcoin) && !accept_coin {
+            return Err(format!("network mismatch (coin type) at {path}: {cmd}"));
+        }
     }
     md_codec::to_miniscript_descriptor_multipath_with_network(&descriptor, network)
         .map(|d| d.to_string())

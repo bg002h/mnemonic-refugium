@@ -1392,7 +1392,7 @@ pub fn keep_text(text: &str) {
 }
 
 /// What the holder is told when `lp` took a page with a seed and reported no job number.
-pub const UNTRACKED_PRINT: &str = "A page with a seed was printed and its print job's number was not reported, so mr-sitting cannot purge it. Before you leave this computer, in another terminal, run lpstat -W all -o, then cancel -x <job> for each of your jobs it lists.";
+pub const UNTRACKED_PRINT: &str = "A page with a seed was printed and its print job's number was not reported, so mr-sitting cannot purge it. Before you leave this computer, in another terminal, run lpstat -W all -o, then cancel -x <job> (the first word of each line) for each of your jobs it lists. The deleted file's data can stay on the disk.";
 
 /// Such a job was made: the signal fallback and the emergency stop say it too.
 pub fn untracked_print() {
@@ -1414,7 +1414,7 @@ pub fn print_pending(pending: bool) {
 
 fn pending_warning() {
     if PRINT_PENDING.load(std::sync::atomic::Ordering::SeqCst) {
-        em_write(b"A Refugium page may still be in the print queue. Before leaving, run lpstat -W all -o and cancel -x <job> for each of your jobs. The disk may retain deleted data.\n");
+        em_write(b"A Refugium page may still be in the print queue. Before leaving, run lpstat -W all -o and cancel -x <job> (the first word of each line) for each of your jobs. The disk may retain deleted data.\n");
     }
 }
 

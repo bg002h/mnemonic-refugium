@@ -388,8 +388,16 @@ pub fn admit(input: &Md1Input, network: Network) -> Result<Admitted, Error> {
 /// @i=FP_i … --network <md-net>`, TEMPLATE double-quoted and left for the
 /// user to fill in from `md inspect`, one `--key` per seat the md1 keys
 /// (`keyed`, its xpub filled in for `network`; none for a seat it does not
-/// key), and one `--fingerprint` per seat, `fps`'s value filled in.
-pub fn md_route(keyed: &[(u8, Xpub)], fps: &[Fingerprint], network: Network) -> String {
+/// key), and one `--fingerprint` per seat, `fps`'s value filled in; ended by
+/// `--accept-coin-type-mismatch` when one of the md1's `paths` carries the
+/// other network's coin type, which `md encode` refuses without it.
+pub fn md_route(
+    keyed: &[(u8, Xpub)],
+    fps: &[Fingerprint],
+    paths: &[DerivationPath],
+    network: Network,
+) -> String {
+    let coin = crate::network::coin_flag(paths, network.to_bitcoin().into());
     let mut args = String::new();
     for (i, fp) in fps.iter().enumerate() {
         if let Some((_, x)) = keyed.iter().find(|(s, _)| usize::from(*s) == i) {
@@ -402,7 +410,7 @@ pub fn md_route(keyed: &[(u8, Xpub)], fps: &[Fingerprint], network: Network) -> 
         n => n.as_str(),
     };
     format!(
-        "`md inspect MD1_STRINGS` prints its template and each seat's origin path, and `md encode \"TEMPLATE\"{args} --network {md_net}` re-encodes it, MD1_STRINGS the md1's strings, TEMPLATE the template `md inspect` prints with each `@i` followed by seat @i's origin path as its `origins:` line prints it, without the `m/` and without a bracketed fingerprint (`@0/48'/0'/0'/2'/<0;1>/*`), in double quotes, since a `'` ends a single-quoted word, XPUB_i the xpub the md1 carries for seat @i, filled in by `mr` for the run's network (no `--key` for a seat the md1 does not key), and FP_i that seat's master fingerprint, filled in by `mr`; re-encoding changes no script and moves no funds"
+        "`md inspect MD1_STRINGS` prints its template and each seat's origin path, and `md encode \"TEMPLATE\"{args} --network {md_net}{coin}` re-encodes it, MD1_STRINGS the md1's strings, TEMPLATE the template `md inspect` prints with each `@i` followed by seat @i's origin path as its `origins:` line prints it, without the `m/` and without a bracketed fingerprint (`@0/48'/0'/0'/2'/<0;1>/*`), in double quotes, since a `'` ends a single-quoted word, XPUB_i the xpub the md1 carries for seat @i, filled in by `mr` for the run's network (no `--key` for a seat the md1 does not key), and FP_i that seat's master fingerprint, filled in by `mr`; re-encoding changes no script and moves no funds"
     )
 }
 
@@ -428,10 +436,29 @@ fn keyed_xpub(entry: &[u8; 65], path: &DerivationPath, network: Network) -> Resu
     })
 }
 
+/// Writes `d`'s origin paths in the one form a card of `upgrade` holds
+/// (spec §3 *Cards without the convention*): each key's resolved path
+/// written out, once for all where they are equal, else one for each key,
+/// and no OriginPathOverrides TLV. md1 spells one wallet's paths in several
+/// ways, and a set id covers the payload, so without this one wallet would
+/// make cards that differ.
+fn one_path_form(d: &mut Descriptor) -> Result<(), Error> {
+    let paths = card::resolved_paths(d)?;
+    d.path_decl.paths = match paths.split_first() {
+        Some((first, rest)) if rest.iter().all(|p| p == first) => {
+            md_codec::PathDeclPaths::Shared(first.clone())
+        }
+        _ => md_codec::PathDeclPaths::Divergent(paths),
+    };
+    d.tlv.origin_path_overrides = None;
+    Ok(())
+}
+
 /// The payload the new card embeds (spec §7 `upgrade`): the md1's decoded
 /// payload, with the convention's paths (and no OriginPathOverrides TLV)
-/// when its paths are the convention written out, and the Fingerprints TLV
-/// `add` when the md1 lacked one.
+/// when its paths are the convention written out, else its origin paths in
+/// one form (`one_path_form`), and the Fingerprints TLV `add` when the md1
+/// lacked one.
 pub fn payload(
     md1: &Admitted,
     add: Option<&[Fingerprint]>,
@@ -442,6 +469,8 @@ pub fn payload(
         let r = md1.rounds_field();
         d = card::with_convention_paths(&d, r.as_deref(), network)?;
         d.tlv.origin_path_overrides = None;
+    } else {
+        one_path_form(&mut d)?;
     }
     if let Some(fps) = add {
         if d.tlv.fingerprints.is_none() {
@@ -464,6 +493,13 @@ pub fn p_differs(input: &Md1Input, md1: &Admitted, fingerprints_added: bool) -> 
         out.push(
             "the path convention's flag, purpose number and rounds replace its origin paths (§3)",
         );
+    } else {
+        let mut d = md1.descriptor.clone();
+        if one_path_form(&mut d).is_ok() && d != md1.descriptor {
+            out.push(
+                "its origin paths are written in the one form `upgrade` writes (the shared path where all are equal, else one path for each seat)",
+            );
+        }
     }
     if fingerprints_added {
         out.push("a Fingerprints TLV is added");

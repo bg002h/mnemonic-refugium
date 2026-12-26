@@ -184,7 +184,9 @@ pub fn route_template(template: &str, origins: &[String]) -> String {
 /// it: one TEMPLATE, `--key @i=X` and `--fingerprint @i=H` (repeatable, one
 /// per seat), `--network` once. TEMPLATE's every `@i` must carry its origin
 /// path and `/<0;1>/*`; a key must be of the network's kind (`xpub` for
-/// mainnet, `tpub` otherwise). Any other word is an error, never ignored.
+/// mainnet, `tpub` otherwise), and an origin path of the other network's coin
+/// type is refused, as md-cli 0.27.0 refuses it, unless the line gives
+/// `--accept-coin-type-mismatch`. Any other word is an error, never ignored.
 /// Not modelled: md's other flags and template forms.
 pub fn md_encode_in_process(cmd: &str) -> Result<Vec<String>, String> {
     use md_codec::{OriginPath, PathComponent, PathDecl, PathDeclPaths};
@@ -199,6 +201,7 @@ pub fn md_encode_in_process(cmd: &str) -> Result<Vec<String>, String> {
     let mut keys: Vec<(u8, String)> = Vec::new();
     let mut fps: Vec<(u8, String)> = Vec::new();
     let mut network: Option<Network> = None;
+    let mut accept_coin = false;
     let mut it = rest.iter();
     let slot = |v: &str, flag: &str| -> Result<(u8, String), String> {
         let (l, r) = v
@@ -233,6 +236,7 @@ pub fn md_encode_in_process(cmd: &str) -> Result<Vec<String>, String> {
                     n => return Err(format!("--network {n} is not md's: {cmd}")),
                 });
             }
+            "--accept-coin-type-mismatch" => accept_coin = true,
             f if f.starts_with('-') => return Err(format!("`{f}` is not modelled: {cmd}")),
             p => {
                 if template.is_some() {
@@ -276,6 +280,13 @@ pub fn md_encode_in_process(cmd: &str) -> Result<Vec<String>, String> {
                     .map_err(|_| format!("@{i}: origin `{path}`: {cmd}"))
             })
             .collect::<Result<Vec<_>, _>>()?;
+        if let Some(c) = components.get(1) {
+            if c.hardened && c.value <= 1 && c.value != network.coin_type() && !accept_coin {
+                return Err(format!(
+                    "@{i}'s path {path} carries the other network's coin type, which md refuses without --accept-coin-type-mismatch: {cmd}"
+                ));
+            }
+        }
         origins.push((i, OriginPath { components }));
         rest_t = &tail[end + "/<0;1>/*".len()..];
     }
@@ -456,6 +467,18 @@ fn md1_xpub(u: &Up, i: u8) -> Xpub {
     x
 }
 
+/// ` --accept-coin-type-mismatch` where a path of `u` carries the other
+/// network's coin type: `md` refuses the line without it (exit 8).
+fn coin_flag(u: &Up) -> &'static str {
+    let other = (0..u.n())
+        .any(|i| mr_codec::plates::coin_of(&u.path(i)).is_some_and(|c| c != u.network.coin_type()));
+    if other {
+        " --accept-coin-type-mismatch"
+    } else {
+        ""
+    }
+}
+
 /// <the md route> as §5c *If a seat's key is in doubt* states it, filled in
 /// with `u`'s keyed xpubs and `fps`.
 fn spec_route(u: &Up, fps: &[Fingerprint]) -> String {
@@ -468,8 +491,9 @@ fn spec_route(u: &Up, fps: &[Fingerprint]) -> String {
         args.push_str(&format!(" --fingerprint @{i}={f}"));
     }
     format!(
-        "`md inspect MD1_STRINGS` prints its template and each seat's origin path, and `md encode \"TEMPLATE\"{args} --network {}` re-encodes it, MD1_STRINGS the md1's strings, TEMPLATE the template `md inspect` prints with each `@i` followed by seat @i's origin path as its `origins:` line prints it, without the `m/` and without a bracketed fingerprint (`@0/48'/0'/0'/2'/<0;1>/*`), in double quotes, since a `'` ends a single-quoted word, XPUB_i the xpub the md1 carries for seat @i, filled in by `mr` for the run's network (no `--key` for a seat the md1 does not key), and FP_i that seat's master fingerprint, filled in by `mr`; re-encoding changes no script and moves no funds",
-        md_net(u.network)
+        "`md inspect MD1_STRINGS` prints its template and each seat's origin path, and `md encode \"TEMPLATE\"{args} --network {}{}` re-encodes it, MD1_STRINGS the md1's strings, TEMPLATE the template `md inspect` prints with each `@i` followed by seat @i's origin path as its `origins:` line prints it, without the `m/` and without a bracketed fingerprint (`@0/48'/0'/0'/2'/<0;1>/*`), in double quotes, since a `'` ends a single-quoted word, XPUB_i the xpub the md1 carries for seat @i, filled in by `mr` for the run's network (no `--key` for a seat the md1 does not key), and FP_i that seat's master fingerprint, filled in by `mr`; re-encoding changes no script and moves no funds",
+        md_net(u.network),
+        coin_flag(u)
     )
 }
 
@@ -1181,9 +1205,10 @@ fn fh_6c(net: Network) {
     let md1 = u.md1();
     let new = if md_bin().is_some() {
         let (rc, d, e) = sh_md(&format!(
-            "md descriptor {} --network {}",
+            "md descriptor {} --network {}{}",
             md1.join(" "),
-            md_net(net)
+            md_net(net),
+            coin_flag(&u)
         ));
         assert_eq!(rc, 0, "{e}");
         let xs: Vec<String> = d
@@ -1197,11 +1222,12 @@ fn fh_6c(net: Network) {
         );
         let (template, origins) = md_inspect_in_process(&md1);
         let cmd = format!(
-            "md encode \"{}\" --key @0={} --key @1={} --network {}",
+            "md encode \"{}\" --key @0={} --key @1={} --network {}{}",
             route_template(&template, &origins),
             xs[0],
             xs[1],
-            md_net(net)
+            md_net(net),
+            coin_flag(&u)
         );
         let (rc, s, e) = sh_md(&cmd);
         assert_eq!(rc, 0, "{e}");
@@ -1211,11 +1237,12 @@ fn fh_6c(net: Network) {
     } else {
         let (template, origins) = md_inspect_in_process(&md1);
         md_encode_in_process(&format!(
-            "md encode \"{}\" --key @0={} --key @1={} --network {}",
+            "md encode \"{}\" --key @0={} --key @1={} --network {}{}",
             route_template(&template, &origins),
             md1_xpub(&u, 0),
             md1_xpub(&u, 1),
-            md_net(net)
+            md_net(net),
+            coin_flag(&u)
         ))
         .expect("encode")
     };
@@ -1255,7 +1282,7 @@ fn reencode(u: &Up, md1: &[String], xpubs: &[Xpub], fps: &[Fingerprint]) -> Opti
     for (i, f) in fps.iter().enumerate() {
         cmd.push_str(&format!(" --fingerprint @{i}={f}"));
     }
-    cmd.push_str(&format!(" --network {}", md_net(u.network)));
+    cmd.push_str(&format!(" --network {}{}", md_net(u.network), coin_flag(u)));
     let new = run_md_encode(&cmd);
     let same = match (pubkeys(md1), pubkeys(&new)) {
         (Some(a), Some(b)) => a == b,

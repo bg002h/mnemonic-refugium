@@ -450,7 +450,7 @@ fn load_plan(kit: &Path) -> Result<Plan, u8> {
         return Err(err(
             X::INVALID,
             format!(
-                "mr-sitting: {p} is a Refugium public kit, not a kit payload plan: kit-write writes only the plan mr-gui saves on its Engrave step (Save the kit payload plan\u{2026})"
+                "mr-sitting: {p} is a Refugium public kit, not a kit payload plan: kit-write writes only a kit payload plan, which Refugium Wallet no longer saves. To read a public kit, run `mr-sitting kit-view --kit FILE`"
             ),
         ));
     }
@@ -704,7 +704,7 @@ fn load_view(kit: &Path) -> Result<Vec<Shown>, u8> {
                 err(
                     X::INVALID,
                     format!(
-                        "mr-sitting: public kit {p} line {line}: {reason}: export the kit file again from mr-gui"
+                        "mr-sitting: public kit {p} line {line}: {reason}: export the kit file again from Refugium Wallet"
                     ),
                 )
             })?;
@@ -712,7 +712,7 @@ fn load_view(kit: &Path) -> Result<Vec<Shown>, u8> {
                 return Err(err(
                     X::INVALID,
                     format!(
-                        "mr-sitting: public kit {p} holds no record: export the kit file again from mr-gui"
+                        "mr-sitting: public kit {p} holds no record: export the kit file again from Refugium Wallet"
                     ),
                 ));
             }
@@ -727,7 +727,7 @@ fn load_view(kit: &Path) -> Result<Vec<Shown>, u8> {
         _ => Err(err(
             X::INVALID,
             format!(
-                "mr-sitting: {p} is neither a public kit nor a kit payload plan (line 1 is not \"# Refugium public kit v1\" or \"refugium-kit-payload 1\"): in mr-gui, on Backup kits, press View public kit, then Export kit file, and open the file it saves"
+                "mr-sitting: {p} is neither a public kit nor a kit payload plan (line 1 is not \"# Refugium public kit v1\" or \"refugium-kit-payload 1\"): open a public kit file. Refugium Wallet saves one: on Restore, open the saved wallet, press Get public records from this wallet, then View records, then Export kit file. `mr-sitting restore-sheet --public-out FILE` writes one too"
             ),
         )),
     }
@@ -817,7 +817,7 @@ fn view_network(
         return Err((
             X::INVALID,
             format!(
-                "{kit} holds key plates of mainnet and of a test network, so they are not of one wallet: export the kit file again from mr-gui"
+                "{kit} holds key plates of mainnet and of a test network, so they are not of one wallet: export the kit file again from Refugium Wallet"
             ),
         ));
     }

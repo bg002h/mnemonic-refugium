@@ -117,7 +117,7 @@ fn m13a_create_print_closing_list() {
         .trim_start_matches("card digest: ")
         .to_owned();
     assert!(checklist(&o).contains(&format!(
-        "record the set id {id} and the card digest {digest} in every kit, with the horizon and own-wallet marks printed beside them, and check each kit's card with `mr verify MR1_CARD --network testnet --digest {digest}` (a sealed heir's card by the creator before sealing its bag, and by the heir once it is opened, §5c) before the first deposit"
+        "record the set id {id} and the card digest {digest} in every kit, with the horizon and own-wallet marks printed beside them, and check each kit's card with `mr verify MR1_CARD --network testnet --digest {digest}` (a sealed heir's card by the creator before sealing its bag, and by the heir once it is opened, §5c) before the first deposit; in a re-mint, only once the card check above passed with your kit's digest"
     )));
 }
 

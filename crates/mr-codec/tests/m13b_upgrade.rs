@@ -141,7 +141,7 @@ fn m13b_upgrade_heir_holds_hot_path_first_epoch() {
     // `pk(@1)`: refused without the flag, admitted with it.
     let t = mr_codec::corpus_m10a::KIT_R21I3;
     let roles = ["alice=creator:A", "bob=heir:H,hot"];
-    let warn = "heir bob: the heir's kit spends the funds at (0, 0) today: sweep them, §6";
+    let warn = "heir bob: the heir's kit spends the funds at (0, 0) today: sweep them";
     let e = up_case(t, &roles, 1_270_000, false).run().unwrap_err();
     assert!(
         matches!(e, Error::HeirHotPath { ref name } if name == "bob"),

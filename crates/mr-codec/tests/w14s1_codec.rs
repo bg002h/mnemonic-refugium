@@ -824,6 +824,14 @@ fn w14s1_hdr_cards_unchanged_at_31_or_less() {
         "m10a_refuse_seat_no_fingerprint_match.json",
         "m10a_refuse_seat_seed_plate_disagree.json",
     ];
+    // The three cost vectors whose lines name a path by its quorum since
+    // 2026-12-25: left out of the hash like `PP_RV`; their text is pinned by
+    // the corpus replay tests, and they hold no card string.
+    const COST: [&str; 3] = [
+        "m9_cost_vec_b5.json",
+        "m9_cost_vec_thresh.json",
+        "m9_cost_vec_tiers.json",
+    ];
     // Measured at the base with `git show 96fcc847:<path>` over every file
     // `git ls-tree --name-only 96fcc847 crates/mr-codec/tests/vectors/`
     // lists but EXCEPT and STAGE2 (414 files), sorted by name, each hashed as
@@ -847,7 +855,9 @@ fn w14s1_hdr_cards_unchanged_at_31_or_less() {
     // The version rule, pinned over this tree's 393: every card was written
     // again with version 1, then the M7 writer chose other cards for
     // `lh_mod5`, `pad_empty` and `setid_excludes_fields` (three files).
-    const BASE: &str = "db27ced4f91a09e017bf92bb064f3170aaf3eea72736b9943c421aab97ab82f4";
+    // 390 files, the same rule's hash with the three `COST` files left out too,
+    // the same over the files before those lines changed and over this tree's.
+    const BASE: &str = "c09686a8f9cc22c6b54a7d784af14c25f12575a75b3d55632e3cca262b6235bb";
     let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/vectors");
     let mut names: Vec<String> = std::fs::read_dir(&dir)
         .unwrap()
@@ -861,10 +871,11 @@ fn w14s1_hdr_cards_unchanged_at_31_or_less() {
                 && !E104.contains(&n.as_str())
                 && !E105.contains(&n.as_str())
                 && !PP_RV.contains(&n.as_str())
+                && !COST.contains(&n.as_str())
         })
         .collect();
     names.sort();
-    assert_eq!(names.len(), 393);
+    assert_eq!(names.len(), 390);
     let mut h = Sha256::new();
     for n in &names {
         h.update(n.as_bytes());
@@ -911,7 +922,7 @@ fn w14s1_hdr_cards_unchanged_at_31_or_less() {
     // The guard: a STAGE2 file holds no card string (`mr1` and 20 or more
     // bech32 data characters, any case) and no header bits.
     const BECH32: &[u8] = b"qpzry9x8gf2tvdw0s3jn54khce6mua7l";
-    for n in STAGE2.iter().chain(E88.iter()).chain(E90.iter()) {
+    for n in STAGE2.iter().chain(&E88).chain(&E90).chain(&COST) {
         let text = std::fs::read_to_string(dir.join(n))
             .unwrap_or_else(|e| panic!("{n} is missing or unreadable: {e}"))
             .to_lowercase();

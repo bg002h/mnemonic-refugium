@@ -106,18 +106,23 @@ fn jf2_1_export_calls_name_network() {
                     assert_eq!(
                         cmd,
                         format!(
-                            "bitcoin-cli {flag}-rpcwallet=WALLET_NAME -stdin importdescriptors"
+                            "bitcoin-cli {flag}-rpcclienttimeout=0 -rpcwallet=WALLET_NAME -stdin importdescriptors"
                         )
                     );
                     kinds.1 += 1;
                 } else {
-                    assert_eq!(cmd, format!("bitcoin-cli {flag}-stdin scantxoutset start"));
+                    assert_eq!(
+                        cmd,
+                        format!("bitcoin-cli {flag}-rpcclienttimeout=0 -stdin scantxoutset start")
+                    );
                     kinds.0 += 1;
                 }
             }
             for want in [
                 format!("`bitcoin-cli {flag}-named createwallet wallet_name=WALLET_NAME "),
-                format!("`bitcoin-cli {flag}-rpcwallet=WALLET_NAME rescanblockchain`"),
+                format!(
+                    "`bitcoin-cli {flag}-rpcclienttimeout=0 -rpcwallet=WALLET_NAME rescanblockchain`"
+                ),
                 format!("`bitcoin-cli {flag}-rpcwallet=WALLET_NAME getwalletinfo`"),
             ] {
                 assert!(text.contains(&want), "{network}: {want}");
@@ -300,7 +305,8 @@ fn jf2_1_export_printed_call_runs_with_network() {
             assert!(r.status.success(), "{}", String::from_utf8_lossy(&r.stderr));
             let args = std::fs::read_to_string(rec.with_extension("args")).unwrap();
             assert_eq!(
-                args, "-signet\n-rpcwallet=WALLET_NAME\n-stdin\nimportdescriptors\n",
+                args,
+                "-signet\n-rpcclienttimeout=0\n-rpcwallet=WALLET_NAME\n-stdin\nimportdescriptors\n",
                 "{}",
                 shell.0
             );
@@ -2843,10 +2849,10 @@ fn jf2_s6_verify_mistyped_ms1_next_step() {
     code(&o, 2);
     let e = err(&o);
     // Item T: the `ms repair` line it names, run as printed with the
-    // mistyped plate on stdin, corrects it (ms-cli exit 4).
+    // mistyped plate on stdin, corrects it (ms-cli exit 20: corrected, verify).
     let (cmd, run) = crate::jf8_pr64::ms_repair_as_printed(&e, &bad);
     if let Some((rc, out, se)) = run {
-        assert_eq!(rc, 4, "`{cmd}` as printed: {se}");
+        assert_eq!(rc, 20, "`{cmd}` as printed: {se}");
         assert!(out.lines().any(|l| l == good), "{out}");
     }
     assert_eq!(cmd, "ms repair --ms1 -");
@@ -3936,7 +3942,7 @@ fn jf2_s5_forspend_recipe_runnable_commands() {
         &format!(
             "mr member {strings} --network testnet --epoch 0 --slot 0 --for-spend --as descriptor {tip} --seeds - > import.json"
         ),
-        "tr -d '\\n' < import.json | bitcoin-cli -testnet -rpcwallet=WALLET_NAME -stdin importdescriptors",
+        "tr -d '\\n' < import.json | bitcoin-cli -testnet -rpcclienttimeout=0 -rpcwallet=WALLET_NAME -stdin importdescriptors",
         "bitcoin-cli -testnet -rpcwallet=WALLET_NAME listunspent",
         "    bitcoin-cli -testnet -rpcwallet=WALLET_NAME -named sendall recipients='[\"DESTINATION\"]' options='{\"inputs\":[{\"txid\":\"TXID\",\"vout\":VOUT}],\"psbt\":true,\"fee_rate\":FEE_RATE}'",
         "    bitcoin-cli -testnet -rpcwallet=WALLET_NAME -named sendall recipients='[\"DESTINATION\"]' options='{\"inputs\":[{\"txid\":\"TXID\",\"vout\":VOUT}],\"locktime\":1260000,\"psbt\":true,\"fee_rate\":FEE_RATE}'",

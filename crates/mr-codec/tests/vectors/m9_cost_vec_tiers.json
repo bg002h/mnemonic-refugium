@@ -19,7 +19,7 @@
     {
       "label": "spending",
       "lines": [
-        "the @0, @1, @2 path: 104.5 vB; fee at 5 / 20 / 100 sat/vB: 523 / 2,090 / 10,450 sat; sweep of 1 / 5 / 20 UTXOs: 158.0 / 576.0 / 2,143.5 vB"
+        "the 2 of @0, @1, @2 path: 104.5 vB; fee at 5 / 20 / 100 sat/vB: 523 / 2,090 / 10,450 sat; sweep of 1 / 5 / 20 UTXOs: 158.0 / 576.0 / 2,143.5 vB"
       ],
       "paths": [
         {
@@ -37,7 +37,7 @@
     {
       "label": "vault",
       "lines": [
-        "the @0, @1, @2 path: 116.75 vB; fee at 5 / 20 / 100 sat/vB: 584 / 2,335 / 11,675 sat; sweep of 1 / 5 / 20 UTXOs: 170.25 / 637.25 / 2,388.5 vB",
+        "the 2 of @0, @1, @2 path: 116.75 vB; fee at 5 / 20 / 100 sat/vB: 584 / 2,335 / 11,675 sat; sweep of 1 / 5 / 20 UTXOs: 170.25 / 637.25 / 2,388.5 vB",
         "the @3 path: 84.0 vB; fee at 5 / 20 / 100 sat/vB: 420 / 1,680 / 8,400 sat; sweep of 1 / 5 / 20 UTXOs: 137.5 / 473.5 / 1,733.5 vB"
       ],
       "paths": [

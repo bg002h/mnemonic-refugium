@@ -6,7 +6,7 @@
 //! The run itself is `mr address`'s or `mr member`'s: this file adds data
 //! beside its outcome and makes no `Failure` of its own.
 
-use crate::api::epoch::{LeadValue, LongestLead, LongestLeadRequest, longest_lead};
+use crate::api::epoch::{LeadValue, LongestLead, LongestLeadRequest, longest_lead_and_axis};
 use crate::api::{MemberForm, Outcome, capture, finish, lower};
 use crate::app::common::Report;
 use crate::app::io::Io;
@@ -116,7 +116,9 @@ pub struct HandOutRun {
     /// The guardrail refusals of the run, in printed order (the open one
     /// first). Empty when no guardrail refused, whatever `outcome` is.
     pub refusals: Vec<HandOutRefusal>,
-    /// `Some` exactly when a refusal is of kind [`RefusalKind::ShortWindow`].
+    /// `Some` exactly when a refusal is of kind [`RefusalKind::ShortWindow`]
+    /// and the card has an epoch axis: a card without one has the one epoch,
+    /// so no lead gives another and no rerun is offered.
     pub window_lead: Option<WindowLead>,
     /// `handout::index_warning` when an address request's index is 1000 or
     /// more, whether or not the run passed (`mr address` prints it only on a
@@ -190,7 +192,7 @@ fn forbidden_on_destination(g: &GuardRequest) -> Vec<&'static str> {
 }
 
 /// What a lock-up window refusal says of the lead: `found` is
-/// [`longest_lead`]'s result (`Err` when the search itself failed), and
+/// [`longest_lead`](crate::api::longest_lead)'s result (`Err` when the search itself failed), and
 /// `lead_used` the lead the epoch was chosen at, in seconds.
 fn window_lead_of(found: Result<Option<LongestLead>, ()>, lead_used: i64) -> WindowLead {
     match found {
@@ -213,8 +215,9 @@ fn window_lead_of(found: Result<Option<LongestLead>, ()>, lead_used: i64) -> Win
 /// derives with `--for-spend`.
 ///
 /// When a refusal is a lock-up window's, `window_lead` is the answer of
-/// [`longest_lead`] for the same card, chain, shape, slot and tip at the
-/// request's minimum lead, read against `lead_used_seconds`.
+/// [`longest_lead`](crate::api::longest_lead) for the same card, chain, shape, slot and tip at the
+/// request's minimum lead, read against `lead_used_seconds`; `None` on a card
+/// with no epoch axis.
 ///
 /// It does not say a wallet is right: an address handed out is still to be
 /// checked on a signer's screen, as the report says.
@@ -222,12 +225,12 @@ fn window_lead_of(found: Result<Option<LongestLead>, ()>, lead_used: i64) -> Win
 /// **Stack**: call on a thread with at least `mr_codec::par::STACK_BYTES` of
 /// stack.
 ///
-/// **The minimum lead's "(the default)".** In a library the process-wide
-/// "was `--min-lead` given" flag is unset, so a text that names the minimum
-/// lead in force says "(the default)" after it even when the request's
-/// `min_lead` is not the default, and leaves off the remedy ", or give the
-/// `--min-lead` you meant"; the same in the run and in the lead search.
-/// Every number, epoch and refusal kind is computed from the caller's value.
+/// **The minimum lead's "(the default)".** A text that names the minimum
+/// lead in force says "(the default)" after it, and leaves off the remedy ",
+/// or give the `--min-lead` you meant", unless the request's
+/// `guards.min_lead_given` says that the caller chose it; the same in the run
+/// and in the lead search. Every number, epoch and refusal kind is computed
+/// from the caller's value.
 ///
 /// A call names its network; this compiles:
 ///
@@ -267,7 +270,7 @@ pub fn hand_out(req: HandOutRequest, network: Network, io: &mut dyn Io) -> HandO
             return HandOut::NotRun { forbidden };
         }
     }
-    let (search, index) = lead_request(&req.what, guards.min_lead);
+    let (search, index) = lead_request(&req.what, guards.min_lead, guards.min_lead_given);
     let lead_used = req.lead_used_seconds;
 
     let mut cap = capture(io);
@@ -298,10 +301,13 @@ pub fn hand_out(req: HandOutRequest, network: Network, io: &mut dyn Io) -> HandO
     let window_lead = refusals
         .iter()
         .any(|r| r.kind == RefusalKind::ShortWindow)
-        .then(|| {
-            let found = longest_lead(search, network);
-            window_lead_of(found.map_err(|_| ()), lead_used)
-        });
+        .then(|| match longest_lead_and_axis(search, network) {
+            // One epoch: a rerun at another lead finds it again.
+            Ok((_, false)) => None,
+            Ok((found, true)) => Some(window_lead_of(Ok(found), lead_used)),
+            Err(_) => Some(window_lead_of(Err(()), lead_used)),
+        })
+        .flatten();
     let index_warning = index
         .filter(|i| *i >= 1000)
         .map(mr_codec::handout::index_warning);
@@ -313,7 +319,11 @@ pub fn hand_out(req: HandOutRequest, network: Network, io: &mut dyn Io) -> HandO
     })
 }
 
-fn lead_request(what: &HandOutWhat, min_lead_days: u32) -> (LongestLeadRequest, Option<u32>) {
+fn lead_request(
+    what: &HandOutWhat,
+    min_lead_days: u32,
+    min_lead_given: bool,
+) -> (LongestLeadRequest, Option<u32>) {
     // The public fields the lead search and the index warning need, copied
     // one by one before the run consumes the request: never the request
     // itself, which holds seeds.
@@ -347,6 +357,7 @@ fn lead_request(what: &HandOutWhat, min_lead_days: u32) -> (LongestLeadRequest, 
                 seconds: i64::from(min_lead_days) * 86_400,
                 text: format!("{min_lead_days}d"),
             },
+            min_lead_given,
         },
         index,
     )
@@ -369,10 +380,11 @@ mod tests {
             HandOutWhat::Address(a),
             HandOutWhat::Member(m, MemberForm::Policy),
         ] {
-            let (query, _) = lead_request(&what, 45);
+            let (query, _) = lead_request(&what, 45, true);
             assert_eq!(query.shape, Some(2));
             assert_eq!(query.chain.card, ["first", "second"]);
             assert_eq!(query.min_lead.seconds, 45 * 86_400);
+            assert!(query.min_lead_given);
         }
         let offered = LongestLead {
             seconds: 50 * 86_400,

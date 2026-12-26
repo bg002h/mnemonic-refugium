@@ -303,15 +303,25 @@ fn failing(cell: &str, o: &Out) -> Vec<String> {
 
 /// Errata E105 moved these rows' exit codes (and one help line's); the
 /// spec's table is frozen at the pre-E105 numbers, so each row's Expected cell
-/// takes the replacement below before it is checked.
+/// takes the replacement below before it is checked. The rows on a control
+/// character and a byte order mark take a whole new cell: the read verbs take
+/// any passphrase since 2026-12-25.
 const E105_EXPECTED: &[(&str, &str, &str)] = &[
     ("pp_rv_export_nofp_refused", "rc=1", "rc=8"),
     ("pp_rv_export_zero_refused", "rc=1", "rc=8"),
-    ("pp_rv_file_bom_refused", "rc=1", "rc=2"),
+    (
+        "pp_rv_file_bom_refused",
+        "rc=1 ;; err~mr: `--passphrase-file 1`: the passphrase has a byte order mark (U+FEFF) at character 1: a passphrase holds none",
+        "rc=1 ;; err1~warning: seed 1's passphrase holds a character at place 1 that is not printable ASCII (a byte order mark), so it cannot go on a plate or into a new kit ;; err~check the seed words and its passphrase (a passphrase was given) ;; err!~a passphrase holds none",
+    ),
     ("pp_rv_file_empty_refused", "rc=1", "rc=2"),
     ("pp_rv_file_newline_only_refused", "rc=1", "rc=2"),
     ("pp_rv_file_not_utf8_refused", "rc=1", "rc=2"),
-    ("pp_rv_file_two_newlines_refused", "rc=1", "rc=2"),
+    (
+        "pp_rv_file_two_newlines_refused",
+        "rc=1 ;; err~mr: `--passphrase-file 1`: the passphrase has a control character at character 7: a passphrase holds none (the file holds the passphrase and at most one line end after it)",
+        "rc=1 ;; err1~warning: seed 1's passphrase holds a character at place 7 that is not printable ASCII (a line end), so it cannot go on a plate or into a new kit ;; err~check the seed words and its passphrase (a passphrase was given) ;; err!~a passphrase holds none",
+    ),
     ("pp_rv_file_unreadable", "rc=1", "rc=32"),
     (
         "pp_rv_help_verify_passphrase_line",
@@ -324,10 +334,18 @@ const E105_EXPECTED: &[(&str, &str, &str)] = &[
     ("pp_rv_no_seeds", "rc=1", "rc=64"),
     ("pp_rv_order_file_read_before_byte_rule", "rc=1", "rc=32"),
     ("pp_rv_one_seed_two_passphrases", "rc=1", "rc=2"),
-    ("pp_rv_order_stdin_values_checked_first", "rc=1", "rc=2"),
+    (
+        "pp_rv_order_stdin_values_checked_first",
+        "rc=1 ;; err~mr: `--passphrase-stdin 2`: the passphrase has a control character at character 4: a passphrase holds none",
+        "rc=2 ;; err~mr: `--passphrase-stdin 2`: the passphrase is not UTF-8 text",
+    ),
     ("pp_rv_passphrase_note_new_flags", "rc=2", "rc=64"),
     ("pp_rv_stdin_eof_refused", "rc=1", "rc=2"),
-    ("pp_rv_stdin_tab_refused", "rc=1", "rc=2"),
+    (
+        "pp_rv_stdin_tab_refused",
+        "rc=1 ;; err~mr: `--passphrase-stdin 1`: the passphrase has a control character at character 4: a passphrase holds none",
+        "rc=1 ;; err1~warning: seed 1's passphrase holds a character at place 4 that is not printable ASCII (a tab), so it cannot go on a plate or into a new kit ;; err~check the seed words and its passphrase (a passphrase was given) ;; err!~a passphrase holds none",
+    ),
     ("pp_rv_verify_hot_record_flag_taken", "rc=1", "rc=2"),
     ("pp_rv_verify_card_form_note", "rc=2", "rc=64"),
     ("pp_rv_verify_hot_record_passphrase_text", "rc=2", "rc=8"),
@@ -394,13 +412,20 @@ fn gated_run(name: &str) -> (Vec<String>, Vec<u8>, Out) {
             args.push(t.to_owned());
         }
     }
-    let stdin = unescape(
+    let mut stdin = unescape(
         &cells[2]
             .replace("{AB}", SEED_AB)
             .replace("{A}", SEED_A)
             .replace("{Z}", SEED_Z)
             .replace("{L}", SEED_L),
     );
+    if name == "pp_rv_order_stdin_values_checked_first" {
+        // Of the lines with something in them only one that is not UTF-8 is refused.
+        let tab = b"TRE\tZOR\n";
+        assert!(stdin.ends_with(tab), "{name}: another last line");
+        stdin.truncate(stdin.len() - tab.len());
+        stdin.extend(b"\xff\n");
+    }
     let o = run_mr(&args, &stdin);
     let _ = std::fs::remove_dir_all(&dir);
     let mut expected = cells[4].to_owned();

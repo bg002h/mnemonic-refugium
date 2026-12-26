@@ -89,7 +89,7 @@ fn fi_final_kit_hot_parent_warning_any_shape() {
     // Spec §5c L4255-L4266, §1a: "seed A is a single-sig cold key and a
     // BIP-85 root" when some slot of some shape lets the parent's seat sign
     // alone. Seed A (seat @0) is in a 2-of-2 in shape 0 and alone in shape 1.
-    let warn = "seed A is a single-sig cold key and a BIP-85 root: §1a advises against it";
+    let warn = "seed A is a single-sig cold key and a BIP-85 root: the `mr1` specification (§1a) advises against it";
     let e0 = ev("wsh(multi(2,@0,@1))", &[]);
     let e1 = ev(OWNER_HEIR, &[]);
     let r = roles(&["alice=creator:A,H"]);
@@ -109,7 +109,7 @@ fn fi_final_kit_no_cold_owner_key_any_shape() {
     // Spec §5c L4310: per row with the hot path on, the owner-cold path's
     // opening. The hot seat @2 is in shape 1 only, whose owner-cold branch
     // waits 5,000 blocks; the line names the shape.
-    let line = "shape 1: at slot 0 your cold path opens 5,000 blocks (31 to 39 days) after each deposit: if the hot device is lost, deposits there younger than that can only be raced for (§7a)";
+    let line = "shape 1: at slot 0 your cold path opens 5,000 blocks (31 to 39 days) after each deposit: if the hot device is lost, deposits there younger than that can only be raced for";
     let e0 = ev(OWNER_HEIR, &[]);
     let e1 = ev(
         "wsh(or_i(and_v(v:pk(@0),older(5000)),or_i(and_v(v:pkh(@1),older(9000)),pk(@2))))",

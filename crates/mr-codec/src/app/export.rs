@@ -491,6 +491,8 @@ pub fn run(
     // Each card that emits no member for want of a seat, and why (errata
     // E51, journeys J3 F3, J4 F8, J7 F2/F11).
     let mut unscanned: Vec<(usize, String)> = Vec::new();
+    // Whether `--try-seatings` alone would seat every card of `unscanned`.
+    let mut flag_seats_them = true;
     // Each card whose range or targets hold no valid member (review r1-M-4),
     // or whose targets emit none, named by their causes (spec PR 44 (2)).
     let mut no_member: Vec<(usize, String)> = Vec::new();
@@ -939,6 +941,7 @@ pub fn run(
             for l in unscanned_lines(&sc, &seating, &choices, seeds.as_ref(), false) {
                 unscanned.push((c.number, l));
             }
+            flag_seats_them &= choices.is_empty() && only_undecided(&seating, &keys.inputs);
         }
         // The heads of the targets the row check refuses (spec §7 `export`
         // *Members the row check refuses*): a <reason> head once per target;
@@ -1398,6 +1401,11 @@ pub fn run(
         if a.heir_file.is_some() {
             m.push_str("; no heir file is written (`--heir-file`)");
         }
+        // A choice that `--try-seatings` makes is a refusal (exit-code
+        // ruling 7); keys and seeds that do not suffice are not.
+        if !unscanned.is_empty() && no_member.is_empty() && flag_seats_them {
+            return Err(Failure::refused(m));
+        }
         return Err(Failure::invalid(m));
     }
     // A card with no valid member beside a run that scans says why, on
@@ -1655,6 +1663,23 @@ fn unscanned_lines(
         );
     }
     v
+}
+
+/// Whether every seat is filled, or undecided with keys enough at its origin
+/// path: `--try-seatings` then finds whole seatings of the keys and seeds
+/// given.
+fn only_undecided(seating: &Seating, keys: &[plates::KeyInput]) -> bool {
+    let enough = |g: &plates::OriginGroup| g.keys.len() >= g.seats.len();
+    !seating.undecided.is_empty()
+        && seating.missing().is_empty()
+        && seating.undecided.iter().all(|g| {
+            enough(g)
+                || seating
+                    .group_seeds
+                    .iter()
+                    .filter_map(|s| s.rest(g, keys))
+                    .any(|(_, left)| enough(&left))
+        })
 }
 
 /// A path written from the master, `m/…`.
@@ -2157,6 +2182,12 @@ fn seatings(
     // nothing confirms (spec §18 item 6).
     if !unconfirmed.is_empty() {
         if !accept_unconfirmed {
+            // The seats nothing fills too, so one run names all that is owed.
+            for i in seating.missing() {
+                r.warn(format!(
+                    "{card_tag}seat @{i} has no key yet: give its mk1 plate or its seed too"
+                ));
+            }
             return Err(mr_codec::Error::ExportSeatsUnconfirmed {
                 seats: unconfirmed
                     .iter()
@@ -3390,8 +3421,9 @@ fn quick_calls(
     r: &mut Report,
 ) -> Result<(), Failure> {
     let n = descs.len() as u64;
-    // Each call names the run's `--network` (errata E52 R2-1).
-    let opts = ex::call_options(network, "");
+    // Each call names the run's `--network` (errata E52 R2-1) and waits for its
+    // answer: a scan of many descriptors can pass 15 minutes.
+    let opts = ex::call_options(network, ex::NO_CLIENT_TIMEOUT);
     let [lo, hi] = ex::quick_range(k);
     let [plo, phi] = ex::probe_range(k);
     // Each call reads its JSON from stdin (errata E51 item 4, owner ruling
@@ -3590,7 +3622,14 @@ fn history_calls(
             fmt_int(b.len() as i128 * 1_000)
         ));
         r.line(ex::stdin_call(
-            &ex::call_options(network, &format!("-rpcwallet={}", ex::WALLET_PLACEHOLDER)),
+            &ex::call_options(
+                network,
+                &format!(
+                    "{} -rpcwallet={}",
+                    ex::NO_CLIENT_TIMEOUT,
+                    ex::WALLET_PLACEHOLDER
+                ),
+            ),
             "importdescriptors",
             objs,
         )?);

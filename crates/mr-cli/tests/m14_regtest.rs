@@ -2925,7 +2925,7 @@ fn m14_decode_seat_fingerprints() {
 fn jf4_regtest_printed_scan_call_runs() {
     // Errata E51 item 4 (owner ruling 2026-10-01; review r3-I-1): each
     // `scantxoutset` call `export` prints is one line, `printf '%s\n'
-    // '<json>' | bitcoin-cli -regtest -stdin scantxoutset start` (errata E52
+    // '<json>' | bitcoin-cli -regtest -rpcclienttimeout=0 -stdin scantxoutset start` (errata E52
     // R2-1: the run's chain option first). Run by a POSIX shell as printed,
     // with only this node's datadir and port added (no chain option: the
     // printed `-regtest` alone finds the node's regtest cookie), Core takes
@@ -2949,7 +2949,7 @@ fn jf4_regtest_printed_scan_call_runs() {
     code(&ex, 0);
     let text = out(&ex).replace("\r\n", "\n");
     let feed = "printf '%s\\n' '";
-    let tail = "' | bitcoin-cli -regtest -stdin scantxoutset start";
+    let tail = "' | bitcoin-cli -regtest -rpcclienttimeout=0 -stdin scantxoutset start";
     let mut found = 0.0;
     let mut n = 0;
     for l in text.lines() {
@@ -3110,4 +3110,76 @@ fn input_weights_run() {
         low.len(),
         low.join("\n")
     );
+}
+
+#[test]
+#[ignore = "needs bitcoind: scripts/regtest-spend/run.sh"]
+fn regtest_printed_history_calls_run() {
+    // `export --history` as a person runs it: the printed `createwallet`,
+    // every `importdescriptors` call, `rescanblockchain` and `getwalletinfo`,
+    // by a POSIX shell, with only WALLET_NAME filled in and this node's
+    // datadir and port added. The wallet then holds the funds.
+    let Some(core) = Core::start("printed_history_calls") else {
+        return;
+    };
+    let (o, c) = create(
+        &core,
+        "hist",
+        &oh_template(),
+        10_000,
+        1,
+        &["keep shift:+1"],
+        &[],
+    );
+    let card = RtCard::minted(&o, c.owners.clone());
+    core.fund(&card.addr(&core, 0, 0, 0, &[]), 1.0);
+    let ex = card.run(&core, "export", &["--no-child-discovery", "--history"]);
+    code(&ex, 0);
+    let text = out(&ex).replace("\r\n", "\n");
+    let run = |line: &str| -> Value {
+        let call = line
+            .replace("WALLET_NAME", "scan")
+            .replace("bitcoin-cli ", &format!("{} ", core.cli_shell_no_chain()));
+        let r = std::process::Command::new("sh")
+            .arg("-c")
+            .arg(&call)
+            .output()
+            .expect("sh runs");
+        assert!(
+            r.status.success(),
+            "{line}: {}",
+            String::from_utf8_lossy(&r.stderr)
+        );
+        serde_json::from_slice(&r.stdout).expect("Core's JSON")
+    };
+    // The one command between backquotes that holds `word`.
+    let quoted = |word: &str| -> String {
+        text.split('`')
+            .find(|q| q.starts_with("bitcoin-cli ") && q.contains(word))
+            .unwrap_or_else(|| panic!("no {word} command: {text}"))
+            .to_owned()
+    };
+    run(&quoted("createwallet"));
+    let imports: Vec<&str> = text
+        .lines()
+        .filter(|l| l.starts_with("printf '%s\\n' '") && l.ends_with(" importdescriptors"))
+        .collect();
+    assert!(!imports.is_empty(), "{text}");
+    for l in &imports {
+        assert!(l.contains(" -rpcclienttimeout=0 "), "{l}");
+        let v = run(l);
+        assert!(
+            v.as_array()
+                .expect("an answer for each descriptor")
+                .iter()
+                .all(|r| r["success"] == Value::Bool(true)),
+            "{v}"
+        );
+    }
+    let v = run(&quoted(" rescanblockchain"));
+    assert_eq!(v["start_height"], serde_json::json!(0), "{v}");
+    run(&quoted(" getwalletinfo"));
+    let b = core.rpc(&["-rpcwallet=scan", "getbalances"]);
+    let got = b["mine"]["trusted"].as_f64().expect("amount");
+    assert!(got > 0.99, "the imports find the funds: {b}");
 }

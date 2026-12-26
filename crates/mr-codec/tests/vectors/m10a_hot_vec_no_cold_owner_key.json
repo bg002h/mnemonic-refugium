@@ -171,7 +171,7 @@
         ],
         "total": "1 kit mk1 plate + 2 extra plates",
         "warnings": [
-          "at slot 0 no cold owner key can spend: if the hot device is lost, your only recovery for deposits there is racing the thief with the hot key re-derived from seed A to a plain cold single-sig wallet of yours (§7a)",
+          "at slot 0 no cold owner key can spend: if the hot device is lost, your only recovery for deposits there is racing the thief with the hot key re-derived from seed A to a plain cold single-sig wallet of yours",
           "this set has no cold owner key"
         ]
       }
@@ -330,7 +330,7 @@
         ],
         "total": "3 kit mk1 plates + 0 extra plates",
         "warnings": [
-          "seed A is a single-sig cold key and a BIP-85 root: §1a advises against it"
+          "seed A is a single-sig cold key and a BIP-85 root: the `mr1` specification (§1a) advises against it"
         ]
       }
     },
@@ -491,7 +491,7 @@
         ],
         "total": "3 kit mk1 plates + 0 extra plates",
         "warnings": [
-          "at slot 0 no cold owner key can spend: if the hot device is lost, your only recovery for deposits there is racing the thief with the hot key re-derived from seed A to a plain cold single-sig wallet of yours (§7a)",
+          "at slot 0 no cold owner key can spend: if the hot device is lost, your only recovery for deposits there is racing the thief with the hot key re-derived from seed A to a plain cold single-sig wallet of yours",
           "this set has no cold owner key"
         ]
       }

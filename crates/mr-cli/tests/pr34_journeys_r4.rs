@@ -42,14 +42,14 @@ fn remint_line(o: &Output) -> String {
 }
 
 /// The keys clause of `create`'s note (spec §7 kit notes, R4-2).
-const CREATE_KEYS: &str = "): the card does not record its inputs, so keep with this kit the horizon in years (no `--horizon`: 10 years, the default), the key of every cold seat (`--keys`: its mk1 plate where one was minted, else its key record; a seed never supplies a cold seat's key, and the hot seat's comes from the hot child; a seat whose declared fingerprint came from its seed, §2, by its mk1 plate minted with that fingerprint, else by its record with that seed given in `--seeds` from the kit that holds it, never stored with this one) and these: ";
+const CREATE_KEYS: &str = "): the card does not record its inputs, so keep with this kit the horizon in years (no `--horizon`: 10 years, the default), the key of every cold seat (`--keys`: its mk1 plate where one was minted, else its key record; a seed never supplies a cold seat's key, and the hot seat's comes from the hot child; a seat whose declared fingerprint came from its seed, by its mk1 plate minted with that fingerprint, else by its record with that seed given in `--seeds` from the kit that holds it, never stored with this one) and these: ";
 
 /// The keys clause of `upgrade`'s note (spec §7 kit notes, R4-2).
 /// Spec PR 43 (journeys r5 R5-8(c)): the md1 kept is marked with the set id
 /// (`UPGRADE_KEYS_HEAD`, the id, then `UPGRADE_KEYS`).
 const UPGRADE_KEYS_HEAD: &str =
     "): the card does not record its inputs, so keep with this kit, marked '(0, 0) md1 of set ";
-const UPGRADE_KEYS: &str = ": a re-mint input for the mr1 card, not a backup of this set on its own', the (0, 0) md1 card printed with it (or an engraving that differs from it only in its bits, never an old md1 that lacks the fingerprints the printed one declares), the horizon in years (no `--horizon`: 10 years, the default), the key of every cold seat that md1 does not key (`--keys`: its mk1 plate where one was minted, else its key record; a seat whose declared fingerprint came from its seed, §2, by its mk1 plate minted with that fingerprint, else by its record with that seed given in `--seeds` from the kit that holds it, never stored with this one), a witness of the wallet when the md1 leaves any seat unkeyed (`--witness-md1`, `--witness-descriptor` or `--funded-address`) and these: ";
+const UPGRADE_KEYS: &str = ": a re-mint input for the mr1 card, not a backup of this set on its own', the (0, 0) md1 card printed with it (or an engraving that differs from it only in its bits, never an old md1 that lacks the fingerprints the printed one declares), the horizon in years (no `--horizon`: 10 years, the default), the key of every cold seat that md1 does not key (`--keys`: its mk1 plate where one was minted, else its key record; a seat whose declared fingerprint came from its seed, by its mk1 plate minted with that fingerprint, else by its record with that seed given in `--seeds` from the kit that holds it, never stored with this one), a witness of the wallet when the md1 leaves any seat unkeyed (`--witness-md1`, `--witness-descriptor` or `--funded-address`) and these: ";
 
 /// The sibling flag, the note's last item.
 const SIBLING: &str = ", and `--sibling` with the cards on these paths (with `--sibling-keys` for a keyless md1), or `--no-other-cards-on-these-paths`";

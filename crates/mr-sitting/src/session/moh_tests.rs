@@ -2464,7 +2464,7 @@ fn moh_b12_sheet_print() {
 }
 
 /// What is said when `lp` takes a job and reports no number.
-const NO_JOB_ID: &str = "A page with a seed was printed and its print job's number was not reported, so mr-sitting cannot purge it. Before you leave this computer, in another terminal, run lpstat -W all -o, then cancel -x <job> for each of your jobs it lists.";
+const NO_JOB_ID: &str = "A page with a seed was printed and its print job's number was not reported, so mr-sitting cannot purge it. Before you leave this computer, in another terminal, run lpstat -W all -o, then cancel -x <job> (the first word of each line) for each of your jobs it lists. The deleted file\'s data can stay on the disk.";
 
 /// Makes the stub `lp` of `tools` succeed and report no job number.
 fn lp_reports_no_job(tools: &Path) {
@@ -2764,6 +2764,59 @@ fn moh_w_b13_1_desktop_shows_the_card_and_plates() {
         "{:#?}",
         ui.said
     );
+}
+
+/// deep-read-mr-cli-1225 M2: no backup holds a passphrase, so the check of a backup and the deliver
+/// screen both say so of a seed that has one; without one neither names a passphrase.
+#[test]
+fn moh_backup_of_a_seed_with_a_passphrase_says_what_it_lacks() {
+    const LINE: &str = "Seed C has a passphrase. No backup holds it: Carol keeps it apart from the kit. Without it, seed C's backups restore nothing.";
+    for with in [true, false] {
+        for root_grows_c in [false, true] {
+            let mut ui = Mh::new(&["", ""]);
+            let mut s = moh_after_b6(&mut ui, false, false, None);
+            if with {
+                s.made[2].pass = Zeroizing::new("x".to_owned());
+            }
+            if root_grows_c {
+                s.made[2].kind = Kind::Grown { root: 0, index: 2 };
+            }
+            let of = |s: &Session, c: bool| {
+                (0..s.plates.len())
+                    .find(|&i| {
+                        s.made[s.plates[i].key].letter == if c { 'C' } else { 'A' }
+                            && matches!(s.plates[i].plate, Plate::Root(_)) != c
+                    })
+                    .expect("the plate")
+            };
+            let i = of(&s, !root_grows_c);
+            s.moh_b9c(i, moh_backups::Medium::Page)
+                .map_err(|_| "stopped")
+                .expect("B9c");
+            s.si8(&[], false).map_err(|_| "stopped").expect("B13");
+            drop(s);
+            let lacks = if with {
+                " (only with its passphrase, which no backup holds)"
+            } else {
+                ""
+            };
+            let want = if root_grows_c {
+                format!(
+                    "Checked: root 1's backup page matches. It restores seed B and seed C{lacks}."
+                )
+            } else {
+                format!(
+                    "Checked: seed C's backup page matches. It restores seed C, Carol's key{lacks}."
+                )
+            };
+            assert_eq!(ui.count(&want), 1, "{want}: {:#?}", ui.said);
+            assert_eq!(ui.count(LINE), usize::from(with), "{:#?}", ui.said);
+            if with {
+                let at = |t: &str| ui.said.iter().position(|l| l.starts_with(t)).expect("said");
+                assert!(at(LINE) < at("Every seed backup is made and checked."));
+            }
+        }
+    }
 }
 
 const B8_ONE: &str = "The QR, the 24 words and the ms1 string each hold the whole seed: keeping any one of them is the backup.";

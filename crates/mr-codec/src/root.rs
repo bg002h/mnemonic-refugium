@@ -76,8 +76,9 @@ pub fn draws_entropy(source: Source, input: &str, mask: u16) -> Result<Zeroizing
     }
     let tail: Zeroizing<Vec<bool>> = match source {
         Source::Coins => {
-            let flips: Zeroizing<Vec<char>> =
-                Zeroizing::new(input.chars().filter(|c| !c.is_whitespace()).collect());
+            // Sized up front, as in `canonical`.
+            let mut flips: Zeroizing<Vec<char>> = Zeroizing::new(Vec::with_capacity(input.len()));
+            flips.extend(input.chars().filter(|c| !c.is_whitespace()));
             if flips.len() != TAIL_BITS {
                 return Err(Error::RootCoinsCount(flips.len()));
             }
@@ -87,8 +88,9 @@ pub fn draws_entropy(source: Source, input: &str, mask: u16) -> Result<Zeroizing
             Zeroizing::new(flips.iter().map(|c| *c == 'H' || *c == '1').collect())
         }
         Source::Dice => {
-            let rolls: Zeroizing<String> =
-                Zeroizing::new(input.chars().filter(|c| !c.is_whitespace()).collect());
+            // Sized up front, as in `canonical`.
+            let mut rolls = Zeroizing::new(String::with_capacity(input.len()));
+            rolls.extend(input.chars().filter(|c| !c.is_whitespace()));
             let n = rolls.chars().count();
             if n < DICE_MIN {
                 return Err(Error::RootDiceCount(n));
@@ -330,25 +332,37 @@ fn bits(bytes: &[u8]) -> Zeroizing<Vec<bool>> {
 /// A source input in the form two inputs are compared in: coins as `1`/`0`,
 /// dice as their digits, pills as their list indexes; whitespace dropped.
 fn canonical(source: Source, input: &str) -> Zeroizing<String> {
-    let s: String = match source {
-        Source::Coins => input
-            .chars()
-            .filter(|c| !c.is_whitespace())
-            .map(|c| match c {
-                'H' => '1',
-                'T' => '0',
-                c => c,
-            })
-            .collect(),
-        Source::Dice => input.chars().filter(|c| !c.is_whitespace()).collect(),
-        Source::Pills => input
-            .split_whitespace()
-            .map(|w| {
-                match_word(SeedLanguage::English, w)
-                    .map_or_else(|| "?".to_owned(), |i| i.to_string())
-            })
-            .collect::<Vec<_>>()
-            .join(" "),
-    };
-    Zeroizing::new(s)
+    use std::fmt::Write as _;
+    // Sized up front (a pill's index has at most 4 digits, its word at least
+    // 3 letters), so no growth frees a copy of the draws unwiped.
+    let mut s = Zeroizing::new(String::with_capacity(input.len() * 2 + 4));
+    match source {
+        Source::Coins => {
+            s.extend(
+                input
+                    .chars()
+                    .filter(|c| !c.is_whitespace())
+                    .map(|c| match c {
+                        'H' => '1',
+                        'T' => '0',
+                        c => c,
+                    }),
+            );
+        }
+        Source::Dice => s.extend(input.chars().filter(|c| !c.is_whitespace())),
+        Source::Pills => {
+            for (n, w) in input.split_whitespace().enumerate() {
+                if n > 0 {
+                    s.push(' ');
+                }
+                match match_word(SeedLanguage::English, w) {
+                    Some(i) => {
+                        let _ = write!(*s, "{i}");
+                    }
+                    None => s.push('?'),
+                }
+            }
+        }
+    }
+    s
 }

@@ -787,14 +787,6 @@ impl View<'_> {
         self.ev.walk().root.key_order(&mut own);
         self.card(&own.into_iter().collect())
     }
-
-    /// `text` (in this shape's own `@j`) with each `@j` as its card seat.
-    fn in_card(&self, text: &str) -> String {
-        match self.map {
-            None => text.to_owned(),
-            Some(m) => crate::card::in_card_seats(text, m),
-        }
-    }
 }
 
 /// What the kits need from a card and a run.
@@ -1301,7 +1293,7 @@ pub fn remint_sheet_keys(records: &[String]) -> String {
 /// journeys r4 R4-2, r6 R6-5(a), R6-6): after "set id S".
 pub fn remint_create_keys(horizon: Option<u32>, sheet: &[String], typed: bool) -> String {
     format!(
-        "the card does not record its inputs, so keep with this kit the horizon in years {}, the key of every cold seat (`--keys`: its mk1 plate where one was minted, else its key record; a seed never supplies a cold seat's key, and the hot seat's comes from the hot child; a seat whose declared fingerprint came from its seed, §2, by its mk1 plate minted with that fingerprint, else by its record with that seed given in `--seeds` from the kit that holds it, never stored with this one{}{}) and these: ",
+        "the card does not record its inputs, so keep with this kit the horizon in years {}, the key of every cold seat (`--keys`: its mk1 plate where one was minted, else its key record; a seed never supplies a cold seat's key, and the hot seat's comes from the hot child; a seat whose declared fingerprint came from its seed, by its mk1 plate minted with that fingerprint, else by its record with that seed given in `--seeds` from the kit that holds it, never stored with this one{}{}) and these: ",
         remint_horizon(horizon),
         remint_sheet_keys(sheet),
         if typed { REMINT_TYPED_KEYS } else { "" }
@@ -1324,7 +1316,7 @@ pub const REMINT_TYPED_KEYS: &str = "; on this template the typed numbering is n
 /// without the TLV is printed with the one `upgrade` adds.
 pub fn remint_upgrade_keys(set_id: &str, horizon: Option<u32>, sheet: &[String]) -> String {
     format!(
-        "the card does not record its inputs, so keep with this kit, marked {}, the (0, 0) md1 card printed with it (or an engraving that differs from it only in its bits, never an old md1 that lacks the fingerprints the printed one declares), the horizon in years {}, the key of every cold seat that md1 does not key (`--keys`: its mk1 plate where one was minted, else its key record; a seat whose declared fingerprint came from its seed, §2, by its mk1 plate minted with that fingerprint, else by its record with that seed given in `--seeds` from the kit that holds it, never stored with this one{}), a witness of the wallet when the md1 leaves any seat unkeyed (`--witness-md1`, `--witness-descriptor` or `--funded-address`) and these: ",
+        "the card does not record its inputs, so keep with this kit, marked {}, the (0, 0) md1 card printed with it (or an engraving that differs from it only in its bits, never an old md1 that lacks the fingerprints the printed one declares), the horizon in years {}, the key of every cold seat that md1 does not key (`--keys`: its mk1 plate where one was minted, else its key record; a seat whose declared fingerprint came from its seed, by its mk1 plate minted with that fingerprint, else by its record with that seed given in `--seeds` from the kit that holds it, never stored with this one{}), a witness of the wallet when the md1 leaves any seat unkeyed (`--witness-md1`, `--witness-descriptor` or `--funded-address`) and these: ",
         crate::guard::upgrade_md1_marking(set_id),
         remint_horizon(horizon),
         remint_sheet_keys(sheet)
@@ -3001,7 +2993,7 @@ fn heir_tests(card: &KitCard, roles: &[RoleDecl]) -> Result<HeirNotes, Error> {
                 && !spend_slots(card, v, &held, 0..1, &[0])?.is_empty()
             {
                 out.warnings.push(format!(
-                    "heir {}: the heir's kit spends the funds at (0, 0) today: sweep them, §6",
+                    "heir {}: the heir's kit spends the funds at (0, 0) today: sweep them",
                     r.name
                 ));
             }
@@ -3365,9 +3357,10 @@ fn kit_notes(
     // in every kit that holds an ms1 plate, the hot child's own included.
     // A kept hot child's plate, which a later card lists on the "if this
     // kit is new to this set" line only (b6-04), is still an ms1 plate the
-    // kit holds.
+    // kit holds. So is a kept seed's plate, listed on the same line alone.
     let kept_hot = r.lists_hot() && card.hot.is_some() && hot_kept(card);
-    if card.ms1_restore_note && (!ms1.is_empty() || kept_hot) {
+    let kept_seed = new_kit_part(card, r, &[], ms1).is_some_and(|p| !p.ms1.is_empty());
+    if card.ms1_restore_note && (!ms1.is_empty() || kept_hot || kept_seed) {
         notes.push(MS1_RESTORE_NOTE.to_owned());
         // The seed rehearsal line (spec §7 `create` *Root mode: kits*), in
         // every kit that holds an ms1 plate of a seed other than a root
@@ -3869,10 +3862,12 @@ fn bag_step(
             "--privacy-preserving".to_owned()
         };
         named.push(format!("@{i}"));
+        let path = card.seat_path(i)?;
         commands.push(format!(
-            "`mk encode --xpub {xpub} {origin} --origin-path \"{}\" {}` for seat @{i}",
-            card.seat_path(i)?,
-            seat_stub_flags(card, i)
+            "`mk encode --xpub {xpub} {origin} --origin-path \"{path}\" {}{}` for seat @{i}",
+            seat_stub_flags(card, i),
+            path.parse()
+                .map_or("", |p| crate::network::coin_flag([&p], xpub.network))
         ));
     }
     let from_md1 = if upgrade && !commands.is_empty() {
@@ -3994,7 +3989,7 @@ fn bag_step(
         ""
     };
     Ok(format!(
-        "{} {}'s bag: seal it after your `mr verify` runs, write its serial here (________), and check the seal whenever you see that kit; if the seal is broken or the bag is lost, whoever opened or holds it can see every address and balance of this set, though it spends nothing: make a new bag (the card from your kit; the mk1 plates of the seats your seeds fill minted again from your seeds{gloss} at an offline sitting with {route}; or the plates copied from a helper's or co-signer's kit or an extra plate, never from another heir's sealed bag; a co-signer's seat's plate from that co-signer's own sitting{from_md1}; {sheet}{md1}), run `mr verify` on them, seal it, write its serial here, and if later deposits must stay hidden, move the funds to a new set (§7a)",
+        "{} {}'s bag: seal it after your `mr verify` runs, write its serial here (________), and check the seal whenever you see that kit; if the seal is broken or the bag is lost, whoever opened or holds it can see every address and balance of this set, though it spends nothing: make a new bag (the card from your kit; the mk1 plates of the seats your seeds fill minted again from your seeds{gloss} at an offline sitting with {route}; or the plates copied from a helper's or co-signer's kit or an extra plate, never from another heir's sealed bag; a co-signer's seat's plate from that co-signer's own sitting{from_md1}; {sheet}{md1}), run `mr verify` on them, seal it, write its serial here, and if later deposits must stay hidden, move the funds to a new set",
         heir.role.holder_word(),
         heir.label(roles)
     ))
@@ -4994,6 +4989,16 @@ fn remint_note(
         })
         .map(|f| format!("`{f}`"))
         .collect();
+    // An addendum's kept seats have the plates of the cards it follows, which
+    // name those cards' templates.
+    if later.is_some_and(|ch| ch.flag == "--addendum-to")
+        && !consents.iter().any(|f| f == "`--accept-stub-mismatch`")
+    {
+        consents.push(
+            "`--accept-stub-mismatch` (for the mk1 plates minted for a card before this one)"
+                .to_owned(),
+        );
+    }
     // On a card without fingerprints, a seat whose letter a seed or
     // `--word1` confirmed (spec §7 kit notes, journeys r7 J1 N-5); on one
     // with them, a seat it declares `00000000` for and does not key whose
@@ -5049,6 +5054,10 @@ fn remint_note(
     }
     if inputs.check_all_epochs {
         have.push("`--check-all-epochs`".to_owned());
+    }
+    // `create` and `upgrade` take a run without it as mainnet.
+    if card.network != Network::Main {
+        have.push(format!("`--network {}`", card.network));
     }
     have.push(format!("and {REMINT_SIBLING}"));
     if let Some(h) = plain {
@@ -5227,7 +5236,7 @@ fn same_wallet_note(card: &KitCard, h: &KitHot, sheet: &[String], have: &str) ->
             "a seed never supplies a seat's key",
         );
     format!(
-        "{}. This kit alone can make a card of the same wallet, with set id {} and so the same addresses, that `mr export` and `mr member` read with this kit's seeds and plates; it has another digest and does not name the hot child {}. Run `mr {}` with the inputs below, and use the card it prints only if its set id is {}: {keys}{have}",
+        "{}. This kit alone can make a card of the same wallet, with set id {} and so the same addresses, that `mr export` and `mr member` read with this kit's seeds and plates; it has another digest and does not name the hot child {}. Run `mr {}` with the inputs below, and use the card it prints only if its set id is {} and `mr verify` prints `horizon: {} years` (the set id leaves the horizon out): {keys}{have}",
         no_remint_head(card, h),
         card.set_id,
         h.child_text(),
@@ -5237,6 +5246,9 @@ fn same_wallet_note(card: &KitCard, h: &KitHot, sheet: &[String], have: &str) ->
             "create"
         },
         card.set_id,
+        inputs
+            .horizon
+            .unwrap_or(crate::guard::DEFAULT_HORIZON_YEARS),
     )
 }
 
@@ -5434,11 +5446,15 @@ fn run_lines(
             continue;
         };
         let tip = card.ctx.tip;
-        let paths: Vec<String> = sh
-            .ev
-            .member_paths(e, 0)?
+        // In card seats, as `export::member_unlocks`: "2 of @0, @1, @2", never
+        // the keys alone, which reads as all of them.
+        let mut sets = sh.ev.member_key_sets(e, 0)?;
+        if let Some(m) = sh.map {
+            sets = crate::paths::CardSeatMap::new(m.to_vec()).key_sets_to_card(&sets);
+        }
+        let paths: Vec<String> = sets
             .iter()
-            .map(|p| {
+            .map(|(p, q)| {
                 // Each kind's latest lock: the path opens when all have.
                 let most = |k: LockKind| {
                     p.locks
@@ -5469,7 +5485,7 @@ fn run_lines(
                 if when.is_empty() {
                     when.push("any time".to_owned());
                 }
-                format!("{} {}", sh.in_card(&p.keys_text()), when.join(" and "))
+                format!("{} {}", q.path_text(p), when.join(" and "))
             })
             .collect();
         out.push(card.tagged(
@@ -5844,7 +5860,7 @@ fn hot_parent_warnings(card: &KitCard, roles: &[RoleDecl]) -> Result<Vec<String>
     }
     if single {
         out.push(format!(
-            "seed {p} is a single-sig cold key and a BIP-85 root: §1a advises against it"
+            "seed {p} is a single-sig cold key and a BIP-85 root: the `mr1` specification (§1a) advises against it"
         ));
     }
     Ok(out)
@@ -5891,13 +5907,13 @@ fn no_cold_owner_key(card: &KitCard, roles: &[RoleDecl]) -> Result<Vec<String>, 
                 None => {
                     none_rows += 1;
                     out.push(card.tagged(v.k, format!(
-                        "at slot {s} no cold owner key can spend: if the hot device is lost, your only recovery for deposits there is racing the thief with the hot key re-derived from seed {} to a plain cold single-sig wallet of yours (§7a)",
+                        "at slot {s} no cold owner key can spend: if the hot device is lost, your only recovery for deposits there is racing the thief with the hot key re-derived from seed {} to a plain cold single-sig wallet of yours",
                         letter_char(h.parent)
                     )));
                 }
                 Some(0) => {}
                 Some(_) => out.push(card.tagged(v.k, format!(
-                    "at slot {s} your cold path opens {}: if the hot device is lost, deposits there younger than that can only be raced for (§7a)",
+                    "at slot {s} your cold path opens {}: if the hot device is lost, deposits there younger than that can only be raced for",
                     opens_text(cold.lock, card)
                 ))),
             }

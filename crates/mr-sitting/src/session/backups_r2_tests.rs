@@ -142,7 +142,7 @@ fn at(said: &[String], needle: &str) -> usize {
 }
 
 /// Pm12 (SI-7a): the heading text with `<n>` = the inventory's items, one line per item in
-/// inventory order; no label or md1 item is listed.
+/// inventory order; no label or md1 item is listed. Line mode prints no page, so no skip is named.
 #[test]
 fn ms_backup_list_text_count_and_order() {
     let mut ui = say(&[]);
@@ -152,7 +152,7 @@ fn ms_backup_list_text_count_and_order() {
     drop(s);
     let said = ui.0.join("\n");
     assert!(
-        said.contains("This wallet needs 3 backups, listed by kit. Make each one now, on paper or steel, and read it back here. Refugium Wallet receives the wallet only when every backup has been read back; only a printed public item's read-back can be skipped. A photo can be an extra copy, never the only one."),
+        said.contains("This wallet needs 3 backups, listed by kit. Make each one now, on paper or steel, and read it back here. Refugium Wallet receives the wallet only when every backup has been read back. A photo can be an extra copy, never the only one."),
         "{said}"
     );
     let a = said.find("Bob · Seed C").expect("the seed line");

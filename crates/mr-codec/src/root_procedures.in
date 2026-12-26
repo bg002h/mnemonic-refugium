@@ -19,7 +19,7 @@ Never on your everyday computer, and never on a signer.
    --private`; dash keeps none), or use a live system with no persistent
    storage". Fish writes each command to its history file as it runs, so
    start the private shell *before* the first such command, never after.
-   (The zsh and fish forms are owed a check, `mr-wipe-line-shells`.)
+   (The zsh and fish forms have not been tried on such a computer yet.)
 2. **Type secrets at the prompt.** The root (its 24 words or its ms1
    string), a root's passphrase and the draws of `mr root` are typed at
    `mr`'s prompts, never on the command line (`mr` refuses them there,
@@ -107,8 +107,8 @@ for word as the real one's, ever lies beside it.
 
 **What you need:** the offline computer ("The offline computer"), every signer, a sitting
 signer for each heir whose seed the root makes, coins, dice or an Entropia
-pill bag, paper, the plate tools, and every co-signer's and independent
-heir's exported key.
+pill bag, paper, the plate tools, every co-signer's and independent
+heir's exported key, and the chain's tip of that day, written down (`blocks` and `mediantime` in your node's `bitcoin-cli getblockchaininfo`).
 
 1. **Settle the seat map.** Write down, for every seat, its letter and its
    holder: your letters, each heir's letter whose seed the root will make,
@@ -146,10 +146,10 @@ heir's exported key.
 4. **Load and export.** Load each child's words on its signer (a sitting
    signer for an heir's), **with no passphrase**, and export each key at
    its seat's path.
-5. **Make the card.** On the offline computer, `mr create … --network NET
+5. **Make the card.** On the offline computer, `mr create … --network NET --height H --time T
    --root - --root-first-card --keys @0=… --role … --seat-map … > report.txt`, NET the
-   network of step 3 (with no `--network`, `create` makes a mainnet card),
-   the root typed at its prompt, the same passphrase. `> report.txt` sends
+   network of step 3 (with no `--network`, `create` makes a mainnet card), H and T the tip's `blocks` and `mediantime`,
+   the root typed at its prompt, the same passphrase. The line also says two things `create` never assumes: `--no-other-cards-on-these-paths` where no other card of yours is on these origin paths (else `--sibling CARD` for each one that is), and the slot table (`--preset none`, `--preset classic` or `--slots FILE`). `> report.txt` sends
    only `create`'s report (stdout: the card's strings, the kit notes and
    the closing checklist) to that file; never redirect stderr (no `2>`,
    `2>&1` or `&>`), where the prompts and every secret print, so they stay
@@ -163,12 +163,12 @@ heir's exported key.
    screen, never in a saved report). Label it as `create` prints.
 7. **Check the plate.** `mr child --check --network NET --letters LETTERS
    MR1_CARD`, MR1_CARD the card's strings from `report.txt` and LETTERS
-   the `--letters` of the root's T8 line there, the plate's ms1 string
+   the `--letters` of that root's check line there, the plate's ms1 string
    typed at its prompt, the passphrase from memory.
    It must exit 0 (it prints no words). If not: "When a day-0 check fails". Do not wipe.
    **With two roots** (`--root -` twice), the two plates carry the same
    label and nothing else tells them apart: engrave them one at a time,
-   and run the root check (`mr child --check`) on each just after engraving it, with that root's LETTERS (its own T8 line); it
+   and run the root check (`mr child --check`) on each just after engraving it, with that root's LETTERS (its own check line); it
    must exit 0, and it prints "this plate names letters …", which must be what the notes' line "root N: its plate names letters …" says for that root. Add nothing to the labels; keep the plates
    apart, each at its own place, in the order the notes list the roots.
 8. **Engrave and check the rest.** The card, from the strings in
@@ -218,7 +218,8 @@ words; B on her signer, D on a sitting signer, both keys exported; `mr
 create "wsh(or_d(pk(@0),and_v(v:pkh(@1),older(52560))))" --network mainnet
 --root - --root-first-card --keys
 @0=REC_B @1=REC_D --role alice=creator:B,D --role bob=heir:D --seat-map
-B,D > report.txt`; root plate engraved from root 1's printed string; the root check (`mr child --check`) exits 0; the
+B,D --height H --time T --no-other-cards-on-these-paths --preset none > report.txt`,
+H and T the tip's `blocks` and `mediantime`; root plate engraved from root 1's printed string; the root check (`mr child --check`) exits 0; the
 card and its second copy engraved and the kit notes printed; Bob's
 plate, the mk1 plates and the two extras engraved; the `verify` line on keys exported
 again exits 0 with `record 1 → seat @0`; the extras lines and Bob's plate
@@ -823,9 +824,9 @@ the root or its passphrase.
    and types his plate only on an offline computer, in a shell started
    with history off (as "The offline computer": bash or zsh, `unset HISTFILE` as its first
    command; fish, `fish --private`): his plate alone now spends the heir
-   path. There he checks the card with `mr verify MR1_CARD --digest
-   DIGEST` (the digest his bag sheet gives), then runs `mr export --seeds -
-   --keys <the bag's mk1 plates>` (at its seeds prompt, BOB_PLATE). His plate seats by letter and fingerprint; on
+   path. There he checks the card with `mr verify MR1_CARD --network NET --digest
+   DIGEST` (the digest his bag sheet gives), then runs `mr export MR1_CARD --network NET --seeds -
+   --keys <the bag's mk1 plates> --height H --time T` (at its seeds prompt, BOB_PLATE; H and T the tip's `blocks` and `mediantime` in a node's `bitcoin-cli getblockchaininfo`, written down that day before he goes to the offline computer). His plate seats by letter and fingerprint; on
    a card with several shapes, `--shape` is in every spend line it prints.
 3. To put his seed on a signer: decode his ms1 plate to its words on the
    offline computer, in a shell started with history off, with `ms decode

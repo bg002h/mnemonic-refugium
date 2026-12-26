@@ -35,7 +35,7 @@
     {
       "label": "wsh 2-of-3",
       "lines": [
-        "the @0, @1, @2 path: 104.5 vB; fee at 5 / 20 / 100 sat/vB: 523 / 2,090 / 10,450 sat; sweep of 1 / 5 / 20 UTXOs: 158.0 / 576.0 / 2,143.5 vB"
+        "the 2 of @0, @1, @2 path: 104.5 vB; fee at 5 / 20 / 100 sat/vB: 523 / 2,090 / 10,450 sat; sweep of 1 / 5 / 20 UTXOs: 158.0 / 576.0 / 2,143.5 vB"
       ],
       "paths": [
         {
@@ -53,7 +53,7 @@
     {
       "label": "tr 2-of-3 leaf",
       "lines": [
-        "the @0, @1, @2 path: 108.75 vB; fee at 5 / 20 / 100 sat/vB: 544 / 2,175 / 10,875 sat; sweep of 1 / 5 / 20 UTXOs: 162.25 / 597.25 / 2,228.5 vB"
+        "the 2 of @0, @1, @2 path: 108.75 vB; fee at 5 / 20 / 100 sat/vB: 544 / 2,175 / 10,875 sat; sweep of 1 / 5 / 20 UTXOs: 162.25 / 597.25 / 2,228.5 vB"
       ],
       "paths": [
         {

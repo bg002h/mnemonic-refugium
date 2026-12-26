@@ -879,6 +879,8 @@ fn scan_hits(src: &[(String, String)]) -> Vec<String> {
                 && !b.contains("proc/"))
                 || (name == "noecho.rs"
                     && matches!(*b, "libc" | "libc::" | "GetStdHandle" | "windows_sys"))
+                // `process.rs` sets a limit and a flag of this process.
+                || (name == "process.rs" && matches!(*b, "libc" | "libc::"))
                 || (name == "winacl.rs" && matches!(*b, "windows_sys" | "RawHandle"))
                 // `--seeds-file -` reads fd 0's metadata through a duplicate
                 // (FIX in-dash-stdin D3): it writes nothing.

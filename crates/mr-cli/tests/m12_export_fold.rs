@@ -509,7 +509,7 @@ fn m12_export_heir_file_undecided_reason() {
     // A card that emits no member is refused even beside a bundle account
     // (errata E51 item 3, review r1-I-2): the reason is printed, and no
     // heir file is written.
-    code(&o, 2);
+    code(&o, 8);
     has(&o, "seats @0, @1 are undecided");
     assert!(!path.exists(), "no heir file is written");
 }

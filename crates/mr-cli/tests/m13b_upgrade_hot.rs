@@ -146,7 +146,7 @@ fn child_index(o: &std::process::Output) -> u32 {
 #[test]
 fn m13b_upgrade_vec_r21i3_hot_rerun() {
     // Spec §5c "Upgrade vector" (r39 I-1).
-    let warn = "warning: heir bob: the heir's kit spends the funds at (0, 0) today: sweep them, §6";
+    let warn = "warning: heir bob: the heir's kit spends the funds at (0, 0) today: sweep them";
     let hands = "`--heir-holds-hot-path` hands the hot path to heir bob";
     // Without the flag: refused at the first receivable epoch, naming it.
     let o = r21(&["alice=creator:A", "bob=heir:H,hot"]).run_in(DEV);

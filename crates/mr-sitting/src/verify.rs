@@ -9,7 +9,7 @@ use mr_codec::sitting::handback::{HandBack, Record};
 use mr_codec::sitting::plan::{Make, Plan};
 use zeroize::Zeroizing;
 
-const ST_V_01: &str = "type the plate as recorded, from the steel or the paper: its 12 or 24 words or its ms1 string, then an empty line:";
+const ST_V_01: &str = "type the plate as recorded, from the steel or the paper, not from memory: its 12 or 24 words or its ms1 string, then an empty line:";
 pub(crate) const ST_V_09: &str = "mr-sitting: stopped: the plate was not checked";
 
 /// The block a plate may be.

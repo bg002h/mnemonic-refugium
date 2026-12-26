@@ -549,6 +549,6 @@ fn network_help_explains_unmarked_paths() {
             .split_whitespace()
             .collect::<Vec<_>>()
             .join(" ")
-            .contains("A Pubkeys TLV does not identify the network")
+            .contains("The keys inside a card do not say which network they are for")
     );
 }

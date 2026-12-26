@@ -130,7 +130,7 @@ fn plate(o: &Output, seat: u8) -> String {
 fn remint(flags: &[String], keys: &[String], seeds: Option<&str>) -> Output {
     let mut a = vec!["create".to_owned()];
     a.extend(flags.iter().cloned());
-    a.extend(f::s(&["--network", "testnet", "--keys"]));
+    a.push("--keys".to_owned());
     a.extend(keys.iter().cloned());
     if let Some(x) = seeds {
         a.extend(f::s(&["--seeds", x]));
@@ -1000,7 +1000,6 @@ fn pr_remint_without_the_parent_seed_on_an_upgraded_card() {
     assert!(!note.contains("--hot"), "{note}");
     let mut a = vec!["upgrade".to_owned()];
     a.extend(up.md1());
-    a.extend(f::s(&["--network", "testnet"]));
     a.extend(sheet_flags(&note));
     a.extend(up.witness_args());
     a.extend(f::s(&[
@@ -1011,4 +1010,26 @@ fn pr_remint_without_the_parent_seed_on_an_upgraded_card() {
     let new = c13::run_with_stdin(&a, DEV);
     code(&new, 0);
     assert_eq!(field(&new, "set id: "), field(&o, "set id: "));
+}
+
+/// A run refused for a seat that nothing confirms names the seats that have no
+/// key too, so that the next run has them all.
+#[test]
+fn pr_export_unconfirmed_seat_names_the_missing_ones() {
+    let m = f::np();
+    let mut a = args(
+        "export",
+        &m.strings,
+        &["--network", "testnet", "--seeds", &f::words('B', 0)],
+    );
+    a.extend(tip_args());
+    let o = mr(&a);
+    code(&o, 8);
+    let e = err(&o);
+    assert!(e.contains("mr: seat @0 is unconfirmed: "), "{e}");
+    for i in [1, 2] {
+        let l = format!("seat @{i} has no key yet: give its mk1 plate or its seed too");
+        assert_eq!(e.matches(&l).count(), 1, "{e}");
+    }
+    assert!(!e.contains("seat @0 has no key yet"), "{e}");
 }

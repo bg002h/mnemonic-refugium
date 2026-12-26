@@ -976,9 +976,8 @@ pub fn set_line_reader(reader: fn() -> Option<Zeroizing<String>>) {
 }
 
 /// One line of stdin without its line end (`\n`, `\r\n`); `None` at end of
-/// input. Through the host's reader when one is set, else std's `read_line`.
+/// input. Through the host's reader when one is set, else [`read_wiped`].
 pub fn read_stdin_line() -> Result<Option<Zeroizing<String>>, Failure> {
-    use std::io::BufRead;
     if let Some(reader) = LINE_READER.get() {
         return match reader {
             LineReader::Plain(read) => Ok(read()),
@@ -987,16 +986,94 @@ pub fn read_stdin_line() -> Result<Option<Zeroizing<String>>, Failure> {
             }
         };
     }
-    let mut line = Zeroizing::new(String::new());
-    let n = std::io::stdin()
-        .lock()
-        .read_line(&mut line)
+    let bytes = read_wiped(&mut std::io::stdin().lock(), Some(b'\n'))
         .map_err(|e| Failure::io(format!("reading stdin: {e}")))?;
-    if n == 0 {
+    if bytes.is_empty() {
         return Ok(None);
     }
+    // `read_line`'s own words for bytes that are no text.
+    let line = std::str::from_utf8(&bytes)
+        .map_err(|_| Failure::io("reading stdin: stream did not contain valid UTF-8".to_owned()))?;
     let t = line.trim_end_matches(['\n', '\r']).to_owned();
     Ok(Some(Zeroizing::new(t)))
+}
+
+/// Reads `r` to its end, or to the first `stop` byte and with it. A full buffer
+/// is replaced by a larger one and wiped, so no part of a secret read here stays
+/// in freed memory.
+pub fn read_wiped(
+    r: &mut dyn std::io::BufRead,
+    stop: Option<u8>,
+) -> std::io::Result<Zeroizing<Vec<u8>>> {
+    let mut out = Zeroizing::new(Vec::with_capacity(512));
+    loop {
+        let chunk = match r.fill_buf() {
+            Ok(chunk) => chunk,
+            Err(e) if e.kind() == std::io::ErrorKind::Interrupted => continue,
+            Err(e) => return Err(e),
+        };
+        let end = stop.and_then(|s| chunk.iter().position(|&b| b == s));
+        let n = end.map_or(chunk.len(), |at| at + 1);
+        if out.capacity() - out.len() < n {
+            let mut bigger = Zeroizing::new(Vec::with_capacity((out.len() + n) * 2));
+            bigger.extend_from_slice(&out);
+            out = bigger;
+        }
+        out.extend_from_slice(&chunk[..n]);
+        r.consume(n);
+        if n == 0 || end.is_some() {
+            return Ok(out);
+        }
+    }
+}
+
+/// A reader over a file that wipes its own buffer when it is dropped.
+pub struct WipedFile {
+    file: std::fs::File,
+    buf: Zeroizing<Vec<u8>>,
+    at: usize,
+    len: usize,
+}
+
+impl WipedFile {
+    /// Opens `path`.
+    pub fn open(path: &str) -> std::io::Result<WipedFile> {
+        Ok(WipedFile {
+            file: std::fs::File::open(path)?,
+            buf: Zeroizing::new(vec![0; 4096]),
+            at: 0,
+            len: 0,
+        })
+    }
+}
+
+impl std::io::Read for WipedFile {
+    fn read(&mut self, out: &mut [u8]) -> std::io::Result<usize> {
+        self.file.read(out)
+    }
+}
+
+impl std::io::BufRead for WipedFile {
+    fn fill_buf(&mut self) -> std::io::Result<&[u8]> {
+        if self.at == self.len {
+            self.len = std::io::Read::read(&mut self.file, &mut self.buf)?;
+            self.at = 0;
+        }
+        Ok(&self.buf[self.at..self.len])
+    }
+    fn consume(&mut self, n: usize) {
+        self.at = (self.at + n).min(self.len);
+    }
+}
+
+/// Adds `more` to `text`; a full buffer is replaced by a larger one and wiped.
+pub fn push_wiped(text: &mut Zeroizing<String>, more: &str) {
+    if text.capacity() - text.len() < more.len() {
+        let mut bigger = Zeroizing::new(String::with_capacity((text.len() + more.len()) * 2));
+        bigger.push_str(text);
+        *text = bigger;
+    }
+    text.push_str(more);
 }
 
 /// The hook a host program sets to run first in every [`ask_until_empty`]
@@ -1068,8 +1145,8 @@ fn read_until_empty(
         if t.trim().is_empty() {
             break;
         }
-        text.push_str(t);
-        text.push('\n');
+        push_wiped(&mut text, t);
+        push_wiped(&mut text, "\n");
         if complete.is_some_and(|c| c(&text)) {
             break;
         }
@@ -1122,7 +1199,8 @@ pub fn passphrase_on_argv(k: usize) -> Failure {
 /// is asked twice through [`ask_secret`], in flag order, and the value
 /// becomes `KEY=<answer>` in memory only. Unless `exact`
 /// (`--passphrase-exact`), a first answer that begins or ends with a space
-/// is refused (exit 8).
+/// is refused (exit 8); one outside a new card's limit is refused with or
+/// without it.
 pub fn ask_passphrases(
     values: &mut [String],
     seeds_given: bool,
@@ -1188,6 +1266,10 @@ fn ask_passphrase_values(
         };
         let first =
             ask_secret(&format!("seed {key}'s passphrase (not shown):"))?.ok_or_else(none)?;
+        // First, since `--passphrase-exact` does not lift it.
+        if let Some(refusal) = mr_codec::app::root::seed_passphrase_refusal(&key, &first) {
+            return Err(refusal);
+        }
         if !exact {
             let left_out = format!("leave out --passphrase {}", v.as_str());
             if let Some(line) = mr_codec::app::root::passphrase_edge_line(&first, Some(&left_out)) {

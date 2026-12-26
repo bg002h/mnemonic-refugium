@@ -531,6 +531,25 @@ pub fn at89_kept_fingerprint(seat: u8, fp: &str, letter: u8, fp_seat: &str) -> S
     )
 }
 
+/// A replaced or added seat's key whose fingerprint a card given declares
+/// for another letter's seed (`old`, at its seat `old_seat`), exit 2: one
+/// seed under two letters, as `equal master fingerprints need one letter`
+/// refuses inside one card.
+pub fn replaced_seat_old_seed(
+    seat: u8,
+    letter: u8,
+    fp: &str,
+    old: u8,
+    d: &str,
+    old_seat: u8,
+    path: &str,
+) -> String {
+    let (l, o) = (letter_char(letter), letter_char(old));
+    format!(
+        "seat @{seat}: this key's fingerprint {fp} is seed {o}'s, which card {d} gives for seat @{old_seat}: it is not the new seed {l}'s key, and whoever holds seed {o} could still sign for this seat; export the key at {path} from seed {l}'s signer"
+    )
+}
+
 /// A predecessor without the path convention and no `--room` (spec §5d
 /// L20544-20546), exit 2.
 pub fn no_path_convention(d: &str) -> String {
@@ -1349,7 +1368,7 @@ pub fn at53(network: Network, helper: bool) -> String {
         )
     };
     format!(
-        "When a newer card for this set reaches you: 1. Run `mr verify NEW_CARD --card MR1_CARD --network {network}{seeds_flag} --keys THEIR_KIT_MK1_PLATES THEIR_KIT_SEAT_CHECKS`{seeds_at}, with every mr1 card in this kit as `--card` except one a move marked (its set id and digest lines marked just 'old set <set id>', or the card \"old set <set id>: keep until …\": a set this one replaced, §4) and one marked \"old set …, replaced by D\", on the card or its lines, when card D, the card with that digest, is neither the new card nor given here (an earlier card of a set a move replaced; any other card so marked is this set's, and is given) (one `--card MR1_CARD` each, MR1_CARD one quoted value each, a chunked card's strings together; never an md1 card), {seeds_gloss}THEIR_KIT_MK1_PLATES this kit's mk1 plates, except those a move marked \"old …: keep until …\" and those kept with a card left out above, and those that came with the new card (one quoted value each), and, where the kit sheet that came with the new card gives this kit no `--seat-check` value, the `[fingerprint/path]xpub` record of each of your seats that a shape of the new card uses, at that seat's path on the new card (the \"seat @<i> (letter <L>): origin path\" line of that kit sheet): your signer's for a seat your seed fills, and the hot device's for the hot seat (one quoted value each), leaving `--keys` out when there is none, and THEIR_KIT_SEAT_CHECKS the `--seat-check` arguments this kit's notes give and those the kit sheet that came with the new card gives, each with its flag: it must say the new card belongs to your set, and whether your seat is still live on it. 2. Put it in this kit, and keep this card too: late deposits can still arrive on it. 3. Tell the sender it is in your kit"
+        "When a newer card for this set reaches you: 1. Run `mr verify NEW_CARD --card MR1_CARD --network {network}{seeds_flag} --keys THEIR_KIT_MK1_PLATES THEIR_KIT_SEAT_CHECKS`{seeds_at}, with every mr1 card in this kit as `--card` except one a move marked (its set id and digest lines marked just 'old set <set id>', or the card \"old set <set id>: keep until …\": a set this one replaced) and one marked \"old set …, replaced by D\", on the card or its lines, when card D, the card with that digest, is neither the new card nor given here (an earlier card of a set a move replaced; any other card so marked is this set's, and is given) (one `--card MR1_CARD` each, MR1_CARD one quoted value each, a chunked card's strings together; never an md1 card), {seeds_gloss}THEIR_KIT_MK1_PLATES this kit's mk1 plates, except those a move marked \"old …: keep until …\" and those kept with a card left out above, and those that came with the new card (one quoted value each), and, where the kit sheet that came with the new card gives this kit no `--seat-check` value, the `[fingerprint/path]xpub` record of each of your seats that a shape of the new card uses, at that seat's path on the new card (the \"seat @<i> (letter <L>): origin path\" line of that kit sheet): your signer's for a seat your seed fills, and the hot device's for the hot seat (one quoted value each), leaving `--keys` out when there is none, and THEIR_KIT_SEAT_CHECKS the `--seat-check` arguments this kit's notes give and those the kit sheet that came with the new card gives, each with its flag: it must say the new card belongs to your set, and whether your seat is still live on it. 2. Put it in this kit, and keep this card too: late deposits can still arrive on it. 3. Tell the sender it is in your kit"
     )
 }
 
@@ -1400,7 +1419,7 @@ pub const UNKNOWN_PROCEDURE: &str = "no procedure page has the name given (argum
 /// "set id S"; `sheet` is `kits::remint_sheet_keys(..)`'s clause or "".
 pub fn remint_later_keys(sheet: &str) -> String {
     format!(
-        "the card does not record its inputs, so keep with this kit the cards it was made from (below), the key of every cold seat its shapes use (`--keys`: its mk1 plate where one was minted, else its key record; a seed never supplies a cold seat's key, and the hot seat's comes from the hot child; a seat whose declared fingerprint came from its seed, §2, by its mk1 plate minted with that fingerprint, else by its record with that seed given in `--seeds` from the kit that holds it, never stored with this one{sheet}) and these: "
+        "the card does not record its inputs, so keep with this kit the cards it was made from (below), the key of every cold seat its shapes use (`--keys`: its mk1 plate where one was minted, else its key record; a seed never supplies a cold seat's key, and the hot seat's comes from the hot child; a seat whose declared fingerprint came from its seed, by its mk1 plate minted with that fingerprint, else by its record with that seed given in `--seeds` from the kit that holds it, never stored with this one{sheet}) and these: "
     )
 }
 
@@ -2275,7 +2294,7 @@ pub fn at26(root: usize, network: &str) -> String {
 
 /// `--root-letters`' help, both forms (spec §5e *Root-made seats:
 /// `--root-letters`*; W-14 stage 1), its `\"` read as `"`.
-pub const ROOT_LETTERS_HELP: &str = "The letters your set's roots made, on a later card of a set made with `--root`: the `--root-letters` values of the line \"later cards …\" in the kit notes of this set's newest card, as printed (one value `<n>:<letters>` per root, or the bare list when the set has one root): `create` then prints each root's move check (T21), and a new root (`--root -`) must replace every seat they fill";
+pub const ROOT_LETTERS_HELP: &str = "The letters your set's roots made, on a later card of a set made with `--root`: the `--root-letters` values of the line \"later cards …\" in the kit notes of this set's newest card, as printed (one value `<n>:<letters>` per root, or the bare list when the set has one root): `create` then prints each root's move check, and a new root (`--root -`) must replace every seat they fill";
 
 /// The usage refusal of `--supersedes` with `--root -` and no
 /// `--root-letters`, exit 2 (spec §5e *Root-made seats: `--root-letters`*,
@@ -2524,7 +2543,7 @@ pub const AT47_FILE_CLAUSE: &str = ", <file> holding every shape of this set's c
 /// applied to AT47), with its leading space. It differs from J2's
 /// [`CONSENT_CLAUSE`]: no refused run, and the successor checks its shapes
 /// at its own tip.
-pub const AT47_CONSENT_CLAUSE: &str = " (… also takes every consent flag, such as `--hot-cold-seed`, that a card of this set was made with, as its kit notes list them; the successor checks its shapes at its own tip, so it may still refuse, naming a flag and why, before anything is made: add the flag if you accept it, and run the command again)";
+pub const AT47_CONSENT_CLAUSE: &str = " (… stands for what the run needs beside these: `--height H --time T`, the tip; `--keys @i=KEY` for each seat that stays, its mk1 plate or its exported key (with `--room`, only its key exported at the new round's path); one `--role` for each person, as the re-mint sheet of your kit notes lists them; `--no-other-cards-on-these-paths`, or `--sibling CARD` for each other card on these origin paths; and every consent flag, such as `--hot-cold-seed`, that a card of this set was made with, as its kit notes list them. The successor checks its shapes at its own tip, so it may still refuse, naming a flag and why, before anything is made: add the flag if you accept it, and run the command again)";
 
 /// AT47's line 8 (spec §5f *AT47*, line 8; *The command's parts in
 /// AT47*): [`AT47_RUN_KEYS`] when part 4 prints (`c.replaced` not empty),

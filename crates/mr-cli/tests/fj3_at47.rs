@@ -92,7 +92,18 @@ fn fj3_at47_runs_carry_over() {
             &s_rest(&pre, &rs, post),
         )
     };
-    let made = s_run(&filled(&["--hot-cold-seed"]), DEVICE);
+    let argv = filled(&["--hot-cold-seed"]);
+    // The clause names every flag that fills "…".
+    let printed: Vec<&str> = w.iter().map(String::as_str).collect();
+    for flag in argv.iter().filter(|a| a.starts_with("--")) {
+        assert!(
+            printed.contains(&flag.as_str())
+                || S_CONSENT_LIT.contains(&format!("`{flag}"))
+                || S_CONSENT_LIT.contains(&format!(" {flag} ")),
+            "{flag} is not named"
+        );
+    }
+    let made = s_run(&argv, DEVICE);
     exit(&made, 0);
     let t = out(&made);
     has_line(

@@ -1,5 +1,90 @@
 # Changelog
 
+## mr [Unreleased, after 0.1.0-alpha.8]
+
+What guards money:
+
+- **The kit notes say how many keys a path needs.** The line "the first receivable at this run's tip" in every kit, and
+  the lines of `mr create` and `mr upgrade` that say when a path opens, listed the keys of a path and left out the count:
+  a 2-of-3 that decays to 1 read "@0, @1, @2" for both paths, as if all three were needed. They now read "2 of @0, @1,
+  @2" and "1 of @0, @1, @2", as `mr export` does. Print the kit notes of a decaying or k-of-n wallet again.
+  `mr current`, `mr member`, `mr address` and `mr decode` name the number in the same way.
+- **`mr create` refuses an old seed's key at a seat that takes a new letter**, exit status 2: a seat that `--supersedes`
+  replaces, and one that `--addendum-to` adds. It compares the key's master fingerprint with those that the cards of the
+  chain declare, retired ones too; the refusal names the seed, the card and the path to export the
+  new key at. Before, it made the card and called that seed "a new seed". A card made with `--no-fingerprints` holds
+  nothing to compare.
+- **A passphrase outside 1 to 100 printable ASCII characters makes nothing new any more.** `mr create`, `mr upgrade`,
+  `mr create --root -` and `mr root` refuse it, exit status 8, and no flag lifts that; `mr-sitting` asks for it again.
+  Before, a wallet could be made with a passphrase that holds a tab, and `mr verify`, `mr member`, `mr address` and
+  `mr export` then refused that passphrase. Those four now take every passphrase that is not empty. `mr child` warns and
+  goes on.
+- `mr-sitting`: after a check of a backup of a seed that has a passphrase, and before the wallet is delivered, it says
+  that the seed's backup restores nothing without the passphrase, which no backup holds.
+- `mr-sitting`: when an earlier sitting of the same approval reached delivery without its end, the notice at the start
+  names it, however many sittings came after it: "Sitting 1 of this approval may have finished: look for its result
+  first, and destroy nothing of it until you know."
+- `mr-sitting`: a root made with no letters is taken as a root in the backup check of a seed grown from it. Before, the
+  right plate was called wrong.
+- `mr-sitting`: Ctrl-C and Ctrl-Q on the screen that scans recovery codes ask before they end the sitting.
+- `mr-sitting`: Back from a seed to a root that you keep no longer drops the root's children.
+- **No crash can write a seed to the disk.** `mr` turns core files off and, on Linux, closes its memory to other programs
+  of the same user, before it reads an argument. `mr-sitting` did so already.
+- **`mr child` says which key its words are for**: "letter D, index 274131:" or "letter B, seat @0, index 0:" stands
+  above each set of words.
+- `mr-sitting`: the recovery steps name every kit that a path needs together ("Dave's kit and Erin's kit together") and
+  say when a list of keys is one choice of several.
+- The paper of a sealed kit:
+  - The re-mint sheet names the network where it is not mainnet, and on an addendum `--accept-stub-mismatch` for the mk1
+    plates minted for the first card.
+  - The sheet that makes a card of the same wallet without the hot child asks for the set id and for the horizon: the
+    set id leaves the horizon out.
+  - A later card's kit that holds only kept seeds has the note on restoring an ms1 plate.
+  - The closing list says to record the digest of a re-mint only once the check with the kit's own digest passed.
+- Release programs check every sum for overflow.
+- Typed seed words, passphrases and dice rolls, and a passphrase file, are wiped from the memory that reading them used.
+- The cost lines and the lines about a shape's first and a far path say how many keys a path needs, "2 of @0, @1, @2", so
+  two paths of the same keys are told apart.
+- The warning about a passphrase outside 1 to 100 printable ASCII characters gives the place of the character, and names a
+  byte order mark, a line end and a tab.
+
+The rest:
+
+- `mr upgrade` writes the key paths of the md1 card inside its card in one form: the shared path where all seats have the
+  same one, else one path for each seat, with no separate override. The same wallet given in another spelling now gives
+  the same card. A card that an earlier release made from another spelling stays valid and is read as before; a re-mint of
+  it by this release has another set id and digest, and says that the paths are written in the one form.
+- The format specification (`design/SPEC_refugium_mr1.md`) can be read alone: it names the revision of the `md1` text
+  that a card embeds, says which values version 1 fixes, and says what the digest does not prove.
+- A frozen file of 500 cards with the scripts, waits and addresses of 2,160 members is run by a test, so that a change of
+  a library cannot change what an engraved card means.
+- A kit printed by this release is kept as a file; a test runs the lines printed on it.
+- `mr export` exits 8, not 2, when the only thing missing is the choice that `--try-seatings` makes.
+- Printed commands that stopped for want of an input now run as printed:
+  - The worked example of "The first sitting" (`mr procedure the-first-sitting`) gives the tip, the answer about other
+    cards and the slot table; the page says to bring the tip, and what the two answers are.
+  - The page "An heir spending" gives the whole `mr export` line: the card, the network and the tip.
+  - The printed `importdescriptors`, `rescanblockchain` and `scantxoutset` calls carry `-rpcclienttimeout=0`. A rescan takes hours;
+    without the option `bitcoin-cli` stops waiting after 15 minutes and says that the node is not running, while the
+    node goes on. If you run a line that an earlier release printed, add the option.
+  - The `mk encode`, `md encode` and `md descriptor` lines end with `--accept-coin-type-mismatch` where a key path has the
+    other network's coin type; `mk` and `md` refuse them without.
+- The command that `mr lost-or-stolen` prints says what its "…" stands for: the tip, the keys of the seats that stay, the
+  roles, the answer about other cards, and the consent flags.
+- Kit papers, pages and help use plain words for the project's own labels: "the root check (`mr child --check`)" for
+  "T8", "the move check" for "T21". `mr --help` says that a `§` number is a section of the format specification.
+- `mr-sitting kit-view` and `kit-write` name the way to a public kit file that Refugium Wallet has today.
+- `README.md`: install by tag, the Rust version, and `mr-finalize-sitting`, which `mr-sitting sit` needs.
+- `mr export` names the seats that have no key in the same run that refuses an unconfirmed seat.
+- `mr-sitting practice`: a passphrase typed again after a jump out of a plate check is compared as typed; a Tab in a
+  passphrase stays there too.
+- `mr-sitting`: a new copy on paper that was answered `matches` is kept when a kit run stops before anything was put on
+  the SeedHammer; `verify` asks for the plate "not from memory"; the print notes say which word of a line is the job and
+  that a deleted page's data can stay on the disk; the list of backups names a skip only where it is offered; a wallet
+  card that differs twice is a fault of the finalizing program: report it.
+- Library: `min_lead_given` in `CurrentRequest`, `LongestLeadRequest` and `GuardRequest`; `HandOutRun::window_lead` is
+  `None` on a card without an epoch axis; the create request refuses the passphrases that `mr create` refuses.
+
 ## mr [0.1.0-alpha.8] — 2026-12-25
 
 Pre-release; not v0.1.0. This is unfinished alpha software and not for use: never give it a real seed phrase, private
