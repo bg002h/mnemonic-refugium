@@ -15360,7 +15360,7 @@ under the letter rule below).
   from no command-line argument (*default*; `--passphrase root…` is
   refused, usage: "a root's passphrase is typed at the prompt, never on
   the command line"; **T7** on a mismatch, mints nothing; its text,
-  exit 1: "root <n>'s passphrase and its repeat differ", build readings
+  exit 2: "root <n>'s passphrase and its repeat differ", build readings
   of fold I, item (7)); the end of input at either prompt is refused, exit 2, and mints
   nothing (secmn pp-s1-3, Brian 2026-12-06): "root <n>'s passphrase was asked for
   on stdin, and none was given" (an empty line is still "none"); the kit note
@@ -17328,11 +17328,36 @@ the header cleaner than a must-be-0 flag would. With it goes
   r1-N-3). Every verb that takes `--seeds` also takes
   `--seed-language <n>=<lang>` and `--accept-seed-language <n>` (§1a,
   "Which language typed words are in" above, r33 M-2 to M-4). The creator gives them to `member` and `address` too.
+  **What a new passphrase may hold.** What `create`, `upgrade` and `root`
+  make takes a passphrase of 1 to 100 printable ASCII characters (U+0020
+  to U+007E), or none. They refuse any other after its first entry, exit
+  8, and no flag lifts that: "seed <n>'s passphrase <fault>, so it was not
+  used. A new card takes a passphrase of 1 to 100 printable ASCII
+  characters: letters, digits, punctuation and spaces. If this seed
+  already has this passphrase, leave the seed out and give its seat's key
+  from its signer with `--keys`."; for a root in `create`, "root <n>'s
+  passphrase <fault>, …. If this root already has this passphrase, leave
+  out `--root` and `--root-first-card`, and give its seats' keys from
+  their signers with `--keys`."; in `root`, "… A new root takes a
+  passphrase of 1 to 100 printable ASCII characters: letters, digits,
+  punctuation and spaces. Nothing was made: run the command again with the
+  same draws and such a passphrase." <fault> is "holds a character at
+  place <k> that is not printable ASCII", <k> the place, from 1, of the
+  first one, or, where every character is printable ASCII, "is longer than
+  100 characters". `child` can grow the seeds of an older root again: after
+  the second entry it prints §18 item 12's warning of "the root's
+  passphrase", and goes on; `child --check` makes nothing and says nothing
+  of it. A verb that reads a card takes every passphrase but an empty one
+  (§18 items 2 and 12). An answer at a prompt is one line without its line
+  end: a second newline is the second entry, an empty one, which differs
+  from the first; two empty entries are no passphrase.
   **A passphrase with a space at an end** (E120): `create`, `upgrade`,
   `root` and `child` (not `child --check`) refuse a seed's or root's
   passphrase that begins or ends with a space, a tab or a byte-order
   mark, or holds nothing else (exit 8), before its second entry, unless
-  `--passphrase-exact` is given; every other verb takes it as typed.
+  `--passphrase-exact` is given; every other verb takes it as typed. The
+  rule above comes first: a tab or a byte-order mark is refused by it in
+  `create`, `upgrade` and `root`, with the flag too.
   **Passphrases are keyed by input position** (r19 M3): `--passphrase
   <n>=-` for the n-th seed given (from 1), its passphrase then asked on stdin, twice (E91);
   `--passphrase <letter>=-` is accepted only when exactly one given seed
@@ -39184,16 +39209,19 @@ printed):
    question.
 3. The seeds, from stdin (E92).
 4. Each `--passphrase-stdin` value, in command-line order: one line,
-   the bytes up to and including the first LF, or up to the end of input.
+   the bytes up to and including the first LF, or up to the end of input
+   (what follows that LF is no part of the passphrase).
 5. Each `--passphrase-file` value, in command-line order: the whole
    file (a file that cannot be read: item 3 (g)); a value `<n>=-` reads one line from stdin here, as step 4 does.
 6. Each value read, in that order, by the convention's byte rule (rule
    3): (a) it must be UTF-8 (item 3 (d)); (b) exactly one trailing
    `\n`, or one trailing `\r\n`, is removed, and nothing else (spaces
    are kept: " TREZOR" is another passphrase than "TREZOR"); (c) what
-   is left must hold no U+0000 to U+001F, no U+007F and no U+FEFF (item
-   3 (e)); (d) it must not be empty (rule 4; item 3 (f)); the end of
-   input before the line is the same refusal.
+   is left is the passphrase as given, whatever characters it holds and
+   however many, a tab, a byte order mark, a file's second line end and a
+   letter outside ASCII too: an existing card may have been made on it,
+   and item 12 warns; (d) it must not be empty (rule 4; item 3 (f)); the
+   end of input before the line is the same refusal.
 7. The seeds the values name: item 3 (h) to (j).
 8. Item 12's warning, once for each seed whose value is due one, in
    seed-position order.
@@ -39214,7 +39242,8 @@ passphrases). On a pipe or a file nothing is printed for it (Brian
 2026-11-23: the label only when a person types). No passphrase, no part
 of one and no length of one is ever printed (rule 9); item 12's warning
 says only that a passphrase is longer than 100 characters or holds a
-character outside printable ASCII (Brian 2026-11-24, ruling (4)).
+character outside printable ASCII, and that character's place (Brian
+2026-11-24, ruling (4)).
 
 **3. The refusals of the flags.** <n> is the key as typed, a letter
 upper-cased; no text quotes a value's passphrase or path.
@@ -39223,14 +39252,14 @@ upper-cased; no text quotes a value's passphrase or path.
 |---|---|---|---|
 | (a) | a `--passphrase-stdin` value that is not a position or a letter A to P | 2 | ``--passphrase-stdin` value <k>: give the seed's position in `--seeds` (from 1) or its letter (A to P), never the passphrase itself`` (k the value's place among that flag's values, from 1) |
 | (b) | a `--passphrase-file` value with no `=`, an empty path, or a key that is not a position or a letter A to P | 2 | ``--passphrase-file` value <k>: give KEY=PATH, KEY the seed's position in `--seeds` (from 1) or its letter (A to P) and PATH the file that holds its passphrase, never the passphrase itself`` |
-| (c) | either flag without `--seeds` | 1 | ``<flag>`: no --seeds given; a passphrase belongs to a seed given with --seeds`` (<flag> the first such flag on the command line) |
-| (d) | a value that is not UTF-8 | 1 | ``--passphrase-stdin <n>`: the passphrase is not UTF-8 text`` (or `` `--passphrase-file <n>` ``) |
-| (e) | a control character or U+FEFF after step 6 (b) | 1 | ``--passphrase-stdin <n>`: the passphrase has <what> at character <p>: a passphrase holds none``; for a file the text adds `` (the file holds the passphrase and at most one line end after it)``; <what> is "a control character" or "a byte order mark (U+FEFF)"; p counts characters from 1 |
-| (f) | an empty value, or the end of input before the line | 1 | ``--passphrase-stdin <n>`: the passphrase is empty: to use no passphrase, leave out `--passphrase-stdin`/`--passphrase-file`` (or `` `--passphrase-file <n>` ``) |
-| (g) | a file that cannot be read (absent, no permission, a directory) | 1 | ``--passphrase-file <n>`: cannot read the file: <the system's error>`` (as `--keys-file`) |
-| (h) | a position past the seeds given, or 0 | 1 | ``<flag> <n>`: there is no seed <n> (<m> given)`` |
-| (i) | a letter that no given seed, or more than one, has | 1 | ``<flag> <L>`: <c> given seeds have letter <L>; give it by position, `--passphrase-stdin N`` (for `--passphrase-file`, ``give it by position, `--passphrase-file N=PATH``) |
-| (j) | one seed named twice, by any mix of keys and flags | 1 | `seed <n> is given two passphrases` (`create`'s text; <n> the position) |
+| (c) | either flag without `--seeds` | 64 | ``<flag>`: no --seeds given; a passphrase belongs to a seed given with --seeds`` (<flag> the first such flag on the command line) |
+| (d) | a value that is not UTF-8 | 2 | ``--passphrase-stdin <n>`: the passphrase is not UTF-8 text`` (or `` `--passphrase-file <n>` ``) |
+| (e) | a character outside printable ASCII, or more than 100 characters, after step 6 (b) | - | no refusal: item 12's warning, and the run goes on with the passphrase as given |
+| (f) | an empty value, or the end of input before the line | 2 | ``--passphrase-stdin <n>`: the passphrase is empty: to use no passphrase, leave out `--passphrase-stdin`/`--passphrase-file`` (or `` `--passphrase-file <n>` ``) |
+| (g) | a file that cannot be read (absent, no permission, a directory) | 32 | ``--passphrase-file <n>`: cannot read the file: <the system's error>`` (as `--keys-file`) |
+| (h) | a position past the seeds given, or 0 | 2 | ``<flag> <n>`: there is no seed <n> (<m> given)`` |
+| (i) | a letter that no given seed, or more than one, has | 2 | ``<flag> <L>`: <c> given seeds have letter <L>; give it by position, `--passphrase-stdin N`` (for `--passphrase-file`, ``give it by position, `--passphrase-file N=PATH``) |
+| (j) | one seed named twice, by any mix of keys and flags | 2 | `seed <n> is given two passphrases` (`create`'s text; <n> the position) |
 
 A letter of a seed that fills no seat (an extra seed) is valid: the
 passphrase is that seed's. `verify`'s `--passphrase` stays refused
@@ -39660,7 +39689,7 @@ with K0's (CARD_ZERO) or K1's (CARD_MIX) fingerprint written `00000000`.
 useful legal winner thank yellow" (letter H, fp b8688df1, fills no
 seat). PLATE_K0 is the mk1 plate `mk encode --xpub <K0's xpub>
 --origin-fingerprint 88bca92b --origin-path "m/270028'/1'/0'"
---policy-id-stub 0aeaa2ea` prints, its two strings as one argument;
+--untied` prints, its two strings as one argument;
 SC_MIX0 is CARD_MIX's seat @0 value
 `230f94a666363f1d:@0=sc:f92b-5d51-1aba-6ec9-3769-882d-2eab-c68c` (its
 extra-plate line). TIP is `--height 300000 --time 1700000000`, TIPA adds
@@ -39684,32 +39713,32 @@ printf text ({A} and {Z} the seeds' words), and a check is `rc=N`,
 | pp_rv_address_passphrase_file_crlf | address CARD_FP --seeds - TIPA --epoch 0 --slot 0 --index 0 --passphrase-file 1=F_TREZOR_CRLF | {A}\n{Z}\n\n | rc=2 ;; err~unexpected argument | rc=0 ;; out~tb1 |
 | pp_rv_verify_passphrase_stdin | verify CARD_FP --seeds - --passphrase-stdin 1 | {A}\n{Z}\n\nTREZOR\n | rc=2 ;; err~unexpected argument | rc=0 ;; out~verify: passed |
 | pp_rv_two_seeds_stdin_and_file | member CARD_FP --seeds - TIPA --epoch 0 --slot 0 --passphrase-stdin 1 --passphrase-file 2=F_X | {A}\n{Z}\n\nTREZOR\n | rc=2 ;; err~unexpected argument | rc=1 ;; err~mr: seat @1, letter P: no given seed has its fingerprint; seed 2 has this letter but fp d7bd39df, not the card's 244c267a: a wrong seed or a wrong passphrase? check the seed words and its passphrase (a passphrase was given) |
-| pp_rv_one_seed_two_passphrases | member CARD_FP --seeds - TIPA --epoch 0 --slot 0 --passphrase-stdin 1 --passphrase-file A=F_TREZOR_NL | {A}\n{Z}\n\nTREZOR\n | rc=2 ;; err~unexpected argument | rc=1 ;; err~mr: seed 1 is given two passphrases |
-| pp_rv_key_no_seed | member CARD_FP --seeds - TIPA --epoch 0 --slot 0 --passphrase-stdin 3 | {A}\n{Z}\n\nTREZOR\n | rc=2 ;; err~unexpected argument | rc=1 ;; err~mr: `--passphrase-stdin 3`: there is no seed 3 (2 given) |
-| pp_rv_key_letter_none | member CARD_FP --seeds - TIPA --epoch 0 --slot 0 --passphrase-file c=F_TREZOR_NL | {A}\n{Z}\n\n | rc=2 ;; err~unexpected argument | rc=1 ;; err~mr: `--passphrase-file C`: 0 given seeds have letter C; give it by position, `--passphrase-file N=PATH` |
-| pp_rv_no_seeds | export CARD_FP TIP --passphrase-stdin 1 | TREZOR\n | rc=2 ;; err~unexpected argument | rc=1 ;; err~mr: `--passphrase-stdin`: no --seeds given; a passphrase belongs to a seed given with --seeds |
+| pp_rv_one_seed_two_passphrases | member CARD_FP --seeds - TIPA --epoch 0 --slot 0 --passphrase-stdin 1 --passphrase-file A=F_TREZOR_NL | {A}\n{Z}\n\nTREZOR\n | rc=2 ;; err~unexpected argument | rc=2 ;; err~mr: seed 1 is given two passphrases |
+| pp_rv_key_no_seed | member CARD_FP --seeds - TIPA --epoch 0 --slot 0 --passphrase-stdin 3 | {A}\n{Z}\n\nTREZOR\n | rc=2 ;; err~unexpected argument | rc=2 ;; err~mr: `--passphrase-stdin 3`: there is no seed 3 (2 given) |
+| pp_rv_key_letter_none | member CARD_FP --seeds - TIPA --epoch 0 --slot 0 --passphrase-file c=F_TREZOR_NL | {A}\n{Z}\n\n | rc=2 ;; err~unexpected argument | rc=2 ;; err~mr: `--passphrase-file C`: 0 given seeds have letter C; give it by position, `--passphrase-file N=PATH` |
+| pp_rv_no_seeds | export CARD_FP TIP --passphrase-stdin 1 | TREZOR\n | rc=2 ;; err~unexpected argument | rc=64 ;; err~mr: `--passphrase-stdin`: no --seeds given; a passphrase belongs to a seed given with --seeds |
 | pp_rv_stdin_key_not_echoed | member CARD_FP --seeds - TIPA --epoch 0 --slot 0 --passphrase-stdin hunter2 | {A}\n{Z}\n\n | rc=2 ;; err!~hunter2 | rc=2 ;; err~mr: `--passphrase-stdin` value 1: give the seed's position in `--seeds` (from 1) or its letter (A to P), never the passphrase itself ;; err!~hunter2 |
 | pp_rv_file_value_not_echoed | member CARD_FP --seeds - TIPA --epoch 0 --slot 0 --passphrase-file hunter2 | {A}\n{Z}\n\n | rc=2 ;; err!~hunter2 | rc=2 ;; err~mr: `--passphrase-file` value 1: give KEY=PATH, KEY the seed's position in `--seeds` (from 1) or its letter (A to P) and PATH the file that holds its passphrase, never the passphrase itself ;; err!~hunter2 |
-| pp_rv_stdin_eof_refused | member CARD_FP --seeds - TIPA --epoch 0 --slot 0 --passphrase-stdin 1 | {A}\n{Z}\n\n | rc=2 ;; err~unexpected argument | rc=1 ;; err~mr: `--passphrase-stdin 1`: the passphrase is empty: to use no passphrase, leave out `--passphrase-stdin`/`--passphrase-file` |
-| pp_rv_file_empty_refused | member CARD_FP --seeds - TIPA --epoch 0 --slot 0 --passphrase-file 1=F_EMPTY | {A}\n{Z}\n\n | rc=2 ;; err~unexpected argument | rc=1 ;; err~mr: `--passphrase-file 1`: the passphrase is empty: to use no passphrase, leave out `--passphrase-stdin`/`--passphrase-file` |
-| pp_rv_file_newline_only_refused | member CARD_FP --seeds - TIPA --epoch 0 --slot 0 --passphrase-file 1=F_NL | {A}\n{Z}\n\n | rc=2 ;; err~unexpected argument | rc=1 ;; err~mr: `--passphrase-file 1`: the passphrase is empty |
-| pp_rv_file_two_newlines_refused | member CARD_FP --seeds - TIPA --epoch 0 --slot 0 --passphrase-file 1=F_TREZOR_2NL | {A}\n{Z}\n\n | rc=2 ;; err~unexpected argument | rc=1 ;; err~mr: `--passphrase-file 1`: the passphrase has a control character at character 7: a passphrase holds none (the file holds the passphrase and at most one line end after it) |
-| pp_rv_file_bom_refused | member CARD_FP --seeds - TIPA --epoch 0 --slot 0 --passphrase-file 1=F_BOM | {A}\n{Z}\n\n | rc=2 ;; err~unexpected argument | rc=1 ;; err~mr: `--passphrase-file 1`: the passphrase has a byte order mark (U+FEFF) at character 1: a passphrase holds none |
-| pp_rv_file_not_utf8_refused | member CARD_FP --seeds - TIPA --epoch 0 --slot 0 --passphrase-file 1=F_NOTUTF8 | {A}\n{Z}\n\n | rc=2 ;; err~unexpected argument | rc=1 ;; err~mr: `--passphrase-file 1`: the passphrase is not UTF-8 text |
-| pp_rv_file_unreadable | member CARD_FP --seeds - TIPA --epoch 0 --slot 0 --passphrase-file 1=F_MISSING | {A}\n{Z}\n\n | rc=2 ;; err~unexpected argument | rc=1 ;; err~mr: `--passphrase-file 1`: cannot read the file: No such file or directory (os error 2) |
-| pp_rv_stdin_tab_refused | member CARD_FP --seeds - TIPA --epoch 0 --slot 0 --passphrase-stdin 1 | {A}\n{Z}\n\nTRE\tZOR\n | rc=2 ;; err~unexpected argument | rc=1 ;; err~mr: `--passphrase-stdin 1`: the passphrase has a control character at character 4: a passphrase holds none |
-| pp_rv_export_nofp_refused | export CARD_NOFP --seeds - TIP | {A}\n{Z}\n\n | rc=0 ;; out~seat @0: unconfirmed | rc=1 ;; err~mr: seats @0, @1 are unconfirmed: nothing on this card checks their seeds; give their plates, or your kit notes' `--seat-check` values, or pass `--accept-unconfirmed-seeds` ;; out!~wsh( |
+| pp_rv_stdin_eof_refused | member CARD_FP --seeds - TIPA --epoch 0 --slot 0 --passphrase-stdin 1 | {A}\n{Z}\n\n | rc=2 ;; err~unexpected argument | rc=2 ;; err~mr: `--passphrase-stdin 1`: the passphrase is empty: to use no passphrase, leave out `--passphrase-stdin`/`--passphrase-file` |
+| pp_rv_file_empty_refused | member CARD_FP --seeds - TIPA --epoch 0 --slot 0 --passphrase-file 1=F_EMPTY | {A}\n{Z}\n\n | rc=2 ;; err~unexpected argument | rc=2 ;; err~mr: `--passphrase-file 1`: the passphrase is empty: to use no passphrase, leave out `--passphrase-stdin`/`--passphrase-file` |
+| pp_rv_file_newline_only_refused | member CARD_FP --seeds - TIPA --epoch 0 --slot 0 --passphrase-file 1=F_NL | {A}\n{Z}\n\n | rc=2 ;; err~unexpected argument | rc=2 ;; err~mr: `--passphrase-file 1`: the passphrase is empty |
+| pp_rv_file_two_newlines_refused | member CARD_FP --seeds - TIPA --epoch 0 --slot 0 --passphrase-file 1=F_TREZOR_2NL | {A}\n{Z}\n\n | rc=2 ;; err~unexpected argument | rc=1 ;; err1~warning: seed 1's passphrase holds a character at place 7 that is not printable ASCII (a line end), so it cannot go on a plate or into a new kit ;; err~check the seed words and its passphrase (a passphrase was given) ;; err!~a passphrase holds none |
+| pp_rv_file_bom_refused | member CARD_FP --seeds - TIPA --epoch 0 --slot 0 --passphrase-file 1=F_BOM | {A}\n{Z}\n\n | rc=2 ;; err~unexpected argument | rc=1 ;; err1~warning: seed 1's passphrase holds a character at place 1 that is not printable ASCII (a byte order mark), so it cannot go on a plate or into a new kit ;; err~check the seed words and its passphrase (a passphrase was given) ;; err!~a passphrase holds none |
+| pp_rv_file_not_utf8_refused | member CARD_FP --seeds - TIPA --epoch 0 --slot 0 --passphrase-file 1=F_NOTUTF8 | {A}\n{Z}\n\n | rc=2 ;; err~unexpected argument | rc=2 ;; err~mr: `--passphrase-file 1`: the passphrase is not UTF-8 text |
+| pp_rv_file_unreadable | member CARD_FP --seeds - TIPA --epoch 0 --slot 0 --passphrase-file 1=F_MISSING | {A}\n{Z}\n\n | rc=2 ;; err~unexpected argument | rc=32 ;; err~mr: `--passphrase-file 1`: cannot read the file: No such file or directory (os error 2) |
+| pp_rv_stdin_tab_refused | member CARD_FP --seeds - TIPA --epoch 0 --slot 0 --passphrase-stdin 1 | {A}\n{Z}\n\nTRE\tZOR\n | rc=2 ;; err~unexpected argument | rc=1 ;; err1~warning: seed 1's passphrase holds a character at place 4 that is not printable ASCII (a tab), so it cannot go on a plate or into a new kit ;; err~check the seed words and its passphrase (a passphrase was given) ;; err!~a passphrase holds none |
+| pp_rv_export_nofp_refused | export CARD_NOFP --seeds - TIP | {A}\n{Z}\n\n | rc=0 ;; out~seat @0: unconfirmed | rc=8 ;; err~mr: seats @0, @1 are unconfirmed: nothing on this card checks their seeds; give their plates, or your kit notes' `--seat-check` values, or pass `--accept-unconfirmed-seeds` ;; out!~wsh( |
 | pp_rv_export_nofp_accept_warns | export CARD_NOFP --seeds - TIP --accept-unconfirmed-seeds | {A}\n{Z}\n\n | rc=2 ;; err~unexpected argument '--accept-unconfirmed-seeds' found | rc=0 ;; err~warning: nothing on this card checks these seeds: a wrong seed or passphrase gives descriptors that find nothing; check with `mr verify MR1_CARD --network signet --seeds - --keys "KEY_1" "KEY_2"` (at its seeds prompt, THESE_SEEDS) ;; out~seat @0: unconfirmed |
-| pp_rv_export_zero_refused | export CARD_ZERO --seeds - TIP | {A}\n{Z}\n\n | rc=0 ;; out~candidate: seat @0, letter A: the card's fingerprint for this seat is 00000000 (none is known) | rc=1 ;; err~mr: seat @0 is unconfirmed: nothing on this card checks its seed; give its plate, or your kit notes' `--seat-check` values, or pass `--accept-unconfirmed-seeds` ;; out!~wsh( |
+| pp_rv_export_zero_refused | export CARD_ZERO --seeds - TIP | {A}\n{Z}\n\n | rc=0 ;; out~candidate: seat @0, letter A: the card's fingerprint for this seat is 00000000 (none is known) | rc=8 ;; err~mr: seat @0 is unconfirmed: nothing on this card checks its seed; give its plate, or your kit notes' `--seat-check` values, or pass `--accept-unconfirmed-seeds` ;; out!~wsh( |
 | pp_rv_export_zero_accept_candidate | export CARD_ZERO --seeds - TIP --accept-unconfirmed-seeds | {A}\n{Z}\n\n | rc=2 ;; err~unexpected argument '--accept-unconfirmed-seeds' found | rc=0 ;; err~seed 1 is tried there as a candidate: the card's fingerprint for this seat is 00000000, which only says none is known ;; out~candidate: seat @0, letter A: the card's fingerprint for this seat is 00000000 (none is known) |
 | pp_rv_export_mixed_fp_first | export CARD_MIX --seeds - TIP --accept-unconfirmed-seeds | {A}\n{Z}\n\n | rc=2 ;; err~unexpected argument '--accept-unconfirmed-seeds' found | rc=1 ;; err~mr: seat @0, letter A: no given seed has its fingerprint; seed 1 has this letter but fp 5436d724, not the card's 88bca92b |
 | pp_rv_export_accept_nothing_unconfirmed | export CARD_FP --seeds - TIP --passphrase-stdin 1 --accept-unconfirmed-seeds | {A}\n{Z}\n\nTREZOR\n | rc=2 ;; err~unexpected argument | rc=0 ;; out~[88bca92b/ ;; err!~nothing on this card checks |
-| pp_rv_passphrase_note_new_flags | member CARD_FP --seeds - TIPA --epoch 0 --slot 0 --passphrase 1=- | {A}\n{Z}\n\n | rc=2 ;; err~note: `member`, `address`, `export` and `verify`'s card form take no passphrase | rc=2 ;; err~note: `member`, `address`, `export` and `verify` take a seed's passphrase with `--passphrase-stdin N` or `--passphrase-file N=PATH` (N the seed's position in `--seeds`, from 1, or its letter), never on the command line (`verify`'s parentage form takes seed L's only); `create` and `upgrade` take `--passphrase N=-` |
-| pp_rv_verify_card_form_note | verify CARD_FP --seeds - --passphrase 1=- | {A}\n{Z}\n\n | rc=2 ;; err~note: `verify`'s card form takes no passphrase; its parentage form | rc=2 ;; err~note: `verify` takes a seed's passphrase with `--passphrase-stdin N` or `--passphrase-file N=PATH` (N the seed's position in `--seeds`, from 1, or its letter), never on the command line; its parentage form (`--hot-record`) takes seed L's only, and asks for it on stdin, twice, when `--hot-parent-passphrase yes` is given without either flag |
+| pp_rv_passphrase_note_new_flags | member CARD_FP --seeds - TIPA --epoch 0 --slot 0 --passphrase 1=- | {A}\n{Z}\n\n | rc=2 ;; err~note: `member`, `address`, `export` and `verify`'s card form take no passphrase | rc=64 ;; err~note: `member`, `address`, `export` and `verify` take a seed's passphrase with `--passphrase-stdin N` or `--passphrase-file N=PATH` (N the seed's position in `--seeds`, from 1, or its letter), never on the command line (`verify`'s parentage form takes seed L's only); `create` and `upgrade` take `--passphrase N=-` |
+| pp_rv_verify_card_form_note | verify CARD_FP --seeds - --passphrase 1=- | {A}\n{Z}\n\n | rc=2 ;; err~note: `verify`'s card form takes no passphrase; its parentage form | rc=64 ;; err~note: `verify` takes a seed's passphrase with `--passphrase-stdin N` or `--passphrase-file N=PATH` (N the seed's position in `--seeds`, from 1, or its letter), never on the command line; its parentage form (`--hot-record`) takes seed L's only, and asks for it on stdin, twice, when `--hot-parent-passphrase yes` is given without either flag |
 | pp_rv_verify_seat_lines_passphrase_stdin | verify --seeds - --seat-lines SL_A --passphrase-stdin 1 | {A}\n\nTREZOR\n | rc=2 ;; err~unexpected argument | rc=0 ;; out~verify: passed for the seeds these lines name |
 | pp_rv_verify_seat_lines_text | verify --seeds - --seat-lines SL_A | {A}\n\n | rc=1 ;; err~(`verify` takes no passphrase: if your seed has one, compare the xpub your signer shows at the line's origin path with the line) | rc=1 ;; err~mr: seat @0: no given seed of letter A has the line's fingerprint 88bca92b: a wrong seed or passphrase, or a line copied wrong (check the seed words and its passphrase (no passphrase was given)) |
-| pp_rv_verify_hot_record_flag_taken | verify CARD_FP --seeds - --hot-record A/24/0 --hot-key K0 --hot-parent-passphrase yes --passphrase-stdin A | {A}\n{Z}\n\nTREZOR\n | rc=2 ;; err~unexpected argument | rc=1 ;; err~mr: this card has no child entry: the parentage form checks the hot child a card names ;; err!~unexpected argument |
-| pp_rv_verify_hot_record_passphrase_text | verify CARD_FP --seeds - --hot-record A/24/0 --hot-key K0 --hot-parent-passphrase yes --passphrase 1=- | {A}\n{Z}\n\n | rc=2 ;; err~it asks for the hot child's parent's passphrase on stdin, twice | rc=2 ;; err~mr: `verify` takes no `--passphrase`: give seed A's passphrase with `--passphrase-stdin A` or `--passphrase-file A=PATH`, or type it at the prompt `--hot-parent-passphrase yes` asks with when neither is given; a passphrase is never typed on the command line |
+| pp_rv_verify_hot_record_flag_taken | verify CARD_FP --seeds - --hot-record A/24/0 --hot-key K0 --hot-parent-passphrase yes --passphrase-stdin A | {A}\n{Z}\n\nTREZOR\n | rc=2 ;; err~unexpected argument | rc=2 ;; err~mr: this card has no child entry: the parentage form checks the hot child a card names ;; err!~unexpected argument |
+| pp_rv_verify_hot_record_passphrase_text | verify CARD_FP --seeds - --hot-record A/24/0 --hot-key K0 --hot-parent-passphrase yes --passphrase 1=- | {A}\n{Z}\n\n | rc=2 ;; err~it asks for the hot child's parent's passphrase on stdin, twice | rc=8 ;; err~mr: `verify` takes no `--passphrase`: give seed A's passphrase with `--passphrase-stdin A` or `--passphrase-file A=PATH`, or type it at the prompt `--hot-parent-passphrase yes` asks with when neither is given; a passphrase is never typed on the command line |
 | pp_rv_warn_long_passphrase | member CARD_FP --seeds - TIPA --epoch 0 --slot 0 --passphrase-stdin 1 --passphrase-file 2=F_LONG | {A}\n{Z}\n\nTREZOR\n | rc=2 ;; err~unexpected argument | rc=1 ;; err1~warning: seed 2's passphrase is longer than 100 characters, so it cannot go on a plate or into a new kit (those take 1 to 100 printable ASCII characters); this run uses it as given ;; err~(a passphrase was given) |
 | pp_rv_warn_non_ascii | export CARD_FP --seeds - TIP --passphrase-stdin 1 --passphrase-file 2=F_NONASCII | {A}\n{Z}\n\nTREZOR\n | rc=2 ;; err~unexpected argument | rc=1 ;; err1~warning: seed 2's passphrase holds a character at place 3 that is not printable ASCII, so it cannot go on a plate or into a new kit ;; err~(a passphrase was given) ;; out!~wsh( |
 | pp_rv_warn_two_seeds_once_each | address CARD_FP --seeds - TIPA --epoch 0 --slot 0 --index 0 --passphrase-file 2=F_LONG_NONASCII --passphrase-file 1=F_LONG | {A}\n{Z}\n\n | rc=2 ;; err~unexpected argument | rc=1 ;; err1~warning: seed 1's passphrase is longer than 100 characters, so ;; err1~warning: seed 2's passphrase is longer than 100 characters and holds a character at place 1 that is not printable ASCII, so |
@@ -39719,7 +39748,7 @@ printf text ({A} and {Z} the seeds' words), and a check is `rc=N`,
 | pp_rv_export_spend_line_flag_renumbered | export CARD_FP --seeds - TIP --passphrase-stdin 2 | {L}\n{A}\n{Z}\n\nTREZOR\n | rc=2 ;; err~unexpected argument | rc=0 ;; out~GIVEN_SEED_2 is seed 2 (letter A, fp 88bca92b), GIVEN_SEED_3 is seed 3 (letter P, fp 244c267a); type, after the empty line that ends the seeds, the passphrase of GIVEN_SEED_2, one line each, in that order; the command is the next line ;; out~--height HEIGHT --time TIME --seeds - --passphrase-stdin 1 ;; out!~--passphrase-stdin 2 |
 | pp_rv_member_recipe_carries_passphrase_flag | member CARD_FP --seeds - TIPA --epoch 0 --slot 0 --for-spend --passphrase-stdin 1 | {A}\n{Z}\n\nTREZOR\n | rc=2 ;; err~unexpected argument | rc=0 ;; err~--time 1700000000 --seeds - --passphrase-stdin 1 > import.json` (at its seeds prompt, GIVEN_SEED_1,GIVEN_SEED_2; then, after the empty line that ends the seeds, the passphrase of GIVEN_SEED_1, one line each, in that order) |
 | pp_rv_warn_unconfirmed_verify_carries_flag | member CARD_NOFP --seeds - TIPA --epoch 0 --slot 0 --for-spend --passphrase-stdin 1 | {A}\n{Z}\n\nTREZOR\n | rc=2 ;; err~unexpected argument | rc=0 ;; err~check with `mr verify MR1_CARD --network signet --seeds - --passphrase-stdin 1 --keys "KEY_1" "KEY_2"` (at its seeds prompt, THESE_SEEDS; then, after the empty line that ends the seeds, the passphrase of seed 1, one line each, in that order) |
-| pp_rv_key_mixed_flags_names_refused_entry | member CARD_FP --seeds - TIPA --epoch 0 --slot 0 --passphrase-file 5=F_TREZOR_NL --passphrase-stdin 3 | {A}\n{Z}\n\nTREZOR\n | rc=2 ;; err~unexpected argument | rc=1 ;; err~mr: `--passphrase-stdin 3`: there is no seed 3 (2 given) ;; err!~`--passphrase-file 5` |
+| pp_rv_key_mixed_flags_names_refused_entry | member CARD_FP --seeds - TIPA --epoch 0 --slot 0 --passphrase-file 5=F_TREZOR_NL --passphrase-stdin 3 | {A}\n{Z}\n\nTREZOR\n | rc=2 ;; err~unexpected argument | rc=2 ;; err~mr: `--passphrase-stdin 3`: there is no seed 3 (2 given) ;; err!~`--passphrase-file 5` |
 | pp_rv_export_zero_value_confirms_candidate | export CARD_MIX --seeds - TIP --keys PLATE_K0 --seat-check SC_MIX0 | {Z}\n\n | rc=0 ;; out~seat @1: undecided | rc=0 ;; out~seat @1: confirmed by `--seat-check` value 1 ;; out!~seat @1: undecided ;; err!~is unconfirmed |
 | pp_rv_export_spend_line_carries_seed_seat_value | export CARD_NOFP --seeds - TIP --passphrase-stdin 1 --seat-check @0=sc:b512-962e-aaa5-0e9f-74e5-d10d-6823-5413 | {A}\n{Z}\n\nTREZOR\n | rc=2 ;; err~unexpected argument | rc=0 ;; out~--height HEIGHT --time TIME --seeds - --passphrase-stdin 1 --seat-check 428bc896aa86d0c7:@0=sc:b512-962e-aaa5-0e9f-74e5-d10d-6823-5413 ;; err!~is unconfirmed |
 | pp_rv_help_export_flags | export --help |  | rc=0 ;; out!~--passphrase-stdin | rc=0 ;; out~--passphrase-stdin <n> ;; out~A seed's BIP-39 passphrase, one line read from stdin after the seeds (echo off on a terminal): give `<n>` (its input position) or `<letter>` (a letter one given seed has), never the passphrase itself ;; out~--passphrase-file <n>=<path> ;; out~A seed's BIP-39 passphrase, read from a file: give `<n>=<path>` (`<n>` its input position) or `<letter>=<path>` (a letter one given seed has); one line end at the file's end is dropped |
@@ -39727,10 +39756,10 @@ printf text ({A} and {Z} the seeds' words), and a check is `rc=N`,
 | pp_rv_help_member_flags | member --help |  | rc=0 ;; out!~--passphrase-stdin | rc=0 ;; out~--passphrase-stdin <n> ;; out~A seed's BIP-39 passphrase, one line read from stdin after the seeds (echo off on a terminal): give `<n>` (its input position) or `<letter>` (a letter one given seed has), never the passphrase itself ;; out~--passphrase-file <n>=<path> ;; out~A seed's BIP-39 passphrase, read from a file: give `<n>=<path>` (`<n>` its input position) or `<letter>=<path>` (a letter one given seed has); one line end at the file's end is dropped |
 | pp_rv_help_address_flags | address --help |  | rc=0 ;; out!~--passphrase-stdin | rc=0 ;; out~--passphrase-stdin <n> ;; out~A seed's BIP-39 passphrase, one line read from stdin after the seeds (echo off on a terminal): give `<n>` (its input position) or `<letter>` (a letter one given seed has), never the passphrase itself ;; out~--passphrase-file <n>=<path> ;; out~A seed's BIP-39 passphrase, read from a file: give `<n>=<path>` (`<n>` its input position) or `<letter>=<path>` (a letter one given seed has); one line end at the file's end is dropped |
 | pp_rv_help_verify_flags | verify --help |  | rc=0 ;; out!~--passphrase-stdin | rc=0 ;; out~--passphrase-stdin <n> ;; out~A seed's BIP-39 passphrase, one line read from stdin after the seeds (echo off on a terminal): give `<n>` (its input position) or `<letter>` (a letter one given seed has), never the passphrase itself ;; out~--passphrase-file <n>=<path> ;; out~A seed's BIP-39 passphrase, read from a file: give `<n>=<path>` (`<n>` its input position) or `<letter>=<path>` (a letter one given seed has); one line end at the file's end is dropped |
-| pp_rv_help_verify_passphrase_line | verify --help |  | rc=0 ;; out~Refused (exit 2): seed L's passphrase is asked on stdin when `--hot-parent-passphrase yes` | rc=0 ;; out~Refused (exit 2): give a seed's passphrase with `--passphrase-stdin` or `--passphrase-file` ;; out!~seed L's passphrase is asked on stdin |
+| pp_rv_help_verify_passphrase_line | verify --help |  | rc=0 ;; out~Refused (exit 2): seed L's passphrase is asked on stdin when `--hot-parent-passphrase yes` | rc=0 ;; out~Refused (exit 8): give a seed's passphrase with `--passphrase-stdin` or `--passphrase-file` ;; out!~seed L's passphrase is asked on stdin |
 | pp_rv_order_key_before_no_seeds | export CARD_FP TIP --passphrase-stdin hunter2 |  | rc=2 ;; err~unexpected argument | rc=2 ;; err~mr: `--passphrase-stdin` value 1: give the seed's position in `--seeds` (from 1) or its letter (A to P), never the passphrase itself ;; err!~no --seeds given ;; err!~hunter2 |
-| pp_rv_order_file_read_before_byte_rule | member CARD_FP --seeds - TIPA --epoch 0 --slot 0 --passphrase-stdin 1 --passphrase-file 2=F_MISSING | {A}\n{Z}\n\nTRE\tZOR\n | rc=2 ;; err~unexpected argument | rc=1 ;; err~mr: `--passphrase-file 2`: cannot read the file: No such file or directory (os error 2) ;; err!~control character |
-| pp_rv_order_stdin_values_checked_first | member CARD_FP --seeds - TIPA --epoch 0 --slot 0 --passphrase-file 1=F_NL --passphrase-stdin 2 | {A}\n{Z}\n\nTRE\tZOR\n | rc=2 ;; err~unexpected argument | rc=1 ;; err~mr: `--passphrase-stdin 2`: the passphrase has a control character at character 4: a passphrase holds none ;; err!~the passphrase is empty |
+| pp_rv_order_file_read_before_byte_rule | member CARD_FP --seeds - TIPA --epoch 0 --slot 0 --passphrase-stdin 1 --passphrase-file 2=F_MISSING | {A}\n{Z}\n\nTRE\tZOR\n | rc=2 ;; err~unexpected argument | rc=32 ;; err~mr: `--passphrase-file 2`: cannot read the file: No such file or directory (os error 2) ;; err!~control character |
+| pp_rv_order_stdin_values_checked_first | member CARD_FP --seeds - TIPA --epoch 0 --slot 0 --passphrase-file 1=F_NL --passphrase-stdin 2 | {A}\n{Z}\n\n\377\n | rc=2 ;; err~unexpected argument | rc=2 ;; err~mr: `--passphrase-stdin 2`: the passphrase is not UTF-8 text ;; err!~the passphrase is empty |
 | pp_rv_file_leading_space_kept | member CARD_FP --seeds - TIPA --epoch 0 --slot 0 --passphrase-file 1=F_SP_TREZOR | {A}\n{Z}\n\n | rc=2 ;; err~unexpected argument | rc=1 ;; err~not the card's 88bca92b: a wrong seed or a wrong passphrase? check the seed words and its passphrase (a passphrase was given) ;; err!~the passphrase has |
 | pp_rv_extra_seed_letter_valid | export CARD_FP --seeds - TIP --passphrase-stdin A --passphrase-stdin H | {L}\n{A}\n{Z}\n\nTREZOR\nx\n | rc=2 ;; err~unexpected argument | rc=0 ;; out~[88bca92b/ ;; out!~5436d724 ;; err!~given seeds have letter H |
 | pp_rv_export_fp_letter_order | export CARD_PA --seeds - TIP | {Z}\n{A}\n\n | rc=0 ;; out~candidate: seat @1, letter A: seed 2 (fp 5436d724) is tried there ;; out~candidate: seat @0, letter P: seed 1 (fp 244c267a) is tried there | rc=1 ;; err~mr: seat @1, letter A: no given seed has its fingerprint; seed 2 has this letter but fp 5436d724, not the card's 88bca92b: a wrong seed or a wrong passphrase? check the seed words and its passphrase (no passphrase was given) ;; err!~seat @0, letter P: no given seed ;; out!~wsh( |

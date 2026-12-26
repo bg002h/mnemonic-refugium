@@ -598,8 +598,7 @@ fn edge_space_create_and_upgrade_refuse() {
 }
 
 /// A new card takes a passphrase of 1 to 100 printable ASCII characters
-/// (ruling of 2026-11-23; no flag lifts it): the read verbs refuse some of the
-/// others, so a card made on one could never be checked with its own seed.
+/// (ruling of 2026-11-23; no flag lifts it). A verb that reads a card takes any.
 #[test]
 fn passphrase_limit_create_and_upgrade_refuse() {
     let long = "x".repeat(101);
