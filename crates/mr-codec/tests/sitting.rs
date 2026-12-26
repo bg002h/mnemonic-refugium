@@ -653,7 +653,7 @@ fn rr_text_legs() {
         &k42,
         &[
             (
-                "not the file given to `create`, which T20c already checked",
+                "not the file given to `create`, which `create` already checked",
                 "not the hand-back's records given to `create`",
             ),
             (

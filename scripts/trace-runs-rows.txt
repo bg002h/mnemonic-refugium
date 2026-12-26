@@ -1146,3 +1146,4 @@
 ["the_ways_out_of_an_addendum_with_no_new_seat", "printed"]
 ["no_warning_where_every_kit_passes", "not printed"]
 ["addenda_warn_when_a_check_is_refused", "printed"]
+["addenda_after_retired_seeds", "printed"]

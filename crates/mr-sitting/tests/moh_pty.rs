@@ -358,7 +358,7 @@ fn sitting_child_ctrl_c_on_a_load_page_stops() {
 // ---- A print job whose number `lp` does not report ----
 
 /// What the holder must be told of it.
-const NO_JOB: &str = "A page with a seed was printed and its print job's number was not reported, so mr-sitting cannot purge it. Before you leave this computer, in another terminal, run lpstat -W all -o, then cancel -x <job> for each of your jobs it lists.";
+const NO_JOB: &str = "A page with a seed was printed and its print job's number was not reported, so mr-sitting cannot purge it. Before you leave this computer, in another terminal, run lpstat -W all -o, then cancel -x <job> (the first word of each line) for each of your jobs it lists. The deleted file\'s data can stay on the disk.";
 
 /// A fake `lp` that takes the page and reports no job number.
 const LP_SILENT: &str = "cat > /dev/null";

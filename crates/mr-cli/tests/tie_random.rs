@@ -1347,6 +1347,21 @@ fn with_consent(
     None
 }
 
+/// The shapes of a first card over `n` seats, often two with no common key.
+fn shapes_often_apart(r: &mut Rng, n: usize) -> Vec<Shape> {
+    if n < 4 || !r.pct(60) {
+        return draw_shapes(r, n);
+    }
+    let mut of = |from: u8, to: u8| {
+        let fit = |x: &&&str| arity(x) == usize::from(to - from);
+        let all: Vec<&'static str> = SHAPES.iter().filter(fit).copied().collect();
+        let script = all[r.below(all.len())];
+        let seats = (from..to).collect();
+        Shape { script, seats }
+    };
+    vec![of(0, 2), of(2, n as u8)]
+}
+
 /// An addendum with a new seat or none, in a chain of two or three cards:
 /// `create` warns of it exactly when the printed check of a kit is refused,
 /// and names those kits. Both ways out that a warning names make kits that
@@ -1359,19 +1374,7 @@ fn addendum_checks(seed: u64) -> Counts {
     let mut did = |k: &'static str, n: usize| *n_of.entry(k).or_default() += n;
     let n = 3 + r.below(3);
     let tag = format!("tie-none-{seed}");
-    // Often two wallets with no common key.
-    let mut shapes = if n > 3 && r.pct(60) {
-        let mut of = |from: u8, to: u8| {
-            let fit = |x: &&&str| arity(x) == usize::from(to - from);
-            let all: Vec<&'static str> = SHAPES.iter().filter(fit).copied().collect();
-            let script = all[r.below(all.len())];
-            let seats = (from..to).collect();
-            Shape { script, seats }
-        };
-        vec![of(0, 2), of(2, n as u8)]
-    } else {
-        draw_shapes(r, n)
-    };
+    let mut shapes = shapes_often_apart(r, n);
     let fps = r.pct(60);
     let mut keys = draw_keys(r, n, &tag);
     let mut seats: Vec<u8> = (0..n as u8).collect();
@@ -1707,6 +1710,307 @@ fn addenda_warn_when_a_check_is_refused() {
     assert!(of("a kit refused, and the warning, with no new seat") > 0);
     assert!(of("a kit refused, and the warning, with a new seat") > 0);
     assert!(of("no kit refused, no warning") > 0);
+}
+
+/// The plate that a card of `cards`, the newest first, has its reader mint
+/// for `seat` with the key of `record`.
+fn minted(cards: &[c::Made], seat: u8, record: &str) -> Option<String> {
+    let head = format!("kit mk1 plate for seat @{seat}: `mk encode ");
+    let xpub = record.split(']').next_back().expect("a record");
+    let lines = cards.iter().rev().flat_map(c::Made::lines);
+    let mut own = lines.filter(|l| l.starts_with(&head) && l.contains(xpub));
+    own.next().map(|l| c::plate_of(&c::mk_cmd_of(&l)))
+}
+
+/// An addendum after successors that retire seeds, its keys given as
+/// records, as the plates of the cards before it, or as untied plates. A key
+/// of a seed that a card of the chain names, at a new seat of another letter,
+/// makes no card, whatever its plate names; with the right keys the run makes
+/// the card that the records make, asks for the consent only over plates that
+/// name another wallet, and warns of exactly the kits whose printed check is
+/// refused.
+fn after_retired_seeds(seed: u64) -> Counts {
+    use crate::tie_new_seat::{kit_names, printed, refused, stores, warned};
+    let r = &mut Rng(seed);
+    let mut n_of: Counts = BTreeMap::new();
+    let mut did = |k: &'static str, n: usize| *n_of.entry(k).or_default() += n;
+    let n = 3 + r.below(3);
+    let tag = format!("tie-retired-{seed}");
+    let mut keys = draw_keys(r, n, &tag);
+    // Every key that a card of the chain has had: a new seed's letter is
+    // none of theirs.
+    let mut all = keys.clone();
+    let mut people: People = (0..n as u8).map(|i| (format!("p{i}"), vec![i])).collect();
+    let words = |h: &Holder| h.seed.seed().expect("seed").words_text().to_string();
+    let word1 = |h: &Holder| h.seed.seed().expect("seed").word1().to_owned();
+    let mut seeds: Vec<(usize, String, Vec<String>)> = keys
+        .iter()
+        .map(|(i, h)| (0, format!("p{i}"), vec![words(h)]))
+        .collect();
+    let shapes = shapes_often_apart(r, n);
+    let mut a = create_args(&shapes, &keys, true);
+    while let Some(at) = a.iter().position(|x| x == "--role") {
+        a.drain(at..at + 2);
+    }
+    a.extend(people_args(&people, &keys));
+    let mut cards = vec![create(a)];
+    let mut what = format!("retired {seed}: {shapes:?}");
+    for link in 1..1 + r.below(3) {
+        let i = r.below(n) as u8;
+        let mut h = new_holder(r, &all, &format!("{tag}-r{link}"));
+        h.round = keys[&i].round + 1;
+        all.insert(100 + link as u8, h.clone());
+        seeds.push((link, format!("p{i}"), vec![words(&h)]));
+        let live = cards.last().expect("a card").value();
+        let mut a = c::s(&["--supersedes", &live, "--no-other-addenda"]);
+        for x in &cards[..link - 1] {
+            a.extend(["--card".to_owned(), x.value()]);
+        }
+        if link > 1 {
+            a.push("--no-other-retired-cards".to_owned());
+        }
+        a.extend(["--replace".to_owned(), format!("@{i}")]);
+        a.extend(["--word1".to_owned(), format!("@{i}={}", word1(&h))]);
+        keys.insert(i, h);
+        a.push("--keys".to_owned());
+        a.extend(keys.iter().map(|(i, h)| format!("@{i}={}", record(h, *i))));
+        a.extend(people_args(&people, &keys));
+        what.push_str(&format!("; seat {i} replaced"));
+        cards.push(create(a));
+        did("successors that retire a seed", 1);
+    }
+    let new = r.pct(70).then_some(n as u8);
+    let count = 1 + r.below(2);
+    let add = more_shapes(r, count, n as u8 + u8::from(new.is_some()), new, &shapes);
+    let mut a = c::s(&["--addendum-to", &cards[cards.len() - 1].value()]);
+    a.push("--no-other-addenda".to_owned());
+    for x in &cards[..cards.len() - 1] {
+        a.extend(["--card".to_owned(), x.value()]);
+    }
+    if cards.len() > 1 {
+        a.push("--no-other-retired-cards".to_owned());
+    }
+    // The seeds that no seat has any more, and the live ones.
+    let live: BTreeSet<String> = keys.values().map(words).collect();
+    let (now, gone): (Vec<_>, Vec<_>) = all
+        .values()
+        .cloned()
+        .partition(|h| live.contains(&words(h)));
+    if let Some(i) = new {
+        let h = new_holder(r, &all, &format!("{tag}-new"));
+        a.extend(["--word1".to_owned(), format!("@{i}={}", word1(&h))]);
+        seeds.push((cards.len(), "newest".to_owned(), vec![words(&h)]));
+        people.push(("newest".to_owned(), vec![i]));
+        keys.insert(i, h);
+    }
+    a.extend(["--shapes".to_owned(), shapes_file(&add)]);
+    let used: BTreeSet<u8> = add.iter().flat_map(|s| s.seats.clone()).collect();
+    let m = used.last().expect("a seat") + 1;
+    a.extend(people_args(&listed(&people, m), &keys));
+    what.push_str(&format!("; then {add:?}, new seat {new:?}"));
+    // `a` with the consents that its shapes need, and its keys as `how` says.
+    let mut consent: Vec<String> = Vec::new();
+    let run = |given: &BTreeMap<u8, String>, more: &[String]| {
+        let mut b = a.clone();
+        b.extend_from_slice(more);
+        b.push("--keys".to_owned());
+        b.extend(given.iter().map(|(i, k)| format!("@{i}={k}")));
+        (c::create_output(&b), b)
+    };
+    let records: BTreeMap<u8, String> = used.iter().map(|i| (*i, record(&keys[i], *i))).collect();
+    let made = loop {
+        let (o, b) = run(&records, &consent);
+        if o.status.code() == Some(0) {
+            break c::made_from(&b, &o);
+        }
+        let ask = ["--hot-cold-seed", "--small-delta"]
+            .into_iter()
+            .find(|f| err(&o).contains(f) && !consent.iter().any(|x| x == f));
+        consent.push(
+            ask.unwrap_or_else(|| panic!("{what}\n{}", err(&o)))
+                .to_owned(),
+        );
+    };
+    did(
+        match (new.is_some(), gone.is_empty()) {
+            (true, false) => "addenda with a new seat after a retired seed",
+            (true, true) => "addenda with a new seat, no seed retired",
+            (false, false) => "addenda with no new seat after a retired seed",
+            (false, true) => "addenda with no new seat, no seed retired",
+        },
+        1,
+    );
+    // Each key as its record, as the plate of a card before, or untied.
+    let untied = |record: &str| {
+        let (own, xpub) = record[1..].split_once(']').expect("a record");
+        let (fp, path) = own.split_once('/').expect("a path");
+        c::plate_of(&format!(
+            "mk encode --xpub {xpub} --origin-fingerprint {fp} --origin-path \"m/{path}\" --untied"
+        ))
+    };
+    let tied: BTreeMap<u8, String> = records
+        .iter()
+        .map(|(i, k)| (*i, minted(&cards, *i, k).unwrap_or_else(|| untied(k))))
+        .collect();
+    let plain: BTreeMap<u8, String> = records.iter().map(|(i, k)| (*i, untied(k))).collect();
+    let said = warned(&made.stderr);
+    let flag = "--accept-tie-mismatch".to_owned();
+    for (sort, given) in [("records", &records), ("tied", &tied), ("untied", &plain)] {
+        let (mut o, _) = run(given, &consent);
+        if o.status.code() == Some(1) {
+            // Only plates that name a wallet, none of them a shape's own.
+            assert_eq!(sort, "tied", "{what}\n{}", err(&o));
+            assert!(
+                err(&o).contains("key plates of another wallet"),
+                "{what}\n{}",
+                err(&o)
+            );
+            did("refused over plates of a card before", 1);
+            let mut more = consent.clone();
+            more.push(flag.clone());
+            o = run(given, &more).0;
+        }
+        let again = c::made_from(&[], &o);
+        assert_eq!(again.strings, made.strings, "{what}, {sort}");
+        assert_eq!(warned(&again.stderr), said, "{what}, {sort}");
+        did("cards made with the right keys", 1);
+        // A seed of the chain at the new seat: its own old one, or a live one.
+        let Some(i) = new else { continue };
+        for (of, h) in [&gone, &now]
+            .into_iter()
+            .enumerate()
+            .filter(|(_, v)| !v.is_empty())
+            .map(|(of, v)| (of, v[r.below(v.len())].clone()))
+            .collect::<Vec<_>>()
+        {
+            let old = record(
+                &Holder {
+                    round: 0,
+                    ..h.clone()
+                },
+                i,
+            );
+            let mut given = given.clone();
+            given.insert(i, if sort == "records" { old } else { untied(&old) });
+            for consented in [false, true] {
+                let mut more = consent.clone();
+                more.extend(consented.then(|| flag.clone()));
+                let o = run(&given, &more).0;
+                assert_eq!(o.status.code(), Some(2), "{what}, {sort}\n{}", err(&o));
+                let text = format!(
+                    "seat @{i}: this key's fingerprint {} is seed {}'s, which card ",
+                    c::fp(&h.seed.seed().expect("seed")),
+                    seed_letter(&h)
+                );
+                assert!(err(&o).contains(&text), "{what}, {sort}\n{}", err(&o));
+                assert!(!out(&o).contains("card digest"), "{what}, {sort}");
+                assert_eq!(warned(&err(&o)), Vec::<String>::new(), "{what}, {sort}");
+                did(
+                    [
+                        "refused: a retired seed's key",
+                        "refused: a live seed's key",
+                    ][of],
+                    1,
+                );
+            }
+        }
+    }
+    // The printed commands: every plate minted, every kit's check run.
+    let rows: Vec<_> = seeds
+        .iter()
+        .map(|(at, name, w)| (*at, name.as_str(), w.clone()))
+        .collect();
+    let mut chain: Vec<&c::Made> = cards.iter().collect();
+    chain.push(&made);
+    let bad: Vec<String> = refused(&chain, &stores(&chain, &rows, false))
+        .iter()
+        .map(|b| {
+            assert!(
+                b.contains(": Some(1) mr: ") && b.contains("key plates of another wallet"),
+                "{what}\n{b}"
+            );
+            b.split(": ").next().expect("a name").to_owned()
+        })
+        .collect();
+    // The sheets list no holder of a seat that the addendum leaves out.
+    let on = |name: &&String| {
+        let mut of = people.iter().filter(|(x, _)| x == *name);
+        of.any(|(_, at)| at.iter().all(|i| *i < m))
+    };
+    let set = |v: &[String]| -> BTreeSet<String> { v.iter().filter(on).cloned().collect() };
+    assert_eq!(set(&said), set(&bad), "{what}\n{}", made.stderr);
+    did("kits' checks run", kit_names(&made).len());
+    // Every command that the addendum prints for a plate or a kit's check,
+    // and the older cards' line for a newer one, run as printed.
+    for l in made.lines().iter().filter(|l| l.contains(": `mk encode ")) {
+        // A key that this run lacks: its holder's record gives the XPUB.
+        let mut cmd = c::mk_cmd_of(l);
+        if cmd.contains("--xpub XPUB") {
+            let own = c::shell_words(&cmd);
+            let of = |f: &str| own[own.iter().position(|w| w == f).expect(f) + 1].clone();
+            let (path, fp) = (of("--origin-path"), of("--origin-fingerprint"));
+            let last = path.rsplit('/').next().expect("a path");
+            let at: u32 = last.trim_end_matches('\'').parse().expect("an index");
+            let h = all
+                .values()
+                .chain(keys.values())
+                .find(|h| c::fp(&h.seed.seed().expect("seed")) == fp)
+                .unwrap_or_else(|| panic!("{what}: no seed has {fp}: {l}"));
+            let seed = h.seed.clone();
+            let k = record(
+                &Holder {
+                    seed,
+                    round: at / 32,
+                },
+                (at % 32) as u8,
+            );
+            cmd = cmd.replace("XPUB", k.split(']').next_back().expect("a record"));
+            did("of these, for a key that the run lacks", 1);
+        }
+        crate::jf8_b_advice::follow(&cmd);
+        did("printed mk lines run", 1);
+    }
+    let (last, old) = chain.split_last().expect("the addendum");
+    let kits = stores(&chain, &rows, false);
+    for name in kit_names(last) {
+        let newer = old
+            .iter()
+            .filter(|x| kit_names(x).contains(&name))
+            .flat_map(|x| x.notes(&name))
+            .filter(|l| l.starts_with("When a newer card for this set"));
+        let own = last.notes(&name).into_iter();
+        for l in own
+            .filter(|l| l.starts_with("your check: `mr verify"))
+            .chain(newer)
+        {
+            let o = c::run(&printed(&l, "verify", last, old, &kits[&name]));
+            let want = i32::from(bad.contains(&name));
+            assert_eq!(o.status.code(), Some(want), "{what}: {l}\n{}", err(&o));
+            did("printed mr lines run", 1);
+        }
+    }
+    did("addenda with a warning", usize::from(!said.is_empty()));
+    did("addenda with none", usize::from(said.is_empty()));
+    n_of
+}
+
+/// 24 addenda in the suite; `MR_TIE_RETIRED=600` for the large run.
+#[test]
+fn addenda_after_retired_seeds() {
+    let total = on_random(number("MR_TIE_RETIRED", 24), &|_, seed| {
+        after_retired_seeds(seed)
+    });
+    for k in [
+        "addenda with a new seat after a retired seed",
+        "addenda with no new seat after a retired seed",
+        "refused over plates of a card before",
+        "refused: a retired seed's key",
+        "refused: a live seed's key",
+        "addenda with a warning",
+        "addenda with none",
+    ] {
+        assert!(total.get(k).is_some_and(|n| *n > 0), "none: {k}");
+    }
 }
 
 /// 24 cards in seconds; `MR_TIE_CASES=3000` for the large run.

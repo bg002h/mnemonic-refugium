@@ -107,9 +107,17 @@ fn finalized_card_requires_every_part_in_order() {
     assert!(!same_finalized_card(None, &expected));
 }
 
-/// The line that refuses `pass` for a space at an end (ST-PP-10), unless
+/// The line that refuses `pass`: outside the limit of a new card, which no
+/// flag lifts, or for a space at an end (ST-PP-10), unless
 /// [`PASSPHRASE_EXACT`]; `may_be_empty` as the question allows none.
 fn edge_line(pass: &str, may_be_empty: bool, practice: bool) -> Option<String> {
+    // First, so that nobody restarts the sitting with a flag that lifts nothing.
+    if let Some(fault) = mr_codec::app::root::passphrase_limit_fault(pass) {
+        return Some(format!(
+            "the passphrase {fault}, so it was not used. Type {}. A seed that already has another passphrase cannot be used in this sitting.",
+            mr_codec::app::root::PASSPHRASE_LIMIT
+        ));
+    }
     if PASSPHRASE_EXACT.load(std::sync::atomic::Ordering::Relaxed) {
         return None;
     }
@@ -1188,10 +1196,12 @@ impl Session<'_, '_> {
         self.ui.block(true);
         loop {
             let line = if seed_scan {
-                self.ask_seed_scan()?
+                self.ask_seed_scan()
             } else {
-                self.ask_z()?
+                self.ask_z()
             };
+            // A step chosen from the list, or a stop, ends the block too.
+            let line = line.inspect_err(|_| self.ui.block(false))?;
             if line.trim().is_empty() {
                 self.ui.block(false);
                 return Ok(text);
@@ -1278,8 +1288,14 @@ impl Session<'_, '_> {
     }
 
     /// Slot `slot` of `made` is `m` (a row done again replaces it).
-    fn set_made(&mut self, slot: usize, m: Made) {
+    fn set_made(&mut self, slot: usize, mut m: Made) {
         if slot < self.made.len() {
+            // A root shown again keeps the seeds grown from it: their rows may be passed over.
+            if let (Kind::Root { children: old, .. }, Kind::Root { children: new, .. }) =
+                (&self.made[slot].kind, &mut m.kind)
+            {
+                new.clone_from(old);
+            }
             // K7.6: a plate whose seed's entropy changed has no current steel copy, and its
             // "no steel copy" mark is void; `Steel plates` is marked `!` when it is done.
             if *self.made[slot].entropy != *m.entropy {
@@ -2517,9 +2533,9 @@ impl Session<'_, '_> {
     fn memory_disclosure(&self) -> String {
         let clause = if self.seed_sheet_written {
             let held = if self.swap_active() {
-                "this computer's disk (swap) can still hold every seed, and the print system (CUPS) keeps the printed sheet as a file on this disk for a day, which clearing the queue does not remove and this program cannot check: run lpstat -W all -o, then cancel -x <job> for each of your jobs it lists"
+                "this computer's disk (swap) can still hold every seed, and the print system (CUPS) keeps the printed sheet as a file on this disk for a day, which clearing the queue does not remove and this program cannot check, and whose data can stay on the disk after it is deleted: run lpstat -W all -o, then cancel -x <job> (the first word of each line) for each of your jobs it lists"
             } else {
-                "the print system (CUPS) keeps the printed sheet as a file on this computer's disk for a day, which clearing the queue does not remove and this program cannot check: run lpstat -W all -o, then cancel -x <job> for each of your jobs it lists"
+                "the print system (CUPS) keeps the printed sheet as a file on this computer's disk for a day, which clearing the queue does not remove and this program cannot check, and whose data can stay on the disk after it is deleted: run lpstat -W all -o, then cancel -x <job> (the first word of each line) for each of your jobs it lists"
             };
             match self.seed_sheet_left() {
                 None => format!(
@@ -2594,7 +2610,7 @@ impl Session<'_, '_> {
         // closing input and the result are separate finalizer fields. Refuse
         // before the worker can record a successful check for a different card.
         if self.r2() && !same_finalized_card(self.finalized.as_ref(), &loaded.i8.cards) {
-            self.say("The finalized wallet card does not match the card supplied for its check.");
+            self.say("The finalized wallet card does not match the card supplied for its check. If this happens again, the finalizing program is at fault: do not run the sitting again; report it.");
             return Ok(false);
         }
         let network: Network = self
@@ -5143,9 +5159,16 @@ mod edge_line_tests {
     }
 
     #[test]
-    fn st_pp_10_line_separator_is_not_an_edge_space() {
-        let line = super::edge_line(" \u{2028}", false, false).unwrap();
-        assert!(line.contains("begins or ends with"));
+    fn limit_comes_before_the_edge_space() {
+        // The exact flag would not lift it: the line does not name the flag.
+        for (pass, place) in [(" \u{2028}", 2), ("\tx", 1), ("x\u{feff}", 2)] {
+            let line = super::edge_line(pass, false, false).unwrap();
+            assert!(
+                line.contains(&format!("holds a character at place {place} that")),
+                "{line}"
+            );
+            assert!(!line.contains("--passphrase-exact"), "{line}");
+        }
     }
 
     #[test]

@@ -216,6 +216,7 @@ fn library_read(name: &str, strings: &[&str], network: mr_codec::Network) -> Res
         .spawn(move || {
             if current {
                 let req = CurrentRequest {
+                    min_lead_given: false,
                     card,
                     chain: ChainRequest::default(),
                     shape: None,

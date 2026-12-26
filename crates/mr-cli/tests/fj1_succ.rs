@@ -206,6 +206,7 @@ fn fj1_succ_kit_sheet_new_kit_retired_seat() {
             &n.digest,
             &format!("--origin-fingerprint {}", fp(&seed('F', 2))),
             "m/270028'/1'/2'",
+            "",
             KeySource::Seed(5),
             &names(&["alice", "erin", "carol"]),
         ),
@@ -413,6 +414,29 @@ fn fj1_succ_privacy_fingerprint_refused() {
             at15_seat(5, 2, &n.digest, &fresh_letters(&[1, 2, 5], &[]))
         ),
     );
+}
+
+/// A `--replace` seat given a new letter, but the key of the seed it
+/// replaces: N's Fingerprints TLV names that key, so the run must not print
+/// "a new seed (seed replacement)" and mint a card the old seed signs for.
+#[test]
+fn fj1_succ_replaced_seat_old_seed_refused() {
+    let n = n();
+    let old = key('F', 2, 1);
+    let o = create_output(&swap(s_cmd(&n, &[]), &key('H', 2, 1), &old));
+    exit(&o, 2);
+    lacks(&out(&o), "card digest");
+    lacks(&out(&o), &at77_seed(2, 7, 5, 1));
+    let fp = &old["@2=[".len()..][..8];
+    has_line(
+        &err(&o),
+        &format!(
+            "mr: seat @2: this key's fingerprint {fp} is seed F's, which card {} gives for seat @2: it is not the new seed H's key, and whoever holds seed F could still sign for this seat; export the key at m/270028'/1'/34' from seed H's signer",
+            n.digest
+        ),
+    );
+    // The way out it prints: seed H's own key.
+    exit(&create_output(&s_cmd(&n, &[])), 0);
 }
 
 #[test]

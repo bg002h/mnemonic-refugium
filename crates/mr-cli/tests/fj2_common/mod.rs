@@ -1833,7 +1833,7 @@ pub fn new_later_card_line(list: &str) -> String {
 }
 
 /// The guard row: AT31 (spec §5e *T12, later cards keep fingerprints*).
-pub const AT31_TEXT: &str = "later cards of this set keep fingerprints: `mr child` checks nothing without them, and the move check (T21) cannot pass";
+pub const AT31_TEXT: &str = "later cards of this set keep fingerprints: `mr child` checks nothing without them, and the move check cannot pass";
 
 /// The guard row: AT26 for root `n` on testnet (spec §5e
 /// *`--root-first-card`*, *Printed back*).

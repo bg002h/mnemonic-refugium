@@ -160,7 +160,7 @@
         ],
         "total": "2 kit mk1 plates + 0 extra plates",
         "warnings": [
-          "seed A is a single-sig cold key and a BIP-85 root: §1a advises against it",
+          "seed A is a single-sig cold key and a BIP-85 root: the `mr1` specification (§1a) advises against it",
           "heir bob's kit holds hot child 24/0: it can watch and spend the cheap hot wallet"
         ]
       }
@@ -326,7 +326,7 @@
         ],
         "total": "2 kit mk1 plates + 0 extra plates",
         "warnings": [
-          "seed A is a single-sig cold key and a BIP-85 root: §1a advises against it",
+          "seed A is a single-sig cold key and a BIP-85 root: the `mr1` specification (§1a) advises against it",
           "heir bob's kit holds hot child 24/0: it can watch and spend the cheap hot wallet"
         ]
       }

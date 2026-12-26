@@ -249,6 +249,28 @@ fn chosen(p: &PathFacts) -> BTreeSet<u8> {
     }
 }
 
+/// The kits of `held` in inventory order, an Executor-mode heir's and its executor's as one.
+fn units(
+    held: &BTreeSet<usize>,
+    kits: &[KitFacts],
+    executors: &[(String, String)],
+) -> Vec<Vec<usize>> {
+    let at = |t: &String| kits.iter().position(|k| &k.title == t);
+    let pairs: Vec<(usize, usize)> = executors
+        .iter()
+        .filter_map(|(h, e)| Some((at(h)?, at(e)?)))
+        .filter(|(h, e)| held.contains(h) && held.contains(e))
+        .collect();
+    held.iter()
+        .filter(|i| !pairs.iter().any(|(_, e)| e == *i))
+        .map(|&i| {
+            let mut v = vec![i];
+            v.extend(pairs.iter().filter(|(h, _)| *h == i).map(|(_, e)| *e));
+            v
+        })
+        .collect()
+}
+
 /// SI-8's and the receipt's rows, refuge by refuge in shape order, paths in mr-codec order.
 /// Restorable (4.4 plus ruling R-11; PARK-FOR-BRIAN): every seat of the chosen key set has its seed
 /// (or its root's plate) read back in some kit, and some kit among the holders (the executor's
@@ -291,46 +313,100 @@ pub(super) fn recovery_rows(
                     }
                 }
             }
-            let missing: Vec<u8> = p
-                .keys
-                .iter()
-                .copied()
-                .filter(|&s| !held.iter().any(|&i| holds(&kits[i], s, false)))
-                .collect();
-            ok &= held
-                .iter()
-                .any(|&i| kits[i].card && missing.iter().all(|s| kits[i].plates.contains(s)));
+            // The seeds of `take`, read back, and the card in a kit with a plate for every seat of
+            // the path whose seed `set` does not hold.
+            let enough = |set: &BTreeSet<usize>| {
+                let missing: Vec<u8> = p
+                    .keys
+                    .iter()
+                    .copied()
+                    .filter(|&s| !set.iter().any(|&i| holds(&kits[i], s, false)))
+                    .collect();
+                take.iter()
+                    .all(|&s| set.iter().any(|&i| holds(&kits[i], s, true)))
+                    && set.iter().any(|&i| {
+                        kits[i].card && missing.iter().all(|s| kits[i].plates.contains(s))
+                    })
+            };
+            ok &= enough(&held);
+            let from = if ok && !skip {
+                format!(
+                    "{}.{}",
+                    restored_from(kits, &units(&held, kits, executors), &enough),
+                    choice(p)
+                )
+            } else {
+                String::new()
+            };
             rows.push(RecoveryRow {
                 refuge: r.title.clone(),
                 path: format!("{}, {}", who(&p.quorum, &p.keys, name), p.when),
                 holders: held.iter().map(|&i| kits[i].title.clone()).collect(),
                 restorable: ok && !skip,
+                from,
             });
         }
     }
     rows
 }
 
-/// SI-8's "Restored from:" list: "`<kit title>`'s kit" in inventory kit order; an Executor-mode
-/// heir's entry is "`<heir>`'s kit with `<executor>`'s kit" and the executor is not listed again.
-pub(super) fn restored_from(holders: &[String], executors: &[(String, String)]) -> String {
-    let mut out = Vec::new();
-    for h in holders {
-        if let Some((_, e)) = executors.iter().find(|(heir, _)| heir == h) {
-            if holders.contains(e) {
-                out.push(format!("{h}'s kit with {e}'s kit"));
-                continue;
-            }
+/// "Other keys of this path do too", when [`chosen`]'s are one choice of several.
+fn choice(p: &PathFacts) -> &'static str {
+    match &p.quorum {
+        Quorum::Sets(v) if v.len() < 2 => "",
+        Quorum::Groups { groups, .. } if groups.iter().all(|(k, g)| *k >= g.len()) => "",
+        Quorum::Sets(_) | Quorum::Groups { .. } => {
+            " This is one choice of several: other keys of this path open it too."
         }
-        if executors
-            .iter()
-            .any(|(heir, e)| e == h && holders.contains(heir))
-        {
+        Quorum::Over => " Fewer of them may be enough.",
+    }
+}
+
+/// SI-8's words after "Restored from: ": each smallest set of kits for which `enough` holds, the
+/// kits of one set "together", the sets joined by ", or" (three at most, then "or others of these
+/// kits"), in inventory kit order. `units` are the kits a set takes as one: an Executor-mode
+/// heir's with its executor's.
+fn restored_from(
+    kits: &[KitFacts],
+    units: &[Vec<usize>],
+    enough: &dyn Fn(&BTreeSet<usize>) -> bool,
+) -> String {
+    let n = units.len().min(16);
+    let mut masks: Vec<u32> = (1..1u32 << n).collect();
+    // Fewest kits first, then by the first kit of the inventory.
+    masks.sort_by_key(|m| (m.count_ones(), std::cmp::Reverse(m.reverse_bits())));
+    let mut found: Vec<u32> = Vec::new();
+    for m in masks {
+        if found.iter().any(|f| f & m == *f) {
             continue;
         }
-        out.push(format!("{h}'s kit"));
+        let set = (0..n)
+            .filter(|i| (m >> i) & 1 == 1)
+            .flat_map(|i| units[i].iter().copied())
+            .collect();
+        if enough(&set) {
+            found.push(m);
+        }
     }
-    out.join(", ")
+    let text = |m: &u32| {
+        let set: BTreeSet<usize> = (0..n)
+            .filter(|i| (m >> i) & 1 == 1)
+            .flat_map(|i| units[i].iter().copied())
+            .collect();
+        let names: Vec<String> = set
+            .iter()
+            .map(|i| format!("{}'s kit", kits[*i].title))
+            .collect();
+        match names.as_slice() {
+            [one] => one.clone(),
+            _ => format!("{} together", mr_codec::seeds::and_list(&names)),
+        }
+    };
+    let mut out: Vec<String> = found.iter().take(3).map(text).collect();
+    if found.len() > 3 {
+        out.push("others of these kits".to_owned());
+    }
+    out.join(", or ")
 }
 
 #[cfg(test)]
@@ -576,9 +652,64 @@ mod tests {
     #[test]
     fn ms_executor_heir_recovery_row() {
         let ex = [("Heidi".to_owned(), "Xavier".to_owned())];
-        let from = restored_from(&["Dave".into(), "Heidi".into(), "Xavier".into()], &ex);
-        assert_eq!(from, "Dave's kit, Heidi's kit with Xavier's kit");
-        assert_eq!(restored_from(&["Dave".into()], &ex), "Dave's kit");
+        let kits = [
+            kit("Dave", &[("seed A", true)], true, &[1]),
+            kit("Heidi", &[("seed B", true)], false, &[]),
+            kit("Xavier", &[], true, &[0]),
+        ];
+        let from = |v: &[u8]| {
+            let q = Quorum::Sets(vec![set(v)]);
+            recovery_rows(&refuge(q, &[0, 1]), &name, &slots(2), &kits, &ex, false)[0]
+                .from
+                .clone()
+        };
+        assert_eq!(from(&[1]), "Heidi's kit and Xavier's kit together.");
+        assert_eq!(from(&[0]), "Dave's kit.");
+        assert_eq!(
+            from(&[0, 1]),
+            "Dave's kit, Heidi's kit and Xavier's kit together."
+        );
+    }
+
+    /// SI-8 says which kits are needed together, which stand in for one another, and that the
+    /// keys it names are one choice of several.
+    #[test]
+    fn si8_names_the_kits_needed_together_and_the_choice() {
+        const MORE: &str = " This is one choice of several: other keys of this path open it too.";
+        let kits = [
+            kit("Ann", &[("seed A", true)], true, &[0, 1, 2]),
+            kit("Ben", &[("seed B", true)], true, &[0, 1, 2]),
+            // A second copy of seed B, and one that was not read back.
+            kit("Cy", &[("seed B", true), ("seed C", false)], false, &[]),
+        ];
+        let from = |q: Quorum, keys: &[u8]| {
+            recovery_rows(&refuge(q, keys), &name, &slots(3), &kits, &[], false)[0]
+                .from
+                .clone()
+        };
+        let pairs = || vec![set(&[0, 1]), set(&[0, 2]), set(&[1, 2])];
+        assert_eq!(
+            from(Quorum::Sets(pairs()), &[0, 1, 2]),
+            format!("Ann's kit and Ben's kit together, or Ann's kit and Cy's kit together.{MORE}")
+        );
+        // One key set: no other choice. Cy's kit has the seed but no wallet card.
+        assert_eq!(from(Quorum::Sets(vec![set(&[1])]), &[1]), "Ben's kit.");
+        assert_eq!(
+            from(
+                Quorum::Groups {
+                    mand: set(&[]),
+                    groups: vec![(1, set(&[0, 1]))]
+                },
+                &[0, 1]
+            ),
+            format!("Ann's kit.{MORE}")
+        );
+        assert_eq!(
+            from(Quorum::Over, &[0, 1]),
+            "Ann's kit and Ben's kit together, or Ann's kit and Cy's kit together. Fewer of them may be enough."
+        );
+        // A path that cannot be restored, or was not checked, names no kit.
+        assert_eq!(from(Quorum::Sets(vec![set(&[2])]), &[2]), "");
     }
 
     #[test]

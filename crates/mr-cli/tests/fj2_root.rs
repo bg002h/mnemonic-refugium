@@ -234,7 +234,7 @@ fn fj2_flag_root_letters_help() {
         exit(&o, 0);
         let t = squeeze(&out(&o));
         assert_eq!(
-            t.matches("--root-letters <[N:]L,…> The letters your set's roots made, on a later card of a set made with `--root`: the `--root-letters` values of the line \"later cards …\" in the kit notes of this set's newest card, as printed (one value `<n>:<letters>` per root, or the bare list when the set has one root): `create` then prints each root's move check (T21), and a new root (`--root -`) must replace every seat they fill").count(),
+            t.matches("--root-letters <[N:]L,…> The letters your set's roots made, on a later card of a set made with `--root`: the `--root-letters` values of the line \"later cards …\" in the kit notes of this set's newest card, as printed (one value `<n>:<letters>` per root, or the bare list when the set has one root): `create` then prints each root's move check, and a new root (`--root -`) must replace every seat they fill").count(),
             1,
             "create {flag}: the `--root-letters` help once, in:\n{}",
             out(&o)

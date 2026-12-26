@@ -36,6 +36,8 @@ mod b1_items;
 mod b3_items;
 #[path = "b3n_nits.rs"]
 mod b3n_nits;
+#[path = "chain_seeds_random.rs"]
+mod chain_seeds_random;
 #[path = "create_fp_checks.rs"]
 mod create_fp_checks;
 #[path = "current_chain_address.rs"]
@@ -322,6 +324,8 @@ mod mra1205_shapes;
 mod output_errors;
 #[path = "p13s_items.rs"]
 mod p13s_items;
+#[path = "passphrase_random.rs"]
+mod passphrase_random;
 #[path = "pe_items.rs"]
 mod pe_items;
 #[path = "pp_rv_items.rs"]
@@ -364,10 +368,16 @@ mod pr52_build;
 mod pr54_build;
 #[path = "printed_roads.rs"]
 mod printed_roads;
+#[path = "process_closed.rs"]
+mod process_closed;
 #[path = "record_compared.rs"]
 mod record_compared;
+#[path = "release_kits.rs"]
+mod release_kits;
 #[path = "sch_alias.rs"]
 mod sch_alias;
+#[path = "sealed_paper.rs"]
+mod sealed_paper;
 #[path = "sec_export_shape0.rs"]
 mod sec_export_shape0;
 #[path = "sec_export_shapek.rs"]

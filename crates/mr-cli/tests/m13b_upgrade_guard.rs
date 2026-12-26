@@ -177,7 +177,7 @@ fn m13b_upgrade_heir_spends_today_warn() {
     ok(&o);
     has(
         &o,
-        "heir bob: the heir's kit spends the funds at (0, 0) today: sweep them, §6",
+        "heir bob: the heir's kit spends the funds at (0, 0) today: sweep them",
     );
     assert!(
         err(&o).contains("heir bob: the heir's kit spends the funds at (0, 0) today"),

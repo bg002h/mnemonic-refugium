@@ -593,6 +593,7 @@ impl Ui for PracticeUi<'_> {
     fn ask_hidden(&mut self) -> Option<Zeroizing<String>> {
         // Practice values are published: shown in clear (§T12.2 item 2).
         let t = self.is_tui();
+        self.inner.keep_tab();
         self.take(t, false)
     }
     fn named(&mut self, name: &str, text: &str) {

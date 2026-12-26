@@ -36,8 +36,9 @@ fn m12_export_flag_try_seatings() {
     let p = plates(&fx);
     // Without the flag the undecided seats are named and nothing emitted.
     let o = export(&fx, &["--keys", &p[0], &p[1]]);
-    // Nothing to export: a refusal (errata E51 item 3).
-    code(&o, 2);
+    // Nothing to export: a refusal (errata E51 item 3), of a choice that
+    // `--try-seatings` makes, so 8.
+    code(&o, 8);
     has(&o, "seats @0, @1 are undecided");
     has(&o, "rerun with `--try-seatings`");
     assert!(descs_at(&out(&o), [0, 999]).is_empty());
@@ -53,6 +54,31 @@ fn m12_export_flag_try_seatings() {
         &export(&fx, &["--keys", &p[0], &p[1], "--try-seatings", "x"]),
         64,
     );
+}
+
+/// The undecided seats are a refusal (8) only while `--try-seatings` alone
+/// lifts it: with too few plates for their seats, or another seat nothing
+/// fills, the given keys do not suffice whatever the flags (2).
+#[test]
+fn m12_export_undecided_and_missing_seats_exit_2() {
+    let three = "wsh(or_i(multi(2,@0,@1,@2),and_v(v:pkh(@3),older(52560))))";
+    let mut fx = Fx::new(three).no_fingerprints();
+    fx.shared_path = true;
+    let p = plates(&fx);
+    let all = export(&fx, &["--keys", &p[0], &p[1], &p[2], &p[3]]);
+    code(&all, 8);
+    has(&all, "are undecided");
+    code(
+        &export(
+            &fx,
+            &["--keys", &p[0], &p[1], &p[2], &p[3], "--try-seatings"],
+        ),
+        0,
+    );
+    let few = export(&fx, &["--keys", &p[0], &p[1]]);
+    code(&few, 2);
+    has(&few, "are undecided");
+    code(&export(&fx, &["--keys", &p[0], &p[1], "--try-seatings"]), 2);
 }
 
 #[test]

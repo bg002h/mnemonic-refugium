@@ -227,7 +227,7 @@ fn m13a_create_print_seatless_letter_rule() {
     let o = multi().with(&["--bundle-account", "F:86:1"]).run();
     ok(&o);
     assert!(lines(&o).iter().any(|l| l
-        == "  F:86:1: letter F fills no seat, so nothing on the card ties it to a key: a letter names one seed only while letters stay distinct across every seed the heir holds together (§5c)"));
+        == "  F:86:1: letter F fills no seat, so nothing on the card ties it to a key: a letter names one seed only while letters stay distinct across every seed the heir holds together"));
     // Not beside a seat's letter.
     let o = multi().with(&["--bundle-account", "A:84:0"]).run();
     ok(&o);
@@ -379,7 +379,7 @@ fn m13a_create_print_c1_mk_encode() {
 
 #[test]
 fn m13a_create_print_keep_old_extra_plates() {
-    let base = "if this set replaces another, keep the old set's extra plates, if it minted any, at their places until `mr export` on the old card finds nothing (§4)";
+    let base = "if this set replaces another, keep the old set's extra plates, if it minted any, at their places until `mr export` on the old card finds nothing";
     let o = multi().run();
     ok(&o);
     assert!(lines(&o).iter().any(|l| l

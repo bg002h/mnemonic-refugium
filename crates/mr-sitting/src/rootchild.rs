@@ -4,6 +4,7 @@
 use mr_cli::common::{Failure, Report, ask_until_empty};
 use mr_cli::root::{From as RootFrom, RootArgs};
 use mr_codec::Network;
+use mr_codec::app::root::{OutsideLimit, PASSPHRASE_LIMIT};
 use mr_codec::root::Source;
 use zeroize::Zeroizing;
 
@@ -16,7 +17,7 @@ pub enum From {
     Dice,
     /// 22 Entropia pill draws.
     Pills,
-    /// Dice, hand-checkable (§9.2): 237 bits from the rolls, no hash.
+    /// Dice, hand-checkable: 237 bits from the rolls, no hash.
     DiceHand,
 }
 
@@ -75,6 +76,10 @@ pub fn child(
     r: &mut Report,
 ) -> Result<u8, Failure> {
     install_valve_gate();
+    let again = format!(
+        "Type {PASSPHRASE_LIMIT}, or press Enter alone for none. If this root already has another passphrase, stop (Ctrl-C) and grow the seed with `mr child`."
+    );
+    let outside = OutsideLimit::AskAgain(&again);
     // E-SIT-85: on a terminal (stdin and stdout), a run with no card shows one load page per
     // letter instead of the words; piped, it prints today's lines.
     // SAFETY: isatty on fds 0 and 1.
@@ -94,13 +99,13 @@ pub fn child(
                     Closed::End => Err(Failure::with_code(crate::wipe::stop_code(), LOAD_STOPPED)),
                 }
             };
-            mr_cli::child::run_with_pages(a, network, r, Some(&mut show))
+            mr_cli::child::run_with_pages(a, network, outside, r, Some(&mut show))
         };
         // The pages' screen is left (and wiped) before anything else is printed.
         drop(tui);
         return result;
     }
-    mr_cli::child::run(a, network, r)
+    mr_cli::child::run_with_pages(a, network, outside, r, None)
 }
 
 /// A load page was left before the last: the run stops (E-SIT-85).
@@ -120,15 +125,19 @@ pub fn root(
         from,
         passphrase_exact: exact,
     };
+    let again = format!("Type {PASSPHRASE_LIMIT}, or press Enter alone for none.");
+    let outside = OutsideLimit::AskAgain(&again);
+    let drawn =
+        |from, r: &mut Report| mr_cli::root::run_with_limit(&args(from), network, outside, r);
     match from {
-        From::Coins => mr_cli::root::run(&args(RootFrom::Coins), network, r),
-        From::Dice => mr_cli::root::run(&args(RootFrom::Dice), network, r),
-        From::Pills => mr_cli::root::run(&args(RootFrom::Pills), network, r),
+        From::Coins => drawn(RootFrom::Coins, r),
+        From::Dice => drawn(RootFrom::Dice, r),
+        From::Pills => drawn(RootFrom::Pills, r),
         From::DiceHand => {
             mr_cli::root::preamble(letters)?;
             let rolls = ask_until_empty(ST_R_01)?.unwrap_or_else(|| Zeroizing::new(String::new()));
             let coins = dice_hand_coins(&rolls)?;
-            mr_cli::root::run_with_input(letters, Source::Coins, coins, exact, r)
+            mr_cli::root::run_with_input(letters, Source::Coins, coins, exact, outside, r)
         }
     }
 }
@@ -285,6 +294,7 @@ mod valve_gate_tests {
             Source::Coins,
             Zeroizing::new(coins()),
             false,
+            OutsideLimit::Take,
             &mut r,
         ) else {
             panic!("a refusal stops root")
@@ -304,6 +314,88 @@ mod valve_gate_tests {
         };
         assert_eq!((f.code, f.message.as_str()), (130, ST_HARD_15));
         assert_eq!(unread(), "1234561234\n\n", "no roll was read");
+    }
+
+    /// `f`, and what it wrote to fd 2.
+    fn with_stderr<T>(f: impl FnOnce() -> T) -> (T, String) {
+        use std::os::fd::FromRawFd;
+        let mut fds = [0i32; 2];
+        // SAFETY: a valid two-int out-buffer.
+        assert_eq!(unsafe { libc::pipe(fds.as_mut_ptr()) }, 0);
+        // SAFETY: our own fds; each test is its own process under nextest.
+        let saved = unsafe { libc::dup(2) };
+        assert!(unsafe { libc::dup2(fds[1], 2) } >= 0);
+        let got = f();
+        // SAFETY: as above; fd 2 is restored, so the pipe's write end closes.
+        unsafe {
+            libc::dup2(saved, 2);
+            libc::close(fds[1]);
+        }
+        let mut err = String::new();
+        // SAFETY: the pipe's read end, owned here alone.
+        unsafe { std::fs::File::from_raw_fd(fds[0]) }
+            .read_to_string(&mut err)
+            .expect("stderr");
+        (got, err)
+    }
+
+    /// `root` makes something new: a passphrase outside 1 to 100 printable
+    /// ASCII characters is asked for again.
+    #[test]
+    fn ms_root_passphrase_limit_asks_again() {
+        crate::hardening::note_network("signet");
+        let long = "x".repeat(101);
+        stdin_of(&format!("{}\n\ncaf\u{e9}\n{long}\nx\nx\n", coins()));
+        let mut r = Report::default();
+        let (got, err) =
+            with_stderr(|| root(&b(), From::Coins, Network::Signet, &mut r).map_err(|f| f.message));
+        assert_eq!(got, Ok(0), "{err}");
+        assert_eq!(unread(), "", "both answers of the last question were read");
+        for fault in [
+            "holds a character at place 4 that is not printable ASCII",
+            "is longer than 100 characters",
+        ] {
+            let line = format!(
+                "the passphrase {fault}, so it was not used. Type a passphrase of 1 to 100 printable ASCII characters: letters, digits, punctuation and spaces, or press Enter alone for none."
+            );
+            assert!(err.contains(&line), "{err}");
+        }
+    }
+
+    /// The same in `child`; its line names the verb that takes an older
+    /// root's passphrase.
+    #[test]
+    fn ms_child_passphrase_limit_asks_again() {
+        use clap::Parser;
+        crate::hardening::note_network("signet");
+        let mask = mr_codec::app::root::mask_of_letters(&b());
+        let e = mr_codec::root::root_from_draws(Source::Coins, &coins(), mask).expect("root");
+        let words =
+            mr_codec::seeds::Seed::from_entropy(mr_codec::seeds::SeedLanguage::English, &e[..], "")
+                .expect("words")
+                .words_text();
+        stdin_of(&format!("{}\n\ncaf\u{e9}\nx\nx\n", words.as_str()));
+        let cli = crate::cli::Cli::try_parse_from([
+            "mr-sitting",
+            "child",
+            "--network",
+            "signet",
+            "--letters",
+            "B",
+        ])
+        .expect("parse");
+        let crate::cli::Command::Child(a) = cli.command else {
+            panic!("child")
+        };
+        let mut r = Report::default();
+        let (got, err) = with_stderr(|| child(&a.args, a.network, &mut r).map_err(|f| f.message));
+        assert_eq!(got, Ok(0), "{err}");
+        assert_eq!(unread(), "", "both answers of the last question were read");
+        assert!(
+            err.contains("the passphrase holds a character at place 4 that is not printable ASCII, so it was not used. Type a passphrase of 1 to 100 printable ASCII characters: letters, digits, punctuation and spaces, or press Enter alone for none. If this root already has another passphrase, stop (Ctrl-C) and grow the seed with `mr child`."),
+            "{err}"
+        );
+        assert!(!err.contains("cannot go on a plate"), "{err}");
     }
 
     /// `child`: the stop is its `mr: ` trailer line and exit code.
@@ -358,7 +450,14 @@ mod valve_gate_tests {
         let draws = ask_until_empty("draws:").expect("read").expect("lines");
         crate::valve::fire_for_test(12);
         let mut r = Report::default();
-        let got = mr_cli::root::run_with_input(&b(), Source::Coins, draws, false, &mut r);
+        let got = mr_cli::root::run_with_input(
+            &b(),
+            Source::Coins,
+            draws,
+            false,
+            OutsideLimit::Take,
+            &mut r,
+        );
         assert_eq!(got.map_err(|f| f.message), Ok(0));
         assert_eq!(unread(), "", "the phrase and both passphrases were read");
     }

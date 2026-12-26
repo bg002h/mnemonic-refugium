@@ -762,9 +762,8 @@ impl<'a> Run<'a> {
         } else if typed.len() == 32
             && brought::letter_of(&typed) == 'A'
             && letter != 'A'
-            && mr_codec::seeds::mask_of(&typed)
-                & mr_codec::app::root::mask_of_letters(&[letter.to_string()])
-                != 0
+            && matches!(mr_codec::seeds::mask_of(&typed), m if m == 0
+                || m & mr_codec::app::root::mask_of_letters(&[letter.to_string()]) != 0)
         {
             let network = self.r.parsed.network;
             let mut grown = regrow(&typed, "", letter, network);

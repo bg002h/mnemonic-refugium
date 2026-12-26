@@ -19,7 +19,7 @@ use crate::w14s1_cli::{
 fn later_card_and_at31(list: &str) -> [String; 2] {
     [
         crate::w14s1_cli::k_later_card_line(1, &format!("--root-letters {list}")),
-        "later cards of this set keep fingerprints: `mr child` checks nothing without them, and the move check (T21) cannot pass".to_owned(),
+        "later cards of this set keep fingerprints: `mr child` checks nothing without them, and the move check cannot pass".to_owned(),
     ]
 }
 

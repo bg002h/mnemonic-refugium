@@ -1019,7 +1019,7 @@ fn ms_verify_reads_text_plan() {
     );
     assert!(
         v.err_lines().iter().any(|l| l.starts_with(
-            "type the plate as recorded, from the steel or the paper: its 12 or 24 words or its ms1 string"
+            "type the plate as recorded, from the steel or the paper, not from memory: its 12 or 24 words or its ms1 string"
         )),
         "verify asked for a plate: {v:?}"
     );

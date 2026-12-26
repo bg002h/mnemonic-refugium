@@ -23,7 +23,7 @@ pub const BUNDLE_PERMANENT: &str = "this list can never change for this set: lis
 /// Spec §4: printed on every run (without the clause for a run that minted
 /// no extra plate).
 pub fn keep_old_extra_plates(minted: bool) -> String {
-    let mut s = "if this set replaces another, keep the old set's extra plates, if it minted any, at their places until `mr export` on the old card finds nothing (§4)".to_owned();
+    let mut s = "if this set replaces another, keep the old set's extra plates, if it minted any, at their places until `mr export` on the old card finds nothing".to_owned();
     if minted {
         s.push_str(
             "; store this set's at the places printed for each, which may differ from the old set's",
@@ -203,7 +203,7 @@ pub fn bundle_lines(
                     ));
                     if !used.contains(letter) && hot_parent != Some(*letter) {
                         out.push(format!(
-                            "  {text}: letter {l} fills no seat, so nothing on the card ties it to a key: a letter names one seed only while letters stay distinct across every seed the heir holds together (§5c)"
+                            "  {text}: letter {l} fills no seat, so nothing on the card ties it to a key: a letter names one seed only while letters stay distinct across every seed the heir holds together"
                         ));
                     }
                 }
@@ -238,9 +238,10 @@ fn nonchild(who: &str, whose: &str, first: bool) -> String {
     )
 }
 
-/// The lines of a non-English seed that name its word 1 (secret).
-fn secret_notes(seeds: Option<&SeedSet>) -> BTreeSet<String> {
-    let mut out = BTreeSet::new();
+/// The lines of a non-English seed that name its word 1 (secret), wiped on
+/// drop.
+fn secret_notes(seeds: Option<&SeedSet>) -> Zeroizing<Vec<String>> {
+    let mut out = Zeroizing::new(Vec::new());
     for s in seeds.map(|s| s.seeds.iter()).into_iter().flatten() {
         if s.language() != SeedLanguage::English {
             out.extend(mr_codec::seeds::letter_lines(s));
@@ -435,8 +436,8 @@ fn kit_body(
 }
 
 /// A hidden note contributes only the stdout placeholder to public captures.
-fn public_note(note: &str, nb: &Numbering, secret: &BTreeSet<String>) -> String {
-    if secret.contains(note) {
+fn public_note(note: &str, nb: &Numbering, secret: &[String]) -> String {
+    if secret.iter().any(|s| s == note) {
         "    (a letter line naming a seed's word 1: printed on stderr)".to_owned()
     } else {
         format!("    {}", nb.line(note))
@@ -571,10 +572,11 @@ pub fn mk_encode_cmd(pk: &PlateKey, ties: &[[u8; 4]]) -> String {
         None => "--privacy-preserving".to_owned(),
     };
     format!(
-        "`mk encode --xpub {} {origin} --origin-path \"{}\" {}`",
+        "`mk encode --xpub {} {origin} --origin-path \"{}\" {}{}`",
         pk.xpub,
         plates::show_path(pk.path),
-        mr_codec::ties::mk_flags(ties)
+        mr_codec::ties::mk_flags(ties),
+        mr_codec::network::coin_flag([pk.path], pk.xpub.network)
     )
 }
 
@@ -662,6 +664,9 @@ pub fn mk_encode_lines(
                         &ck.first_card,
                         &origin,
                         &plates::show_path(&ck.path),
+                        keys.first().map_or("", |k| {
+                            mr_codec::network::coin_flag([&ck.path], k.xpub.network)
+                        }),
                         ck.source,
                         &names,
                     )

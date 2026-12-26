@@ -797,7 +797,13 @@ fn no_warning_where_every_kit_passes() {
 /// `line`'s command `verb`, filled from the kit `k` as the line's words say,
 /// with `card` checked and every card of `others` given (the first in the
 /// printed place, the rest after it).
-fn printed(line: &str, verb: &str, card: &Made, others: &[&Made], k: &Kit) -> Vec<String> {
+pub(crate) fn printed(
+    line: &str,
+    verb: &str,
+    card: &Made,
+    others: &[&Made],
+    k: &Kit,
+) -> Vec<String> {
     let seeds = || k.seeds.clone();
     let mut fills = kit_fills(&k.seeds, &k.plates, &k.checks);
     let first: Vec<String> = others.first().map(|o| o.value()).into_iter().collect();

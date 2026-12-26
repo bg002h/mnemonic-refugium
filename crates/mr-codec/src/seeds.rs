@@ -653,7 +653,11 @@ pub fn valid_lists(text: &str) -> Vec<SeedLanguage> {
 fn sentence(language: SeedLanguage, entropy: &[u8]) -> Result<Zeroizing<String>, Error> {
     let m = bip39::Mnemonic::from_entropy_in(language.bip39(), entropy)
         .map_err(|_| Error::Derivation(format!("BIP-39 entropy of {} bytes", entropy.len())))?;
-    let mut s = Zeroizing::new(String::new());
+    // Sized up front: a growing buffer would free its old block, half the
+    // sentence, unwiped.
+    let mut s = Zeroizing::new(String::with_capacity(
+        m.words().map(|w| w.len() + 1).sum::<usize>(),
+    ));
     for (i, w) in m.words().enumerate() {
         if i > 0 {
             s.push(' ');
@@ -1453,21 +1457,40 @@ pub fn read_seeds(inputs: &[&str], opts: &SeedOptions) -> Result<SeedSet, Error>
 /// The passphrase warning (spec section 18 item 12) for seed `n`'s `value`
 /// (after item 2's step 6, before NFKD), without its "warning: ": none for 1
 /// to 100 printable ASCII characters (U+0020 to U+007E), else its one line,
-/// "is longer than 100 characters" counting Unicode scalar values. It names no
-/// character, position or length beyond the two facts (rule 9).
+/// "is longer than 100 characters" counting Unicode scalar values. It gives the
+/// first character outside the limit by its place, and names it only where it
+/// is one no one sees: a byte order mark, a line end or a tab.
 pub fn passphrase_warning(n: usize, value: &str) -> Option<String> {
+    outside_limit_warning(&format!("seed {n}'s passphrase"), value)
+}
+
+/// [`passphrase_warning`] for the passphrase `whose` names.
+pub fn outside_limit_warning(whose: &str, value: &str) -> Option<String> {
     let long = value.chars().count() > 100;
-    let odd = value.chars().any(|c| !('\u{20}'..='\u{7e}').contains(&c));
+    let odd = value
+        .chars()
+        .enumerate()
+        .find(|(_, c)| !('\u{20}'..='\u{7e}').contains(c))
+        .map(|(at, c)| {
+            let unseen = match c {
+                '\u{feff}' => " (a byte order mark)",
+                '\n' | '\r' => " (a line end)",
+                '\t' => " (a tab)",
+                _ => "",
+            };
+            format!(
+                "holds a character at place {} that is not printable ASCII{unseen}",
+                at + 1
+            )
+        });
     let why = match (long, odd) {
-        (false, false) => return None,
-        (true, false) => "is longer than 100 characters",
-        (false, true) => "holds a character outside printable ASCII",
-        (true, true) => {
-            "is longer than 100 characters and holds a character outside printable ASCII"
-        }
+        (false, None) => return None,
+        (true, None) => "is longer than 100 characters".to_owned(),
+        (false, Some(odd)) => odd,
+        (true, Some(odd)) => format!("is longer than 100 characters and {odd}"),
     };
     Some(format!(
-        "seed {n}'s passphrase {why}, so it cannot go on a plate or into a new kit (those take 1 to 100 printable ASCII characters); this run uses it as given"
+        "{whose} {why}, so it cannot go on a plate or into a new kit (those take 1 to 100 printable ASCII characters); this run uses it as given"
     ))
 }
 

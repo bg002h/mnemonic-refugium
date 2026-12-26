@@ -2816,7 +2816,7 @@ fn jf6_s50_13a_bag_step_for_a_broken_or_lost_bag() {
     let alice = kit_block(&o, "alice").join("\n");
     assert!(
         alice.contains(&format!(
-            "heir carol's bag: seal it after your `mr verify` runs, write its serial here (________), and check the seal whenever you see that kit; if the seal is broken or the bag is lost, whoever opened or holds it can see every address and balance of this set, though it spends nothing: make a new bag (the card from your kit; the mk1 plates of the seats your seeds fill minted again from your seeds at an offline sitting with `mk encode --xpub XPUB --privacy-preserving --origin-path \"PATH\" --tie {tie}`, XPUB and PATH from the `[fingerprint/path]xpub` record each seed's signer exports at its seat's path (the hot seat's from the hot child's record at that path, as `--hot-key` takes it); or the plates copied from a helper's or co-signer's kit or an extra plate, never from another heir's sealed bag; a co-signer's seat's plate from that co-signer's own sitting; a new re-mint sheet, with the values the kit notes give that heir's kit (each untied-possible seat it holds no seed for, as `--seat-check {id}:@I=sc:X`), X as `mr verify --keys` prints it for the new plates, compared with the seat holder's), run `mr verify` on them, seal it, write its serial here, and if later deposits must stay hidden, move the funds to a new set (§7a)"
+            "heir carol's bag: seal it after your `mr verify` runs, write its serial here (________), and check the seal whenever you see that kit; if the seal is broken or the bag is lost, whoever opened or holds it can see every address and balance of this set, though it spends nothing: make a new bag (the card from your kit; the mk1 plates of the seats your seeds fill minted again from your seeds at an offline sitting with `mk encode --xpub XPUB --privacy-preserving --origin-path \"PATH\" --tie {tie}`, XPUB and PATH from the `[fingerprint/path]xpub` record each seed's signer exports at its seat's path (the hot seat's from the hot child's record at that path, as `--hot-key` takes it); or the plates copied from a helper's or co-signer's kit or an extra plate, never from another heir's sealed bag; a co-signer's seat's plate from that co-signer's own sitting; a new re-mint sheet, with the values the kit notes give that heir's kit (each untied-possible seat it holds no seed for, as `--seat-check {id}:@I=sc:X`), X as `mr verify --keys` prints it for the new plates, compared with the seat holder's), run `mr verify` on them, seal it, write its serial here, and if later deposits must stay hidden, move the funds to a new set"
         )),
         "{alice}"
     );
@@ -3897,7 +3897,7 @@ fn jf6_r6_12_partial_signer_is_told_to_build_the_psbt_and_cosign() {
     let e = recipe_of(1);
     let line = e
         .lines()
-        .find(|l| l.starts_with("  the @0, @1, @2 path: "))
+        .find(|l| l.starts_with("  the 2 of @0, @1, @2 path: "))
         .unwrap_or_else(|| panic!("{e}"));
     assert!(
         line.ends_with(

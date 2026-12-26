@@ -1928,7 +1928,10 @@ fn m11_member_for_spend_mainnet_destination_kinds() {
             .position(|x| x.starts_with("(3) "))
             .expect("step 3");
         assert_eq!(l[at + 1], DESTINATION_KINDS, "{e}");
-        assert!(l[at + 2].starts_with("  the @"), "{e}");
+        assert!(
+            l[at + 2].starts_with("  the @") || l[at + 2].starts_with("  the 2 of @"),
+            "{e}"
+        );
         assert_eq!(e.matches("check DESTINATION before").count(), 1, "{e}");
         assert!(!out(&o).contains("check DESTINATION"), "stdout");
     }

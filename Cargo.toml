@@ -91,3 +91,8 @@ debug = "line-tables-only"
 [profile.dev]
 opt-level = 2
 debug = "line-tables-only"
+
+# `cargo install` builds this profile: a sum that overflows stops the program,
+# as it does in every test.
+[profile.release]
+overflow-checks = true

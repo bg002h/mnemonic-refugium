@@ -532,8 +532,7 @@ const SI6_PASS: &str = "Wallet check passed: the seeds made and typed in tonight
 const SI6_SKIP: &str = "Wallet check passed on tonight's seeds. No backup is made: this test wallet cannot be recovered.";
 const SI6_FAIL_A: &str = "Offline wallet verification failed. No verified kits are available.";
 const SI6_FAIL_B: &str = "Nothing is delivered from this sitting. Stop it, and run the sitting again from the same approval.";
-const SI6_CARD_DIFFERS: &str =
-    "The finalized wallet card does not match the card supplied for its check.";
+const SI6_CARD_DIFFERS: &str = "The finalized wallet card does not match the card supplied for its check. If this happens again, the finalizing program is at fault: do not run the sitting again; report it.";
 const SI_STOP_B: &str = "mr-sitting: the sitting stopped before every backup was checked: the wallet it finalized is not delivered and is never used. The seeds and passphrases are wiped from mr-sitting's memory. Destroy every plate and paper of the seeds made in this sitting. A plate or paper made here for a seed you brought is still a backup of that seed: keep it unless you still hold that seed's own backup. Destroy the recovery sheet if one was made, and delete every photo of it. Then run the sitting again from the same approval (new draws make new seeds)";
 
 /// SI-6: the pass text (no skip), the pass text (skip), and the fail texts, then SI-STOP-B with
@@ -732,7 +731,7 @@ fn ms_recovery_table_lines_and_passphrase_warning() {
     p.send("\r");
     p.wait_body("SI-8", |r| has(r, "Press Enter to deliver the wallet."));
     let f = flat(&p);
-    let line = format!("{SI8_LINE} Restored from: Dave's kit, Erin's kit.");
+    let line = format!("{SI8_LINE} Restored from: Dave's kit and Erin's kit together.");
     let pass = "Seed K has a passphrase. No backup holds it: Dave keeps it apart from the kit. Without it, seed K's backups restore nothing.";
     let at = |s: &str| f.find(s).unwrap_or_else(|| panic!("`{s}` missing in {f}"));
     assert!(

@@ -457,8 +457,8 @@ fn ms_tui_non_utf8_answer_asked_again() {
         "{}",
         d.rows_text()
     );
-    // A valid UTF-8 answer is taken as before: the repeat is asked.
-    d.keys("caf\u{e9}\r".as_bytes());
+    // A printable answer is taken as before: the repeat is asked.
+    d.keys(b"cafe\r");
     let body = d.rows().join(" ");
     assert!(
         body.contains("the same passphrase again"),

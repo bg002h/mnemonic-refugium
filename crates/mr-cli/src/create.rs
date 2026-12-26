@@ -107,7 +107,7 @@ pub struct CreateArgs {
     // ST-RR-14 (spec §15), in both forms of help.
     #[arg(long, value_name = "file", conflicts_with_all = ["root", "supersedes"], help = mr_codec::chain_text::ROOT_RECORD_HELP)]
     pub root_record: Option<PathBuf>,
-    /// Put the card's set id on every root plate's label (T24; only with
+    /// Put the card's set id on every root plate's label (only with
     /// `--root -` or `--root-record`).
     #[arg(long)]
     pub root_label_set_id: bool,
@@ -259,7 +259,7 @@ pub struct CreateArgs {
     /// never the passphrase itself
     #[arg(long, value_name = "n>=<-", allow_hyphen_values = true)]
     pub passphrase: Vec<String>,
-    /// Take every passphrase of this command exactly as typed, a space or tab at its start or
+    /// Take every passphrase of this command exactly as typed, a space at its start or
     /// end included (without this, such a passphrase is refused)
     #[arg(long)]
     pub passphrase_exact: bool,

@@ -577,6 +577,126 @@ fn g_unstage_c8(name: &str, text: &str) -> String {
     ls.join("\n")
 }
 
+/// Golden output `name`'s text with the plain words put back to the project's
+/// labels that the base prints, the addendum sheet's tie flag taken out, and
+/// the restore note and rehearsal line taken out of a kit whose plates are all
+/// "if this kit is new to this set" ones.
+fn g_unstage_words(name: &str, text: &str) -> String {
+    let mut t = text.to_owned();
+    for (now, base) in [
+        (
+            "destroy nothing until the root check (`mr child --check`) has passed on each",
+            "destroy nothing until T8 has passed on each",
+        ),
+        (
+            "but the one that passed the root check",
+            "but the one that passed T8",
+        ),
+        (
+            "each root's plate that passed the root check",
+            "each root's plate that passed T8",
+        ),
+        (
+            "which `create` already checked",
+            "which T20c already checked",
+        ),
+        (
+            "and the move check cannot pass",
+            "and the move check (T21) cannot pass",
+        ),
+        (
+            "prints each root's move check",
+            "prints each root's move check (T21)",
+        ),
+        (
+            "the `--letters` of that root's check line there",
+            "the `--letters` of the root's T8 line there",
+        ),
+        ("(its own check line)", "(its own T8 line)"),
+        (
+            "came from its seed, by its mk1 plate minted",
+            "came from its seed, \u{a7}2, by its mk1 plate minted",
+        ),
+        (
+            "the funds at (0, 0) today: sweep them",
+            "the funds at (0, 0) today: sweep them, \u{a7}6",
+        ),
+        (
+            "must stay hidden, move the funds to a new set",
+            "must stay hidden, move the funds to a new set (\u{a7}7a)",
+        ),
+        (
+            "cold single-sig wallet of yours",
+            "cold single-sig wallet of yours (\u{a7}7a)",
+        ),
+        (
+            "younger than that can only be raced for",
+            "younger than that can only be raced for (\u{a7}7a)",
+        ),
+        (
+            "a BIP-85 root: the `mr1` specification (\u{a7}1a) advises against it",
+            "a BIP-85 root: \u{a7}1a advises against it",
+        ),
+        (
+            "on the old card finds nothing",
+            "on the old card finds nothing (\u{a7}4)",
+        ),
+        (
+            "a set this one replaced) and",
+            "a set this one replaced, \u{a7}4) and",
+        ),
+        (
+            ", `--accept-tie-mismatch` (for the mk1 plates minted for a card before this one)),",
+            "),",
+        ),
+        (
+            "every seed the heir holds together",
+            "every seed the heir holds together (\u{a7}5c)",
+        ),
+        (
+            "`--accept-tie-mismatch` (for the mk1 plates minted for a card before this one), ",
+            "",
+        ),
+        (
+            "the consent flags (`--accept-tie-mismatch` (for the mk1 plates minted for a card before this one)), ",
+            "",
+        ),
+    ] {
+        t = t.replace(now, base);
+    }
+    // The kits of a later card that hold kept seeds alone.
+    let gained: &[&str] = match name {
+        "run/a" => &["alice", "bob", "carol"],
+        "run/ah" | "run/hn1" | "run/s" | "run/s0" => &["alice", "bob"],
+        "run/rs" => &["alice"],
+        _ => &[],
+    };
+    let (mut kit, mut out, mut seen) = (String::new(), Vec::new(), Vec::new());
+    for l in t.split('\n') {
+        if let Some((k, _)) = l
+            .strip_prefix("kit ")
+            .and_then(|r| r.split_once(" ("))
+            .filter(|_| l.ends_with("):"))
+        {
+            k.clone_into(&mut kit);
+        }
+        if gained.contains(&kit.as_str())
+            && [
+                "to put a seed on a signer, enter its words",
+                "if a seed in this kit has a passphrase of its own, rehearse it",
+            ]
+            .iter()
+            .any(|h| l.starts_with(h))
+        {
+            seen.push(kit.clone());
+            continue;
+        }
+        out.push(l);
+    }
+    assert_eq!(seen.len(), 2 * gained.len(), "{name}: {seen:?}");
+    out.join("\n")
+}
+
 /// Step 3's sentence about the index line, as stage 3 prints it.
 const G3_STEP3_NEW: &str = "   the notes of the card that grew that letter give it (\"root N: … it has grown letters L (index I, …)\").";
 
@@ -611,9 +731,12 @@ fn fj3_kit_outputs_gain_only_j3_lines() {
     // base's before that (`g_unstage_rv10`). Errata E108: the re-mint note's
     // `--scheme NAME` is put back to `--template-preset NAME` before all of
     // them (`g_unstage_e108`), and errata E132's and E139's consents before
-    // that (`g_unstage_chain_consent`).
-    // AT53's words of a holder's own new seat first of all
-    // (`g_unstage_new_seat`).
+    // that (`g_unstage_chain_consent`). First of all, AT53's words of a
+    // holder's own new seat (`g_unstage_new_seat`), then the count of a path's
+    // keys in the first-receivable and opening lines is taken out
+    // (`g_unstage_quorum`), then the later inputs inside a line
+    // (`g_unstage_later`), then the plain words are put back to the base's
+    // (`g_unstage_words`).
     let text = std::fs::read_to_string(k_base_file())
         .expect("tests/fj3_base/kits.json (the RED step captures it)");
     let base: serde_json::Value = serde_json::from_str(&text).expect("json");
@@ -646,7 +769,14 @@ fn fj3_kit_outputs_gain_only_j3_lines() {
                                         name,
                                         &g_unstage_e108(&g_unstage_chain_consent(
                                             name,
-                                            &g_unstage_new_seat(stripped)
+                                            &g_unstage_words(
+                                                name,
+                                                &crate::fj1_guard::g_unstage_later(
+                                                    &g_unstage_quorum(&g_unstage_new_seat(
+                                                        stripped
+                                                    ))
+                                                )
+                                            )
                                         ))
                                     )
                                 )
@@ -778,6 +908,43 @@ fn g_unstage_e101(text: &str) -> String {
 /// still fails the hash.
 const G_E102_VECTOR: &str = "vector/m10a_kit_vec_heir_older2400_passes.json";
 const G_E102_TEXT: &str = "from 2026-08-17 (time lock), and ";
+
+/// The kit notes' first-receivable line and `create`'s opening lines before
+/// they gave the count of a path's keys: "2 of @0, @1, @2" is "@0, @1, @2".
+pub fn g_unstage_quorum(text: &str) -> String {
+    let uncounted = |s: &str| -> String {
+        let mut parts = s.split(" of @");
+        let mut out = parts.next().unwrap_or_default().to_owned();
+        for p in parts {
+            let digits = out.len() - out.trim_end_matches(|c: char| c.is_ascii_digit()).len();
+            if digits == 0 {
+                out.push_str(" of ");
+            }
+            out.truncate(out.len() - digits);
+            out.push('@');
+            out.push_str(p);
+        }
+        out
+    };
+    text.split('\n')
+        .map(|l| {
+            if let Some((a, b)) = l.split_once("the first receivable at this run's tip: ") {
+                format!(
+                    "{a}the first receivable at this run's tip: {}",
+                    uncounted(b)
+                )
+            } else if l.contains(" path opens at ")
+                || l.contains(" path is estimated to open ")
+                || l.contains(" vB; fee at ")
+            {
+                uncounted(l)
+            } else {
+                l.to_owned()
+            }
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+}
 
 /// Errata E132: AH is made with `--hot-cold-seed` (@0 spends alone on HN),
 /// which each of its re-mint notes lists. Errata E139: UK and U are

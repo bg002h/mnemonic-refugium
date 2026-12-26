@@ -94,3 +94,140 @@ fn mixed_coin_type_controls() {
     let none = coin_lines(&at(&["m/48'/0'/0'/2'", "m/45'/1'/0'/2'"], Network::Main).run());
     assert!(none.is_empty(), "{none:?}");
 }
+
+/// TRACE `mixed_coin_type_printed_lines_run`: a printed `mk encode` or `md
+/// descriptor` line whose path has the other network's coin type ends with
+/// the flag that `mk` and `md` ask for, and runs as printed; every other line
+/// is without it, and runs too.
+#[test]
+fn mixed_coin_type_printed_lines_run() {
+    use crate::jf8_b_advice::{commands, follow};
+    use crate::jf8_pr64::{md_line, run_md};
+    const FLAG: &str = " --accept-coin-type-mismatch";
+    for (paths, network, odd) in [
+        (
+            ["m/48'/0'/0'/2'", "m/48'/1'/0'/2'"],
+            Network::Main,
+            [false, true],
+        ),
+        (
+            ["m/48'/0'/0'/2'", "m/48'/0'/1'/2'"],
+            Network::Main,
+            [false, false],
+        ),
+        (
+            ["m/48'/1'/0'/2'", "m/45'/0'/0'/2'"],
+            Network::Signet,
+            [false, false],
+        ),
+        (
+            ["m/84'/0'/0'", "m/270028'/0'/1'"],
+            Network::Signet,
+            [true, true],
+        ),
+    ] {
+        // Seat 1 keyed or not: the kit names each plate, and an heir's bag
+        // names the one that the md1 keys.
+        for keyed in [vec![], vec![1]] {
+            // Two people: each kit gives the other seat's check value.
+            let mut up = at(&paths, network).roles(&["alice=creator:A", "bob=cosigner:B"]);
+            up.keyed = keyed.clone();
+            let o = up.run();
+            crate::m13a_common::ok(&o);
+            let text = String::from_utf8(o.stdout.clone()).expect("utf-8");
+            let (mut plates, mut seen) = (vec![None, None], 0);
+            for c in commands(&text).into_iter().filter(|c| c.contains("--xpub")) {
+                let Some(i) =
+                    (0..2).find(|i| c.contains(&format!("--origin-path \"{}\"", paths[*i])))
+                else {
+                    assert!(c.contains("\"PATH\"") && !c.contains(FLAG), "{c}");
+                    continue;
+                };
+                seen += 1;
+                assert_eq!(c.ends_with(FLAG), odd[i], "{c}");
+                plates[i] = Some(follow(&c));
+            }
+            assert!(seen > 0, "no `mk encode` line: {text}");
+            if !keyed.is_empty() {
+                continue;
+            }
+            // The member's own line, for the plates just made.
+            let mut a = vec!["member".to_owned()];
+            a.extend(m13b_common::card_of(&o));
+            a.extend(
+                ["--network", network.as_str(), "--epoch", "0", "--slot", "0"].map(str::to_owned),
+            );
+            a.extend(["--height", "900000", "--time", "1760000000"].map(str::to_owned));
+            // The kit's values tie each plate to the wallet.
+            for x in text
+                .split('`')
+                .filter(|x| x.starts_with("--seat-check ") && x.contains("=sc:"))
+            {
+                a.extend(x.split(' ').map(str::to_owned));
+            }
+            a.extend(["--as", "md1", "--keys"].map(str::to_owned));
+            for p in plates {
+                a.extend(p.expect("a plate").split(' ').map(str::to_owned));
+            }
+            let m = crate::m11_common::mr(&a);
+            let line = md_line(&m).unwrap_or_else(|| {
+                panic!(
+                    "no `md descriptor` line: {}",
+                    String::from_utf8_lossy(&m.stderr)
+                )
+            });
+            assert_eq!(line.ends_with(FLAG), odd[0] || odd[1], "{line}");
+            let (rc, desc) = run_md(&line);
+            assert_eq!(rc, 0, "{line}: {desc}");
+        }
+    }
+    // A card that holds every key prints the short line.
+    let mut up = at(&["m/48'/0'/0'/2'", "m/48'/1'/0'/2'"], Network::Main);
+    up.keyed = vec![0, 1];
+    let o = up.run();
+    crate::m13a_common::ok(&o);
+    let mut a = vec!["member".to_owned()];
+    a.extend(m13b_common::card_of(&o));
+    a.extend(
+        [
+            "--network",
+            "main",
+            "--epoch",
+            "0",
+            "--slot",
+            "0",
+            "--height",
+            "900000",
+            "--time",
+            "1760000000",
+            "--as",
+            "md1",
+        ]
+        .map(str::to_owned),
+    );
+    let line = md_line(&crate::m11_common::mr(&a)).expect("the line");
+    assert!(line.ends_with(FLAG), "{line}");
+    assert_eq!(run_md(&line).0, 0, "{line}");
+    // A later card's line for a key whose record the run lacks: the flag
+    // stands after `--untied`, inside the command.
+    use mr_codec::chain_text::{ChainKeyName, KeySource, chain_key_copy_or_mint};
+    let path: bitcoin::bip32::DerivationPath = "m/48'/1'/0'/2'".parse().expect("path");
+    let coin = mr_codec::network::coin_flag([&path], bitcoin::NetworkKind::Main);
+    let name = ChainKeyName {
+        seat: 1,
+        letter: 1,
+        round: 0,
+    };
+    let text = chain_key_copy_or_mint(
+        &name,
+        "0011223344556677",
+        "--privacy-preserving",
+        "m/48'/1'/0'/2'",
+        coin,
+        KeySource::Seed(1),
+        &["alice".to_owned()],
+    );
+    let c = commands(&text).pop().expect("the command");
+    assert!(c.ends_with(&format!(" --untied{FLAG}")), "{c}");
+    follow(&c.replace("XPUB", &up.xpub(1).to_string()));
+}

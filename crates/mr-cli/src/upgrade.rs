@@ -181,7 +181,7 @@ pub struct UpgradeArgs {
     /// never the passphrase itself
     #[arg(long, value_name = "n>=<-", allow_hyphen_values = true)]
     pub passphrase: Vec<String>,
-    /// Take every passphrase of this command exactly as typed, a space or tab at its start or
+    /// Take every passphrase of this command exactly as typed, a space at its start or
     /// end included (without this, such a passphrase is refused)
     #[arg(long)]
     pub passphrase_exact: bool,

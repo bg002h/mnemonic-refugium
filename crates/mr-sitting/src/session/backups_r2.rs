@@ -231,8 +231,10 @@ impl Session<'_, '_> {
                 plate: self.plate_index(value),
             })
             .collect();
-        // SI-7a (its skip clause only when the approval's Refugium Wallet takes the state, BW 4.1).
-        let skip_clause = if self.r2_may_skip_printed() {
+        // SI-7a (its skip clause only when the approval's Refugium Wallet takes the state, BW 4.1,
+        // and a page can be printed here: only a printed item is ever offered the skip).
+        let can_print = self.ram.is_some() && self.ui.is_tui();
+        let skip_clause = if self.r2_may_skip_printed() && can_print {
             "; only a printed public item's read-back can be skipped"
         } else {
             ""

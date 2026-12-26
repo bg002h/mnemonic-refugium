@@ -445,7 +445,7 @@ pub fn seed_check(
         fingerprint,
         declared,
         giving: giving.join(", "),
-        route: upgrade::md_route(&up.md1.keyed, &fps, network),
+        route: upgrade::md_route(&up.md1.keyed, &fps, &up.md1.paths, network),
         tail,
     }
     .into())
@@ -692,7 +692,7 @@ pub fn hot_seat_check(
         .collect();
     Err(Failure::invalid(format!(
         "seat @{i}, the hot seat: {who}, which derives its key, has master fingerprint {have}, but the md1 card declares {fp} for it: the md1 was encoded with a wrong one, and signers match keys by master fingerprint, so a card declaring {fp} would fail at every signer: re-encode it, giving {have} for seat @{i} and every other seat its declared fingerprint: {}",
-        upgrade::md_route(&up.md1.keyed, &fps, network)
+        upgrade::md_route(&up.md1.keyed, &fps, &up.md1.paths, network)
     )))
 }
 

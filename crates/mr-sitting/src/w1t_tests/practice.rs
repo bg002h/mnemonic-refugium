@@ -718,3 +718,51 @@ fn ms_r2_practice_st_sh_02_offers_no_none() {
         assert!(!t.contains(bad), "{bad:?} on route 2: {t}");
     }
 }
+
+/// Going back to Root 1's passphrase, keeping it, and going on to a later done row keeps the
+/// root's children: the hand-back still has its `child` lines and the wallet is finalized.
+#[test]
+fn ms_w1t_back_root_kept_keeps_children() {
+    crate::emulator::set_seam(Some((
+        super::pline::emu_folder("root-kept"),
+        super::pline::free_port(),
+    )));
+    let mut d = Driver::practice("full-1");
+    let ram = d.plates_file().parent().expect("the RAM folder").to_owned();
+    // On to the first screen of the phone wallet's row.
+    for _ in 0..200 {
+        if super::steps::list(&d)
+            .iter()
+            .any(|r| r.starts_with('>') && r.contains("Phone wallet"))
+        {
+            break;
+        }
+        d.keys(b"\r");
+    }
+    d.esc();
+    d.choose_label("  passphrase", 2);
+    d.keys(b"\r");
+    let t = super::steps::text(&d);
+    assert!(
+        t.contains("kept from before: the passphrase"),
+        "{}",
+        d.rows_text()
+    );
+    // Keep it, then go on by the list to the last seed made before the phone wallet.
+    d.keys(b"\r");
+    d.esc();
+    d.choose_label("Phone wallet", 0);
+    d.keys(b"\r");
+    let mut last = String::new();
+    for _ in 0..400 {
+        let f = rows24(&d).join("\n");
+        if f == last || d.finals().1.is_some() {
+            break;
+        }
+        last = f;
+        let k = super::pline::tui_keys(&d, &ram);
+        d.keys(&k);
+    }
+    assert_eq!(d.finals().1, Some(0), "{:?}\n{}", d.finals(), d.rows_text());
+    crate::emulator::set_seam(None);
+}

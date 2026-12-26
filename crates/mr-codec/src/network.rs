@@ -193,6 +193,30 @@ pub fn paths_coin(paths: &[bitcoin::bip32::DerivationPath]) -> Option<u32> {
 /// 84, 86, 87 and 352, and the Refugium path convention).
 const COIN_PURPOSES: [u32; 8] = [44, 48, 49, 84, 86, 87, 352, crate::layout::PURPOSE_NUMBER];
 
+/// The coin type of a path whose purpose has one (`COIN_PURPOSES`): the path
+/// that `md` and `mk` compare with their run's network.
+fn purpose_coin(p: &bitcoin::bip32::DerivationPath) -> Option<u32> {
+    use bitcoin::bip32::ChildNumber;
+    crate::plates::coin_of(p).filter(|_| {
+        matches!(p.as_ref().first(), Some(ChildNumber::Hardened { index }) if COIN_PURPOSES.contains(index))
+    })
+}
+
+/// The end of a printed `md` or `mk` command: the flag without which `md` and
+/// `mk` refuse a path of `paths` that carries the coin type `network` does not
+/// use, else nothing.
+pub fn coin_flag<'a>(
+    paths: impl IntoIterator<Item = &'a bitcoin::bip32::DerivationPath>,
+    network: bitcoin::NetworkKind,
+) -> &'static str {
+    let other = u32::from(network.is_mainnet());
+    if paths.into_iter().any(|p| purpose_coin(p) == Some(other)) {
+        " --accept-coin-type-mismatch"
+    } else {
+        ""
+    }
+}
+
 /// The warnings on origin paths that do not all carry one coin type (errata
 /// E118): one for each seat, ascending, whose path has a purpose with a coin
 /// type (`COIN_PURPOSES`) and the coin type `network` does not use. None
@@ -201,17 +225,13 @@ pub fn mixed_coin_seats(
     paths: &[bitcoin::bip32::DerivationPath],
     network: Network,
 ) -> Vec<crate::card::Warning> {
-    use bitcoin::bip32::ChildNumber;
     if paths_coin(paths).is_some() {
         return Vec::new();
     }
     let coin = 1 - network.coin_type();
     (0u8..)
         .zip(paths)
-        .filter(|(_, p)| {
-            matches!(p.as_ref().first(), Some(ChildNumber::Hardened { index }) if COIN_PURPOSES.contains(index))
-                && crate::plates::coin_of(p) == Some(coin)
-        })
+        .filter(|(_, p)| purpose_coin(p) == Some(coin))
         .map(|(seat, _)| crate::card::Warning::CoinTypeSeat {
             seat,
             coin,

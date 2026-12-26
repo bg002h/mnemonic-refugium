@@ -51,6 +51,8 @@ mod fi_final_kits;
 mod fj1_chain;
 #[path = "fj1_wire.rs"]
 mod fj1_wire;
+#[path = "frozen_cards.rs"]
+mod frozen_cards;
 #[path = "gs_items.rs"]
 mod gs_items;
 #[path = "jf2_items.rs"]
@@ -191,6 +193,8 @@ mod secmn_read_as;
 mod sitting;
 #[path = "sitting_s2.rs"]
 mod sitting_s2;
+#[path = "spec_alone.rs"]
+mod spec_alone;
 #[path = "versioning.rs"]
 mod versioning;
 #[path = "w14s1_codec.rs"]

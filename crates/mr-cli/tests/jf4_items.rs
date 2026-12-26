@@ -2429,16 +2429,16 @@ fn jf4_nit_j7n4_an_ms1_with_a_character_missing_is_named() {
     code(&o, 2);
     // Item T: the `ms repair` line, run as printed, refuses this plate (a
     // character left out: ms-cli exit 2, nothing on stdout) and corrects a
-    // substituted character of the same plate (exit 4).
+    // substituted character of the same plate (exit 20).
     let e = err(&o);
     let mut sub: Vec<char> = ms.chars().collect();
     sub[20] = if sub[20] == 'q' { 'p' } else { 'q' };
     let sub: String = sub.into_iter().collect();
-    for (plate, want) in [(bad.as_str(), 2), (sub.as_str(), 4)] {
+    for (plate, want) in [(bad.as_str(), 2), (sub.as_str(), 20)] {
         let (cmd, run) = crate::jf8_pr64::ms_repair_as_printed(&e, plate);
         if let Some((rc, out, se)) = run {
             assert_eq!(rc, want, "`{cmd}` as printed: {se}");
-            assert_eq!(out.lines().any(|l| l == ms), want == 4, "{out}");
+            assert_eq!(out.lines().any(|l| l == ms), want == 20, "{out}");
         }
         assert_eq!(cmd, "ms repair --ms1 -");
     }

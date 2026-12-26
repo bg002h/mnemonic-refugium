@@ -205,56 +205,8 @@ impl Session<'_, '_> {
         })
     }
 
-    /// SI-8: who can recover what. `Err(Stop)` after SI-STOP-B when a path is not restorable
-    /// (the skip not taken).
-    pub(super) fn si8(&mut self, rows: &[RecoveryRow], skip: bool) -> R<()> {
-        if self.moh() && !skip {
-            // B13: one deliver screen. A path that cannot be restored still stops the sitting.
-            self.ui.task_heading("Deliver the wallet");
-            if rows.iter().any(|r| !r.restorable) {
-                for r in rows.iter().filter(|r| !r.restorable) {
-                    self.say(&format!(
-                        "This sitting cannot show a full backup for {}: {}. Nothing is delivered.",
-                        r.refuge, r.path
-                    ));
-                }
-                self.report = Some(Report::R2Stop(wipe::Stage::B, wipe::device_end04()));
-                self.ended = Some(mr_cli::exit_codes::INVALID);
-                self.hold()?;
-                return Err(Stop);
-            }
-            self.moh_b13_lines();
-            self.say("Next, the desktop shows the wallet card (MR1) and key plates for each kit.");
-            self.say("Every seed backup is made and checked. Press Enter to deliver the wallet to the desktop.");
-            self.ask()?;
-            return Ok(());
-        }
-        self.ui.task_heading("Who can recover what");
-        self.ui.named("Who can recover what", SI8_TEXT);
-        for r in rows {
-            if skip {
-                self.say(&format!(
-                    "{}: {}. Restored from: not checked (backups skipped on a test network).",
-                    r.refuge, r.path
-                ));
-            } else if r.restorable {
-                self.say(&format!(
-                    "{}: {}. Restored from: {}.",
-                    r.refuge,
-                    r.path,
-                    recovery_r2::restored_from(&r.holders, &self.r2_exec)
-                ));
-            } else {
-                self.say(&format!(
-                    "This sitting cannot show a full backup for {}: {}. Nothing is delivered.",
-                    r.refuge, r.path
-                ));
-                self.report = Some(Report::R2Stop(wipe::Stage::B, wipe::device_end04()));
-                self.ended = Some(mr_cli::exit_codes::INVALID);
-                self.hold()?;
-                return Err(Stop);
-            }
-        }
+    /// One line for each root and seed that has a passphrase: no backup holds it.
+    fn say_passphrases_apart(&mut self) {
         let passphrases: Vec<String> = self
             .made
             .iter()
@@ -274,6 +226,58 @@ impl Session<'_, '_> {
         for l in passphrases {
             self.say(&l);
         }
+    }
+
+    /// SI-8: who can recover what. `Err(Stop)` after SI-STOP-B when a path is not restorable
+    /// (the skip not taken).
+    pub(super) fn si8(&mut self, rows: &[RecoveryRow], skip: bool) -> R<()> {
+        if self.moh() && !skip {
+            // B13: one deliver screen. A path that cannot be restored still stops the sitting.
+            self.ui.task_heading("Deliver the wallet");
+            if rows.iter().any(|r| !r.restorable) {
+                for r in rows.iter().filter(|r| !r.restorable) {
+                    self.say(&format!(
+                        "This sitting cannot show a full backup for {}: {}. Nothing is delivered.",
+                        r.refuge, r.path
+                    ));
+                }
+                self.report = Some(Report::R2Stop(wipe::Stage::B, wipe::device_end04()));
+                self.ended = Some(mr_cli::exit_codes::INVALID);
+                self.hold()?;
+                return Err(Stop);
+            }
+            self.moh_b13_lines();
+            self.say_passphrases_apart();
+            self.say("Next, the desktop shows the wallet card (MR1) and key plates for each kit.");
+            self.say("Every seed backup is made and checked. Press Enter to deliver the wallet to the desktop.");
+            self.ask()?;
+            return Ok(());
+        }
+        self.ui.task_heading("Who can recover what");
+        self.ui.named("Who can recover what", SI8_TEXT);
+        for r in rows {
+            if skip {
+                self.say(&format!(
+                    "{}: {}. Restored from: not checked (backups skipped on a test network).",
+                    r.refuge, r.path
+                ));
+            } else if r.restorable {
+                self.say(&format!(
+                    "{}: {}. Restored from: {}",
+                    r.refuge, r.path, r.from
+                ));
+            } else {
+                self.say(&format!(
+                    "This sitting cannot show a full backup for {}: {}. Nothing is delivered.",
+                    r.refuge, r.path
+                ));
+                self.report = Some(Report::R2Stop(wipe::Stage::B, wipe::device_end04()));
+                self.ended = Some(mr_cli::exit_codes::INVALID);
+                self.hold()?;
+                return Err(Stop);
+            }
+        }
+        self.say_passphrases_apart();
         self.say("Press Enter to deliver the wallet.");
         self.ask()?;
         Ok(())
@@ -358,9 +362,9 @@ impl Session<'_, '_> {
             (true, true) => "Each seed backup page and the recovery sheet you printed were",
         };
         let held = if self.swap_active() {
-            "this computer's disk (swap) can still hold those seeds, and the print system (CUPS) keeps each printed page as a file on this disk for a day, which clearing the queue does not remove and this program cannot check: run lpstat -W all -o, then cancel -x <job> for each of your jobs it lists"
+            "this computer's disk (swap) can still hold those seeds, and the print system (CUPS) keeps each printed page as a file on this disk for a day, which clearing the queue does not remove and this program cannot check, and whose data can stay on the disk after it is deleted: run lpstat -W all -o, then cancel -x <job> (the first word of each line) for each of your jobs it lists"
         } else {
-            "the print system (CUPS) keeps each printed page as a file on this computer's disk for a day, which clearing the queue does not remove and this program cannot check: run lpstat -W all -o, then cancel -x <job> for each of your jobs it lists"
+            "the print system (CUPS) keeps each printed page as a file on this computer's disk for a day, which clearing the queue does not remove and this program cannot check, and whose data can stay on the disk after it is deleted: run lpstat -W all -o, then cancel -x <job> (the first word of each line) for each of your jobs it lists"
         };
         let left = self.ram.as_ref().and_then(|ram| {
             [

@@ -487,7 +487,7 @@ fn m13b_fold_shared_closing_prints() {
     ok(&o);
     has(
         &o,
-        "if this set replaces another, keep the old set's extra plates, if it minted any, at their places until `mr export` on the old card finds nothing (§4); store this set's at the places printed for each, which may differ from the old set's",
+        "if this set replaces another, keep the old set's extra plates, if it minted any, at their places until `mr export` on the old card finds nothing; store this set's at the places printed for each, which may differ from the old set's",
     );
     for (l, other) in [('A', 'B'), ('B', 'A')] {
         has(
@@ -510,7 +510,7 @@ fn m13b_fold_shared_closing_prints() {
     has(&o, "this card carries every xpub: no extra plate");
     has(
         &o,
-        "if this set replaces another, keep the old set's extra plates, if it minted any, at their places until `mr export` on the old card finds nothing (§4)\n",
+        "if this set replaces another, keep the old set's extra plates, if it minted any, at their places until `mr export` on the old card finds nothing\n",
     );
     // A partly keyed one: the keyed seats' line.
     let mut u = Up::new(MULTI);

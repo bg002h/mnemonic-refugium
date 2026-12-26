@@ -1288,6 +1288,7 @@ fn fj1_hot_kit_sheet_new_kit_part() {
             &hn.digest,
             &format!("--origin-fingerprint {}", fp(&x0)),
             "m/270028'/1'/2'",
+            "",
             KeySource::HotChild {
                 parent: 1,
                 len: 24,

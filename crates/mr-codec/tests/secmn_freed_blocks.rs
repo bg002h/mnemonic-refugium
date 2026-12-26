@@ -76,6 +76,27 @@ fn w1t_seed_prints_error_path_wiped() {
 }
 
 #[test]
+fn dr1225_sentence_growth_wiped() {
+    let words = "legal winner thank year wave sausage worth useful legal winner thank yellow";
+    let n = freed_blocks_holding("legal winner thank year wave sausage", || {
+        assert!(read_seeds(&[words], &SeedOptions::default()).is_ok());
+    });
+    assert_eq!(n, 0, "freed blocks still holding six words of a seed");
+}
+
+#[test]
+fn dr1225_dice_growth_wiped() {
+    // Built here: a whole run of rolls in the source would be an unlisted root.
+    let rolls = "12345612345632165432".repeat(6);
+    let n = freed_blocks_holding("12345612345632165432", || {
+        assert!(
+            mr_codec::root::root_from_draws(mr_codec::root::Source::Dice, &rolls, 0x4000).is_ok()
+        );
+    });
+    assert_eq!(n, 0, "freed blocks still holding twenty dice rolls");
+}
+
+#[test]
 fn w1t_normalise_lowercase_wiped() {
     // A capital I with a dot lower-cases to three bytes from two, so a
     // lower-casing that builds a plain String grows it and frees the old

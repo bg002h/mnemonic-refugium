@@ -837,6 +837,14 @@ fn w14s1_hdr_cards_unchanged_at_31_or_less() {
         "m10a_seat_vec_a0_shared_path.json",
         "m10a_seat_vec_plate_fingerprint_differs.json",
     ];
+    // The three cost vectors whose lines name a path by its quorum since
+    // 2026-12-25: left out of the hash like `PP_RV`; their text is pinned by
+    // the corpus replay tests, and they hold no card string.
+    const COST: [&str; 3] = [
+        "m9_cost_vec_b5.json",
+        "m9_cost_vec_thresh.json",
+        "m9_cost_vec_tiers.json",
+    ];
     // Measured at the base with `git show 96fcc847:<path>` over every file
     // `git ls-tree --name-only 96fcc847 crates/mr-codec/tests/vectors/`
     // lists but EXCEPT and STAGE2 (414 files), sorted by name, each hashed as
@@ -863,7 +871,12 @@ fn w14s1_hdr_cards_unchanged_at_31_or_less() {
     // E153: 385 files, the same rule's hash with the seven `E153` files and
     // the one that is gone left out too, measured over 9ff2e101's files and
     // equal to this tree's.
-    const BASE: &str = "17d0f7754eefe8fbde87dd9986f7dffbff026a55d6207bddb22d3459b719b6e7";
+    // 390 files, the same rule's hash with the three `COST` files left out too,
+    // the same over the files before those lines changed and over master's.
+    // Both together: 382 files, the same rule's hash with the three `COST`,
+    // the seven `E153` files and the one that is gone left out, measured over
+    // ca62deb2's files, ba9e527f's and this tree's: one value.
+    const BASE: &str = "29a7fa8676490aac119e26b5757b66a48ad9759263392e8194652881ef9f24f0";
     let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/vectors");
     let mut names: Vec<String> = std::fs::read_dir(&dir)
         .unwrap()
@@ -878,10 +891,11 @@ fn w14s1_hdr_cards_unchanged_at_31_or_less() {
                 && !E105.contains(&n.as_str())
                 && !PP_RV.contains(&n.as_str())
                 && !E153.contains(&n.as_str())
+                && !COST.contains(&n.as_str())
         })
         .collect();
     names.sort();
-    assert_eq!(names.len(), 385);
+    assert_eq!(names.len(), 382);
     let mut h = Sha256::new();
     for n in &names {
         h.update(n.as_bytes());
@@ -928,7 +942,13 @@ fn w14s1_hdr_cards_unchanged_at_31_or_less() {
     // The guard: a file left out holds no card string (`mr1` and 20 or more
     // bech32 data characters, any case) and no header bits.
     const BECH32: &[u8] = b"qpzry9x8gf2tvdw0s3jn54khce6mua7l";
-    for n in STAGE2.iter().chain(&E88).chain(&E90).chain(&E153) {
+    for n in STAGE2
+        .iter()
+        .chain(&E88)
+        .chain(&E90)
+        .chain(&E153)
+        .chain(&COST)
+    {
         let text = std::fs::read_to_string(dir.join(n))
             .unwrap_or_else(|e| panic!("{n} is missing or unreadable: {e}"))
             .to_lowercase();
