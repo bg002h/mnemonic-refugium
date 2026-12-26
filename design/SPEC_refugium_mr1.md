@@ -39593,7 +39593,7 @@ place"); the library still reads such a value from `VerifyRequest`'s
 fills from the flags (item 8). The run's order is §7 `verify`'s, with
 the flags in the request value's places:
 - (a) A flag whose key is a letter other than seed L's is refused, exit
-  1, after `--against`'s check and the no-child-entry refusal; a
+  2, after `--against`'s check and the no-child-entry refusal; a
   position key is checked once the seeds are read,
   before step (1): a position past the seeds given, or 0, is item 3
   (h), and the position of a seed whose letter is not L is refused as
