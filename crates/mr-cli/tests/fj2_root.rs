@@ -1691,29 +1691,54 @@ fn fj2_newroot_carry_over_runs() {
     has_line(&err(&o), &e_words);
     // Carol's and dan's mk1 plates as RB's kit sheet mints them: they name
     // RB's wallet, and the new card's is named by none.
-    let go = |plates: Vec<String>| {
+    let go = |new: String, theirs: Vec<String>| {
         run(&fill(
             &span_args(&t20, "mr verify MR1_CARD"),
             &[
                 ("MR1_CARD", m.strings.clone()),
                 ("SEEDS_YOU_HOLD", vec![e_words.clone()]),
-                ("KEY_1", vec![wrec(&e, 'E', 0, 1)]),
-                ("KEY_2", plates),
+                ("KEY_1", vec![new]),
+                ("KEY_2", theirs),
             ],
         ))
     };
+    let record = wrec(&e, 'E', 0, 1);
     let plates = vec![rb.plate(1), rb.plate(2)];
-    let o = go(plates.clone());
+    let o = go(record.clone(), plates.clone());
     exit(&o, 1);
     holds(
         &err(&o),
         "mr: key plates of another wallet may be among these: ",
     );
-    // The records they were minted from, or the plates untied: it passes.
-    for keys in [
+    // As the line asks: the new seat's plate, which alice's kit sheet lists,
+    // in place of its record.
+    holds(
+        &t20,
+        &format!(
+            " Deposit nothing until it passes. {}.",
+            mr_codec::error::T20_NEW_SEATS
+        ),
+    );
+    let o = go(m.plate(0), plates.clone());
+    exit(&o, 0);
+    assert!(
+        out(&o).lines().any(|l| l.starts_with("plate 1 → seat @0")),
+        "{}",
+        out(&o)
+    );
+    let at = m.plate(0);
+    let read = mk_codec::decode(&at.split(' ').collect::<Vec<_>>()).expect("mk1");
+    assert_eq!(read.xpub.to_string(), xpub_of(&record));
+    // One key is never given twice, which is why.
+    let o = go(record.clone(), [plates.clone(), vec![m.plate(0)]].concat());
+    exit(&o, 2);
+    holds(&err(&o), "the same key is given twice; drop one");
+    // With the records the plates were minted from, or with the plates
+    // untied, it passes too.
+    for theirs in [
         vec![rec('C', 1, 0), rec('D', 2, 0)],
         plates.iter().map(|p| untied_of(p)).collect(),
     ] {
-        exit(&go(keys), 0);
+        exit(&go(record.clone(), theirs), 0);
     }
 }

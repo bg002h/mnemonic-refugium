@@ -903,8 +903,19 @@ fn md_lines(
         };
         return Ok((None, Some(note)));
     }
-    Ok((md_command(d, md1, network, order, seating, keys)?, None))
+    let command = md_command(d, md1, network, order, seating, keys)?;
+    let note = command
+        .as_ref()
+        .is_some_and(|c| c.ends_with(MD_CONSENT))
+        .then(|| MD_CONSENT_WHY.to_owned());
+    Ok((command, note))
 }
+
+/// md's own consent, as [`md_command`] adds it.
+const MD_CONSENT: &str = " --accept-tie-mismatch";
+/// Why the md command carries [`MD_CONSENT`]: the holder is to know what the
+/// flag lifts, and that this run has judged the plates.
+const MD_CONSENT_WHY: &str = "the md command carries --accept-tie-mismatch: the key plates name the wallet they were made for, not this member's own, and md refuses such plates without it. mr has judged the same plates in this run: if it warned of them, settle that first";
 
 /// The `md descriptor` command that seats the member's md1 card with the
 /// plates that filled its keys (spec §4): `md descriptor <md1 strings>
@@ -965,7 +976,7 @@ fn md_command(
             .and_then(|f| f.as_ref().map(|f| f.xpub))
     })?;
     let consent = match own.known() {
-        Some(t) if !named.is_empty() && !named.contains(&t) => " --accept-tie-mismatch",
+        Some(t) if !named.is_empty() && !named.contains(&t) => MD_CONSENT,
         _ => "",
     };
     Ok(Some(format!(

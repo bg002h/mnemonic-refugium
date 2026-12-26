@@ -1703,6 +1703,50 @@ pub(crate) fn later_kits(
         .iter()
         .map(|c| (c.digest().to_hex(), c.set_id().to_hex()))
         .collect();
+    // Each shape of the later cards given, and which of its keys the card
+    // brought: those its own parent does not use.
+    let seat_path = |c: &Card, i: u8| {
+        let p = c.card_seats().paths.get(usize::from(i))?;
+        Some((i, mr_codec::hot::derivation_path(p)))
+    };
+    let keys_of = |c: &Card, k: usize| -> Vec<(u8, bitcoin::bip32::DerivationPath)> {
+        let seats = c.shape(k).map(|s| s.seats()).unwrap_or_default();
+        seats.into_iter().filter_map(|i| seat_path(c, i)).collect()
+    };
+    let parent_of = |c: &Card, of: &[&Card]| -> Option<usize> {
+        let parent = match c.header.link {
+            Some(CardLink::Addendum { parent_set_id, .. }) => parent_set_id,
+            Some(CardLink::Successor { pred_set_id, .. }) => pred_set_id,
+            None => return None,
+        };
+        of.iter()
+            .position(|p| *p.set_id().as_bytes() == parent && p.digest() != c.digest())
+    };
+    // The oldest card first: a kept key's plates were made for it.
+    let mut rest = std::mem::take(&mut cards);
+    while !rest.is_empty() {
+        let at = rest
+            .iter()
+            .position(|c| parent_of(c, &rest).is_none())
+            .unwrap_or(0);
+        cards.push(rest.remove(at));
+    }
+    let mut old_shapes = Vec::new();
+    for c in &cards {
+        let Some(p) = parent_of(c, &cards).map(|at| cards[at]) else {
+            continue;
+        };
+        let before: Vec<_> = (0..p.shape_count()).flat_map(|k| keys_of(p, k)).collect();
+        old_shapes.extend((0..c.shape_count()).map(|k| {
+            keys_of(c, k)
+                .into_iter()
+                .map(|x| {
+                    let new = !before.contains(&x);
+                    (x.0, x.1, new)
+                })
+                .collect::<Vec<_>>()
+        }));
+    }
     cards.push(new_card);
     let mut keys: Vec<ChainKey> = Vec::new();
     // The keys that some shape uses whose tie the run cannot work out.
@@ -1791,6 +1835,11 @@ pub(crate) fn later_kits(
     }
     Ok(mr_codec::kits::LaterKits {
         main_seats: ch.changed.clone(),
+        shapes: (0..new_card.shape_count())
+            .filter_map(|k| new_card.shape(k).ok())
+            .map(|s| s.seats().into_iter().collect())
+            .collect(),
+        old_shapes,
         main_letters: ch
             .changed
             .iter()

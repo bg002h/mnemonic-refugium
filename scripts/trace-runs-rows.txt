@@ -1135,3 +1135,8 @@
 ["mr_addendum_with_base_plates", "not printed"]
 ["mr_member_md1_command_runs_with_tied_plates", "printed"]
 ["mr_ties_on_random_refugiums", "printed"]
+["every_kit_passes_its_check_of_a_later_card", "not printed"]
+["the_printed_lines_run_with_what_the_sheets_list", "printed"]
+["a_kit_of_untied_plates_can_be_refused_as_its_lines_say", "not printed"]
+["a_device_record_goes_beside_the_kit_s_plates", "not printed"]
+["the_extra_plates_line_of_a_later_card_runs", "printed"]

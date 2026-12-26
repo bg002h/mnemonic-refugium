@@ -753,7 +753,7 @@ impl Report {
     /// after this call.
     pub fn prefix_out_from(&mut self, from: usize, label: &str, prefix: &str) {
         for l in self.out.iter_mut().skip(from) {
-            if !l.contains(label) {
+            if !l.contains(label) && !l.starts_with(mr_codec::ties::VERDICT_LEAD) {
                 l.insert_str(0, prefix);
             }
         }

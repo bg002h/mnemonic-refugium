@@ -612,6 +612,8 @@ fn fj3_kit_outputs_gain_only_j3_lines() {
     // `--scheme NAME` is put back to `--template-preset NAME` before all of
     // them (`g_unstage_e108`), and errata E132's and E139's consents before
     // that (`g_unstage_chain_consent`).
+    // AT53's words of a holder's own new seat first of all
+    // (`g_unstage_new_seat`).
     let text = std::fs::read_to_string(k_base_file())
         .expect("tests/fj3_base/kits.json (the RED step captures it)");
     let base: serde_json::Value = serde_json::from_str(&text).expect("json");
@@ -642,7 +644,10 @@ fn fj3_kit_outputs_gain_only_j3_lines() {
                                     name,
                                     &g_unstage_rv10(
                                         name,
-                                        &g_unstage_e108(&g_unstage_chain_consent(name, stripped))
+                                        &g_unstage_e108(&g_unstage_chain_consent(
+                                            name,
+                                            &g_unstage_new_seat(stripped)
+                                        ))
                                     )
                                 )
                             )))
@@ -793,6 +798,29 @@ fn g_unstage_chain_consent(name: &str, text: &str) -> String {
         "{name}: the flag is listed"
     );
     text.replace(listed, "")
+}
+
+/// The notes before they named the plate of a holder's own new seat: that
+/// plate's own line, the sentence that ends the check lines of a later card,
+/// and AT53's words of it.
+fn g_unstage_new_seat(text: &str) -> String {
+    let ends = format!(". {}", mr_codec::chain_text::NEW_SEAT_PLATES);
+    let kept: String = text
+        .split_inclusive('\n')
+        .filter(|l| {
+            !l.trim_start()
+                .starts_with("this kit also gets the mk1 plate of its own new seat @")
+        })
+        .collect();
+    kept.replace(&ends, "").replace(
+        "came with the new card, your own new seat's too (the older plates name the older card), \
+         one quoted value each, and, where",
+        "came with the new card (one quoted value each), and, where",
+    )
+    .replace(
+        " uses and whose mk1 plate is not among those, at that",
+        " uses, at that",
+    )
 }
 
 /// Errata E108: the kit notes' re-mint note names a preset as

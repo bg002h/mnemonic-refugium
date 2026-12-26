@@ -176,7 +176,7 @@ fn fj2_heir_check_new_root_successor() {
     let rb = rb();
     let rbr = rbr(&rb);
     let line = format!(
-        "before sealing gina's bag: `mr verify MR1_CARD --network testnet --set-id {} --seeds - --keys \"GINA_BAG_MK1_PLATE_1\" \"GINA_BAG_MK1_PLATE_2\" --card {}`, GINA_PLATES, typed at its seeds prompt, that bag's ms1 plates, one seed per line, and GINA_BAG_MK1_PLATE_1, GINA_BAG_MK1_PLATE_2 and so on that bag's mk1 plates, one quoted value each",
+        "before sealing gina's bag: `mr verify MR1_CARD --network testnet --set-id {} --seeds - --keys \"GINA_BAG_MK1_PLATE_1\" \"GINA_BAG_MK1_PLATE_2\" --card {}`, GINA_PLATES, typed at its seeds prompt, that bag's ms1 plates, one seed per line, and GINA_BAG_MK1_PLATE_1, GINA_BAG_MK1_PLATE_2 and so on that bag's mk1 plates, one quoted value each. Give the mk1 plate of each new seat that this card's kit sheet lists as well, your own seat's too, and no record of a seat whose plate you give: the older plates name the older card",
         rbr.set_id,
         printed_value(&rb)
     );
@@ -284,18 +284,25 @@ fn fj2_heir_check_successor() {
             &format!("--card {}", printed_value(&rn))
         )
     );
-    let go = |plate: String| {
+    let bag = |first: String, more: Vec<String>| {
         run(&heir_check_command(
             &line,
             &[
                 ("MR1_CARD", rs.strings.clone()),
                 ("BOB_PLATES", vec![ms1(&seed('H', 1))]),
-                ("BOB_BAG_MK1_PLATE_1", vec![plate]),
-                ("BOB_BAG_MK1_PLATE_2", Vec::new()),
+                ("BOB_BAG_MK1_PLATE_1", vec![first]),
+                ("BOB_BAG_MK1_PLATE_2", more),
             ],
         ))
     };
-    // The bag's plate names RN's wallet alone, and H's key is new: refused.
+    let go = |plate: String| bag(plate, Vec::new());
+    // As the line asks: the bag's plate of RN, and the one RS's kit sheet
+    // lists for bob's own new seat.
+    let kit = rs.kit("bob");
+    assert!(kit.iter().any(|l| l == "  mk1 plates: seat @1"), "{kit:?}");
+    exit(&bag(rn.plate(0), vec![rs.plate(1)]), 0);
+    // Without it, the bag's plate names RN's wallet alone, and H's key is
+    // new: refused.
     let o = go(rn.plate(0));
     exit(&o, 1);
     holds(
@@ -328,9 +335,10 @@ fn fj2_heir_check_addendum() {
             &format!("--card {}", printed_value(&n))
         )
     );
-    // Dan's kit sheet: no main mk1 plate; new to this set, seats @0, @1, @2.
+    // Dan's kit sheet: the plate of his own new seat; new to this set, seats
+    // @0, @1, @2.
     let kit = ad.kit("dan");
-    assert!(kit.iter().any(|l| l == "  mk1 plates: none"), "{kit:?}");
+    assert!(kit.iter().any(|l| l == "  mk1 plates: seat @3"), "{kit:?}");
     assert!(
         kit.iter().any(|l| l
             == "  if this kit is new to this set: mk1 plates: seat @0 (letter B, round 0), seat @1 (letter C, round 0), seat @2 (letter F, round 0)"),
@@ -345,6 +353,7 @@ fn fj2_heir_check_addendum() {
                 Some(&rec(l, i, 0)),
             )
         })
+        .chain([ad.plate(3)])
         .collect();
     let cmd = heir_check_command(
         &line,

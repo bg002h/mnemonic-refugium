@@ -8,9 +8,9 @@ use mr_codec::chain_text::{
     addenda_answer_needed, at4, at5, at6_create_addendum, at6_create_retired, at8, at9,
     at9_dropped, at14, at15_seat, at76, at77_privacy, at77_seed, at88, at89_dropped,
     at89_kept_fingerprint, at89_lower_seat, carry_over_flag, chain_key_copy_or_mint,
-    chain_key_filled, new_kit_copies, new_kit_mk1, new_kit_ms1, new_seats_start, no_key_seat_chain,
-    no_keys_chain, no_path_convention, order_of_a_successor, replace_no_seat, replace_twice,
-    room_template,
+    chain_key_copy_or_run, new_kit_copies, new_kit_mk1, new_kit_ms1, new_seats_start,
+    no_key_seat_chain, no_keys_chain, no_path_convention, order_of_a_successor, replace_no_seat,
+    replace_twice, room_template,
 };
 use mr_codec::header::{CardLink, SeatRound};
 use std::process::Output;
@@ -189,8 +189,18 @@ fn fj1_succ_kit_sheet_new_kit_retired_seat() {
         )
     };
     let want = [
-        chain_key_filled(&key(0, 1), &cmd(0, 'B'), &names(&["erin", "carol"])),
-        chain_key_filled(&key(1, 2), &cmd(1, 'C'), &names(&["alice", "carol"])),
+        chain_key_copy_or_run(
+            &key(0, 1),
+            &n.digest,
+            &cmd(0, 'B'),
+            &names(&["erin", "carol"]),
+        ),
+        chain_key_copy_or_run(
+            &key(1, 2),
+            &n.digest,
+            &cmd(1, 'C'),
+            &names(&["alice", "carol"]),
+        ),
         chain_key_copy_or_mint(
             &key(2, 5),
             &n.digest,

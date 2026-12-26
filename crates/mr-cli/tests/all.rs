@@ -386,6 +386,8 @@ mod sw1122b_items;
 mod sw1122c_items;
 #[path = "teu_verdict.rs"]
 mod teu_verdict;
+#[path = "tie_new_seat.rs"]
+mod tie_new_seat;
 #[path = "tie_plates.rs"]
 mod tie_plates;
 #[path = "tie_random.rs"]

@@ -565,7 +565,7 @@ fn p13s_addition_step2_runs() {
     assert_eq!(last2[1], "card digest: matches", "{out}");
     assert_eq!(
         l,
-        "2. Put this addendum and its plates in every kit. At each kit, run `mr verify MR1_CARD --network testnet --digest 5d45d1560819f5ad`, MR1_CARD the kit's copy of this addendum's strings, and `mr verify` with that kit's seeds and plates and `--card` for every other card of this set, add the kit's lines for set 40ca06694f00706b (its set id, card digest and `--seat-check 40ca06694f00706b:@<i>=…` lines, as the kit sheets above give them), and write the date in your journal."
+        "2. Put this addendum and its plates in every kit. At each kit, run `mr verify MR1_CARD --network testnet --digest 5d45d1560819f5ad`, MR1_CARD the kit's copy of this addendum's strings, and `mr verify` with that kit's seeds and plates (its new seats' plates too, as the kit sheets above list them: the older plates name the older card) and `--card` for every other card of this set, add the kit's lines for set 40ca06694f00706b (its set id, card digest and `--seat-check 40ca06694f00706b:@<i>=…` lines, as the kit sheets above give them), and write the date in your journal."
     );
     // Lines 1 and 3 unchanged (spec §5d, <d> filled).
     assert_eq!(
@@ -606,7 +606,7 @@ fn p13s_successor_step2_runs() {
     );
     assert_eq!(
         l,
-        "2. Put this successor and its new plates in every kit. At each kit, run `mr verify MR1_CARD --network testnet --digest 26ad3b5d30da5640`, MR1_CARD the kit's copy of this successor's strings, and `mr verify` with that kit's seeds and plates and `--card` for every other card of this set, make the kit's lines for set 40d43f4290b4615a its current ones (its set id, card digest and `--seat-check 40d43f4290b4615a:@<i>=…` lines, as the kit sheets above give them), and write the date in your journal."
+        "2. Put this successor and its new plates in every kit. At each kit, run `mr verify MR1_CARD --network testnet --digest 26ad3b5d30da5640`, MR1_CARD the kit's copy of this successor's strings, and `mr verify` with that kit's seeds and plates (its new seats' plates too, as the kit sheets above list them: the older plates name the older card) and `--card` for every other card of this set, make the kit's lines for set 40d43f4290b4615a its current ones (its set id, card digest and `--seat-check 40d43f4290b4615a:@<i>=…` lines, as the kit sheets above give them), and write the date in your journal."
     );
 }
 
@@ -628,7 +628,7 @@ const S2_PP: &str = "pp-test";
 /// written out from the spec with `\"` read as `"`: `{d}` the card's
 /// digest, `{card}` its strings, `{shape}` "--shape <k> " or nothing,
 /// `{chain}` <chain cards>, `{fp}` <FP_SEATS>.
-const S2_AT4: &str = "no address is printed for this card yet. Once every holder has told you that `mr verify --digest {d}` passed at their kit (mailing the card is not enough), take addresses with `mr address {card} --network testnet {shape}--epoch E --slot S --index I --seeds - --keys KIT_PLATES KIT_SEAT_CHECKS --kits-updated {d} --height H --time T {chain}` (at its seeds prompt, KIT_SEEDS), E and S from `mr current`, I the next unused index, KIT_SEEDS this kit's seeds (words or ms1 plates, one seed per line), KIT_PLATES this kit's mk1 plates, and KIT_SEAT_CHECKS the `--seat-check` arguments this kit's notes give, each with its flag, leaving `--seeds -` out when KIT_SEEDS is empty (this kit holds no seed) and `--keys` out when it holds no plate and no record; a seed with a passphrase adds `--passphrase-stdin N`, N its position in KIT_SEEDS, and its passphrase on the line after the empty line that ends the seeds; H and T are the tip's block height and median time past when you run it (`blocks` and `mediantime` in your node's `bitcoin-cli getblockchaininfo`)";
+const S2_AT4: &str = "no address is printed for this card yet. Once every holder has told you that `mr verify --digest {d}` passed at their kit (mailing the card is not enough), take addresses with `mr address {card} --network testnet {shape}--epoch E --slot S --index I --seeds - --keys KIT_PLATES KIT_SEAT_CHECKS --kits-updated {d} --height H --time T {chain}` (at its seeds prompt, KIT_SEEDS), E and S from `mr current`, I the next unused index, KIT_SEEDS this kit's seeds (words or ms1 plates, one seed per line), KIT_PLATES this kit's mk1 plates, and KIT_SEAT_CHECKS the `--seat-check` arguments this kit's notes give, each with its flag, leaving `--seeds -` out when KIT_SEEDS is empty (this kit holds no seed) and `--keys` out when it holds no plate and no record; a seed with a passphrase adds `--passphrase-stdin N`, N its position in KIT_SEEDS, and its passphrase on the line after the empty line that ends the seeds; H and T are the tip's block height and median time past when you run it (`blocks` and `mediantime` in your node's `bitcoin-cli getblockchaininfo`). Give the mk1 plate of each new seat that this card's kit sheet lists as well, your own seat's too, and no record of a seat whose plate you give: the older plates name the older card";
 
 /// The `--seeds` clause the seedless rows follow (§5d AT4, item (4)).
 const S2_SEEDS_CLAUSE: &str =
@@ -1459,12 +1459,12 @@ const S3_SIGNET_TIP: [&str; 4] = ["--height", "323000", "--time", "1793000000"];
 const S3_AT53_CARD_CLAUSE: &str = "with every mr1 card in this kit as `--card` except one a move marked (its set id and digest lines marked just 'old set <set id>', or the card \"old set <set id>: keep until …\": a set this one replaced, §4) and one marked \"old set …, replaced by D\", on the card or its lines, when card D, the card with that digest, is neither the new card nor given here (an earlier card of a set a move replaced; any other card so marked is this set's, and is given) (one `--card MR1_CARD` each, MR1_CARD one quoted value each, a chunked card's strings together; never an md1 card)";
 
 /// S3: AT53's new plate clause (spec §5d *Kit notes and pages*).
-const S3_AT53_PLATE_CLAUSE: &str = "THEIR_KIT_MK1_PLATES this kit's mk1 plates, except those a move marked \"old …: keep until …\" and those kept with a card left out above, and those that came with the new card (one quoted value each)";
+const S3_AT53_PLATE_CLAUSE: &str = "THEIR_KIT_MK1_PLATES this kit's mk1 plates, except those a move marked \"old …: keep until …\" and those kept with a card left out above, and those that came with the new card, your own new seat's too (the older plates name the older card), one quoted value each";
 
 /// S3: the page "For a co-signer"'s two changed clauses (spec §5d, the
 /// page's body, "your kit" in place of "this kit").
 const S3_PAGE_CARD_CLAUSE: &str = "with every mr1 card in your kit as `--card` except one a move marked (its set id and digest lines marked just 'old set <set id>', or the card \"old set <set id>: keep until …\": a set this one replaced, §4) and one marked \"old set …, replaced by D\", on the card or its lines, when card D, the card with that digest, is neither the new card nor given here (an earlier card of a set a move replaced; any other card so marked is this set's, and is given) (one `--card MR1_CARD` each, MR1_CARD one quoted value each, a chunked card's strings together; never an md1 card)";
-const S3_PAGE_PLATE_CLAUSE: &str = "THEIR_KIT_MK1_PLATES your kit's mk1 plates, except those a move marked \"old …: keep until …\" and those kept with a card left out above, and those that came with the new card (one quoted value each)";
+const S3_PAGE_PLATE_CLAUSE: &str = "THEIR_KIT_MK1_PLATES your kit's mk1 plates, except those a move marked \"old …: keep until …\" and those kept with a card left out above, and those that came with the new card, your own new seat's too (the older plates name the older card), one quoted value each";
 
 /// S3: AT53's first words, the prefix of its kit note.
 const S3_AT53_HEAD: &str = "When a newer card for this set reaches you:";
@@ -1855,29 +1855,34 @@ fn p13s_at53_after_move_runs() {
     s3_says_leave_out(&line);
     let mut checks = s_.seat_checks("alice");
     checks.extend(sa2.seat_checks("alice"));
-    let mut plates = s3_kit_plates(&s_, "alice");
-    plates.extend(s3_kit_plates(&sa2, "alice"));
-    let without = plates.clone();
-    let with = |plate: String| {
+    let old = s3_kit_plates(&s_, "alice");
+    let new = s3_kit_plates(&sa2, "alice");
+    // Her own seed fills SA2's new seat, and her kit sheet lists its plate.
+    assert_eq!(new, vec![sa2.plate(3)]);
+    let without = [old.clone(), new.clone()].concat();
+    let with = |plates: Vec<String>| {
         crate::fj1_kits::at53_run(
             &s_,
             "alice",
             &sa2,
             &[&s_, &n],
             vec![words('B', 0), words('G', 3)],
-            [plates.clone(), vec![plate]].concat(),
+            plates,
             &checks,
         )
     };
-    // SA2's new key is her own seed's: no plate she holds names SA2's
-    // wallet, and one that names N's alone is refused beside it.
-    let o = with(n.plate(1));
+    let o = with([without.clone(), vec![n.plate(1)]].concat());
+    exit(&o, 0);
+    has_line(&out(&o), "verify: passed");
+    // Without that plate none she holds names SA2's wallet, and one that
+    // names N's alone is refused.
+    let o = with([old.clone(), vec![n.plate(1)]].concat());
     exit(&o, 1);
     holds(
         &err(&o),
         "mr: key plates of another wallet may be among these: ",
     );
-    let o = with(untied_of(&n.plate(1)));
+    let o = with([old, vec![untied_of(&n.plate(1))]].concat());
     exit(&o, 0);
     has_line(&out(&o), "verify: passed");
     // Without N's plate for @1 (the architect's text, which left it out).
@@ -1893,7 +1898,7 @@ fn p13s_at53_after_move_runs() {
     exit(&o, 2);
     holds(
         &err(&o),
-        "mr: seat @1, letter C: no seed and no plate given",
+        "mr: seat @1, letter C: no seed and no plate of seat @1 given (plate 2 is seat @3's",
     );
 }
 

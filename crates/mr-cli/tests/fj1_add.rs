@@ -525,8 +525,8 @@ fn fj1_add_no_free_letter_refused() {
 }
 
 use mr_codec::chain_text::{
-    ChainKeyName, KeySource, at4, at5, chain_key_copy_or_mint, chain_key_filled, new_kit_copies,
-    new_kit_mk1, new_kit_ms1, order_of_an_addition, pubkeys_mismatch,
+    ChainKeyName, KeySource, at4, at5, chain_key_copy_or_mint, chain_key_copy_or_run,
+    new_kit_copies, new_kit_mk1, new_kit_ms1, order_of_an_addition, pubkeys_mismatch,
 };
 
 fn pubkey_of(v: &[(u8, [u8; 65])], j: u8) -> [u8; 65] {
@@ -1566,7 +1566,12 @@ fn fj1_add_kit_sheet_new_kit_part() {
     );
     let names = |v: &[&str]| v.iter().map(|x| (*x).to_owned()).collect::<Vec<_>>();
     let want = [
-        chain_key_filled(&keyname(0, 1), &cmd0, &names(&["bob", "carol", "dan"])),
+        chain_key_copy_or_run(
+            &keyname(0, 1),
+            &n.digest,
+            &cmd0,
+            &names(&["bob", "carol", "dan"]),
+        ),
         chain_key_copy_or_mint(
             &keyname(1, 2),
             &n.digest,
@@ -1592,7 +1597,7 @@ fn fj1_add_kit_sheet_new_kit_part() {
         3
     );
     assert!(
-        ls.iter().any(|l| l == "3 kit mk1 plates + 0 extra plates"),
+        ls.iter().any(|l| l == "4 kit mk1 plates + 0 extra plates"),
         "@3's plates only"
     );
     // Run what you print: seats @1 and @2 with C1r0's and F2r0's xpubs make N's plates

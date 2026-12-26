@@ -93,9 +93,10 @@ pub(crate) fn at53(net: &str) -> String {
         this kit holds and any new seed of yours, or hot child's ms1 plate, that came with \
         the new card, THEIR_KIT_MK1_PLATES this kit's mk1 plates, except those a move marked \
         \"old …: keep until …\" and those kept with a card left out above, and those that \
-        came with the new card (one quoted value each), and, where the kit sheet that came with the \
+        came with the new card, your own new seat's too (the older plates name the older \
+        card), one quoted value each, and, where the kit sheet that came with the \
         new card gives this kit no `--seat-check` value, the `[fingerprint/path]xpub` \
-        record of each of your seats that a shape of the new card uses, at that seat's path \
+        record of each of your seats that a shape of the new card uses and whose mk1 plate is not among those, at that seat's path \
         on the new card (the \"seat @<i> (letter <L>): origin path\" line of that kit \
         sheet): your signer's for a seat your seed fills, and the hot device's for the hot \
         seat (one quoted value each), leaving `--keys` out when there is none, and \
@@ -123,10 +124,11 @@ pub(crate) fn at53_helper(net: &str) -> String {
         one quoted value each, a chunked card's strings together; never an md1 card), \
         THEIR_KIT_MK1_PLATES this kit's mk1 plates, except those a move marked \"old …: \
         keep until …\" and those kept with a card left out above, and those that came with \
-        the new card (one quoted value each), and, where \
+        the new card, your own new seat's too (the older plates name the older card), one \
+        quoted value each, and, where \
         the kit sheet that came with the new card gives this kit no `--seat-check` value, \
         the `[fingerprint/path]xpub` record of each of your seats that a shape of the new \
-        card uses, at that seat's path on the new card (the \"seat @<i> (letter <L>): \
+        card uses and whose mk1 plate is not among those, at that seat's path on the new card (the \"seat @<i> (letter <L>): \
         origin path\" line of that kit sheet): your signer's for a seat your seed fills, \
         and the hot device's for the hot seat (one quoted value each), leaving `--keys` out \
         when there is none, and THEIR_KIT_SEAT_CHECKS the `--seat-check` arguments this \
@@ -150,7 +152,8 @@ const CHECK_LINE_AP: &str = "your check: `mr verify MR1_CARD --card CHAIN_CARD -
         value each; a chunked card's strings together), THEIR_OWN_SEED your seed's words or \
         its ms1 plate, THEIR_KIT_MK1_PLATES this kit's mk1 plates (one quoted value each) \
         and THEIR_KIT_SEAT_CHECKS the `--seat-check` arguments this kit's notes give, each \
-        with its flag";
+        with its flag. Give the mk1 plate of each new seat that this card's kit sheet lists as \
+        well, your own seat's too, and no record of a seat whose plate you give: the older plates name the older card";
 
 /// The note of `m`'s kit `kit` that begins `prefix`.
 fn note_with(m: &Made, kit: &str, prefix: &str) -> Option<String> {
@@ -596,7 +599,7 @@ fn fj1_kit_addendum_check_line_names_parent() {
 fn fj1_kit_at53_record_where_sheet_gives_no_value() {
     let n1p = n1p();
     let s1p = s1p(&n1p);
-    let gloss = "and, where the kit sheet that came with the new card gives this kit no `--seat-check` value, the `[fingerprint/path]xpub` record of each of your seats that a shape of the new card uses, at that seat's path on the new card (the \"seat @<i> (letter <L>): origin path\" line of that kit sheet): your signer's for a seat your seed fills, and the hot device's for the hot seat (one quoted value each)";
+    let gloss = "and, where the kit sheet that came with the new card gives this kit no `--seat-check` value, the `[fingerprint/path]xpub` record of each of your seats that a shape of the new card uses and whose mk1 plate is not among those, at that seat's path on the new card (the \"seat @<i> (letter <L>): origin path\" line of that kit sheet): your signer's for a seat your seed fills, and the hot device's for the hot seat (one quoted value each)";
     let at = note_with(&n1p, "alice", "When a newer card for this set reaches you:").expect("AT53");
     holds(&at, gloss);
     assert!(

@@ -618,6 +618,11 @@ impl Judged {
     }
 }
 
+/// How each line of [`TieReport::lines`] begins. Each speaks for one wallet
+/// of the card, or for all of them, and not for the one that a run is about:
+/// no label of a shape is put before it.
+pub const VERDICT_LEAD: &str = "the key plates ";
+
 /// What a run says on the ties of its key plates.
 #[derive(Debug, Default)]
 pub struct TieReport {

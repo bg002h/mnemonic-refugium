@@ -2822,7 +2822,7 @@ fn w14s2_closing_first_line_bare_creator_runs() {
     let r = rg1();
     let m = rg1a(&r);
     let c = checklist(&as_output(&m));
-    let first = "  - this set is unrecoverable until this card is engraved and `mr verify MR1_CARD --network testnet --set-id ec848a1187240e70 --keys \"KEY_1\" \"KEY_2\"` passes, MR1_CARD being this card's strings and KEY_1, KEY_2 and so on the record or plate of each seat, one quoted value each";
+    let first = "  - this set is unrecoverable until this card is engraved and `mr verify MR1_CARD --network testnet --set-id ec848a1187240e70 --keys \"KEY_1\" \"KEY_2\" --card CHAIN_CARD` passes, MR1_CARD being this card's strings and KEY_1, KEY_2 and so on the record or plate of each seat, one quoted value each, CHAIN_CARD each other card of this set (one `--card CHAIN_CARD` each, its strings together as one quoted value). Give the mk1 plate of each new seat that this card's kit sheet lists as well, your own seat's too, and no record of a seat whose plate you give: the older plates name the older card";
     assert_eq!(c[0], first);
     let step = c
         .iter()
@@ -2838,6 +2838,7 @@ fn w14s2_closing_first_line_bare_creator_runs() {
     );
     let fills = [
         ("MR1_CARD", m.strings.clone()),
+        ("CHAIN_CARD", vec![r.value()]),
         (
             "KEY_1",
             s(&[&crate::fj2_common::fxrec(

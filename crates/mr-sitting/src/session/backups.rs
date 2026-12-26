@@ -241,4 +241,49 @@ mod tests {
         assert!(!record_matches("mk1abcde", "mk1abcd"));
         assert!(!record_matches("mr1abcde", "mr1abcdf"));
     }
+
+    #[test]
+    fn whole_plates_only() {
+        let own = |seat, t: [&str; 3], u: [&str; 2]| OwnPlate {
+            seat: Some(seat),
+            tied: t.map(str::to_owned).to_vec(),
+            untied: u.map(str::to_owned).to_vec(),
+        };
+        let own = [
+            own(0, ["mk1ta", "mk1tb", "mk1tc"], ["mk1ua", "mk1ub"]),
+            own(1, ["mk1va", "mk1vb", "mk1vc"], ["mk1wa", "mk1wb"]),
+        ];
+        let ok: [&[&str]; 7] = [
+            &[],
+            &["mk1ta", "mk1tb", "mk1tc"],
+            &["mk1ua", "mk1ub"],
+            // One key's plate tied, the other's untied, in any order.
+            &["mk1wb", "mk1tc", "mk1ta", "mk1wa", "mk1tb"],
+            // As typed: capitals and blanks.
+            &["MK1 TA", "mk1tb", "mk1t c"],
+            // The strings of a second copy.
+            &["mk1ta", "mk1tb", "mk1tc", "mk1ta", "mk1tb", "mk1tc"],
+            &["mk1ta", "mk1tb", "mk1tb", "mk1tc"],
+        ];
+        for held in ok {
+            assert!(whole_plates(&own, held), "{held:?}");
+        }
+        let bad: [&[&str]; 8] = [
+            &["mk1ta", "mk1tb"],
+            // A string given twice does not stand for the one left out.
+            &["mk1ta", "mk1tb", "mk1tb"],
+            &["mk1ta", "mk1ub"],
+            &["mk1ta", "mk1tb", "mk1ub"],
+            // Strings of two keys' plates.
+            &["mk1ta", "mk1tb", "mk1vc"],
+            // Both whole plates of one key.
+            &["mk1ta", "mk1tb", "mk1tc", "mk1ua", "mk1ub"],
+            // Another wallet's string beside whole plates.
+            &["mk1ta", "mk1tb", "mk1tc", "mk1xa"],
+            &["mk1xa"],
+        ];
+        for held in bad {
+            assert!(!whole_plates(&own, held), "{held:?}");
+        }
+    }
 }

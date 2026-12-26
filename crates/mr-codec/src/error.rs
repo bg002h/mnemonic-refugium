@@ -797,6 +797,10 @@ pub const ROOT_OPENING: &str =
 /// closing-checklist line that types words.
 pub const WORDS_PREFIX: &str = "on the offline computer, in the shell you started with history off (bash or zsh: `unset HISTFILE` first; fish: `fish --private`), never on your everyday computer: this line types seeds' words";
 
+/// T20's sentence on a new-root successor: a seat given by its mk1 plate
+/// names the older card, and one key is never given twice.
+pub const T20_NEW_SEATS: &str = "Where another seat goes in by its mk1 plate, that older plate names the older card: then give the mk1 plate of each new seat that this card's kit sheet lists in place of that seat's fresh record; its line then begins `plate <k> → seat @<i>`, and `mk decode` of the plate must print the xpub of the record you exported";
+
 /// **T20, the `verify` line of a `--root` run** (spec §7 `create` *Root mode:
 /// day-0 checks*), on `net` for the set `set_id`, ended by <the procedure
 /// pointer "When a day-0 check fails">.
@@ -815,7 +819,12 @@ pub fn t20_line_chain(net: &str, set_id: &str, chain: &[Vec<String>]) -> String 
         format!(" {}", crate::chain_text::chain_cards(chain))
     };
     format!(
-        "after `create`, export each seat's key again now from its loaded signer (a co-signer exports again from theirs; not the file given to `create`, which T20c already checked; a seat whose signer is not at this sitting: its mk1 plate) and run `mr verify MR1_CARD --network {net} --set-id {set_id} --seeds - --keys \"KEY_1\" \"KEY_2\"{cards}` (at its seeds prompt, SEEDS_YOU_HOLD), MR1_CARD being this card's strings, SEEDS_YOU_HOLD every word set `mr child` printed for this card, and every other seed your role lists: its ms1 plate or its words, one seed per line, and KEY_1, KEY_2 and so on those fresh records and plates, one quoted value each (a seed with a passphrase adds `--passphrase-stdin N`, N its position among the seeds typed, and its passphrase on the line after the empty line that ends the seeds): it passes when it exits 0 and prints, for your seat, a line beginning `record <k> → seat @<i>` (a `, sc:…` suffix follows; it is the seat check, not a failure). If your signer's export has no fingerprint (you wrote `00000000` for `create`), write in its place the fingerprint `create` printed for that seat, as `[<fp>/<path>]XPUB`: a record left at `00000000` always fails this line. Deposit nothing until it passes. Never leave a seed out of `--seeds` to make this line pass. If it fails, never wipe a signer that holds someone else's seed (an heir's, a co-signer's, or yours from before); for a word set `mr child` printed (`mr child`, on the offline computer, and its prompt are where the root's passphrase is typed, never this line or a signer): {T23}; {}",
+        "after `create`, export each seat's key again now from its loaded signer (a co-signer exports again from theirs; not the file given to `create`, which T20c already checked; a seat whose signer is not at this sitting: its mk1 plate) and run `mr verify MR1_CARD --network {net} --set-id {set_id} --seeds - --keys \"KEY_1\" \"KEY_2\"{cards}` (at its seeds prompt, SEEDS_YOU_HOLD), MR1_CARD being this card's strings, SEEDS_YOU_HOLD every word set `mr child` printed for this card, and every other seed your role lists: its ms1 plate or its words, one seed per line, and KEY_1, KEY_2 and so on those fresh records and plates, one quoted value each (a seed with a passphrase adds `--passphrase-stdin N`, N its position among the seeds typed, and its passphrase on the line after the empty line that ends the seeds): it passes when it exits 0 and prints, for your seat, a line beginning `record <k> → seat @<i>` (a `, sc:…` suffix follows; it is the seat check, not a failure). If your signer's export has no fingerprint (you wrote `00000000` for `create`), write in its place the fingerprint `create` printed for that seat, as `[<fp>/<path>]XPUB`: a record left at `00000000` always fails this line. Deposit nothing until it passes.{} Never leave a seed out of `--seeds` to make this line pass. If it fails, never wipe a signer that holds someone else's seed (an heir's, a co-signer's, or yours from before); for a word set `mr child` printed (`mr child`, on the offline computer, and its prompt are where the root's passphrase is typed, never this line or a signer): {T23}; {}",
+        if chain.is_empty() {
+            String::new()
+        } else {
+            format!(" {T20_NEW_SEATS}.")
+        },
         procedure_pointer(Procedure::WhenADay0CheckFails)
     )
 }
@@ -857,7 +866,8 @@ pub fn heir_plate_check_chain(
         ", and {up}_BAG_MK1_PLATE_1, {up}_BAG_MK1_PLATE_2 and so on that bag's mk1 plates, one quoted value each"
     );
     format!(
-        "before sealing {name}'s bag: `mr verify MR1_CARD --network {net} --set-id {set_id} --seeds -{keys}{cards}`, {up}_PLATES, typed at its seeds prompt, that bag's ms1 plates, one seed per line{gloss}"
+        "before sealing {name}'s bag: `mr verify MR1_CARD --network {net} --set-id {set_id} --seeds -{keys}{cards}`, {up}_PLATES, typed at its seeds prompt, that bag's ms1 plates, one seed per line{gloss}{}",
+        crate::chain_text::new_seat_plates(chain)
     )
 }
 

@@ -367,7 +367,7 @@ fn kit_body(
             roots.join(", ")
         ));
     }
-    let mk1: Vec<String> = kit.mk1.iter().map(|i| nb.seat(*i)).collect();
+    let mk1: Vec<String> = kit.plates().iter().map(|i| nb.seat(*i)).collect();
     out.push(format!(
         "  mk1 plates: {}",
         if mk1.is_empty() {
@@ -475,8 +475,7 @@ pub fn kit_views(
             let mut ms1_plates: Vec<char> =
                 kit.ms1.iter().map(|p| letter_char(p.letter())).collect();
             ms1_plates.sort_unstable();
-            let mut mk1_plates = kit.mk1.clone();
-            mk1_plates.sort_unstable();
+            let mk1_plates = kit.plates();
             let mut root_plates = kit.root_plates.clone();
             root_plates.sort_unstable();
             tv::KitView {
@@ -592,14 +591,14 @@ pub fn mk_encode_lines(
     later: Option<&mr_codec::kits::LaterKits>,
 ) -> Vec<String> {
     let cmd = |seat: u8| mk_encode_cmd(&keys[usize::from(seat)], &ties.for_seat(seat));
-    let plated: BTreeSet<u8> = k.kits.iter().flat_map(|x| x.mk1.iter().copied()).collect();
+    let plated: BTreeSet<u8> = k.kits.iter().flat_map(|x| x.plates()).collect();
     let mut out: Vec<String> = plated
         .into_iter()
         .map(|seat| {
             let names: Vec<&str> = k
                 .kits
                 .iter()
-                .filter(|x| x.mk1.contains(&seat))
+                .filter(|x| x.plates().contains(&seat))
                 .map(|x| x.label.as_str())
                 .collect();
             let kits = match names[..] {
@@ -633,19 +632,26 @@ pub fn mk_encode_lines(
                 .filter(|x| x.new_kit.as_ref().is_some_and(|p| p.mk1.contains(&ck.name)))
                 .map(|x| x.label.clone())
                 .collect();
-            out.push(match &ck.xpub {
-                Some(xpub) => mr_codec::chain_text::chain_key_filled(
+            let filled = ck.xpub.as_ref().map(|xpub| {
+                mk_encode_cmd(
+                    &PlateKey {
+                        xpub,
+                        path: &ck.path,
+                        fingerprint: ck.fingerprint,
+                    },
+                    &ck.ties,
+                )
+            });
+            // Untied, or its record not here: a copy of a kit's plate, which
+            // names the card it was made for, comes first.
+            out.push(match filled {
+                Some(cmd) if ck.ties.is_empty() => mr_codec::chain_text::chain_key_copy_or_run(
                     &ck.name,
-                    &mk_encode_cmd(
-                        &PlateKey {
-                            xpub,
-                            path: &ck.path,
-                            fingerprint: ck.fingerprint,
-                        },
-                        &ck.ties,
-                    ),
+                    &ck.first_card,
+                    &cmd,
                     &names,
                 ),
+                Some(cmd) => mr_codec::chain_text::chain_key_filled(&ck.name, &cmd, &names),
                 None => {
                     let origin = match ck.fingerprint {
                         Some(f) => format!("--origin-fingerprint {f}"),

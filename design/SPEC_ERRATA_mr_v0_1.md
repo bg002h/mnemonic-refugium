@@ -16414,6 +16414,18 @@ cli-5; no shipped verb holds two, so no holder reaches it); neither changes othe
 
 §7 `--keys` in display groups. Where an mk1 plate's first string was given with one character left out of its header, unquoted and in groups, its shifted header could read as the index of the plate's second string, and that string was then taken for a key of its own: "string 1 of 1" for a plate of two strings. The index of a string that fails its checksum is no longer compared. The run was refused before and still is; the text now counts the plate's strings.
 
+## E155 (erratum): the check of a later card asks for the new seats' plates (owner ruling 2026-12-25)
+
+§2, §5d, §6 and §7. After a successor, or an addendum with a new key, the plates of the seats that were kept name the older card's wallet, and only a new seat's plate names the new card's (E153). A run with the old plates and the new seat's seed or record is refused, as it should be. But the check lines that `create`, the kit notes and the pages print for such a card did not ask for that plate, and where the new seat's own holder had no plate of it, every line their sheet gave them was refused. Now each of these lines ends with "Give the mk1 plate of each new seat that this card's kit sheet lists as well, your own seat's too, and no record of a seat whose plate you give: the older plates name the older card": the kit check line, the creator's line after a new root (T20, in its own words), the heir plate check, the lines of the closing list, the check after a move and the page for a newer card; AT10 says the same.
+
+- *Which kit gets it.* A kit of a later card also gets the plate of a new seat its own seed fills, where a shape of that card has no other new seat: one for each such shape, the lowest seat. Its line is the "kit mk1 plate for seat @<i>" line, and a note of the kit says which line it is, why, that a plate made with `--untied` in its place fails the check, and that it is never stored with its own seed's ms1 plate. An executor-mode heir's kit gets none, nor does a kit whose seeds fill every seat of the set.
+- *Kits new to the set.* The same rule holds for an earlier later card of the chain, whose own new seat's plate the kit gets as an "if new to this set" line. The copy line names the oldest card that uses the key; a plate is minted only where no kit has one, since an untied plate names no card.
+- *The closing list.* On a later card its lines carry `--card CHAIN_CARD`, for each other card of the set.
+- *`member --as md1`.* Where the md command it prints carries `--accept-tie-mismatch`, a note says why: the plates name the wallet they were made for, not this member's own.
+- *Shape labels.* A line that starts "the key plates" speaks for one wallet of the card and names its tie; `member --shape` no longer puts its own shape's label before it, which said of one shape what is true of another.
+
+No rule of §2 changes: a run without such a plate is still refused.
+
 ## E138 (erratum): the API's input weight of a member without a witness
 
 API §3.13. `api::input_weights` left out the 1 WU that an input without a witness weighs beside an input with one (BIP 144: its witness is written as an item count of 0), and that Bitcoin Core counts for every input. So the figure of a `pkh`, `sh(multi)` or `sh(sortedmulti)` member was 1 WU below the input's weight when its signatures had their full size. Found by comparing with 330 signed inputs on regtest; every other kind of member was right. What `mr` prints does not change.

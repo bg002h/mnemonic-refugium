@@ -1178,7 +1178,7 @@ fn fj1_hot_room_successor_without_hot_seat() {
 #[test]
 fn fj1_hot_kit_sheet_new_kit_part() {
     use mr_codec::chain_text::{
-        ChainKeyName, KeySource, chain_key_copy_or_mint, chain_key_filled, new_kit_copies,
+        ChainKeyName, KeySource, chain_key_copy_or_mint, chain_key_copy_or_run, new_kit_copies,
         new_kit_mk1, new_kit_ms1,
     };
     let hn = hn();
@@ -1195,7 +1195,7 @@ fn fj1_hot_kit_sheet_new_kit_part() {
                 .any(|l| l == "  ms1 plates: hot child 24/1 of seed B"),
             "{kit}: {k:#?}"
         );
-        assert!(k.iter().any(|l| l == "  mk1 plates: none"), "{kit}");
+        assert!(k.iter().any(|l| l == "  mk1 plates: seat @2"), "{kit}");
         assert!(
             hn1e.stdout
                 .lines()
@@ -1207,8 +1207,9 @@ fn fj1_hot_kit_sheet_new_kit_part() {
     assert!(
         hn1e.lines()
             .iter()
-            .any(|l| l.starts_with("kit mk1 plate for seat @2:") && l.ends_with("(kit bob)")),
-        "Bob's @2 plate"
+            .any(|l| l.starts_with("kit mk1 plate for seat @2:")
+                && l.ends_with("(kits bob, erin, eve: one plate each)")),
+        "the new hot seat's plate, Erin's and Eve's own too"
     );
     // Parts.
     let copy = format!(
@@ -1275,8 +1276,13 @@ fn fj1_hot_kit_sheet_new_kit_part() {
         )
     };
     let want = [
-        chain_key_filled(&kn(0, 1), &cmd(0, 'B'), &names(&["bob", "erin", "eve"])),
-        chain_key_filled(&kn(1, 3), &cmd(1, 'D'), &names(&["eve"])),
+        chain_key_copy_or_run(
+            &kn(0, 1),
+            &hn.digest,
+            &cmd(0, 'B'),
+            &names(&["bob", "erin", "eve"]),
+        ),
+        chain_key_copy_or_run(&kn(1, 3), &hn.digest, &cmd(1, 'D'), &names(&["eve"])),
         chain_key_copy_or_mint(
             &kn(2, lx0),
             &hn.digest,

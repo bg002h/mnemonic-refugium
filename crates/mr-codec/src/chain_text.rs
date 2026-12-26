@@ -143,7 +143,29 @@ pub fn at9_not_given(k: usize, id: &str) -> String {
 
 /// AT10: an addendum read without its parent card, whose plates name a
 /// wallet but none of the addendum's.
-pub const AT10: &str = "no plate names this addendum's wallets: the plates were made for the parent card; give the parent card with --card";
+pub const AT10: &str = "no plate names this addendum's wallets: the plates were made for the parent card; give the parent card with --card, and with --keys the mk1 plate of each new seat as well, your own new seat's too, and no record of a seat whose plate you give: the older plates name the older card";
+
+/// The sentence every check line of a later card ends with: which plate
+/// names the new card's wallets.
+pub const NEW_SEAT_PLATES: &str = "Give the mk1 plate of each new seat that this card's kit sheet lists as well, your own seat's too, and no record of a seat whose plate you give: the older plates name the older card";
+
+/// [`NEW_SEAT_PLATES`] as the end of a line that `chain` cards were given
+/// for: ". Give …"; nothing on a first card.
+pub fn new_seat_plates(chain: &[Vec<String>]) -> String {
+    if chain.is_empty() {
+        String::new()
+    } else {
+        format!(". {NEW_SEAT_PLATES}")
+    }
+}
+
+/// The note of a later card's kit that gets the mk1 plate of a new seat its
+/// own seed fills: which line is its, why, and where to keep it.
+pub fn own_new_seat_note(seat: u8) -> String {
+    format!(
+        "this kit also gets the mk1 plate of its own new seat @{seat}, made with the line \"kit mk1 plate for seat @{seat}\": the older plates name the older card, and this one names this card. Give it with this kit's other mk1 plates, and no record of that seat, in every check of this card; a plate made with `--untied` in its place fails that check. Never store it with its own seed's ms1 plate"
+    )
+}
 
 // ---- Section A+S: `create --addendum-to` and `create --supersedes` ----
 // Spec line numbers are at `53113fef` (`design/SPEC_refugium_mr1.md`).
@@ -215,8 +237,9 @@ pub fn at4(
         "; this card carries no fingerprints, so only a `--seat-check` value or a device record checks that passphrase here: where this kit's notes give no `--seat-check` value, add \"SEAT=RECORD\" to `--keys` for each seat that seed fills, SEAT the seat (`@0`, `@1`, …) and RECORD the device record this kit keeps for that seat, never a new export (a seed and a record that give different keys are refused), and where this kit keeps no such record, take no address here with that seed"
     };
     format!(
-        "no address is printed for this card yet. Once every holder has told you that `mr verify --digest {d}` passed at their kit (mailing the card is not enough), take addresses with `mr address {card} --network {net} {}--epoch E --slot S --index I --seeds - --keys KIT_PLATES {record}KIT_SEAT_CHECKS --kits-updated {d} --height H --time T {chain}` (at its seeds prompt, KIT_SEEDS), E and S from `mr current`, I the next unused index, KIT_SEEDS this kit's seeds (words or ms1 plates, one seed per line{hot_ms1}), KIT_PLATES this kit's mk1 plates, {hot_clause}and KIT_SEAT_CHECKS the `--seat-check` arguments this kit's notes give, each with its flag, leaving `--seeds -` out when KIT_SEEDS is empty (this kit holds no seed) and `--keys` out when it holds no plate and no record; a seed with a passphrase adds `--passphrase-stdin N`, N its position in KIT_SEEDS, and its passphrase on the line after the empty line that ends the seeds{nofp}; H and T are the tip's block height and median time past when you run it (`blocks` and `mediantime` in your node's `bitcoin-cli getblockchaininfo`)",
+        "no address is printed for this card yet. Once every holder has told you that `mr verify --digest {d}` passed at their kit (mailing the card is not enough), take addresses with `mr address {card} --network {net} {}--epoch E --slot S --index I --seeds - --keys KIT_PLATES {record}KIT_SEAT_CHECKS --kits-updated {d} --height H --time T {chain}` (at its seeds prompt, KIT_SEEDS), E and S from `mr current`, I the next unused index, KIT_SEEDS this kit's seeds (words or ms1 plates, one seed per line{hot_ms1}), KIT_PLATES this kit's mk1 plates, {hot_clause}and KIT_SEAT_CHECKS the `--seat-check` arguments this kit's notes give, each with its flag, leaving `--seeds -` out when KIT_SEEDS is empty (this kit holds no seed) and `--keys` out when it holds no plate and no record; a seed with a passphrase adds `--passphrase-stdin N`, N its position in KIT_SEEDS, and its passphrase on the line after the empty line that ends the seeds{nofp}; H and T are the tip's block height and median time past when you run it (`blocks` and `mediantime` in your node's `bitcoin-cli getblockchaininfo`){}",
         shape_flag(shape),
+        new_seat_plates(chain_cards_given),
     )
 }
 
@@ -253,11 +276,12 @@ pub fn at5(
         ""
     };
     format!(
-        "to sign for shape {k} with the signer holding seat @{seat} (letter {}), register its policy: `mr member {} --network {net} {}--epoch 0 --slot 0 --for-spend --as policy --height H --time T --seeds - --keys KIT_PLATES KIT_SEAT_CHECKS {}` (at its seeds prompt, KIT_SEEDS), KIT_SEEDS this kit's seeds (words or ms1 plates, one seed per line{hot_ms1}), KIT_PLATES this kit's mk1 plates (one quoted value each) and KIT_SEAT_CHECKS the `--seat-check` arguments this kit's notes give, each with its flag, leaving `--seeds -` out when no seed is given and `--keys` out when no mk1 plate is given; a seed with a passphrase adds `--passphrase-stdin N`, N its position in KIT_SEEDS, and its passphrase on the line after the empty line that ends the seeds{nofp}; for another member, ask the creator for its `--epoch` and `--slot`. Registering to sign needs no `--kits-updated`",
+        "to sign for shape {k} with the signer holding seat @{seat} (letter {}), register its policy: `mr member {} --network {net} {}--epoch 0 --slot 0 --for-spend --as policy --height H --time T --seeds - --keys KIT_PLATES KIT_SEAT_CHECKS {}` (at its seeds prompt, KIT_SEEDS), KIT_SEEDS this kit's seeds (words or ms1 plates, one seed per line{hot_ms1}), KIT_PLATES this kit's mk1 plates (one quoted value each) and KIT_SEAT_CHECKS the `--seat-check` arguments this kit's notes give, each with its flag, leaving `--seeds -` out when no seed is given and `--keys` out when no mk1 plate is given; a seed with a passphrase adds `--passphrase-stdin N`, N its position in KIT_SEEDS, and its passphrase on the line after the empty line that ends the seeds{nofp}; for another member, ask the creator for its `--epoch` and `--slot`. Registering to sign needs no `--kits-updated`{}",
         letter_char(letter),
         card,
         shape_flag(shape_flag_k),
         chain,
+        new_seat_plates(chain_cards_given),
     )
 }
 
@@ -266,7 +290,7 @@ pub fn at5(
 pub fn order_of_an_addition(set_id: &str, d: &str, net: &str) -> [String; 3] {
     [
         "1. Engrave this addendum and mint its new seats' plates (an ms1 plate for each new seed, mk1 plates as the kit sheets above list).".to_owned(),
-        format!("2. Put this addendum and its plates in every kit. At each kit, run `mr verify MR1_CARD --network {net} --digest {d}`, MR1_CARD the kit's copy of this addendum's strings, and `mr verify` with that kit's seeds and plates and `--card` for every other card of this set, add the kit's lines for set {set_id} (its set id, card digest and `--seat-check {set_id}:@<i>=…` lines, as the kit sheets above give them), and write the date in your journal."),
+        format!("2. Put this addendum and its plates in every kit. At each kit, run `mr verify MR1_CARD --network {net} --digest {d}`, MR1_CARD the kit's copy of this addendum's strings, and `mr verify` with that kit's seeds and plates (its new seats' plates too, as the kit sheets above list them: the older plates name the older card) and `--card` for every other card of this set, add the kit's lines for set {set_id} (its set id, card digest and `--seat-check {set_id}:@<i>=…` lines, as the kit sheets above give them), and write the date in your journal."),
         format!("3. Only then take addresses from this addendum, with `--kits-updated {d}`. The parent's funds are not touched."),
     ]
 }
@@ -277,7 +301,7 @@ pub fn order_of_an_addition(set_id: &str, d: &str, net: &str) -> [String; 3] {
 pub fn order_of_a_successor(set_id: &str, d: &str, old_set_id: &str, net: &str) -> [String; 5] {
     [
         "1. Engrave this successor. Mint plates only for its changed seats, and the plates a kit new to this set needs, as the kit sheets above list.".to_owned(),
-        format!("2. Put this successor and its new plates in every kit. At each kit, run `mr verify MR1_CARD --network {net} --digest {d}`, MR1_CARD the kit's copy of this successor's strings, and `mr verify` with that kit's seeds and plates and `--card` for every other card of this set, make the kit's lines for set {set_id} its current ones (its set id, card digest and `--seat-check {set_id}:@<i>=…` lines, as the kit sheets above give them), and write the date in your journal."),
+        format!("2. Put this successor and its new plates in every kit. At each kit, run `mr verify MR1_CARD --network {net} --digest {d}`, MR1_CARD the kit's copy of this successor's strings, and `mr verify` with that kit's seeds and plates (its new seats' plates too, as the kit sheets above list them: the older plates name the older card) and `--card` for every other card of this set, make the kit's lines for set {set_id} its current ones (its set id, card digest and `--seat-check {set_id}:@<i>=…` lines, as the kit sheets above give them), and write the date in your journal."),
         format!("3. Only then take addresses from this successor, with `--kits-updated {d}`, and sweep every funded member of each shape this card reports as swept or dropped into the shape of this card that replaces it (or, for a dropped shape, a shape of this card), taking the destinations from `mr address` on this card. Carried shapes are not swept."),
         format!("4. Keep set {old_set_id}'s card, its addenda and their plates (a replaced seed's plates included) in every kit, labelled as below, until `mr export` with every card of this set finds nothing in their swept or dropped shapes: a carried shape's funds are this card's, and the old card finds them too."),
         format!("5. Until step 2 holds, a migration (§7a) of a swept shape stays inside set {old_set_id}, never moving into this card."),
@@ -741,13 +765,29 @@ pub fn chain_key_copy_or_mint(
     kits: &[String],
 ) -> String {
     format!(
-        "if new to this set, mk1 plate for {}: copy seat @{}'s mk1 plate of card {d} from a kit of this set that holds one, or mint it: `mk encode --xpub XPUB {origin} --origin-path \"{path}\" --untied`, XPUB the xpub of the `[fingerprint/path]xpub` record {} exports at {path} ({})",
+        "if new to this set, mk1 plate for {}: copy seat @{}'s mk1 plate of card {d} from a kit of this set that holds one, or, only where none does, mint it: `mk encode --xpub XPUB {origin} --origin-path \"{path}\" --untied`, XPUB the xpub of the `[fingerprint/path]xpub` record {} exports at {path}; {UNTIED_COST} ({})",
         chain_key_name(k),
         k.seat,
         source_text(source),
         kits_named(kits)
     )
 }
+
+/// [`chain_key_copy_or_mint`] for a key whose record the run has, though not
+/// every key of one of its wallets: `cmd` is the whole untied `mk encode …`
+/// command in backticks, as `kitrun::mk_encode_cmd` prints it.
+pub fn chain_key_copy_or_run(k: &ChainKeyName, d: &str, cmd: &str, kits: &[String]) -> String {
+    format!(
+        "if new to this set, mk1 plate for {}: copy seat @{}'s mk1 plate of card {d} from a kit of this set that holds one, or, only where none does, mint it: {cmd}; {UNTIED_COST} ({})",
+        chain_key_name(k),
+        k.seat,
+        kits_named(kits)
+    )
+}
+
+/// What an untied plate of a later card's kit costs.
+const UNTIED_COST: &str =
+    "a plate made so names no card, and the check of a later card can refuse it";
 
 /// A `--keys` value at an addendum's unused parent seat (J1 plan Q5).
 pub fn addendum_key_unused(i: u8) -> String {
@@ -1345,7 +1385,7 @@ pub fn at53(network: Network, helper: bool) -> String {
         )
     };
     format!(
-        "When a newer card for this set reaches you: 1. Run `mr verify NEW_CARD --card MR1_CARD --network {network}{seeds_flag} --keys THEIR_KIT_MK1_PLATES THEIR_KIT_SEAT_CHECKS`{seeds_at}, with every mr1 card in this kit as `--card` except one a move marked (its set id and digest lines marked just 'old set <set id>', or the card \"old set <set id>: keep until …\": a set this one replaced, §4) and one marked \"old set …, replaced by D\", on the card or its lines, when card D, the card with that digest, is neither the new card nor given here (an earlier card of a set a move replaced; any other card so marked is this set's, and is given) (one `--card MR1_CARD` each, MR1_CARD one quoted value each, a chunked card's strings together; never an md1 card), {seeds_gloss}THEIR_KIT_MK1_PLATES this kit's mk1 plates, except those a move marked \"old …: keep until …\" and those kept with a card left out above, and those that came with the new card (one quoted value each), and, where the kit sheet that came with the new card gives this kit no `--seat-check` value, the `[fingerprint/path]xpub` record of each of your seats that a shape of the new card uses, at that seat's path on the new card (the \"seat @<i> (letter <L>): origin path\" line of that kit sheet): your signer's for a seat your seed fills, and the hot device's for the hot seat (one quoted value each), leaving `--keys` out when there is none, and THEIR_KIT_SEAT_CHECKS the `--seat-check` arguments this kit's notes give and those the kit sheet that came with the new card gives, each with its flag: it must say the new card belongs to your set, and whether your seat is still live on it. 2. Put it in this kit, and keep this card too: late deposits can still arrive on it. 3. Tell the sender it is in your kit"
+        "When a newer card for this set reaches you: 1. Run `mr verify NEW_CARD --card MR1_CARD --network {network}{seeds_flag} --keys THEIR_KIT_MK1_PLATES THEIR_KIT_SEAT_CHECKS`{seeds_at}, with every mr1 card in this kit as `--card` except one a move marked (its set id and digest lines marked just 'old set <set id>', or the card \"old set <set id>: keep until …\": a set this one replaced, §4) and one marked \"old set …, replaced by D\", on the card or its lines, when card D, the card with that digest, is neither the new card nor given here (an earlier card of a set a move replaced; any other card so marked is this set's, and is given) (one `--card MR1_CARD` each, MR1_CARD one quoted value each, a chunked card's strings together; never an md1 card), {seeds_gloss}THEIR_KIT_MK1_PLATES this kit's mk1 plates, except those a move marked \"old …: keep until …\" and those kept with a card left out above, and those that came with the new card, your own new seat's too (the older plates name the older card), one quoted value each, and, where the kit sheet that came with the new card gives this kit no `--seat-check` value, the `[fingerprint/path]xpub` record of each of your seats that a shape of the new card uses and whose mk1 plate is not among those, at that seat's path on the new card (the \"seat @<i> (letter <L>): origin path\" line of that kit sheet): your signer's for a seat your seed fills, and the hot device's for the hot seat (one quoted value each), leaving `--keys` out when there is none, and THEIR_KIT_SEAT_CHECKS the `--seat-check` arguments this kit's notes give and those the kit sheet that came with the new card gives, each with its flag: it must say the new card belongs to your set, and whether your seat is still live on it. 2. Put it in this kit, and keep this card too: late deposits can still arrive on it. 3. Tell the sender it is in your kit"
     )
 }
 
@@ -1368,7 +1408,7 @@ pub fn addendum_check_line(network: Network, record: bool) -> String {
         ("", "")
     };
     format!(
-        "your check: `mr verify MR1_CARD --card CHAIN_CARD --network {network} --seeds - --keys THEIR_KIT_MK1_PLATES {rec_arg}THEIR_KIT_SEAT_CHECKS` (at its seeds prompt, THEIR_OWN_SEED), with every other card of this set in this kit as `--card` (one `--card CHAIN_CARD` each), MR1_CARD being this card's strings, CHAIN_CARD another card's strings (one quoted value each; a chunked card's strings together), THEIR_OWN_SEED your seed's words or its ms1 plate, THEIR_KIT_MK1_PLATES this kit's mk1 plates (one quoted value each){rec_gloss} and THEIR_KIT_SEAT_CHECKS the `--seat-check` arguments this kit's notes give, each with its flag"
+        "your check: `mr verify MR1_CARD --card CHAIN_CARD --network {network} --seeds - --keys THEIR_KIT_MK1_PLATES {rec_arg}THEIR_KIT_SEAT_CHECKS` (at its seeds prompt, THEIR_OWN_SEED), with every other card of this set in this kit as `--card` (one `--card CHAIN_CARD` each), MR1_CARD being this card's strings, CHAIN_CARD another card's strings (one quoted value each; a chunked card's strings together), THEIR_OWN_SEED your seed's words or its ms1 plate, THEIR_KIT_MK1_PLATES this kit's mk1 plates (one quoted value each){rec_gloss} and THEIR_KIT_SEAT_CHECKS the `--seat-check` arguments this kit's notes give, each with its flag. {NEW_SEAT_PLATES}"
     )
 }
 

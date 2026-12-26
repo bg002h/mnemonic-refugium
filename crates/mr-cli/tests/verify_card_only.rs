@@ -1696,7 +1696,7 @@ fn verify_plate_of_a_parent_not_given_asks_for_the_parent() {
         has_line(
             &err(o),
             &format!(
-                "mr: {lead}no plate names this addendum's wallets: the plates were made for the parent card; give the parent card with --card"
+                "mr: {lead}no plate names this addendum's wallets: the plates were made for the parent card; give the parent card with --card, and with --keys the mk1 plate of each new seat as well, your own new seat's too, and no record of a seat whose plate you give: the older plates name the older card"
             ),
         );
     };

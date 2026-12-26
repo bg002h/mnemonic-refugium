@@ -32,10 +32,12 @@ yours, or hot child's ms1 plate, that came with the new card,
 THEIR_KIT_MK1_PLATES your kit's mk1 plates, except those a move
 marked "old …: keep until …" and those kept with a card left out
 above, and those that came with
-the new card (one quoted value each), and, where the kit sheet that
+the new card, your own new seat's too (the older plates name the older
+card), one quoted value each, and, where the kit sheet that
 came with the new card gives your kit no `--seat-check` value, the
 `[fingerprint/path]xpub` record of each of your seats that a shape of
-the new card uses, at that seat's path on the new card (the "seat
+the new card uses and whose mk1 plate is not among those, at that
+seat's path on the new card (the "seat
 @<i> (letter <L>): origin path" line of that kit sheet): your
 signer's for a seat your seed fills, and the hot device's for the hot
 seat (one quoted value each),

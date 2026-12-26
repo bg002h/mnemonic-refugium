@@ -775,7 +775,7 @@ fn core_addresses(cli: &str, w: &Wallet) -> Vec<String> {
 type Counts = BTreeMap<&'static str, usize>;
 
 /// The text of AT10.
-const AT10: &str = "no plate names this addendum's wallets: the plates were made for the parent card; give the parent card with --card";
+const AT10: &str = "no plate names this addendum's wallets: the plates were made for the parent card; give the parent card with --card, and with --keys the mk1 plate of each new seat as well, your own new seat's too, and no record of a seat whose plate you give: the older plates name the older card";
 
 /// An addendum to `card` and the plates of both, with `card` given and not.
 fn addendum(

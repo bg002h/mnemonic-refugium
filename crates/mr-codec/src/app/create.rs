@@ -5548,7 +5548,7 @@ fn seat_check_step(
         format!(" {}", mr_codec::chain_text::chain_cards(&given))
     });
     format!(
-        "before the first deposit, compare the seat check of every seat a plate fills with that seat's holder's (`mr verify {} --network {network}{} --keys \"KEY_1\" \"KEY_2\"{chain_cards}`{}, given a key for every seat, prints each plate's; a holder reads their own on their seed's line of the `mr verify` run with their own seed that their kit names, or, for a seed with a passphrase left out of that run, on their device record's line (\"record K → seat @I, sc:X\"); never keep your own seat's value beside your seed: with the seed it tests the passphrase)",
+        "before the first deposit, compare the seat check of every seat a plate fills with that seat's holder's (`mr verify {} --network {network}{} --keys \"KEY_1\" \"KEY_2\"{chain_cards}`{}, given a key for every seat, prints each plate's; a holder reads their own on their seed's line of the `mr verify` run with their own seed that their kit names, or, for a seed with a passphrase left out of that run, on their device record's line (\"record K → seat @I, sc:X\"); never keep your own seat's value beside your seed: with the seed it tests the passphrase){}",
         guard::CARD_PLACEHOLDER,
         // A creator who holds no seed (W-14 stage 2): the command takes no
         // `--seeds`.
@@ -5557,7 +5557,10 @@ fn seat_check_step(
             ""
         } else {
             " (at its seeds prompt, SEEDS)"
-        }
+        },
+        chain.map_or_else(String::new, |_| {
+            format!(". {}", mr_codec::chain_text::NEW_SEAT_PLATES)
+        }),
     )
 }
 

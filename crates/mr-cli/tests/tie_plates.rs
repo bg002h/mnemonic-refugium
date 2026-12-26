@@ -608,7 +608,7 @@ fn mr_one_right_plate_beside_a_wrong_one() {
 
 #[test]
 fn mr_addendum_with_base_plates() {
-    const PARENT: &str = "no plate names this addendum's wallets: the plates were made for the parent card; give the parent card with --card";
+    const PARENT: &str = "no plate names this addendum's wallets: the plates were made for the parent card; give the parent card with --card, and with --keys the mk1 plate of each new seat as well, your own new seat's too, and no record of a seat whose plate you give: the older plates name the older card";
     let n = c::n();
     let ax = c::ax(&n);
     let ps = [n.plate(0), n.plate(1), n.plate(2)];
@@ -724,9 +724,80 @@ fn mr_member_md1_command_runs_with_tied_plates() {
         );
         let (rc, t) = crate::jf8_pr64::run_md(&cmd);
         assert_eq!(rc, 0, "{cmd}: {t}");
+        // Why the command lifts md's refusal is said wherever it does.
+        assert_eq!(
+            all(&o).matches(MD_CONSENT_WHY).count(),
+            usize::from(consent)
+        );
         if consent {
             let (rc, _) = crate::jf8_pr64::run_md(&cmd.replace(" --accept-tie-mismatch", ""));
             assert_ne!(rc, 0, "md takes it without the consent");
         }
+    }
+}
+
+/// What `member --as md1` says of the consent in its md command.
+const MD_CONSENT_WHY: &str = "the md command carries --accept-tie-mismatch: the key plates name the wallet they were made for, not this member's own, and md refuses such plates without it. mr has judged the same plates in this run: if it warned of them, settle that first";
+
+#[test]
+fn mr_member_does_not_call_one_wallet_the_other() {
+    // Two wallets with no key in common on one card. The plates of the first
+    // name it; those of the second name nothing. `member` leads its lines
+    // with "shape 1: " there, and what the plates of the first name is not
+    // the second.
+    let mut a = c::s(&[
+        "--shapes",
+        &c::shapes(&["wsh(multi(2,@0,@1))", "wsh(multi(2,@2,@3))"]),
+        "--seat-map",
+        "B,C,F,N",
+        "--keys",
+    ]);
+    a.extend([
+        c::key('B', 0, 0),
+        c::key('C', 1, 0),
+        c::key('F', 2, 0),
+        c::key('N', 3, 0),
+    ]);
+    a.extend([
+        "--role".into(),
+        "ann=creator:B,C".into(),
+        "--role".into(),
+        "bob=cosigner:F,N".into(),
+    ]);
+    let made = c::create(&a);
+    let ts = c::ties_of(&made);
+    let checks: Vec<String> = (0..4)
+        .flat_map(|i| ["--seat-check".to_owned(), c::sheet_value(&made, i)])
+        .collect();
+    let untied = |i: u8| follow(&shorter(&kit_commands(&made.stdout)[usize::from(i)]));
+    for shape in ["0", "1"] {
+        let o = c::Cmd::new("member")
+            .card(&made)
+            .net()
+            .tip()
+            .with(&[
+                "--epoch",
+                "0",
+                "--slot",
+                "0",
+                "--shape",
+                shape,
+                "--as",
+                "descriptor",
+            ])
+            .vals(&checks)
+            .keys(&[made.plate(0), made.plate(1), untied(2), untied(3)])
+            .go();
+        code(&o, 0);
+        has_line(
+            &o,
+            &format!("the key plates name this wallet: {} (2 of 2)", ts[0]),
+        );
+        has_line(
+            &o,
+            "the key plates of shape 1 name no wallet: nothing on them shows that they are this Refugium's",
+        );
+        lacks(&o, "shape 0: the key plates");
+        lacks(&o, "shape 1: the key plates");
     }
 }

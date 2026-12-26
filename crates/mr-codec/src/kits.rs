@@ -1003,6 +1003,11 @@ pub struct LaterKits {
     /// The new or changed seats: a sheet's main mk1 list holds these seats'
     /// plates only.
     pub main_seats: BTreeSet<u8>,
+    /// The seats each shape of the new card uses.
+    pub shapes: Vec<BTreeSet<u8>>,
+    /// Each shape of the later cards given: its keys (seat and path), each
+    /// with whether that card brought it.
+    pub old_shapes: Vec<Vec<(u8, DerivationPath, bool)>>,
     /// The letters of those seats' new seeds: the main ms1 list keeps only
     /// the seeds of these letters.
     pub main_letters: BTreeSet<u8>,
@@ -1719,6 +1724,9 @@ pub struct Kit {
     pub held: BTreeSet<u8>,
     /// The seats whose mk1 plate the kit holds: every other seat.
     pub mk1: Vec<u8>,
+    /// On a later card: the new seats the kit's own seeds fill whose mk1
+    /// plate it gets too, as no other plate it has names the card's wallet.
+    pub own_mk1: Vec<u8>,
     /// The kit notes.
     pub notes: Vec<String>,
     /// An heir kit's card mode (spec §5c *Heir card modes*); `None` for
@@ -1752,6 +1760,14 @@ impl Kit {
     /// Whether the kit holds a seed's ms1 plate (the hot child's own aside).
     pub fn holds_seed(&self) -> bool {
         self.ms1.iter().any(|p| matches!(p, Ms1Plate::Seed(_)))
+    }
+
+    /// The seats whose mk1 plate the kit gets from this card, ascending: a
+    /// seat no seed of it fills, and a later card's new seat its own seed
+    /// fills where no other plate it has names that card's wallet.
+    pub fn plates(&self) -> Vec<u8> {
+        let all: BTreeSet<u8> = self.mk1.iter().chain(&self.own_mk1).copied().collect();
+        all.into_iter().collect()
     }
 
     /// Whether the kit has every seat's xpub (spec §1a L980).
@@ -1878,7 +1894,7 @@ impl Kits {
 
     /// The mk1 plates over every kit.
     pub fn kit_mk1_count(&self) -> usize {
-        self.kits.iter().map(|k| k.mk1.len()).sum()
+        self.kits.iter().map(|k| k.plates().len()).sum()
     }
 
     /// `<n> kit mk1 plates + <m> extra plates` (spec §5c L3143).
@@ -2238,6 +2254,7 @@ pub fn build_kits(card: &KitCard, roles: &[RoleDecl]) -> Result<Kits, Error> {
         // An executor-mode heir's kit holds no card and no mk1 plate (spec
         // §5c *Heir card modes*): its executor's kit holds them.
         let mk1 = mk1_seats(card, r);
+        let own_mk1 = own_new_seats(card, r);
         let mut ms1: Vec<Ms1Plate> = Vec::new();
         for l in &r.listed {
             match l {
@@ -2300,7 +2317,7 @@ pub fn build_kits(card: &KitCard, roles: &[RoleDecl]) -> Result<Kits, Error> {
                     label: bag_label(
                         card,
                         &format!("{} {}", r.role.holder_word(), r.label(roles)),
-                        mk1.len(),
+                        mk1.len() + own_mk1.len(),
                         &export_unconfirmed(card, r, r),
                         new_kit.as_ref(),
                     ),
@@ -2316,6 +2333,7 @@ pub fn build_kits(card: &KitCard, roles: &[RoleDecl]) -> Result<Kits, Error> {
             ms1,
             held,
             mk1,
+            own_mk1,
             notes,
             mode,
             bag,
@@ -2482,7 +2500,7 @@ pub fn build_kits(card: &KitCard, roles: &[RoleDecl]) -> Result<Kits, Error> {
     prints.push(format!(
         "{} + {}",
         n_of(
-            kits.iter().map(|k| k.mk1.len()).sum::<usize>(),
+            kits.iter().map(|k| k.plates().len()).sum::<usize>(),
             "kit mk1 plate"
         ),
         n_of(extras.len(), "extra plate")
@@ -3298,10 +3316,22 @@ fn kit_notes(
         if let (false, Some(m)) = (own.is_empty(), mode.as_ref().filter(|m| m.closed())) {
             notes.push(closed_own_seat_note(card.network, m.executor()));
         } else {
-            for &i in own.iter().filter(|i| !card.unused.contains(i)) {
+            // A new seat whose plate the kit gets is confirmed by that plate,
+            // and one key is never given twice.
+            let plated = own_new_seats(card, r);
+            for &i in own
+                .iter()
+                .filter(|i| !card.unused.contains(i) && !plated.contains(i))
+            {
                 notes.push(format!(
-                    "your own seat is confirmed only by your device record: export it from your signer at {} (the `[fingerprint/path]xpub` record your signer gives) and give it to `mr verify` with `--keys`, beside this kit's mk1 plates",
-                    card.seat_path(i)?
+                    "your own seat is confirmed only by your device record: export it from your signer at {} (the `[fingerprint/path]xpub` record your signer gives) and give it to `mr verify` with `--keys`, beside this kit's mk1 plates{}",
+                    card.seat_path(i)?,
+                    if card.later.is_some() {
+                        // An earlier later card's sheet can have given it.
+                        "; where the kit has that seat's own mk1 plate, give the plate and no record"
+                    } else {
+                        ""
+                    }
                 ));
             }
         }
@@ -3311,13 +3341,13 @@ fn kit_notes(
         // checklist gives that holder's command (spec §5c, spec PR 67 (10)'s
         // kept changes, review r258 M-6, r260 M-7: a kit value confirms the
         // holder's seat as the device record does, journeys r8 R8-5).
-        if !own.is_empty() && !closed && card.addendum {
-            // Spec §5d *Kit notes and pages* (Build impact (35)): on an
-            // addendum the line names the parent and every other card of
+        if !own.is_empty() && !closed && (card.addendum || card.later.is_some()) {
+            // Spec §5d *Kit notes and pages* (Build impact (35)): on a
+            // later card the line names the parent and every other card of
             // this set in the kit; the record where today's rule prints it.
             notes.push(crate::chain_text::addendum_check_line(
                 card.network,
-                !kit_gives_values(card, r),
+                !kit_gives_values(card, r) && !own_seats_plated(card, r),
             ));
         } else if !own.is_empty() && !closed {
             let record = !kit_gives_values(card, r);
@@ -3564,6 +3594,9 @@ fn kit_notes(
                 h.child_text()
             ));
         }
+    }
+    for i in own_new_seats(card, r) {
+        notes.push(crate::chain_text::own_new_seat_note(i));
     }
     // Spec §5d *Kit notes and pages* (fold J, slice J1, Build impact (13)):
     // before the creator's sibling lines and the block table, which end the
@@ -4005,6 +4038,51 @@ fn mk1_seats(card: &KitCard, r: &RoleDecl) -> Vec<u8> {
         .collect()
 }
 
+/// Whether the kit gets the plate of every seat its own seeds fill
+/// ([`own_new_seats`]): its holder's check then needs no device record.
+fn own_seats_plated(card: &KitCard, r: &RoleDecl) -> bool {
+    let plated = own_new_seats(card, r);
+    let mut own = card.covered(r).into_iter();
+    !plated.is_empty() && own.all(|i| plated.contains(&i) || card.unused.contains(&i))
+}
+
+/// Whether role `r` holds the key `k` of the chain.
+fn holds_key(later: &LaterKits, r: &RoleDecl, k: &ChainKey) -> bool {
+    r.lists_letter(k.name.letter)
+        || k.hot_of.is_some_and(|(p, ..)| r.lists_letter(p))
+        || (r.lists_hot() && k.hot_of.is_some() && k.hot_of == later.hot_child)
+}
+
+/// The new or changed seats the kit's own seeds fill whose mk1 plate it
+/// gets all the same. A plate names the wallets it was made for, so the
+/// plates a kit already has name the older cards alone; where a shape of
+/// the new card has no new seat but the kit's own, only that seat's plate
+/// names the shape, on this card's check and on a later card's that uses
+/// its keys. One such seat per shape: its lowest. None on a first card, in
+/// an executor-mode heir's kit, and in a kit whose seeds fill every seat of
+/// the set: it has no plate at all.
+fn own_new_seats(card: &KitCard, r: &RoleDecl) -> Vec<u8> {
+    let Some(later) = card.later.as_ref() else {
+        return Vec::new();
+    };
+    if card.card_mode(r).is_some_and(|m| m.executor().is_some()) {
+        return Vec::new();
+    }
+    if later.chain_keys.iter().all(|k| holds_key(later, r, k)) {
+        return Vec::new();
+    }
+    let held = card.covered(r);
+    let own: BTreeSet<u8> = later
+        .shapes
+        .iter()
+        .filter_map(|seats| {
+            let new: BTreeSet<u8> = seats.intersection(&later.main_seats).copied().collect();
+            new.is_subset(&held).then(|| new.first().copied())?
+        })
+        .collect();
+    own.into_iter().collect()
+}
+
 /// A later card whose hot seat is neither new nor changed: its hot child is
 /// kept from the chain (spec §5d *Kit sheets of a later card*).
 fn hot_kept(card: &KitCard) -> bool {
@@ -4026,16 +4104,37 @@ fn new_kit_part(card: &KitCard, r: &RoleDecl, mk1: &[u8], ms1: &[Ms1Plate]) -> O
     if card.card_mode(r).is_some_and(|m| m.executor().is_some()) {
         return None;
     }
+    let holds = |k: &ChainKey| holds_key(later, r, k);
+    let all_held = later.chain_keys.iter().all(holds);
+    // An earlier later card's new seat the kit's own seed fills
+    // ([`own_new_seats`]'s rule, on that card).
+    let own: Vec<&ChainKey> = later
+        .old_shapes
+        .iter()
+        .filter_map(|shape| {
+            let keys: Vec<(&ChainKey, bool)> = shape
+                .iter()
+                .filter_map(|(i, p, new)| {
+                    let k = later
+                        .chain_keys
+                        .iter()
+                        .find(|k| k.name.seat == *i && k.path == *p)?;
+                    Some((k, *new))
+                })
+                .collect();
+            let mut new = keys.iter().filter(|(_, new)| *new).map(|(k, _)| *k);
+            (!all_held && new.clone().all(holds))
+                .then(|| new.next())
+                .flatten()
+        })
+        .collect();
     let mut keys: Vec<&ChainKey> = later
         .chain_keys
         .iter()
         .filter(|k| {
             let on_main = mk1.contains(&k.name.seat)
                 && card.seat_derivation_path(k.name.seat).ok().as_ref() == Some(&k.path);
-            let holds = r.lists_letter(k.name.letter)
-                || k.hot_of.is_some_and(|(p, ..)| r.lists_letter(p))
-                || (r.lists_hot() && k.hot_of.is_some() && k.hot_of == later.hot_child);
-            !on_main && !holds
+            !on_main && (!holds(k) || own.contains(k))
         })
         .collect();
     keys.sort_by_key(|k| (k.name.seat, k.name.round));
@@ -4355,6 +4454,7 @@ fn closing_loose(card: &KitCard, r: &RoleDecl) -> bool {
 /// confirmed only by a device record ([`closing_record_needed`]).
 fn closing_needs_record(card: &KitCard, r: &RoleDecl) -> bool {
     !kit_gives_values(card, r)
+        && !own_seats_plated(card, r)
         && card
             .covered(r)
             .iter()

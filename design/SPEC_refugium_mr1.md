@@ -22000,7 +22000,9 @@ I-3).
   successor) is refused, exit 2 (**AT10**), when at least one plate names
   a wallet and none names one of the addendum's: "no plate names this
   addendum's wallets: the plates were made for the parent card; give the
-  parent card with --card". With untied plates only, the line for plates
+  parent card with --card, and with --keys the mk1 plate of each new seat
+  as well, your own new seat's too, and no record of a seat whose plate
+  you give: the older plates name the older card" (E155). With untied plates only, the line for plates
   that name no wallet holds instead (§2). Every other rule of §2 stands.
 - **Reports** (R-Q7; review r1 N2). `decode SUCC --card PRED …` and
   `create --supersedes` print, on stdout, one line per shape of the
@@ -22560,7 +22562,9 @@ network, a usage error, exit 2, as printed):
   "2. Put this addendum and its plates in every kit. At each kit, run
   `mr verify MR1_CARD --network <net> --digest <d>`, MR1_CARD the kit's
   copy of this addendum's strings, and `mr verify` with that kit's seeds
-  and plates and `--card` for every other card of this set, add the kit's
+  and plates (its new seats' plates too, as the kit sheets above list
+  them: the older plates name the older card) and `--card` for every
+  other card of this set, add the kit's
   lines for set <set id> (its set id, card digest and `--seat-check
   <set id>:@<i>=…` lines, as the kit sheets above give them), and write
   the date in your journal."
@@ -22573,8 +22577,9 @@ network, a usage error, exit 2, as printed):
   "2. Put this successor and its new plates in every kit. At each kit,
   run `mr verify MR1_CARD --network <net> --digest <d>`, MR1_CARD the
   kit's copy of this successor's strings, and `mr verify` with that
-  kit's seeds and plates and `--card` for every other card of this set,
-  make the kit's
+  kit's seeds and plates (its new seats' plates too, as the kit sheets
+  above list them: the older plates name the older card) and `--card` for
+  every other card of this set, make the kit's
   lines for set <set id> its current ones (its set id, card digest and
   `--seat-check <set id>:@<i>=…` lines, as the kit sheets above give
   them), and write the date in your journal."
@@ -22620,10 +22625,12 @@ network, a usage error, exit 2, as printed):
   THEIR_KIT_MK1_PLATES this kit's mk1 plates, except those a move
   marked \"old …: keep until …\" and those kept with a card left out
   above, and those that came with
-  the new card (one quoted value each), and, where the kit sheet that
+  the new card, your own new seat's too (the older plates name the older
+  card), one quoted value each, and, where the kit sheet that
   came with the new card gives this kit no `--seat-check` value, the
   `[fingerprint/path]xpub` record of each of your seats that a shape of
-  the new card uses, at that seat's path on the new card (the \"seat
+  the new card uses and whose mk1 plate is not among those, at that
+  seat's path on the new card (the \"seat
   @<i> (letter <L>): origin path\" line of that kit sheet): your
   signer's for a seat your seed fills, and the hot device's for the hot
   seat (one quoted value each),
@@ -22745,10 +22752,12 @@ network, a usage error, exit 2, as printed):
   THEIR_KIT_MK1_PLATES your kit's mk1 plates, except those a move
   marked \"old …: keep until …\" and those kept with a card left out
   above, and those that came with
-  the new card (one quoted value each), and, where the kit sheet that
+  the new card, your own new seat's too (the older plates name the older
+  card), one quoted value each, and, where the kit sheet that
   came with the new card gives your kit no `--seat-check` value, the
   `[fingerprint/path]xpub` record of each of your seats that a shape of
-  the new card uses, at that seat's path on the new card (the \"seat
+  the new card uses and whose mk1 plate is not among those, at that
+  seat's path on the new card (the \"seat
   @<i> (letter <L>): origin path\" line of that kit sheet): your
   signer's for a seat your seed fills, and the hot device's for the hot
   seat (one quoted value each),
@@ -22860,10 +22869,13 @@ parent seed in `--seeds`, that child's key at <path>), the line reads
 `mk encode --xpub <xpub> <origin> --origin-path "<path>" <ties>`
 (<kits>)". For any other key, the line reads "if new to this set, mk1
 plate for seat @<i> (letter <L>, round <r>): copy seat @<i>'s mk1 plate
-of card <d> from a kit of this set that holds one, or mint it: `mk
-encode --xpub XPUB <origin> --origin-path "<path>" --untied`, XPUB the
-xpub of the `[fingerprint/path]xpub` record <source> exports at <path>
-(<kits>)". The other keys are: a parent seat no shape of an addendum
+of card <d> from a kit of this set that holds one, or, only where none
+does, mint it: `mk encode --xpub XPUB <origin> --origin-path "<path>"
+--untied`, XPUB the xpub of the `[fingerprint/path]xpub` record <source>
+exports at <path>; a plate made so names no card, and the check of a
+later card can refuse it (<kits>)" (E155); where the run holds the key's
+xpub but not every key of one of its wallets, the line is this one with
+the xpub filled in. The other keys are: a parent seat no shape of an addendum
 uses, a retired card's replaced seat or earlier round, an older hot
 child (even where `--seeds` would derive it), and a seat a Pubkeys TLV
 keys with no `--keys` given for it. <origin> is `--origin-fingerprint

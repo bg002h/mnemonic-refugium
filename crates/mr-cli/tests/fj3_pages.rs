@@ -487,7 +487,7 @@ fn fj3_proc_page_heir_chain() {
     exit(&o, 2);
     has_line(
         &err(&o),
-        "mr: no plate names this addendum's wallets: the plates were made for the parent card; give the parent card with --card",
+        "mr: no plate names this addendum's wallets: the plates were made for the parent card; give the parent card with --card, and with --keys the mk1 plate of each new seat as well, your own new seat's too, and no record of a seat whose plate you give: the older plates name the older card",
     );
     // CARD = N's strings in the same chain, `--card` A and `--card` SA,
     // K = 1, KIT_PLATES the B-plate and the F-plate: exit 0, the heir's
