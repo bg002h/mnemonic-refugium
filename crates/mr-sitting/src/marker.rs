@@ -73,15 +73,24 @@ pub(crate) fn read(path: &Path) -> Vec<Entry> {
 }
 
 /// Which SI-0 screen a marker earns. `n` is the number of `started` lines (the last run is
-/// sitting n); `k` is the latest earlier run that delivered.
+/// sitting n); `k` is the latest earlier run that delivered, `may` each earlier run that reached
+/// `delivering` and not `delivered`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) enum Notice {
     /// SI-0a: the last run neither reached `delivering` nor `delivered`.
-    A { n: usize, k: Option<usize> },
+    A {
+        n: usize,
+        k: Option<usize>,
+        may: Vec<usize>,
+    },
     /// SI-0b: the last run reached `delivering` and not `delivered`.
-    B { n: usize, k: Option<usize> },
+    B {
+        n: usize,
+        k: Option<usize>,
+        may: Vec<usize>,
+    },
     /// SI-0c: the last run delivered.
-    C { n: usize },
+    C { n: usize, may: Vec<usize> },
 }
 
 /// The screen for `entries`, chosen from the lines after the last `started` line.
@@ -89,24 +98,29 @@ pub(crate) fn notice(entries: &[Entry]) -> Option<Notice> {
     let last = entries.iter().rposition(|e| e.kind == "started")?;
     let n = entries.iter().filter(|e| e.kind == "started").count();
     let after = &entries[last + 1..];
-    if after.iter().any(|e| e.kind == "delivered") {
-        return Some(Notice::C { n });
-    }
     // Run j (1-based) opens at the j-th `started` line; the latest earlier run with a `delivered`
-    // line after its `started` is `k`.
+    // line after its `started` is `k`; one with `delivering` alone may have delivered.
     let mut k = None;
+    let mut may: Vec<usize> = Vec::new();
     let mut run = 0usize;
     for e in &entries[..last] {
         match e.kind.as_str() {
             "started" => run += 1,
-            "delivered" if run > 0 => k = Some(run),
+            "delivering" if run > 0 && !may.contains(&run) => may.push(run),
+            "delivered" if run > 0 => {
+                k = Some(run);
+                may.retain(|j| *j != run);
+            }
             _ => {}
         }
     }
+    if after.iter().any(|e| e.kind == "delivered") {
+        return Some(Notice::C { n, may });
+    }
     Some(if after.iter().any(|e| e.kind == "delivering") {
-        Notice::B { n, k }
+        Notice::B { n, k, may }
     } else {
-        Notice::A { n, k }
+        Notice::A { n, k, may }
     })
 }
 
@@ -117,8 +131,19 @@ fn keep_line(k: usize, n: usize) -> String {
     )
 }
 
+/// One sentence, with its leading space, for each earlier run that may have delivered.
+fn may_lines(may: &[usize]) -> String {
+    let mut t = String::new();
+    for j in may {
+        t.push_str(&format!(
+            " Sitting {j} of this approval may have finished: look for its result first, and destroy nothing of it until you know."
+        ));
+    }
+    t
+}
+
 /// SI-0a, title and text.
-pub(crate) fn si0a(n: usize, k: Option<usize>) -> (String, String) {
+pub(crate) fn si0a(n: usize, k: Option<usize>, may: &[usize]) -> (String, String) {
     let mut t = format!(
         "An earlier sitting of this approval did not finish (sitting {n} of this approval on this computer). Its wallet is never used. Destroy every plate and paper of the seeds made in it. A plate or paper made there for a seed you brought is still a backup of that seed: keep it unless you still hold that seed's own backup. Destroy the recovery sheet if one was made, and delete every photo of it. If a SeedHammer was connected, run mr-sitting erase-sealed before it leaves your custody. This sitting makes new seeds."
     );
@@ -126,12 +151,13 @@ pub(crate) fn si0a(n: usize, k: Option<usize>) -> (String, String) {
         t.push(' ');
         t.push_str(&keep_line(k, n));
     }
+    t.push_str(&may_lines(may));
     t.push_str(" Press Enter to go on.");
     ("Earlier sitting not finished".into(), t)
 }
 
 /// SI-0b, title and text.
-pub(crate) fn si0b(n: usize, k: Option<usize>) -> (String, String) {
+pub(crate) fn si0b(n: usize, k: Option<usize>, may: &[usize]) -> (String, String) {
     let mut t = format!(
         "An earlier sitting of this approval reached delivery (sitting {n} of this approval on this computer). Keep every plate and paper made in it. Open Refugium Wallet first: if it shows this Refugium, or if you still have that sitting's result file, do not run this sitting again; take that result to Refugium Wallet. Only if neither exists, destroy that sitting's plates and paper of the seeds made in it, destroy that sitting's recovery sheet if one was made and delete every photo of it, and press Enter to make new seeds; otherwise type stop:"
     );
@@ -139,15 +165,17 @@ pub(crate) fn si0b(n: usize, k: Option<usize>) -> (String, String) {
         t.push(' ');
         t.push_str(&keep_line(k, n));
     }
+    t.push_str(&may_lines(may));
     ("Earlier sitting may have delivered".into(), t)
 }
 
 /// SI-0c, title and text.
-pub(crate) fn si0c(n: usize) -> (String, String) {
+pub(crate) fn si0c(n: usize, may: &[usize]) -> (String, String) {
     (
         "Already delivered".into(),
         format!(
-            "This approval was already delivered (sitting {n} of this approval on this computer). Running it again makes a new wallet with new seeds; Refugium Wallet keeps the first one it took. Type again to go on, or press Enter to stop:"
+            "This approval was already delivered (sitting {n} of this approval on this computer). Running it again makes a new wallet with new seeds; Refugium Wallet keeps the first one it took.{} Type again to go on, or press Enter to stop:",
+            may_lines(may)
         ),
     )
 }
@@ -171,9 +199,9 @@ pub(crate) fn run_notice(
     ask: &mut dyn FnMut() -> Option<String>,
 ) -> Answer {
     let (title, text) = match notice {
-        Notice::A { n, k } => si0a(*n, *k),
-        Notice::B { n, k } => si0b(*n, *k),
-        Notice::C { n } => si0c(*n),
+        Notice::A { n, k, may } => si0a(*n, *k, may),
+        Notice::B { n, k, may } => si0b(*n, *k, may),
+        Notice::C { n, may } => si0c(*n, may),
     };
     say(&title);
     say(&text);
@@ -188,6 +216,58 @@ pub(crate) fn run_notice(
             }
             (Notice::B { .. }, "stop") | (Notice::C { .. }, "") => return Answer::Stop,
             _ => say(&text),
+        }
+    }
+}
+
+#[cfg(test)]
+mod dr_tests {
+    use super::*;
+
+    /// The notice for a marker of `kinds`, as `run_notice` says it.
+    fn said(kinds: &[&str]) -> String {
+        let e: Vec<Entry> = kinds
+            .iter()
+            .map(|k| Entry { kind: (*k).into() })
+            .collect();
+        let mut text = String::new();
+        run_notice(
+            &notice(&e).expect("a notice"),
+            &mut |t| text.push_str(t),
+            &mut || None,
+        );
+        text
+    }
+
+    /// A run that reached delivery is not forgotten when a later run ends, however that one ended.
+    #[test]
+    fn dr_a_run_that_may_have_delivered_is_still_named() {
+        let may = |j: usize| {
+            format!(
+                "Sitting {j} of this approval may have finished: look for its result first, and destroy nothing of it until you know."
+            )
+        };
+        const FIRST: [&str; 3] = ["started", "delivering", "started"];
+        for last in [&[][..], &["delivering"], &["delivering", "delivered"]] {
+            let t = said(&[&FIRST[..], last].concat());
+            assert!(t.contains(&may(1)), "sitting 1 is not named: {t}");
+            assert!(!t.contains(&may(2)), "{t}");
+        }
+        // Two such runs, and one that delivered between them.
+        let t = said(&[
+            "started", "delivering", "started", "delivering", "delivered", "started",
+            "delivering", "started",
+        ]);
+        assert!(t.contains(&may(1)) && t.contains(&may(3)), "{t}");
+        assert!(!t.contains(&may(2)), "{t}");
+        assert!(t.contains("Sitting 2 of this approval on this computer delivered"), "{t}");
+        // A run that delivered, or one that never began to, is not in doubt.
+        for kinds in [
+            &["started", "delivering", "delivered", "started"][..],
+            &["started", "started"],
+            &["started", "delivering"],
+        ] {
+            assert!(!said(kinds).contains("may have finished"), "{kinds:?}");
         }
     }
 }

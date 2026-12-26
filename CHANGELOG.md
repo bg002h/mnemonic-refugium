@@ -20,6 +20,12 @@ What guards money:
   goes on.
 - `mr-sitting`: after a check of a backup of a seed that has a passphrase, and before the wallet is delivered, it says
   that the seed's backup restores nothing without the passphrase, which no backup holds.
+- `mr-sitting`: when an earlier sitting of the same approval reached delivery without its end, the notice at the start
+  names it, however many sittings came after it: "Sitting 1 of this approval may have finished: look for its result
+  first, and destroy nothing of it until you know."
+- `mr-sitting`: a root made with no letters is taken as a root in the backup check of a seed grown from it. Before, the
+  right plate was called wrong.
+- `mr-sitting`: Ctrl-C and Ctrl-Q on the screen that scans recovery codes ask before they end the sitting.
 - `mr-sitting`: Back from a seed to a root that you keep no longer drops the root's children.
 - Typed seed words and dice rolls are wiped from the memory that reading them used.
 
