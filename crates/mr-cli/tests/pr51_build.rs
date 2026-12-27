@@ -1043,7 +1043,7 @@ fn pp_rv_parentage_warn_once() {
         "",
     );
     code(&v, 1);
-    let w = "warning: seed 1's passphrase is longer than 100 characters, so it cannot go on a plate or into a new kit (those take 1 to 100 printable ASCII characters); this run uses it as given";
+    let w = "warning: seed 1's passphrase is longer than 100 characters, so it cannot go on a plate or into a new kit (those take 1 to 100 printable ASCII characters); this run uses it all the same";
     assert_eq!(err(&v).matches(w).count(), 1, "{}", err(&v));
     let r = "seed A as given here has master fingerprint";
     has(&v, r);

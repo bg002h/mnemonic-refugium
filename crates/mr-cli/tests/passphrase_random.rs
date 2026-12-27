@@ -13,10 +13,9 @@ use std::process::Output;
 
 use bitcoin::secp256k1::Secp256k1;
 use mr_codec::Network;
-use mr_codec::app::root::passphrase_edge_interior;
 use mr_codec::corpus_m10a::SeedSpec;
 use mr_codec::root::{Source, draws_entropy, root_master};
-use mr_codec::seeds::{Seed, SeedLanguage};
+use mr_codec::seeds::{Seed, SeedLanguage, passphrase_has_edge};
 
 use crate::m11_common::{err, out};
 use crate::m13a_common::{Cr, card_strings, run_with_stdin};
@@ -127,8 +126,18 @@ fn strings(v: &[&str]) -> Vec<String> {
 }
 
 /// Every reading verb opens `card`, whose seat @0 is `seed`'s (letter A, its
-/// words `words`), with the passphrase from stdin and from a file.
-fn read_all(c: &mut Case, made_by: &str, card: &[String], net: &str, words: &str, tip: (i64, i64)) {
+/// words `words`), with the passphrase from stdin and from a file; `edge` adds
+/// `--passphrase-exact` (errata E157).
+#[allow(clippy::too_many_arguments)]
+fn read_all(
+    c: &mut Case,
+    made_by: &str,
+    card: &[String],
+    net: &str,
+    words: &str,
+    tip: (i64, i64),
+    edge: bool,
+) {
     let dir = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!(
         "passphrase_random_{}_{}",
         std::process::id(),
@@ -165,6 +174,9 @@ fn read_all(c: &mut Case, made_by: &str, card: &[String], net: &str, words: &str
             base.extend(at.clone());
         }
         base.extend(strings(&["--seeds", "-"]));
+        if edge {
+            base.push("--passphrase-exact".to_owned());
+        }
         let mut by_stdin = base.clone();
         by_stdin.extend(strings(&["--passphrase-stdin", "1"]));
         let o = run_with_stdin(&by_stdin, &format!("{words}\n\n{}\n", c.pass));
@@ -190,7 +202,7 @@ fn run_case(k: usize, seed: u64) -> (bool, Vec<String>) {
     let pass = passphrase(&mut r);
     let takes = inside(&pass);
     // A space at an end needs the flag; it lifts nothing else.
-    let edge = passphrase_edge_interior(&pass).len() != pass.len();
+    let edge = passphrase_has_edge(&pass);
     let mut c = Case {
         k,
         pass: pass.clone(),
@@ -213,7 +225,15 @@ fn run_case(k: usize, seed: u64) -> (bool, Vec<String>) {
     let o = run_with_stdin(&from_seed, &format!("{words}\n\n{twice}"));
     let net = cr.network.to_string();
     if c.want("create", &o, made) && takes {
-        read_all(&mut c, "create", &card_strings(&o), &net, &words, cr.tip);
+        read_all(
+            &mut c,
+            "create",
+            &card_strings(&o),
+            &net,
+            &words,
+            cr.tip,
+            edge,
+        );
     }
     if !takes {
         a.retain(|x| x != "--passphrase-exact");
@@ -225,7 +245,15 @@ fn run_case(k: usize, seed: u64) -> (bool, Vec<String>) {
         ]));
         let o = run_with_stdin(&a, "");
         if c.want("create from the keys", &o, 0) {
-            read_all(&mut c, "keys", &card_strings(&o), &net, &words, cr.tip);
+            read_all(
+                &mut c,
+                "keys",
+                &card_strings(&o),
+                &net,
+                &words,
+                cr.tip,
+                edge,
+            );
         }
     }
 
@@ -240,7 +268,15 @@ fn run_case(k: usize, seed: u64) -> (bool, Vec<String>) {
     let o = run_with_stdin(&a, &format!("{words}\n\n{twice}"));
     if c.want("upgrade", &o, made) && takes {
         let net = up.network.to_string();
-        read_all(&mut c, "upgrade", &card_strings(&o), &net, &words, up.tip);
+        read_all(
+            &mut c,
+            "upgrade",
+            &card_strings(&o),
+            &net,
+            &words,
+            up.tip,
+            edge,
+        );
     }
 
     // `root`, and `child` on the root it made.
@@ -298,6 +334,9 @@ fn run_case(k: usize, seed: u64) -> (bool, Vec<String>) {
     }
     if card {
         let mut a = strings(&["child", "--check", "--network", "signet"]);
+        if edge {
+            a.push("--passphrase-exact".to_owned());
+        }
         a.extend(card_strings(&o));
         let o = run_with_stdin(&a, &typed);
         c.want("child --check", &o, 0);

@@ -46,6 +46,9 @@ pub struct VerifyArgs {
     /// A seed's BIP-39 passphrase, read from a file: give `<n>=<path>` (`<n>` its input position) or `<letter>=<path>` (a letter one given seed has); one line end at the file's end is dropped. `-` reads stdin; a file named `-` is `./-`.
     #[arg(long, value_name = "n>=<path", allow_hyphen_values = true)]
     pub passphrase_file: Vec<String>,
+    /// Take every passphrase of this command exactly as given, a space or tab at its start or end included (without this, those characters are removed, with a note)
+    #[arg(long)]
+    pub passphrase_exact: bool,
     /// The flag that gave each `passphrase` entry (never a flag).
     #[arg(skip)]
     pub passphrase_flag: Vec<&'static str>,
@@ -129,6 +132,7 @@ impl crate::verify::VerifyArgs {
             seeds,
             passphrase_stdin: _,
             passphrase_file: _,
+            passphrase_exact: _,
             passphrase_flag,
             seat_checks,
             chain,
@@ -194,7 +198,11 @@ pub fn run_args(a: &mut VerifyArgs, network: Network, r: &mut Report) -> Result<
     let o = mr_codec::api::verify(
         a.take_request(),
         network,
-        &mut crate::terminal::TerminalIo::default(),
+        // Errata E157: the parentage form's prompt reads a passphrase.
+        &mut crate::terminal::TerminalIo::reading(
+            a.passphrase_exact,
+            "give `--hot-parent-passphrase no`",
+        ),
     );
     *r = o.report;
     o.result.map(|(code, _)| code)

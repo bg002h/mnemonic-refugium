@@ -1150,3 +1150,5 @@
 ["no_warning_where_every_kit_passes", "not printed"]
 ["addenda_warn_when_a_check_is_refused", "printed"]
 ["addenda_after_retired_seeds", "printed"]
+["pp_rv_exact_printed_commands_open_the_wallet", "printed"]
+["pp_rv_checklist_exact_step", "printed"]

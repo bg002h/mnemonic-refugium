@@ -3482,6 +3482,9 @@ pub struct PassphraseSeed {
     /// names their record in the form the card declares (spec §6, spec PR
     /// 69 (2)).
     pub zero_seats: Vec<(u8, String)>,
+    /// Its passphrase begins or ends with a space, a tab or a byte-order
+    /// mark: the step adds `--passphrase-exact` (errata E157).
+    pub exact: bool,
 }
 
 /// The closing checklist's step for each seed with a passphrase (spec
@@ -3495,8 +3498,13 @@ pub fn passphrase_seed_lines(_network: crate::Network, seeds: &[PassphraseSeed])
     seeds
         .iter()
         .map(|p| {
+            let exact = if p.exact {
+                " and `--passphrase-exact`"
+            } else {
+                ""
+            };
             format!(
-                "seed {} (letter {}) has a passphrase: each `mr verify` run above that types seed {}, and each run of its holder's at their kit, adds `--passphrase-stdin N`, N its position among the seeds that run types, and takes its passphrase on the line after the empty line that ends the seeds",
+                "seed {} (letter {}) has a passphrase: each `mr verify` run above that types seed {}, and each run of its holder's at their kit, adds `--passphrase-stdin N`{exact}, N its position among the seeds that run types, and takes its passphrase on the line after the empty line that ends the seeds",
                 p.seed, p.letter, p.seed
             )
         })

@@ -183,7 +183,7 @@ fn grade_cli5_passphrase_stdin_under_a_live_guard_refuses() {
             unsafe { libc::write(m, b"typed\n".as_ptr().cast(), 6) };
         }
     });
-    let plan = mr_cli::passphrase::Plan::check(&["1".to_string()], &[], true).unwrap();
+    let plan = mr_cli::passphrase::Plan::check(&["1".to_string()], &[], true, false).unwrap();
     let (mut entries, mut flags) = (Vec::new(), Vec::new());
     let r = plan.read(&mut entries, &mut flags);
     drop(a);
@@ -290,7 +290,7 @@ fn grade_cli5_refusal_prints_nothing_before_refusing() {
     let f = std::fs::File::create(&path).unwrap();
     assert_eq!(unsafe { libc::dup2(f.as_raw_fd(), 2) }, 2);
     let r1 = mr_cli::common::ask_secret("q:");
-    let plan = mr_cli::passphrase::Plan::check(&["1".to_string()], &[], true).unwrap();
+    let plan = mr_cli::passphrase::Plan::check(&["1".to_string()], &[], true, false).unwrap();
     let (mut entries, mut flags) = (Vec::new(), Vec::new());
     let r2 = plan.read(&mut entries, &mut flags);
     drop(a);

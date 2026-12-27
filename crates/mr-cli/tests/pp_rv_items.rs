@@ -27,6 +27,10 @@ const K1: &str = "[244c267a/270028'/1'/1']tpubDDo2Qo3oiq4c4o55wJyvQVSRf6gbKVwQbF
 const KZX0: &str = "[d7bd39df/270028'/1'/0']tpubDDeLih4sJ1bU9837vCjdnF97wDc2tDNeYnthnRWkPQRvP5LPWyx1hXGumbsSn9C6Z6mXyu3YGyFNuzj54Q2rzDj2X3DE9hfRDnwDq6KcN2i";
 const KA1: &str = "[88bca92b/270028'/1'/1']tpubDCzf4LxDMRUmK8vtgAaYyHTJwsrrsRxaPiS89YacyktH4Rj2cA3dvxPAKNSMjndRRxaQtQtgKWbmfff7ETBC4KscTVhjApck9ezkrfFHchM";
 
+/// Seats @0 and @1 of `SEED_A` with the passphrase `TREZOR ` (errata E157).
+const K0E: &str = "[ff07d1c9/270028'/1'/0']tpubDD5JDDYvusECmhw8b4ifGLWwRYv1cgDN4PaijenFiCBQ9FaHzqvUKnhyUFN24ESWxR9WVKPVQ6JPpgm28T1A3N2ye3NNZsWPH9uK7P2yBis";
+const KA1E: &str = "[ff07d1c9/270028'/1'/1']tpubDD5JDDYvusECpHtse3jgTvYrjJZi2HsK9MQJwVwbdaNJTqPSsVPVRZhBNSRmFe3zXw5MgojUQCF7JYrNhrVKRfeAbtM6Aa2yi6D6Qm6sjkE";
+
 /// Seat @0's seat-key line of CARD_FP (spec section 18, the gate fixtures).
 fn sl_a() -> String {
     let (origin, xpub) = K0.split_once(']').expect("K0");
@@ -97,8 +101,9 @@ fn card_inputs(name: &str) -> (Vec<String>, String) {
     let z1 = format!("[00000000/{}", K1.split_once('/').expect("K1").1);
     let mut a = s(&pre);
     let stdin;
+    let edge_in = format!("{SEED_A}\n{SEED_Z}\n\nTREZOR \nTREZOR \n");
     match name {
-        "CARD_FP" | "CARD_NOFP" => {
+        "CARD_FP" | "CARD_NOFP" | "CARD_NOFP_EDGE" => {
             a.extend(s(&[
                 "--seat-map",
                 "A,P",
@@ -106,13 +111,22 @@ fn card_inputs(name: &str) -> (Vec<String>, String) {
                 "alice=creator:A,P",
                 "--keys",
             ]));
-            a.push(format!("@0={K0}"));
+            if name == "CARD_NOFP_EDGE" {
+                a.push(format!("@0={K0E}"));
+            } else {
+                a.push(format!("@0={K0}"));
+            }
             a.push(format!("@1={K1}"));
             a.extend(s(&["--seeds", "-", "--passphrase", "1=-"]));
-            if name == "CARD_NOFP" {
+            if name != "CARD_FP" {
                 a.push("--no-fingerprints".into());
             }
-            stdin = seeds_in;
+            if name == "CARD_NOFP_EDGE" {
+                a.push("--passphrase-exact".into());
+                stdin = edge_in;
+            } else {
+                stdin = seeds_in;
+            }
         }
         "CARD_ZERO" | "CARD_MIX" => {
             a.extend(s(&[
@@ -158,7 +172,7 @@ fn card_inputs(name: &str) -> (Vec<String>, String) {
             a.extend(s(&typed));
             stdin = String::new();
         }
-        "CARD_AA" => {
+        "CARD_AA" | "CARD_AA_EDGE" => {
             a.extend(s(&[
                 "--seat-map",
                 "A,A",
@@ -166,8 +180,13 @@ fn card_inputs(name: &str) -> (Vec<String>, String) {
                 "alice=creator:A",
                 "--keys",
             ]));
-            a.push(format!("@0={K0}"));
-            a.push(format!("@1={KA1}"));
+            if name == "CARD_AA_EDGE" {
+                a.push(format!("@0={K0E}"));
+                a.push(format!("@1={KA1E}"));
+            } else {
+                a.push(format!("@0={K0}"));
+                a.push(format!("@1={KA1}"));
+            }
             a.push("--no-fingerprints".into());
             a.extend(s(&typed));
             stdin = String::new();
@@ -411,6 +430,11 @@ fn pp_rv_one_passphrase_by_every_road() {
     let seeds = format!("{SEED_A}\n{SEED_Z}\n\n");
     let read = |road: &str, pass: &str| {
         let mut a = s(&["verify", &card("CARD_FP"), "--seeds", "-"]);
+        // Errata E157: these two have an edge, and the case is the passphrase
+        // as given.
+        if pass == "TREZOR\t" || pass == "\u{feff}TREZOR" {
+            a.push("--passphrase-exact".to_owned());
+        }
         let mut stdin = seeds.clone();
         match road {
             "file" => {
@@ -467,7 +491,7 @@ fn pp_rv_one_passphrase_by_every_road() {
                 o.err
             );
             let line = format!(
-                "warning: seed 1's passphrase {warned}, so it cannot go on a plate or into a new kit (those take 1 to 100 printable ASCII characters); this run uses it as given"
+                "warning: seed 1's passphrase {warned}, so it cannot go on a plate or into a new kit (those take 1 to 100 printable ASCII characters); this run uses it all the same"
             );
             let n = o.err.matches("cannot go on a plate").count();
             assert_eq!(
@@ -874,16 +898,18 @@ fn pp_rv_help_export_accept() {
 /// A printed command's words with its placeholders filled as a holder would
 /// (run what you print, R8): MR1_CARD the run's card (`args[1]`), EPOCH and
 /// SLOT 0, HEIGHT and TIME the tip the rows use, KEY_1 and KEY_2 the records
-/// of seats @0 and @1.
-fn fill_printed(cmd: &str, args: &[String]) -> Vec<String> {
-    cmd.split_whitespace()
+/// of seats @0 and @1 (`key1` is seat @0's); a redirection to import.json
+/// is left to the shell.
+fn fill_printed(cmd: &str, args: &[String], key1: &str) -> Vec<String> {
+    cmd.trim_end_matches(" > import.json")
+        .split_whitespace()
         .skip(1)
         .map(|w| match w {
             "MR1_CARD" => args[1].clone(),
             "EPOCH" | "SLOT" => "0".to_owned(),
             "HEIGHT" => "300000".to_owned(),
             "TIME" => "1700000000".to_owned(),
-            "\"KEY_1\"" => K0.to_owned(),
+            "\"KEY_1\"" => key1.to_owned(),
             "\"KEY_2\"" => K1.to_owned(),
             w => w.to_owned(),
         })
@@ -904,7 +930,7 @@ fn run_spend_line(args: &[String], stdin: &[u8], o: &Out) -> Out {
                 .map(|i| l[i..].to_owned())
         })
         .expect("a spend line");
-    let v = run_mr(&fill_printed(&cmd, args), stdin);
+    let v = run_mr(&fill_printed(&cmd, args, K0), stdin);
     assert_eq!(v.rc, 0, "{cmd}\nstdout:\n{}\nstderr:\n{}", v.out, v.err);
     assert!(!v.err.contains("is unconfirmed"), "{}", v.err);
     v
@@ -947,7 +973,7 @@ fn pp_rv_export_stem_carries_passphrase_flag() {
         .lines()
         .find_map(|l| l.find("mr member ").map(|i| l[i..].to_owned()))
         .expect("a stem");
-    let mut a = fill_printed(&cmd, &args);
+    let mut a = fill_printed(&cmd, &args, K0);
     a.extend(s(&["--height", "300000", "--time", "1700000000"]));
     let _ = stdin;
     let v = run_mr(&a, format!("{SEED_A}\n\nTREZOR\n").as_bytes());
@@ -970,9 +996,8 @@ fn pp_rv_member_recipe_carries_passphrase_flag() {
         .split('`')
         .find(|t| t.starts_with("mr member ") && t.contains("--passphrase-stdin 1"))
         .expect("the recipe's command")
-        .trim_end_matches(" > import.json")
         .to_owned();
-    let v = run_mr(&fill_printed(&cmd, &args), &stdin);
+    let v = run_mr(&fill_printed(&cmd, &args, K0), &stdin);
     assert_eq!(v.rc, 0, "{cmd}\nstdout:\n{}\nstderr:\n{}", v.out, v.err);
 }
 
@@ -1008,7 +1033,7 @@ fn pp_rv_warn_unconfirmed_verify_carries_flag() {
         .find(|t| t.starts_with("mr verify MR1_CARD "))
         .expect("the warning's command")
         .to_owned();
-    let v = run_mr(&fill_printed(&cmd, &args), &stdin);
+    let v = run_mr(&fill_printed(&cmd, &args, K0), &stdin);
     assert_eq!(v.rc, 0, "{cmd}\nstdout:\n{}\nstderr:\n{}", v.out, v.err);
 }
 
@@ -1140,4 +1165,353 @@ fn input_letter_above_p_is_invalid_before_seed_lookup() {
         assert_eq!(o.rc, 2, "{}", o.err);
         assert!(o.err.contains("A to P"));
     }
+}
+
+// ---- E157: a reading verb removes the spaces at a passphrase's ends ----
+
+#[test]
+fn pp_rv_file_bom_exact() {
+    gated("pp_rv_file_bom_exact");
+}
+
+#[test]
+fn pp_rv_file_leading_space_exact() {
+    gated("pp_rv_file_leading_space_exact");
+}
+
+/// Errata E157's note.
+fn edge_note(source: &str) -> String {
+    format!(
+        "mr: the passphrase from {source} began or ended with spaces, tabs or a byte-order mark; they were removed. If they are part of the passphrase, give --passphrase-exact; it then keeps them on every passphrase of this command."
+    )
+}
+
+/// The words of every note of errata E157 that no other line holds.
+const EDGE_NOTE_WORDS: &str = "began or ended with spaces";
+
+/// The words of errata E157's note on a passphrase that is made.
+const EDGE_MADE_WORDS: &str = "passphrase begins or ends with spaces";
+
+/// The arguments of a reading verb on `card_text`, seeds at the prompt.
+fn read_args(verb: &str, card_text: &str) -> Vec<String> {
+    let mut a = s(&[verb, card_text, "--seeds", "-"]);
+    if verb != "verify" {
+        a.extend(s(&["--height", "300000", "--time", "1700000000"]));
+    }
+    if verb == "member" || verb == "address" {
+        a.extend(s(&["--accept-tip", "--epoch", "0", "--slot", "0"]));
+    }
+    if verb == "address" {
+        a.extend(s(&["--index", "0"]));
+    }
+    a
+}
+
+/// Errata E157: every reading verb, by every road, removes the characters
+/// at a passphrase's ends and says so once; with `--passphrase-exact` it
+/// takes them; one that holds nothing else is refused (exit 8).
+#[test]
+fn pp_rv_edge_strips_by_every_road() {
+    let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR"))
+        .join(format!("pp_rv_edge_{}", std::process::id()));
+    std::fs::create_dir_all(&dir).expect("mkdir");
+    let path = dir.join("passphrase");
+    let seeds = format!("{SEED_A}\n{SEED_Z}\n\n");
+    let fp = card("CARD_FP");
+    let run = |verb: &str, road: (&str, &str), pass: &str, exact: bool| {
+        let mut a = read_args(verb, &fp);
+        let mut stdin = seeds.clone();
+        a.push(road.0.to_owned());
+        if road.1 == "1=" {
+            std::fs::write(&path, format!("{pass}\n")).expect("write");
+            a.push(format!("1={}", path.display()));
+        } else {
+            a.push(road.1.to_owned());
+            stdin.push_str(&format!("{pass}\n"));
+        }
+        if exact {
+            a.push("--passphrase-exact".to_owned());
+        }
+        run_mr(&a, stdin.as_bytes())
+    };
+    let shown = dir.display().to_string();
+    for verb in ["verify", "member", "address", "export"] {
+        for (road, source) in [
+            (("--passphrase-stdin", "1"), "`--passphrase-stdin 1`"),
+            (("--passphrase-stdin", "a"), "`--passphrase-stdin A`"),
+            (("--passphrase-file", "1="), "`--passphrase-file 1`"),
+            (("--passphrase-file", "1=-"), "`--passphrase-file 1`"),
+        ] {
+            for pass in [
+                "TREZOR ",
+                "\t TREZOR",
+                "TREZOR\u{feff}",
+                "\u{3000}TREZOR\u{a0}",
+            ] {
+                let o = run(verb, road, pass, false);
+                let at = format!("{verb} {road:?} {pass:?}");
+                assert_eq!(o.rc, 0, "{at}: {}", o.err);
+                assert_eq!(
+                    o.err.matches(&edge_note(source)).count(),
+                    1,
+                    "{at}: {}",
+                    o.err
+                );
+                assert_eq!(o.err.matches(EDGE_NOTE_WORDS).count(), 1, "{at}: {}", o.err);
+                assert!(!o.err.contains("TREZOR"), "{at}: {}", o.err);
+                assert!(!o.err.contains(&shown), "{at}: {}", o.err);
+                let o = run(verb, road, pass, true);
+                assert_eq!(o.rc, 1, "{at} exact: {}", o.err);
+                assert!(!o.err.contains(EDGE_NOTE_WORDS), "{at}: {}", o.err);
+            }
+            let o = run(verb, road, "   ", false);
+            let at = format!("{verb} {road:?}");
+            assert_eq!(o.rc, 8, "{at}: {}", o.err);
+            let line = format!(
+                "mr: the passphrase from {source} held only spaces, tabs or a byte-order mark. To use them as the passphrase, give --passphrase-exact; for no passphrase, leave out {source}."
+            );
+            assert!(o.err.contains(&line), "{at}: {}", o.err);
+            assert!(o.out.is_empty(), "{at}: {}", o.out);
+        }
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// Errata E157: two passphrases of one run, one of them with a space that is
+/// meant: `create` says so for that seed alone, and a reading run that does
+/// not give the flag names that seed alone.
+#[test]
+fn pp_rv_edge_two_passphrases() {
+    let (mut a, _) = card_inputs("CARD_NOFP");
+    let at = a.iter().position(|w| w.starts_with("@1=")).expect("@1");
+    a[at] = "@1=[92aaecaf/270028'/1'/1']tpubDDnzSbBaxuoRj4AXaYZ3Wu5uMkMu32ddTQ9movRwc1ioaUuFg23JS7GctjQDVjTheFQJk5WDTdB5KD1xRrw25pZxtUTBNAy9iAxXaMXb78A".to_owned();
+    let at = a.iter().position(|w| w == "1=-").expect("1=-");
+    a.splice(at + 1..at + 1, s(&["--passphrase", "2=-"]));
+    a.push("--passphrase-exact".to_owned());
+    let stdin = format!("{SEED_A}\n{SEED_Z}\n\nTREZOR\nTREZOR\nx \nx \n");
+    let o = run_mr(&a, stdin.as_bytes());
+    assert_eq!(o.rc, 0, "{}", o.err);
+    assert_eq!(o.err.matches(EDGE_MADE_WORDS).count(), 1, "{}", o.err);
+    let line = "note: seed 2's passphrase begins or ends with spaces, tabs or a byte-order mark. Write that down with it. Every mr command that reads it needs --passphrase-exact; without that flag mr removes those characters, and another wallet opens.";
+    assert_eq!(o.err.matches(line).count(), 1, "{}", o.err);
+    let mut a = s(&["address", &card_from(&o.out)]);
+    a.extend(s(&[
+        "--epoch",
+        "0",
+        "--slot",
+        "0",
+        "--index",
+        "0",
+        "--height",
+        "300000",
+        "--time",
+        "1700000000",
+        "--seeds",
+        "-",
+        "--passphrase-stdin",
+        "1",
+        "--passphrase-stdin",
+        "2",
+        "--accept-unconfirmed-seeds",
+    ]));
+    let o = run_mr(&a, format!("{SEED_A}\n{SEED_Z}\n\nTREZOR\nx \n").as_bytes());
+    assert_eq!(o.rc, 0, "{}", o.err);
+    assert_eq!(o.err.matches(EDGE_NOTE_WORDS).count(), 1, "{}", o.err);
+    assert!(
+        o.err.contains(&edge_note("`--passphrase-stdin 2`")),
+        "{}",
+        o.err
+    );
+}
+
+/// Errata E157: the flag changes nothing about an empty value's refusal.
+#[test]
+fn pp_rv_exact_with_an_empty_passphrase() {
+    let mut a = read_args("verify", &card("CARD_FP"));
+    a.extend(s(&["--passphrase-stdin", "1"]));
+    let stdin = format!("{SEED_A}\n{SEED_Z}\n\n\n");
+    let without = run_mr(&a, stdin.as_bytes());
+    a.push("--passphrase-exact".to_owned());
+    let with = run_mr(&a, stdin.as_bytes());
+    assert_eq!(without.rc, 2, "{}", without.err);
+    assert_eq!(with.rc, without.rc, "{}", with.err);
+    assert_eq!(with.err, without.err);
+}
+
+/// The commands in backquotes of `text` that begin with `start`.
+fn quoted_commands(text: &str, start: &str) -> Vec<String> {
+    text.split('`')
+        .filter(|t| t.starts_with(start))
+        .map(str::to_owned)
+        .collect()
+}
+
+/// The commands that `member --for-spend`, `export` and `address` print on
+/// the card `name` for the seeds `SEED_A` (passphrase `pass`, typed with
+/// `--passphrase-exact`) and `SEED_Z`: the `mr verify` command of each, the
+/// recipe's two `mr member` commands and `export`'s spend line. Each comes
+/// with its verb's name.
+fn printed_by_the_read_verbs(name: &str, stdin: &[u8]) -> Vec<(&'static str, String)> {
+    let card_text = card(name);
+    let mut out = Vec::new();
+    for verb in ["member", "export", "address"] {
+        let mut a = s(&[verb, &card_text]);
+        a.extend(s(&["--height", "300000", "--time", "1700000000"]));
+        if verb != "export" {
+            a.extend(s(&["--epoch", "0", "--slot", "0"]));
+        }
+        match verb {
+            "member" => a.push("--for-spend".to_owned()),
+            "address" => a.extend(s(&["--index", "0"])),
+            _ => {}
+        }
+        a.extend(s(&[
+            "--seeds",
+            "-",
+            "--passphrase-stdin",
+            "1",
+            "--passphrase-exact",
+            "--accept-unconfirmed-seeds",
+        ]));
+        let o = run_mr(&a, stdin);
+        assert_eq!(o.rc, 0, "{verb}: {}", o.err);
+        let verify = quoted_commands(&o.err, "mr verify MR1_CARD ");
+        assert_eq!(verify.len(), 1, "{verb}: {}", o.err);
+        out.push((verb, verify[0].clone()));
+        if verb == "member" {
+            let recipe = quoted_commands(&o.err, "mr member ");
+            assert_eq!(recipe.len(), 2, "{}", o.err);
+            out.extend(recipe.into_iter().map(|c| (verb, c)));
+        }
+        if verb == "export" {
+            let spend: Vec<String> = o
+                .out
+                .lines()
+                .filter(|l| l.contains("--for-spend --epoch EPOCH --slot SLOT --height HEIGHT"))
+                .filter_map(|l| l.find("mr member ").map(|i| l[i..].to_owned()))
+                .collect();
+            assert_eq!(spend.len(), 1, "{}", o.out);
+            out.push((verb, spend[0].clone()));
+        }
+    }
+    out
+}
+
+/// Errata E157, run what you print: every printed command that types a seed
+/// whose passphrase has an edge carries `--passphrase-exact` once, and run
+/// as printed opens the wallet; no other printed command carries it.
+#[test]
+fn pp_rv_exact_printed_commands_open_the_wallet() {
+    // (a) One seed's passphrase has an edge.
+    let stdin = format!("{SEED_A}\n{SEED_Z}\n\nTREZOR \n");
+    let args = ["".to_owned(), card("CARD_NOFP_EDGE")];
+    let commands = printed_by_the_read_verbs("CARD_NOFP_EDGE", stdin.as_bytes());
+    assert_eq!(commands.len(), 6, "{commands:?}");
+    for (verb, cmd) in commands {
+        assert_eq!(
+            cmd.matches("--passphrase-stdin 1 --passphrase-exact")
+                .count(),
+            1,
+            "{verb}: {cmd}"
+        );
+        assert_eq!(
+            cmd.matches("--passphrase-exact").count(),
+            1,
+            "{verb}: {cmd}"
+        );
+        let v = run_mr(&fill_printed(&cmd, &args, K0E), stdin.as_bytes());
+        assert_eq!(v.rc, 0, "{verb}: {cmd}\n{}\n{}", v.out, v.err);
+        assert!(!v.err.contains(EDGE_NOTE_WORDS), "{verb}: {}", v.err);
+    }
+    // (b) Two seatings: only the line that types that seed carries the flag.
+    let card_text = card("CARD_AA_EDGE");
+    let mut a = s(&["export", &card_text]);
+    a.extend(s(&[
+        "--height",
+        "300000",
+        "--time",
+        "1700000000",
+        "--seeds",
+        "-",
+        "--passphrase-stdin",
+        "2",
+        "--passphrase-exact",
+        "--accept-unconfirmed-seeds",
+    ]));
+    let o = run_mr(&a, format!("{SEED_AB}\n{SEED_A}\n\nTREZOR \n").as_bytes());
+    assert_eq!(o.rc, 0, "{}", o.err);
+    let stems: Vec<&str> = o.out.lines().filter(|l| l.contains("stem: ")).collect();
+    let spends: Vec<String> = o
+        .out
+        .lines()
+        .filter(|l| l.contains("--for-spend --epoch EPOCH --slot SLOT --height HEIGHT"))
+        .filter_map(|l| l.find("mr member ").map(|i| l[i..].to_owned()))
+        .collect();
+    let flags = "--seeds - --passphrase-stdin 1 --passphrase-exact";
+    for (what, lines) in [
+        ("stem", stems),
+        ("spend", spends.iter().map(String::as_str).collect()),
+    ] {
+        let (with, without): (Vec<&str>, Vec<&str>) = lines.iter().partition(|l| l.contains(flags));
+        assert_eq!(with.len(), 1, "{what}: {}", o.out);
+        assert_eq!(without.len(), 1, "{what}: {}", o.out);
+        assert_eq!(with[0].matches("--passphrase-exact").count(), 1, "{what}");
+        assert!(
+            !without[0].contains("--passphrase-stdin"),
+            "{what}: {}",
+            o.out
+        );
+        assert!(
+            !without[0].contains("--passphrase-exact"),
+            "{what}: {}",
+            o.out
+        );
+    }
+    let spend = spends.iter().find(|l| l.contains(flags)).expect("a line");
+    let v = run_mr(
+        &fill_printed(spend, &["".to_owned(), card_text.clone()], K0E),
+        format!("{SEED_A}\n\nTREZOR \n").as_bytes(),
+    );
+    assert_eq!(v.rc, 0, "{spend}\n{}\n{}", v.out, v.err);
+    assert!(!v.err.contains(EDGE_NOTE_WORDS), "{}", v.err);
+    // (c) No edge: the flag the run was given is on no printed command.
+    let stdin = format!("{SEED_A}\n{SEED_Z}\n\nTREZOR\n");
+    let commands = printed_by_the_read_verbs("CARD_NOFP", stdin.as_bytes());
+    assert_eq!(commands.len(), 6, "{commands:?}");
+    for (verb, cmd) in commands {
+        assert!(!cmd.contains("--passphrase-exact"), "{verb}: {cmd}");
+    }
+}
+
+/// The `create` run that makes the card `name` (the cache keeps only the card).
+fn create_run(name: &str) -> Out {
+    let (a, stdin) = card_inputs(name);
+    run_mr(&a, stdin.as_bytes())
+}
+
+/// Errata E157: the closing checklist's step of a seed whose passphrase has
+/// an edge adds the flag, and the checklist's `mr verify` command, run with
+/// both, opens the card.
+#[test]
+fn pp_rv_checklist_exact_step() {
+    let o = create_run("CARD_NOFP_EDGE");
+    assert_eq!(o.rc, 0, "{}", o.err);
+    assert!(
+        o.out.contains(
+            "adds `--passphrase-stdin N` and `--passphrase-exact`, N its position among the seeds that run types"
+        ),
+        "{}",
+        o.out
+    );
+    let cmd = quoted_commands(&o.out, "mr verify MR1_CARD --network signet --set-id ")
+        .into_iter()
+        .next()
+        .expect("the checklist's command");
+    let mut filled = fill_printed(&cmd, &["".to_owned(), card_from(&o.out)], K0E);
+    filled.extend(s(&["--passphrase-stdin", "1", "--passphrase-exact"]));
+    let v = run_mr(
+        &filled,
+        format!("{SEED_A}\n{SEED_Z}\n\nTREZOR \n").as_bytes(),
+    );
+    assert_eq!(v.rc, 0, "{cmd}\n{}\n{}", v.out, v.err);
 }

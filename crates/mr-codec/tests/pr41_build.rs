@@ -302,6 +302,7 @@ fn pr41_placeholder_passphrase_holder() {
             closed_holder: false,
             loose_holder: true,
             zero_seats: Vec::new(),
+            exact: false,
         }],
     );
     assert_eq!(
