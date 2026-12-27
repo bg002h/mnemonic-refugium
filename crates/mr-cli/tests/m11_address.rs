@@ -1044,3 +1044,54 @@ fn m11_address_tie_keyed_card() {
         ),
     );
 }
+
+/// Any epoch within an heir's default scan is handed out: the chooser of a wallet program relies on it.
+#[test]
+fn m11_address_every_epoch_a_wallet_program_offers() {
+    let fx = Fx::new(OH);
+    let sd = seeds(&fx, &[0, 1]);
+    let ask = |e: &str, h: &str, t: &str, rest: &[&str]| {
+        let mut a = args("address", &fx.strings(), &[]);
+        a.extend(testnet());
+        let own = [
+            "--epoch",
+            e,
+            "--slot",
+            "0",
+            "--index",
+            "0",
+            "--seeds",
+            &sd,
+            "--height",
+            h,
+            "--time",
+            t,
+            "--min-lead",
+            "180",
+        ];
+        a.extend(own.iter().chain(rest).map(|s| (*s).to_owned()));
+        mr(&a)
+    };
+    let far = ("1000000", "1900000000");
+    let near = ("1250000", "2050000000");
+    let past = ("1260001", "2056000000");
+    let mut seen = std::collections::BTreeSet::new();
+    for e in ["0", "1", "2", "3"] {
+        let o = ask(e, far.0, far.1, &[]);
+        code(&o, 0);
+        assert!(
+            seen.insert(o.stdout.clone()),
+            "epoch {e}: an address of its own"
+        );
+    }
+    for (h, t) in [near, past] {
+        let o = ask("0", h, t, &[]);
+        code(&o, 8);
+        has(&o, "override: --accept-deadline");
+        code(&ask("0", h, t, &["--accept-deadline"]), 0);
+        code(&ask("1", h, t, &[]), 0);
+    }
+    let o = ask("20", far.0, far.1, &["--accept-deadline"]);
+    code(&o, 8);
+    has(&o, "override: --beyond-horizon");
+}

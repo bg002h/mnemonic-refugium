@@ -32625,6 +32625,11 @@ register the `-tr` members
   lines after its own open-row line (E53 M-v, below).
   On a card whose hot seat is filled, a run without it prints `member`'s
   one-line reminder above.
+  `--epoch` is the holder's choice: `mr address` hands out every epoch of
+  the card up to the hand-out limit of section 6 (*Members beyond the
+  heir's default scan*), and with `--accept-deadline` also one whose
+  deadline is near or past; a wallet program may let its user pick (test
+  `m11_address_every_epoch_a_wallet_program_offers`).
 - `mr current <mr1> [--card <mr1> …] --height H --time T --lead L [--slot S]
   [--min-lead L] [--beyond-horizon] [--accept-tip]` — the nearest epoch whose every absolute lock, in
   slot S (default 0), is at least L away, each kind in its own units. L is

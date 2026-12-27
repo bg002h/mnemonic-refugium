@@ -609,6 +609,7 @@
 ["m10a_seeds_ms1_bip93_refused", "printed"]
 ["m10a_tie_mismatch_verify_fails", "printed"]
 ["m11_address_compromised_hot_off_row_refused", "printed"]
+["m11_address_every_epoch_a_wallet_program_offers", "not printed"]
 ["m11_address_migrating_current_accept_tip", "printed"]
 ["m11_address_migrating_current_canonical_strings", "printed"]
 ["m11_address_migrating_current_chunked", "printed"]
