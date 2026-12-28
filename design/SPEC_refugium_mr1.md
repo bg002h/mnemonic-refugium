@@ -22685,7 +22685,10 @@ network, a usage error, exit 2, as printed):
   swept or dropped shapes: a carried shape's funds are this card's, and
   the old card finds them too."
   "5. Until step 2 holds, a migration (§7a) of a swept shape stays inside
-  set <old set id>, never moving into this card."
+  set <old set id>, never moving into this card. That is for a routine
+  change only: if a seed of set <old set id> may be in other hands, do
+  not wait for step 2 and move nothing inside set <old set id>: sweep at
+  once, as `mr procedure a-seed-plate-or-signer-is-stolen` step 3 says."
   Then **AT14**: "old set <old set id>, replaced by <d>: take no address
   from it; keep until `mr export` with the whole chain finds nothing in
   its swept or dropped shapes" (the label for the old cards and plates,
@@ -24555,7 +24558,8 @@ the next runs):
      card <d> has no seat @<i>; its seats are <list>", <d> the positional
      card's digest and <list> its card seats ascending, joined as a list;
    - `hot` (plain or with `--destroyed`) on a card with no hot seat
-     (**AT79**): "`hot`: this card has no hot seat; name the signer by
+     whose bundle list names no hot child (**AT79**; an addendum's: its
+     base card's list; errata E160): "`hot`: this card has no hot seat; name the signer by
      the seat whose seed it held, as `signer@<i>`";
    - a seat ITEM (`@<i>`, `ms1@<i>`, `signer@<i>`, plain or with
      `--destroyed`) naming the hot seat `@<h>` (review r5 M-3): "`<item>`:
@@ -24567,7 +24571,38 @@ the next runs):
      positional card has and that is not the hot parent's: "`<item>`:
      letter <L> fills no seat of this card and is not the hot seat's
      parent; name a seat as `@<i>`, `ms1@<i>` or `signer@<i>`, or the hot
-     device as `hot`"; a letter a cold seat has: "`<item>`: letter <L> is
+     device as `hot`"; or, first, when the letter is a seat's on another
+     card given (errata E160; the first such card in the order given, a
+     cold seat's before the hot child's before the hot parent's):
+     "`<item>`: letter <L> fills no seat of this card, but it is seat
+     @<i>'s on card <d>, so coins there may still need it or be at risk
+     from it: run this again with card <d> first, naming it `<name>`,
+     with each other item and `--held` by that card's seats and every
+     other card with `--card`. If you named anything that card <d> does
+     not have, make a second run with this card first, without `<item>`,
+     and do what both runs say, but send no sweep to a card that is in
+     the sweep order of either run, and make one successor only: it
+     replaces every seat that either run says to replace", <name> `<item>`
+     with seat @<i> in place of the letter (the hot child's: "it is the
+     hot seat @<h>'s child's", <name> `hot`; its parent's, when that
+     parent fills no cold seat: "it is the hot seat @<h>'s parent's",
+     <name> `<item>`); or, when the bundle list of a card given names a
+     wallet of seed <L> (*Listed wallets*, errata E160; a `held` entry
+     names no letter), "`<item>`: letter <L> fills no seat of this card,
+     but the cards given list <wallets>: whoever holds seed <L> can spend
+     it now, it needs no other key. Unless you know that nobody else can
+     have it, sweep it at once, with a signer or wallet program that was
+     never at the scene, to a destination `mr procedure
+     a-seed-plate-or-signer-is-stolen` step 3 names; no shape of a
+     card given uses seed <L>: if you named anything else, run this again
+     without `<item>`" (for several wallets "them" and "they need" in
+     place of "it" and "it needs"); the plain form and this one are each
+     followed, when a card given replaced a card that is not given (the
+     first such card in the order given), by "; card <d> replaced card
+     <p>, which is not given: <L> may be a seat's letter, or the hot
+     seat's parent's, on it or on an older card of this set. Run this
+     again with card <p> and every older card of this set as well, each
+     with `--card`"; a letter a cold seat has: "`<item>`: letter <L> is
      seat @<i>'s: name it as `@<i>`, `ms1@<i>` or `signer@<i>`"; the hot
      child's letter (review r5 M-3): "`<item>`: letter <L> is the hot seat
      @<h>'s child: name the hot device, or any device or backup synced
@@ -24598,6 +24633,19 @@ card `c`:
   (AT40). Privacy items (`mk1@<i>`, `card`, `journal`) add nothing.
 - **The compromised shapes**: each shape of `c` that uses a seat of
   `T_c`.
+- **Listed wallets** (errata E160): the single-sig wallets that a card's
+  bundle list names (§3 *Bundle list*) and that whoever holds a plain
+  item's seed spends with no other key. The **stolen letters** are the
+  letters of the seeds the plain items name (`root`: every letter in
+  `--root-letters`). Over the cards given, in the order given, a card
+  given twice read once, each entry in its list's order: an account
+  entry of a stolen letter; a `held` entry, once for each stolen letter,
+  ascending; and a child entry whose parent letter is a stolen letter,
+  or, when `hot` is plain, whose child is the positional card's (the
+  child entry of its bundle list, an addendum's its own base card's, else
+  its live base card's). Each wallet once. A listed wallet is written
+  <wallet>: "BIP <purpose> account <n> of seed <L>", or "the hot wallet
+  that is child <len>/<index> of seed <P>".
 - **Carriers** (for `--destroyed`; walk J-E9,
   J-E11; J3-OPEN Q4, option D). A seed's **plates** are: for a
   root-made seed, the root plate, and its own ms1 plate only when an
@@ -24616,6 +24664,18 @@ card `c`:
   has no carrier left, `hot` is given with `--destroyed`, and `@<h>` is
   not in `--held` (`@<h>` in `--held` says the runner holds the hot
   child's seed: the hot seat keeps that carrier; review r1 I-1).
+  A seed is **missing** (errata E161) when every plate of it is named,
+  plain or with `--destroyed`, a `signer@` item naming it is given,
+  plain or with `--destroyed`, no seat it fills other than the hot seat
+  is in `--held`, and it has not no carrier left: a copy may still turn
+  up, but none is at hand. A plain `@` item says that some carrier of
+  the seed is gone and not which: it stands for the plates and the
+  signer that no item of their own names, and only when a carrier of
+  that seed is given with `--destroyed`. A seat whose seed is missing is
+  **missing**, unless it is in `--held`; the hot seat is missing when its
+  parent seed is missing or has no carrier left, `hot` is given, plain
+  or with `--destroyed`, `@<h>` is not in `--held`, and it is not gone.
+  The **surviving seats** are the seats neither gone nor missing.
 - **Paths.** A shape's paths are read as `member --for-spend` reads them
   (`member_key_sets`, the minimal signing sets of each spending path of
   a member), at **every member (0, s), s each slot of the shape**: any
@@ -24633,9 +24693,12 @@ card `c`:
   members (0, s). For the surviving seats (AT43) and for <U> (AT48 and
   its `With <letters>` clause), it is read instead at the members (e_s,
   s), s each slot of the shape, e_s the lowest epoch at which every
-  absolute lock of member (e, s) is unreached at the tip; e ranges over
+  absolute lock of member (e, s) is unreached at the tip, but for the
+  locks that the slot's row sets by `open` (§5): those stand at their
+  kind's minimum at every epoch and are not asked for, so a slot with
+  no other absolute lock has e_s = 0 (errata E159); e ranges over
   the slot's valid members (§5 *Member (e, s) is valid*), and when none
-  has every absolute lock unreached, e_s is the slot's last valid epoch
+  has every such lock unreached, e_s is the slot's last valid epoch
   E_s (a lock is reached as §6 *Ranges and bounds* defines it, as
   `member --for-spend` reads it, §7: a height lock equal to `--height`
   is reached and a time lock equal to `--time` is not (BIP 113; E102);
@@ -24646,7 +24709,7 @@ card `c`:
   J3-OPEN-R1 Q3, option D; review r2
   I-3). A deposit at another epoch opens at another time: after the
   first AT43 or AT48 line that a valid member (e, s), e ≠ e_s, could
-  change, print once, right after that line (so before AT48's "E and S" line when "E and S"
+  change, print once, right after the lines of that line's shape (so before AT48's "E and S" line when "E and S"
   has not printed yet; review r2 N-2), "a deposit at another epoch may
   open sooner or later: run `mr member <c's strings> --network <net> --shape <k>
   --epoch E --slot S --for-spend --height H --time T --seeds
@@ -24691,19 +24754,37 @@ card `c`:
   option D): a relative lock counts from each deposit's confirmation
   (§7a step (1)), so a deposit older than it has already waited it out,
   and the verdict, the sweep order and AT48 take that oldest deposit's
-  case. A path with wait 0 is open **now** when it has no relative lock,
+  case. Of two paths of one wait the relative parts are still compared,
+  the shorter first (errata E158). A path with wait 0 is open **now** when it has no relative lock,
   and **now to old deposits** when it has one: open to every deposit
   older than <n> blocks (a time lock: <d> days, `v · 512 s` rounded down
   to days, as the openings round). A seat set's **opening on a shape**
-  is the opening of the path it signs with the least wait (ties: a path
-  with no relative lock first, then the lower slot, then the path's
-  order in `member_key_sets`); it has none when it signs no path of the
-  shape.
+  is the opening of the path it signs with the least wait (ties: the
+  path with the shortest relative lock, a path with none first, 600 s a
+  block and 512 s a time unit, then the lower slot, then the path's
+  order in `member_key_sets`; errata E158); it has none when it signs no
+  path of the shape. Its **further openings** (errata E158) are, in the
+  same order, the openings of the other paths it signs, one for each
+  form, without each one that another of its openings **precedes**: is
+  no later than for every deposit, its absolute part being none, or on
+  the same axis and no later, and its relative part none, or of the same
+  kind and no longer. A height and a time, and a lock in blocks and one
+  in time units, are not compared, so both openings are printed. Who
+  signs an opening is not compared either: of two paths the same seats
+  sign, the later one is left out also when fewer of them sign it.
+- **Slot by slot** (errata E159). The surviving seats' openings (AT43)
+  and <U>'s (AT48) are read at each slot of the shape on its own, a slot
+  with no valid member left out, since the locks of a shape's paths and
+  the paths themselves can differ from slot to slot. Slots whose line
+  would read the same are one group. A shape with one group is written
+  <shape>, as ever; with several, one line prints for each group, in the
+  order of its lowest slot, with "<shape>, slot <s>" or "<shape>, slots
+  <s> and <s>" (joined as a list) in place of <shape>.
 - **The sweep order**: the compromised shapes of every card given, by
-  `T_c`'s opening on the shape, least wait first (ties: a shape on which
-  `T_c`'s opening is now before one on which it is now to old deposits,
-  then the card's order, then the shape number), those `T_c` has no
-  opening on last.
+  `T_c`'s opening on the shape, least wait first (ties: the shorter
+  relative lock first, none before any, 600 s a block and 512 s a time
+  unit (errata E158), then the card's order, then the shape number),
+  those `T_c` has no opening on last.
 - **The live chain's seats.** Seat numbers are card seats of the chain
   (§5d). The **compromised seats** are the card seats of the live chain
   (the live base card and each live addendum given) in `T_c` of the card
@@ -24736,6 +24817,23 @@ AT46's destroyed form, AT51) the same words. <ids> are display ids, as
    ascending, joined as a list), or, for `--held none`, "you hold no
    seat of this card".
 4. **The verdict, leading** (walk J-E1), when a plain item is given:
+   - When a listed wallet exists (**AT91**, errata E160), before every
+     line below: "EMERGENCY. Whoever holds <what> can spend <wallets> now
+     without anyone else: it needs no other key. Sweep it first, with a
+     signer or wallet program that holds its seed and was never at the
+     scene, to a destination `mr procedure
+     a-seed-plate-or-signer-is-stolen` step 3 names, and take no address
+     of it again. If you do not hold its seed, tell its holder at once.",
+     <wallets> each listed wallet's <wallet>, joined as a list (several:
+     "they need", "them" and "their" in place of "it needs", "it" and
+     "its"); then "If you do not sweep today, …" (below), which then
+     prints here and not again; then, for each listed hot child
+     (**AT92**), "see what <wallet> holds with `<scan>` (at its seeds
+     prompt, HOT_CHILD_WORDS), <glosses>. For a new hot wallet let the
+     phone make its own new seed for now, and never use child
+     <len>/<index> of seed <P> again.", <scan> and <glosses> the scan
+     command and its words of §7a *The cheap hot wallet*. In the lines
+     below "Sweep <shape> first." then reads "Sweep <shape> next.".
    - When `T_c` has an opening of wait 0 on some compromised shape of some
      card (**AT38**; J3-OPEN Q3, option D; any opening of `T_c` is
      urgent, owner ruling 2026-11-24, errata E103): for the first such shape in
@@ -24752,7 +24850,10 @@ AT46's destroyed form, AT51) the same words. <ids> are display ids, as
      "<Shape> opens to them <opening>." (<Shape> is <shape> with a capital
      S; <opening> the opening above, here always with an absolute part:
      "at height <h>" or "at height <h>, and <n> blocks after each
-     deposit", or their time-axis forms). <spend> is <shape> when `T_c`'s
+     deposit", or their time-axis forms). Right after the line of a shape,
+     in this form and the next, one line for each further opening of `T_c`
+     on it (errata E158): "<Shape> also opens to them <opening>, for each
+     deposit for which that comes sooner." <spend> is <shape> when `T_c`'s
      opening on it is now, and "every deposit to <shape> older than <n>
      blocks" (a time lock: "older than <d> days") when it is now to old
      deposits. <letters> are the letters (the seat map's; the hot seat's
@@ -24784,11 +24885,13 @@ AT46's destroyed form, AT51) the same words. <ids> are display ids, as
      to them if possible."
    - Otherwise, when `T_c` has no opening on any shape (**AT39**): "Not
      an emergency today. Whoever holds <what> cannot spend any shape
-     alone."
-5. **AT43** per shape, when a `--destroyed` item leaves a seat gone
-   (walk J-E11; review r4 M-4): for each shape of each card given that
-   uses a gone seat, in the cards' order then shape order, by the
-   opening on it of the seats not gone (the surviving seats):
+     alone.", its first sentence left out when AT91 printed (errata
+     E160).
+5. **AT43** per shape, when a seat is gone or missing
+   (walk J-E11; review r4 M-4; errata E161): for each shape of each card
+   given that uses a gone or missing seat, in the cards' order then shape
+   order, slot by slot (*Slot by slot*), by the opening on it of the
+   surviving seats:
    "<shape>: still spendable now by <letters> (its <path> path)"; or
    "<shape>: frozen until height <h>, then spendable by <letters> (its
    <path> path)" (time axis: "frozen until time <t> (≈ <date>)"); or
@@ -24796,7 +24899,28 @@ AT46's destroyed form, AT51) the same words. <ids> are display ids, as
    <path> path)" (a time lock: "<d> days after each deposit"); or, a
    path with both, "<shape>: frozen until height <h>, then spendable by
    <letters> <n> blocks after each deposit (its <path> path)"; or
-   "<shape>: never spendable again: its funds are lost". <letters> as
+   "<shape>: never spendable again: its funds are lost". After the line,
+   one line for each further opening (errata E158): "<shape>: also opens
+   <opening>, by <letters> (its <path> path), for each deposit for which
+   that comes sooner". When the shape uses a missing seat and the
+   openings of the surviving seats with some of that shape's missing
+   seats would have other forms (errata E161), the line begins "unless
+   <found>, ", and in place of "never spendable again" it reads "unless
+   <found>, the seeds you have left can never spend <shape> again: look
+   for it now, and send nothing more to <shape>" ("look for them now"
+   unless <found> names one seed). <found> names the smallest sets of
+   missing seeds that would do (each set whose openings have other forms
+   and of which no smaller part would do): "a missing copy of <L> is
+   found" (several sets of one seed: "a missing copy of <L> or <M> is
+   found"), "missing copies of <L> and <M> are found" (several such
+   sets: "missing copies of <L> and <M>, or of <L> and <N> are found"),
+   the first kind before the second and joined by " or " when there are
+   both. A missing hot seat's seeds are its parent <P>, when that seed is
+   missing, and then its child, written "<X> (<P>'s hot child)". With
+   more than four missing seeds on the shape, or more than three sets of
+   two or more, <found> is "enough missing copies of <list> are found",
+   <list> all of them, by their lowest seat; with more than four, only
+   all of them together are tried. <letters> as
    AT38's, within the surviving seats; <path> that path's keys in the
    shape summary's words (§7 `address`, *A path in words*: "B", "2 of
    {B, C, F}"). Then, for each shape that prints the first form, in the
@@ -24829,13 +24953,27 @@ AT46's destroyed form, AT51) the same words. <ids> are display ids, as
    seat @<i> is not gone (seat <others> also has letter <L> but may hold
    another seed: holding that one does not count)", <others> those seats
    ("@<j>"; for several, "seats @<j> and @<k> also have"). A
+   missing seat prints the same line after the gone ones, "counted as
+   missing" in place of "counted as gone", "and <L> is not missing" (or
+   "and seat @<i> is not missing") in place of "and <L> is not gone", and
+   <why> "every plate of it and a signer holding it are named here as
+   lost, stolen or destroyed" (a root-made seed whose own ms1 plate no
+   `ms1@` item named: "its root plate and a signer holding it are named
+   here as lost, stolen or destroyed, and `mr` cannot see whether a kit
+   holds its own ms1 plate (the creator's kit holds none; a kit other
+   than the creator's whose role lists <L> does)"), with the
+   `--root-letters` words as above (errata E161); a missing hot seat, last: "seat @<h> (hot): counted as
+   missing: every plate of its parent <P>, a signer holding it, and the
+   hot device are named here as lost, stolen or destroyed; whoever still
+   holds the hot child's own ms1 plate runs this again <rerun>, and the
+   hot seat is not missing". A
    gone hot seat prints, after the gone card seats' lines: "seat @<h>
    (hot): counted as gone: its parent <P>'s plates and a signer holding
    it, and the hot device, are destroyed; whoever still holds the hot
    child's own ms1 plate runs this again <rerun>, and the hot seat is
    not gone", <rerun> as above with `@<h>` (review r1 I-1). When a
    `--destroyed`
-   item is given and no seat is gone: "no seat is left without a plate
+   item is given and no seat is gone or missing: "no seat is left without a plate
    or signer: every shape spends as before". **AT44**, under any
    `--destroyed` item, next: "`--destroyed`: if anyone could have reached
    <what> before it was destroyed, run again without `--destroyed`",
@@ -24845,7 +24983,10 @@ AT46's destroyed form, AT51) the same words. <ids> are display ids, as
    child" (when `@<h>` is not in <R>: its parent seed has a carrier left
    and is not compromised); when `@<h>` is in <R>: "the hot device is
    gone: the successor's new hot child replaces it (below)" (review r1
-   I-2); `mk1@<i>`,
+   I-2); on a card with a hot child and no hot seat (errata E160) the
+   first of these, or, when <P>'s seed is compromised or has no carrier
+   left, "the hot device is gone: set up a new hot wallet on a new device
+   from a new seed, never <P>'s same child"; `mk1@<i>`,
    "`mk1@<i>`: make a copy from another kit"; `card`, "`card`: make a
    copy from another kit"; `journal`, "`journal`: rewrite it from your
    kit notes and cards".
@@ -24854,9 +24995,13 @@ AT46's destroyed form, AT51) the same words. <ids> are display ids, as
    parent seed is compromised, or `hot` is named plain: "your hot wallet's seed
    is a child of <P>: sweep it first; it needs no other key", <P> the hot
    entry's parent letter.
-7. **The sweep order**, when a compromised shape exists: "sweep order:
-   <list>", each compromised shape as <shape>, in the sweep order,
-   joined as a list.
+7. **The sweep order**, when a compromised shape or a listed wallet
+   exists: "sweep order: <list>", first each listed wallet as <wallet>
+   (errata E160), then each compromised shape as <shape>, in the sweep
+   order, joined as a list. Right after it (**AT93**, errata E162): "send
+   every sweep to a destination `mr procedure
+   a-seed-plate-or-signer-is-stolen` step 3 names, never to an address of
+   a wallet in this sweep order or of a card with a shape in it".
 8. For plain items: **AT41** then **AT42**, the recommended branch first
    (owner, walk J-E8; O20, O27):
    - **AT41**: "Treat as stolen (recommended): take no address from
@@ -24868,7 +25013,9 @@ AT46's destroyed form, AT51) the same words. <ids> are display ids, as
      seed), AT41 reads instead: "Treat as stolen (recommended): take no
      address from shapes <ids> and sweep in the order above; no seat of
      the live chain uses <what>, so no successor is needed" (review r1
-     I-3).
+     I-3). With no compromised shape (<ids> empty: only listed wallets)
+     both leave out "take no address from shapes <ids>" and the "," or
+     "and" after it (errata E160).
    - **AT42**, one line per plain item, in the order given: "If you are
      certain no one has <what>: " followed by: for `ms1@<i>` or `@<i>`,
      "engrave a new ms1 plate of <L> from a signer that shows its words,
@@ -24882,7 +25029,14 @@ AT46's destroyed form, AT51) the same words. <ids> are display ids, as
      `hot` alone), else "set up the hot wallet on a new device from the
      successor's new hot child (below), never <P>'s same child" (the run
      also compromises the parent, or its seed has no carrier left:
-     review r1 I-2; J3-OPEN-R1 Q1, option A); for `root`, "keep the
+     review r1 I-2; J3-OPEN-R1 Q1, option A), or, on a card with a hot
+     child and no hot seat, in that second case "set up a new hot wallet
+     on a new device from a new seed, never <P>'s same child" (errata
+     E160); for a seat ITEM whose seed is missing or has no carrier left
+     (errata E161), in place of its form above, "no plate or signer of <L>
+     that `mr` knows of is left to make a new copy from: look for one, and
+     until you have it send nothing more to a shape that uses <L>; if you
+     find none, make a successor without <L>"; for `root`, "keep the
      root plate as lost only if you saw it destroyed: then run again with
      `--destroyed root`, and act now"; for `mk1@<i>`, `card` or
      `journal`, "nothing moves; write it in the journal". <what> is the
@@ -25129,12 +25283,15 @@ AT46's destroyed form, AT51) the same words. <ids> are display ids, as
   and run again for the successor's command", <d> that card, <p> the
   predecessor digest it names, and nothing else.
 
-**AT48, a compromised shape the runner cannot sweep in full now**
+**AT48, how the runner sweeps a compromised shape**
 (owner, walk J-A8; review r1 N1; review r8 M-3, its AT48 half; J3-OPEN
-Q2, option C′; J3-OPEN Q3, option D). For each compromised shape, in
-the sweep order, on which the seats in `--held` (the runner's seats,
-<U>; `@<h>` counted as J3-OPEN Q1's option B says) have no opening that
-is now (*What it computes*), one line:
+Q2, option C′; J3-OPEN Q3, option D; errata E159, E162). For each
+compromised shape, in the sweep order, slot by slot (*Slot by slot*), by
+the opening on it of the seats in `--held` (the runner's seats, <U>;
+`@<h>` counted as J3-OPEN Q1's option B says), one line:
+- when <U>'s opening on the shape is now (errata E162): "you can sweep
+  <shape> now with the seeds you hold, by its <path> path: sweep with
+  `mr member …`.", the command of the next form, and nothing more;
 - when <U>'s opening on the shape is now to old deposits: "you can
   sweep every deposit to <shape> older than <n> blocks now with the
   seeds you hold, by its <path> path, and each younger deposit once it
@@ -25149,12 +25306,15 @@ is now (*What it computes*), one line:
   --network <net> --shape <k> --epoch E --slot S --for-spend
   --compromised --height H --time T --seeds THEIR_SEEDS --keys KIT_PLATES
   KIT_SEAT_CHECKS <chain cards>`.";
+then, on the old-deposits form and the "cannot" form, for each further opening of <U>
+(errata E158): " Its <path> path also opens to you <opening>, for each
+deposit for which that comes sooner.";
 
-then, on either form, when a path of the shape whose opening is now
+then, on the same two forms, when a path of the shape whose opening is now
 could be signed by <U> together with seats not in <U>, not in `T_c` and
 not gone (*Carriers*): " With <letters> as well (from their holders or
 the estate), you can sweep all of it now by its <path> path." ("sweep
-it now" on the second form). Or, on the second form when neither clause
+it now" on the "cannot" form). Or, on the "cannot" form when no clause
 printed: " No path of it opens to the seeds you hold: tell the holders
 of its seats.".
 
@@ -25168,7 +25328,13 @@ in card seats: each set's letters joined as a list (§5d's join: "B and
 C", "B, C and F"), and, when several sets of that fewest size sign such
 a path, the sets in ascending order of their card seats (compared seat
 by seat, lowest first) joined by " or " (plan-owned erratum,
-J3-PLAN-OPEN Q8, option A). When 10 or more sets of that fewest size
+J3-PLAN-OPEN Q8, option A). The command prints in full in the first line of a shape
+that has one; a later line of the shape says "sweep with the `mr member`
+command above for <shape>" (errata E159). When only a "With <letters>"
+clause needs it, it prints after the shape's lines, on a line of its own
+(errata E162): "to sweep <shape> with them: run `mr member …` (at its
+seeds prompt, THEIR_SEEDS)", without `--seeds -` and the words after the
+command when <U> is empty. When 10 or more sets of that fewest size
 sign such a path, only the first 8 print, then " or one of <k> other
 sets of <d> seats" (" or one of <k> other seats" when <d> is 1), <d>
 that fewest size and <k> the number of the others, with thousands
@@ -25267,13 +25433,14 @@ passphrase", reworded (*Texts J3 retires*, below).
   --for-spend` also prints \"key @I alone spends\" for each key that
   spends alone."
   "3. Move each UTXO at risk at once, by a path the thief cannot use, in
-  the sweep order `mr lost-or-stolen` prints (your hot wallet first when
-  its parent seed is compromised: its seed is a child of that seed and
-  needs no other key), to (a) a shape of another card already in every
-  kit that uses no compromised seed, its address from `mr address` on
-  that card, or (c) a waypoint: a plain cold single-sig wallet of yours
-  outside every card, its address prepared before anything else. The
-  successor of step 4 is (b): it is ready only once it is in every kit."
+  the sweep order `mr lost-or-stolen` prints (first each single-sig wallet
+  the cards list for a compromised seed, such as your hot wallet when its
+  parent seed is compromised: it needs no other key), to (a) a shape of
+  another card already in every kit that uses no compromised seed, its
+  address from `mr address` on that card, or (c) a waypoint: a plain cold
+  single-sig wallet of yours outside every card, its address prepared
+  before anything else. The successor of step 4 is (b): it is ready only
+  once it is in every kit."
   "The waypoint seed must be fresh: made from nothing you hold, and never
   on your phone. Speed first; this seed is temporary. Use a signer's own
   generator if that signer was never stored with the stolen item;

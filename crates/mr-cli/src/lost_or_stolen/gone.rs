@@ -5,27 +5,29 @@
 use std::collections::BTreeSet;
 
 use mr_codec::card::Card;
-use mr_codec::lost::{Abs, At, Form, Held, Item, Opening, Rel, SeatRef, SeedAnalysis};
+use mr_codec::lost::{self, Abs, At, Form, Held, Item, Opening, Rel, SeatRef, SeedAnalysis};
 use mr_codec::lost_text;
 use mr_codec::seeds::and_list;
 
+use super::slots::{self, Reading};
 use super::{Out, Run};
 
 /// Step G: AT43 per shape, with the counted-as-gone lines (spec §5f *The
-/// triage*, item 5): on a run with a `--destroyed` item, when a seat of a
-/// card given is gone, each shape of each card that uses a gone seat (the
-/// cards' order, then shape order) by the opening of its card's surviving
-/// seats at the members (e_s, s), the older-epoch line (step H's) after the
-/// first such line that a valid member (e, s), e ≠ e_s, could change, the
-/// sweep lines, the successor line when its list is not empty, then the
-/// counted-as-gone lines; when no seat is gone, "no seat is left …".
+/// triage*, item 5): on a run with a `--destroyed` item or a missing seat,
+/// each shape of each card that uses a gone or missing seat (the cards'
+/// order, then shape order), slot group by slot group, by the openings of
+/// its card's surviving seats at the members (e_s, s), the older-epoch line
+/// (step H's) after the first such shape that a valid member (e, s), e ≠
+/// e_s, could change, the sweep lines, the successor line when its list is
+/// not empty, then the counted-as-gone and counted-as-missing lines; when no
+/// seat is gone or missing, "no seat is left …".
 pub(crate) fn at43(run: &Run, out: &mut Out) {
-    if run.destroyed.is_empty() {
+    let a = &run.analysis;
+    let none_missing = a.cards.iter().all(|ca| ca.missing.is_empty());
+    if run.destroyed.is_empty() && none_missing {
         return;
     }
-    let a = &run.analysis;
-    let input = run.input();
-    if a.cards.iter().all(|ca| ca.gone.is_empty()) {
+    if none_missing && a.cards.iter().all(|ca| ca.gone.is_empty()) {
         out.push(lost_text::NO_SEAT_GONE);
         return;
     }
@@ -35,21 +37,62 @@ pub(crate) fn at43(run: &Run, out: &mut Out) {
             continue;
         }
         let survivors = a.survivors(c);
+        let card = &run.cards[c];
         for (k, seats) in ca.shape_seats.iter().enumerate() {
-            if seats.is_disjoint(&ca.gone) {
+            if seats.is_disjoint(&ca.gone) && seats.is_disjoint(&ca.missing) {
                 continue;
             }
+            let finds = finds(run, c, seats);
+            let tries = tries(finds.len());
+            let of = |set: &BTreeSet<u8>, e: u64, s: usize| {
+                lost::openings_list(card, k, set, At::Member { e, s }, run.tip)
+            };
+            let forms = |v: &[Opening]| v.iter().map(|o| o.form).collect::<Vec<Form>>();
+            let read = |e: u64, s: usize| {
+                let openings = of(&survivors, e, s);
+                let now = forms(&openings);
+                Reading {
+                    slot: s,
+                    epoch: e,
+                    found: tries
+                        .iter()
+                        .map(|t| {
+                            let more = t.iter().flat_map(|&i| finds[i].seats.iter());
+                            forms(&of(&survivors.iter().chain(more).copied().collect(), e, s))
+                                != now
+                        })
+                        .collect(),
+                    openings,
+                    short: None,
+                }
+            };
+            let lines = |place: &str, r: &Reading| {
+                let left = at43_lines(card, k, place, &r.openings);
+                unless_found(&finds, &tries, place, r, left)
+            };
+            let text = |r: &Reading| lines("", r).join("\n");
             let shape = shape_name(run, c, k);
-            let o = a.opening(&input, c, k, &survivors, At::Es);
-            let line = at43_line(&run.cards[c], k, &shape, o.as_ref());
-            out.push(line.clone());
-            if let Some(o) = &o {
-                if o.form == Form::Now {
-                    let path = mr_codec::lost::path_key_words(&run.cards[c], k, o.slot, &o.path);
-                    sweeps.push(lost_text::at43_sweep(&shape, &path));
+            let readings = slots::readings(run, c, k, &read);
+            let change = slots::could_change(run, c, k, &readings, &read, &text);
+            let groups = slots::groups(readings, &text);
+            if groups.is_empty() {
+                out.push(lost_text::at43_never(&shape));
+            }
+            for g in &groups {
+                let place = if groups.len() == 1 {
+                    shape.clone()
+                } else {
+                    lost_text::shape_slots(&shape, &g.slots)
+                };
+                for l in lines(&place, &g.reading) {
+                    out.push(l);
+                }
+                if let Some(o) = g.reading.openings.first().filter(|o| o.form == Form::Now) {
+                    let path = lost::path_key_words(card, k, o.slot, &o.path);
+                    sweeps.push(lost_text::at43_sweep(&place, &path));
                 }
             }
-            if !out.older_epoch_printed && could_change(run, c, k, &survivors, &shape, &line) {
+            if !out.older_epoch_printed && change {
                 super::sweep::older_epoch(run, out, c, k);
             }
         }
@@ -60,6 +103,117 @@ pub(crate) fn at43(run: &Run, out: &mut Out) {
     if !a.at43_seats.is_empty() {
         out.push(lost_text::at43_successor(&seats_text(&a.at43_seats)));
     }
+    counted_as_gone(run, out);
+    counted_as_missing(run, out);
+}
+
+/// A missing seed that a copy may still turn up of (errata E161).
+struct Find {
+    /// How AT43 names it.
+    words: String,
+    /// The seats of the shape its copy fills.
+    seats: BTreeSet<u8>,
+}
+
+/// The missing seeds whose copies fill missing seats among `seats`, a
+/// shape's of card `c` (errata E161), in the order of the lowest seat each
+/// fills: a cold seat's seed; the hot seat's child; and the child's parent,
+/// when that is missing itself, before the child.
+fn finds(run: &Run, c: usize, seats: &BTreeSet<u8>) -> Vec<Find> {
+    let a = &run.analysis;
+    let ca = &a.cards[c];
+    let mut out: Vec<Find> = Vec::new();
+    let mut add = |words: String, i: u8| match out.iter_mut().find(|x| x.words == words) {
+        Some(x) => {
+            x.seats.insert(i);
+        }
+        None => out.push(Find {
+            words,
+            seats: BTreeSet::from([i]),
+        }),
+    };
+    for &i in seats.intersection(&ca.missing) {
+        let l = super::letter(run.cards[c].seat_letters[usize::from(i)]);
+        match ca.hot.filter(|h| h.seat == i) {
+            Some(h) => {
+                let parent = h.entry.parent;
+                if a.seeds.iter().any(|s| s.missing && s.key.letter == parent) {
+                    add(super::letter(parent).to_string(), i);
+                }
+                add(lost_text::hot_child_words(l, super::letter(parent)), i);
+            }
+            None => add(l.to_string(), i),
+        }
+    }
+    out
+}
+
+/// The most missing seeds of a shape of which AT43 tries every set.
+const MOST_FINDS: usize = 4;
+/// The most sets of two or more seeds AT43 lists.
+const MOST_SETS: usize = 3;
+
+/// The sets of `n` missing seeds AT43 tries (errata E161), the smaller
+/// first, then in order: every one, or, past [`MOST_FINDS`], all `n`
+/// together alone.
+fn tries(n: usize) -> Vec<Vec<usize>> {
+    if n > MOST_FINDS {
+        return vec![(0..n).collect()];
+    }
+    let mut v: Vec<Vec<usize>> = (1..1usize << n)
+        .map(|bits| (0..n).filter(|i| (bits >> i) & 1 == 1).collect())
+        .collect();
+    v.sort_by_key(|x| (x.len(), x.clone()));
+    v
+}
+
+/// `left`, AT43's lines of `place` read as `r`: when some missing copies
+/// would open the place otherwise (errata E161), the first line after
+/// "unless \<copies\>, ", or, when nothing left opens the place, the line
+/// that says so.
+fn unless_found(
+    finds: &[Find],
+    tries: &[Vec<usize>],
+    place: &str,
+    r: &Reading,
+    mut left: Vec<String>,
+) -> Vec<String> {
+    // The smallest sets that change the lines: none holds another.
+    let mut sets: Vec<&Vec<usize>> = Vec::new();
+    for (t, &other) in tries.iter().zip(&r.found) {
+        if other && !sets.iter().any(|x| x.iter().all(|i| t.contains(i))) {
+            sets.push(t);
+        }
+    }
+    if sets.is_empty() {
+        return left;
+    }
+    let words: Vec<Vec<String>> = sets
+        .iter()
+        .map(|x| x.iter().map(|&i| finds[i].words.clone()).collect())
+        .collect();
+    let several = words.iter().filter(|x| x.len() > 1).count();
+    let found = if finds.len() > MOST_FINDS || several > MOST_SETS {
+        let all: Vec<String> = finds.iter().map(|x| x.words.clone()).collect();
+        lost_text::enough_copies(&all)
+    } else {
+        lost_text::found_copies(&words)
+    };
+    if r.openings.is_empty() {
+        let one = matches!(words.as_slice(), [x] if x.len() == 1);
+        return vec![lost_text::at43_never_unless(place, &found, one)];
+    }
+    if let Some(first) = left.first_mut() {
+        *first = lost_text::at43_unless(&found, first);
+    }
+    left
+}
+
+/// Step G: the counted-as-gone lines (spec §5f *The triage*, item 5): each
+/// gone seat of the positional card, ascending, then its gone hot seat.
+fn counted_as_gone(run: &Run, out: &mut Out) {
+    let a = &run.analysis;
+    let input = run.input();
     let pos = &a.cards[0];
     let hot = pos.hot.map(|h| (h.seat, h.entry.parent));
     let held_none = run.held == Held::None;
@@ -103,6 +257,51 @@ pub(crate) fn at43(run: &Run, out: &mut Out) {
     }
 }
 
+/// Step G: the counted-as-missing lines (errata E161): each missing seat of
+/// the positional card, ascending, its hot seat last.
+fn counted_as_missing(run: &Run, out: &mut Out) {
+    let a = &run.analysis;
+    let pos = &a.cards[0];
+    let hot = pos.hot.map(|h| h.seat);
+    let held_none = run.held == Held::None;
+    for &i in pos.missing.iter().filter(|i| Some(**i) != hot) {
+        let l = super::letter(run.cards[0].seat_letters[usize::from(i)]);
+        let root = a
+            .seed_of(&run.input(), SeatRef::Seat(i))
+            .is_some_and(|s| s.root_made && !s.ms1_named);
+        let mut why = if root {
+            lost_text::missing_why_root(l)
+        } else {
+            lost_text::MISSING_WHY.to_owned()
+        };
+        if run.root_letters.is_none() {
+            why.push_str(&lost_text::gone_why_root_letters(l));
+        }
+        let rerun = lost_text::gone_rerun(held_none, &format!("@{i}"));
+        let apart = seats_apart(&run.cards[0], i, hot);
+        out.push(if apart.is_empty() {
+            lost_text::counted_as_missing(i, l, &why, &rerun)
+        } else {
+            lost_text::counted_as_missing_seat(
+                i,
+                l,
+                &why,
+                &rerun,
+                &seats_text(&apart),
+                apart.len() > 1,
+            )
+        });
+    }
+    if let Some(h) = pos.hot.filter(|h| pos.missing.contains(&h.seat)) {
+        let rerun = lost_text::gone_rerun(held_none, &format!("@{}", h.seat));
+        out.push(lost_text::hot_counted_as_missing(
+            h.seat,
+            super::letter(h.entry.parent),
+            &rerun,
+        ));
+    }
+}
+
 /// Step G: AT44 and the destroyed item lines (spec §5f *The triage*, item
 /// 5): under any `--destroyed` item, AT44 with the destroyed items' words,
 /// then, in the order given, the line of each `hot`, `mk1@<i>`, `card` and
@@ -117,7 +316,12 @@ pub(crate) fn at44(run: &Run, out: &mut Out) {
         match item {
             Item::Hot => {
                 let h = a.live_hot.or(a.cards[0].hot);
-                let Some(h) = h else { continue };
+                let Some(h) = h else {
+                    if let Some(l) = hot_gone_no_seat(run) {
+                        out.push(l);
+                    }
+                    continue;
+                };
                 let parent = a.cards[0].hot.map_or(h.entry.parent, |p| p.entry.parent);
                 if a.replaced.contains(&h.seat) {
                     out.push(lost_text::HOT_GONE_SUCCESSOR);
@@ -131,6 +335,24 @@ pub(crate) fn at44(run: &Run, out: &mut Out) {
             _ => {}
         }
     }
+}
+
+/// The `--destroyed hot` line on a card with a hot child but no hot seat
+/// (errata E160): its parent's same child, unless the parent's seed is
+/// compromised or has no carrier left.
+fn hot_gone_no_seat(run: &Run) -> Option<String> {
+    let parent = run.analysis.child?.parent;
+    let l = super::letter(parent);
+    let lost = run
+        .analysis
+        .seeds
+        .iter()
+        .any(|s| s.key.letter == parent && (s.compromised || s.no_carrier_left));
+    Some(if lost {
+        lost_text::hot_gone_new_seed(l)
+    } else {
+        lost_text::hot_gone_same_child(l)
+    })
 }
 
 /// Step G: AT46's destroyed form (spec §5f *The triage*, item 9): the seats
@@ -148,7 +370,7 @@ pub(crate) fn at46(run: &Run, out: &mut Out) {
     for s in a
         .seeds
         .iter()
-        .filter(|s| s.no_plate_left && !s.no_carrier_left)
+        .filter(|s| s.no_plate_left && !s.no_carrier_left && !s.missing)
     {
         if let Some(f) = s.fills.first() {
             signers_only.extend(f.iter().copied().filter(|j| Some(*j) != hot));
@@ -160,10 +382,12 @@ pub(crate) fn at46(run: &Run, out: &mut Out) {
         seats_text(&signers_only)
     };
     let gone = (!pos.gone.is_empty()).then(|| seats_text(&pos.gone));
+    let missing = (!pos.missing.is_empty()).then(|| seats_text(&pos.missing));
     out.push(lost_text::at46_destroyed(
         &destroyed_words(run),
         &list,
         gone.as_deref(),
+        missing.as_deref(),
     ));
 }
 
@@ -298,7 +522,7 @@ fn destroyed_words(run: &Run) -> String {
         .map(|it| {
             let l = it
                 .seat_ref()
-                .and_then(|r| mr_codec::lost::seed_key(pos, r))
+                .and_then(|r| lost::seed_key(pos, r))
                 .map_or('?', |k| super::letter(k.letter));
             lost_text::gone_item_words(it, l)
         })
@@ -306,13 +530,29 @@ fn destroyed_words(run: &Run) -> String {
     and_list(&v)
 }
 
-/// AT43's line of shape `k` of `card` from the surviving seats' opening `o`
-/// (spec §5f item 5): \<letters\> the opening's signers' letters, joined as
-/// a list; \<path\> [`mr_codec::lost::path_key_words`].
-fn at43_line(card: &Card, k: usize, shape: &str, o: Option<&Opening>) -> String {
-    let Some(o) = o else {
-        return lost_text::at43_never(shape);
+/// AT43's lines of the place `place` (a shape, or some slots of it) of shape
+/// `k` of `card` from the surviving seats' openings `openings` (spec §5f
+/// item 5): the first opening's line, then one line for each other opening
+/// (errata E158); "never spendable again" when there is none.
+fn at43_lines(card: &Card, k: usize, place: &str, openings: &[Opening]) -> Vec<String> {
+    let Some((first, later)) = openings.split_first() else {
+        return vec![lost_text::at43_never(place)];
     };
+    let mut v = vec![at43_line(card, k, place, first)];
+    v.extend(later.iter().map(|o| {
+        lost_text::at43_also(
+            place,
+            &lost_text::opening_text(&o.form),
+            &signer_letters(card, o),
+            &lost::path_key_words(card, k, o.slot, &o.path),
+        )
+    }));
+    v
+}
+
+/// \<letters\> of an opening: its signers' letters, ascending by seat,
+/// joined as a list.
+fn signer_letters(card: &Card, o: &Opening) -> String {
     let letters: Vec<String> = o
         .signers
         .iter()
@@ -322,8 +562,15 @@ fn at43_line(card: &Card, k: usize, shape: &str, o: Option<&Opening>) -> String 
                 .map_or_else(|| format!("@{j}"), |l| super::letter(*l).to_string())
         })
         .collect();
-    let letters = and_list(&letters);
-    let path = mr_codec::lost::path_key_words(card, k, o.slot, &o.path);
+    and_list(&letters)
+}
+
+/// AT43's line of `place` from the opening `o` (spec §5f item 5):
+/// \<letters\> [`signer_letters`]; \<path\>
+/// [`mr_codec::lost::path_key_words`].
+fn at43_line(card: &Card, k: usize, shape: &str, o: &Opening) -> String {
+    let letters = signer_letters(card, o);
+    let path = lost::path_key_words(card, k, o.slot, &o.path);
     let until = |a: Abs| match a {
         Abs::Height(h) => lost_text::at43_until_height(h),
         Abs::Time(t) => lost_text::at43_until_time(t),
@@ -338,88 +585,4 @@ fn at43_line(card: &Card, k: usize, shape: &str, o: Option<&Opening>) -> String 
         Form::Relative(r) => lost_text::at43_relative(shape, &letters, &after(r), &path),
         Form::Both(a, r) => lost_text::at43_both(shape, &until(a), &letters, &after(r), &path),
     }
-}
-
-/// *Paths*' order of two openings: the least wait, then no relative lock
-/// first, then the lower slot, then the path's order.
-fn order(o: &Opening) -> (i64, bool, usize, usize) {
-    (o.wait, o.has_relative(), o.slot, o.path_index)
-}
-
-/// The least of `v` by [`order`].
-fn least(v: impl IntoIterator<Item = Option<Opening>>) -> Option<Opening> {
-    v.into_iter().flatten().min_by_key(order)
-}
-
-/// Whether two openings read the same at every member between them: both
-/// none, or the same path (slot and place) with the same form.
-fn same(a: &Option<Opening>, b: &Option<Opening>) -> bool {
-    match (a, b) {
-        (None, None) => true,
-        (Some(x), Some(y)) => x.slot == y.slot && x.path_index == y.path_index && x.form == y.form,
-        _ => false,
-    }
-}
-
-/// Whether a valid member (e, s), e ≠ e_s, could change AT43's line `line`
-/// of shape `k` of card `c` (spec §5f *Paths*: that line, computed with (e,
-/// s) in place of (e_s, s), would read otherwise; J3-OPEN-R1 Q4, option A).
-/// Plan decision G-D4: each lock value is non-decreasing in e (spec §5), so
-/// a path's wait is too, and when the opening read with (0, s) (or (E_s,
-/// s)) in place of (e_s, s) is the same path with the same form as at (e_s,
-/// s), every member between reads the same; otherwise the line is computed
-/// at that end and, when it reads the same, at every member of the range.
-fn could_change(
-    run: &Run,
-    c: usize,
-    k: usize,
-    survivors: &BTreeSet<u8>,
-    shape: &str,
-    line: &str,
-) -> bool {
-    let a = &run.analysis;
-    let input = run.input();
-    let Ok(sh) = run.cards[c].shape(k) else {
-        return false;
-    };
-    let slots = sh.evaluator().slot_count();
-    let eps: Vec<_> = (0..slots).map(|s| a.slot_epochs(&input, c, k, s)).collect();
-    let at = |e: u64, s: usize| a.opening(&input, c, k, survivors, At::Member { e, s });
-    let per: Vec<Option<Opening>> = (0..slots)
-        .map(|s| eps[s].and_then(|x| at(x.e_s, s)))
-        .collect();
-    let base = least(per.iter().cloned());
-    let with = |s: usize, o: Option<Opening>| -> Option<Opening> {
-        least(
-            per.iter()
-                .enumerate()
-                .filter(|(t, _)| *t != s)
-                .map(|(_, x)| x.clone())
-                .chain(std::iter::once(o)),
-        )
-    };
-    let reads = |o: &Option<Opening>| at43_line(&run.cards[c], k, shape, o.as_ref());
-    for (s, x) in eps.iter().enumerate() {
-        let Some(x) = x else { continue };
-        let mut ranges: Vec<(u64, u64, u64)> = Vec::new();
-        if x.e_s > 0 {
-            ranges.push((0, x.e_s - 1, 0));
-        }
-        if x.e_s < x.last {
-            ranges.push((x.e_s + 1, x.last, x.last));
-        }
-        for (lo, hi, end) in ranges {
-            let o = with(s, at(end, s));
-            if same(&o, &base) {
-                continue;
-            }
-            if reads(&o) != line {
-                return true;
-            }
-            if (lo..=hi).any(|e| reads(&with(s, at(e, s))) != line) {
-                return true;
-            }
-        }
-    }
-    false
 }

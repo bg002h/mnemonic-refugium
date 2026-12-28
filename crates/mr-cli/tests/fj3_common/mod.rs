@@ -1124,14 +1124,11 @@ pub fn s_hk_line_hn(j: u32) -> String {
 
 /// Rows `fj3_at48_*`, `fj3_held_hot_seat`, `fj3_held_binds_by_seed`,
 /// `fj3_compute_renumbered_shape` (section H): stdout's AT48 lines (spec
-/// §5f *AT48*: each starts "you cannot sweep " or "you can sweep every
-/// deposit to ").
+/// §5f *AT48*: each starts "you cannot sweep " or "you can sweep ").
 pub fn h_at48_lines(o: &Output) -> Vec<String> {
     out_lines(o)
         .into_iter()
-        .filter(|l| {
-            l.starts_with("you cannot sweep ") || l.starts_with("you can sweep every deposit to ")
-        })
+        .filter(|l| l.starts_with("you cannot sweep ") || l.starts_with("you can sweep "))
         .collect()
 }
 
