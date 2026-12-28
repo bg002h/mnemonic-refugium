@@ -11,7 +11,8 @@ What guards money:
   at the ends of a passphrase, and say so.** Before, one space typed by accident was another passphrase: the run was
   refused with no word of the space, or, on a card without fingerprints, went on with another wallet. If the space is
   part of your passphrase, give `--passphrase-exact`, new on the first four; the commands that `mr` prints carry it where
-  they need it. A passphrase of spaces only is refused, exit status 8.
+  they need it. A passphrase of spaces only is refused, exit status 8. With the flag, the commands that make something
+  print a note: every command that reads the passphrase needs it too.
 - **A key plate now names the wallet that it was made for, or no wallet.** Before, it carried four bytes of the template,
   which every wallet of that template has: the plates of another Refugium with the same template, at the same seat paths,
   passed `mr verify` with no word about it. The name is worked out from every key of the wallet. It is a name and no

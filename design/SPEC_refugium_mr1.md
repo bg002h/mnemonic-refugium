@@ -31072,7 +31072,7 @@ register the `-tr` members
   seat the card lacks, AT79, the hot-seat item, AT86, AT87).
 - `mr verify <mr1> [--set-id ID] [--digest D] [--against <md1>] [--keys <mk1…|records>]
   [--seeds … [--seed-language <n>=<lang> …] [--accept-seed-language
-  <n> …] [--passphrase-stdin <n> …] [--passphrase-file <n>=<path> …]] [--seat-check [<set-id>:]@<i>=sc:<32 hex> …] [--card <mr1> …]` —
+  <n> …] [--passphrase-stdin <n> …] [--passphrase-file <n>=<path> …] [--passphrase-exact]] [--seat-check [<set-id>:]@<i>=sc:<32 hex> …] [--card <mr1> …]` —
   **later cards** (fold J, slice J1, §5d): `--card` gives the other
   cards of the chain; AT11 on every run with `--seeds` or `--keys`;
   AT12, the not-linked refusal, AT7, AT74, the chain checks and the
@@ -31482,7 +31482,7 @@ register the `-tr` members
   adds none of these lines: no xpub is left unchecked there (the seats no
   plate, record or seed was compared at are named as above).
 - `mr verify --network <net> --seat-lines <lines> --seeds …
-  [--seed-language <n>=<lang> …] [--accept-seed-language <n> …] [--passphrase-stdin <n> …] [--passphrase-file <n>=<path> …]` (no
+  [--seed-language <n>=<lang> …] [--accept-seed-language <n> …] [--passphrase-stdin <n> …] [--passphrase-file <n>=<path> …] [--passphrase-exact]` (no
   card; the passphrase flags, §18) — the seat-key check of a sealed or executor-mode heir's kit
   (owner, 2026-10-04, §5c *Heir card modes*; its form and the rules
   below *default*). A card, `--keys`, `--digest`, `--set-id`,
@@ -31568,7 +31568,7 @@ register the `-tr` members
 - `mr verify <mr1> --network <net> --hot-record
   <letter>/<12|24>/<i>[=<word>] --hot-key <record> …
   --hot-parent-passphrase yes|no [--hot-parent-fp <fp>] --seeds …
-  [--passphrase-stdin <L> | --passphrase-file <L>=<path>] (seed L's only, §18 item 11)
+  [--passphrase-stdin <L> | --passphrase-file <L>=<path>] [--passphrase-exact] (seed L's only, §18 item 11)
   [--keys <mk1…|records>] [--against <md1>] [--sibling <mr1|md1>
   [--sibling-keys …] …] [--bundle-card <mr1|md1> [--sibling-keys …]
   …] [--retire-child …] [--compromised …] [--first-hot-child …]
@@ -31884,7 +31884,7 @@ register the `-tr` members
   corrects (§3 string layer, r26 M3).
 - `mr member <mr1> --epoch E --slot S [(--keys <mk1…> [@i=…] | --seeds … [--keys <mk1…|records>]
   [--seed-language <n>=<lang> …] [--accept-seed-language <n> …]
-  [--passphrase-stdin <n> …] [--passphrase-file <n>=<path> …])] --height H --time T
+  [--passphrase-stdin <n> …] [--passphrase-file <n>=<path> …] [--passphrase-exact])] --height H --time T
   [--as descriptor|md1|policy] [--open-slot] [--accept-deadline]
   [--beyond-horizon] [--for-spend [--next <k>]] [--min-lead L] [--accept-tie-mismatch]
   [--accept-clamped] [--lockup-slot] [--lockup-no-window]
@@ -32410,7 +32410,7 @@ register the `-tr` members
 - `mr address <mr1> --epoch E --slot S --index I [(--keys <mk1…> [@i=…] |
   --seeds … [--keys <mk1…|records>]
   [--seed-language <n>=<lang> …] [--accept-seed-language <n> …]
-  [--passphrase-stdin <n> …] [--passphrase-file <n>=<path> …])] --height H
+  [--passphrase-stdin <n> …] [--passphrase-file <n>=<path> …] [--passphrase-exact])] --height H
   --time T [--change] [--open-slot] [--accept-clamped] [--lockup-slot]
   [--lockup-no-window] [--min-lead L] [--accept-deadline]
   [--beyond-horizon] [--accept-tie-mismatch]
@@ -32871,7 +32871,7 @@ at slot 0 draws none (*default*, E53 M-v, batch N3 choice 3). Without
   ("off: unit 3 = `pk(@6)` `after(…)`") before issuing.
 - `mr export <mr1> [--card <mr1> …] [(--keys … | --seeds …
   [--seed-language <n>=<lang> …] [--accept-seed-language <n> …]
-  [--passphrase-stdin <n> …] [--passphrase-file <n>=<path> …])] [--height H
+  [--passphrase-stdin <n> …] [--passphrase-file <n>=<path> …] [--passphrase-exact])] [--height H
   --time T [--horizon D] | --epochs a..b | --exhaustive] [--history]
   [--next <k>[:<target>] …] [--child <n>=<letter>/<12|24>/<i> …]
   [--try-seatings [K]] [--no-child-discovery] [--heir-file <file>]

@@ -1,5 +1,6 @@
 //! `mr`'s `Io` (design/SPEC_mr_codec_api.md section 4.2): the terminal
-//! prompts of `common.rs` and the writer of `out.rs`, unchanged.
+//! prompts of `common.rs` and the writer of `out.rs`, unchanged but for
+//! `TerminalIo::reading` (errata E157).
 
 use zeroize::Zeroizing;
 
@@ -7,7 +8,7 @@ use crate::common::Failure;
 use crate::io::Io;
 
 /// `mr`'s `Io`: the terminal prompts of `common.rs` and the writer of
-/// `out.rs`, unchanged.
+/// `out.rs`, unchanged but for `TerminalIo::reading` (errata E157).
 #[derive(Default)]
 pub struct TerminalIo {
     /// The `--heir-file` plan `heir_file_check` made, which

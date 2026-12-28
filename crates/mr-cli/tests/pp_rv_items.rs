@@ -1338,6 +1338,40 @@ fn pp_rv_exact_with_an_empty_passphrase() {
     assert_eq!(with.err, without.err);
 }
 
+/// Errata E157: the line ends left at a value's end are set aside to judge
+/// its ends and put back after. "TREZOR " and two line ends is the passphrase
+/// of "TREZOR" and two; a space and two line ends holds nothing else.
+#[test]
+fn pp_rv_edge_line_ends_put_back() {
+    let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR"))
+        .join(format!("pp_rv_ends_{}", std::process::id()));
+    std::fs::create_dir_all(&dir).expect("mkdir");
+    let path = dir.join("passphrase");
+    let seeds = format!("{SEED_A}\n{SEED_Z}\n\n");
+    let mut a = read_args("verify", &card("CARD_FP"));
+    a.extend(s(&["--passphrase-file", &format!("1={}", path.display())]));
+    let run = |content: &str| {
+        std::fs::write(&path, content).expect("write");
+        run_mr(&a, seeds.as_bytes())
+    };
+    let warned = "warning: seed 1's passphrase holds a character at place 7 that is not printable ASCII (a line end)";
+    let plain = run("TREZOR\n\n");
+    assert_eq!(plain.rc, 1, "{}", plain.err);
+    assert!(plain.err.contains("fp e14060a7"), "{}", plain.err);
+    let o = run("TREZOR \n\n");
+    assert_eq!(o.rc, 1, "{}", o.err);
+    let note = edge_note("`--passphrase-file 1`");
+    assert_eq!(o.err.matches(&note).count(), 1, "{}", o.err);
+    assert!(o.err.contains(warned), "{}", o.err);
+    assert!(o.err.contains("fp e14060a7"), "{}", o.err);
+    let o = run(" \n\n");
+    assert_eq!(o.rc, 8, "{}", o.err);
+    let only = "mr: the passphrase from `--passphrase-file 1` held only spaces, tabs or a byte-order mark. To use them as the passphrase, give --passphrase-exact; for no passphrase, leave out `--passphrase-file 1`.";
+    assert!(o.err.contains(only), "{}", o.err);
+    assert!(o.out.is_empty(), "{}", o.out);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 /// The commands in backquotes of `text` that begin with `start`.
 fn quoted_commands(text: &str, start: &str) -> Vec<String> {
     text.split('`')

@@ -1138,7 +1138,9 @@ built in this phase too).
    stderr, read as the root's passphrase is read (K69 `ask_secret`: echo off on a terminal, its
    warning first when the echo cannot be turned off; one line of stdin; the end of input reads as
    empty). Asked once: no repeat, no second chance, and no warning (T22's forms, ST-PP-06) after
-   it. A piped run gives `ROOT`, an empty line, `PASS`, `PASS`, then one line per asked letter in
+   it. (E157: an answer that begins or ends with a space, a tab or a byte-order mark loses them,
+   with a note, and one of nothing else is refused, exit 8, unless `--passphrase-exact` is given.)
+   A piped run gives `ROOT`, an empty line, `PASS`, `PASS`, then one line per asked letter in
    that order (Q33's "nothing else is read" holds for a run that asks nothing); `--check` reads the
    same. The typed passphrase is printed and written nowhere, and
    is zeroised after its check.
