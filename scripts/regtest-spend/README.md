@@ -1,5 +1,8 @@
 # Regtest spend: spec §7a on Bitcoin Core
 
+> **Not version 1 yet.** This software has not reached v1 and has not been
+> formally released. Backward compatibility and availability are not guaranteed.
+
 **The M14 job** (`run.sh`) runs `crates/mr-cli/tests/m14_regtest.rs`: one
 test per TRACE M14 row, each on its own regtest `bitcoind`, driving `mr`
 and Core through §7a's recipes (receive, migrate step by step, sweep on
