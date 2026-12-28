@@ -900,7 +900,9 @@ pub fn body(rows: &[String], h: usize) -> Vec<String> {
             .chars()
             .nth(20)
             .is_some_and(|c| matches!(c, '│' | '|'));
-        let seed_form = rows.iter().any(|r| r.contains("Seed words or ms1"));
+        let seed_form = rows
+            .iter()
+            .any(|r| r.contains("Seed words or ms1") || r.contains("The steel plate's ms1 string"));
         let first = if compact
             && !seed_form
             && rows[2].chars().skip(23).all(char::is_whitespace)

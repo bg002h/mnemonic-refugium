@@ -431,10 +431,10 @@ fn ms_r2_seed_print_not_offered_on_steel_or_without_ram() {
     }
     let _ = std::fs::remove_dir_all(&d);
     assert_eq!(ui.prints, [false], "line mode: {:#?}", ui.said);
-    // Steel: the record screen shown again by `e` after a steel mismatch.
+    // Steel: `e` after a mismatch shows no record screen, so nothing to print or to copy from
+    // (E-SIT-87).
     let st = steel_mismatch_e();
-    assert!(!st.is_empty(), "the steel copy's record screen was shown");
-    assert!(st.iter().all(|p| !p), "steel: {st:?}");
+    assert!(st.is_empty(), "a record screen for a steel plate: {st:?}");
 }
 
 /// Seed C on steel, a mismatch, `e`: the print flags of every record screen shown.
@@ -457,6 +457,7 @@ fn steel_mismatch_e() -> Vec<bool> {
         ms1(0x99),
         String::new(),
         "e".into(),
+        String::new(), // the new plate is cut
         ms1(0x22),
         String::new(),
     ]);
@@ -468,6 +469,9 @@ fn steel_mismatch_e() -> Vec<bool> {
     }
     let _ = std::fs::remove_dir_all(&dir);
     let _ = std::fs::remove_dir_all(&fake);
+    for said in ["again: on the SeedHammer open", "on steel is checked"] {
+        assert!(ui.said.iter().any(|x| x.contains(said)), "{:#?}", ui.said);
+    }
     ui.prints
 }
 
@@ -1377,7 +1381,7 @@ fn ms_r2_plate_titles_and_public_readback() {
     assert_eq!(ui.forms.len(), 4);
     for ((title, prompt, _), (want, medium)) in ui.forms.iter().zip([
         ("Check root 1 from its backup", "Paper C"),
-        ("Check root 1 from its backup", "ROOT 1: OFFLINE PC"),
+        ("Check root 1 from its steel plate", "ROOT 1: OFFLINE PC"),
         ("Check the phone wallet seed", "Paper C"),
         ("Check the phone wallet seed", "HOT SEED C"),
     ]) {

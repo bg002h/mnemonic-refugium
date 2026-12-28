@@ -569,7 +569,7 @@ impl Session<'_, '_> {
                 let list = self.steel_list(payload);
                 let path = self.emu_path().display().to_string();
                 self.say(&format!(
-                    "payload {x} of {y} is written to the emulator file {path} and read back the same. In the SeedHammer emulator, load that file with Load sealed region. If asked to load a systemwide payload after restart, choose SKIP. Open Sealed Payload and type the {n} words of the plates password; it then works for about 80 seconds. Cut the plates it offers, in this order: {list}; the emulator draws each plate beside its screen. Type each plate here from that drawing once it is cut."
+                    "payload {x} of {y} is written to the emulator file {path} and read back the same. In the SeedHammer emulator, load that file with Load sealed region. If asked to load a systemwide payload after restart, choose SKIP. Open Sealed Payload and type the {n} words of the plates password; it then works for about 80 seconds. Cut the plates it offers, in this order: {list}; the emulator draws each plate beside its screen. Type each plate here from that drawing once all of them are cut."
                 ));
                 return Ok(true);
             }
@@ -583,7 +583,7 @@ impl Session<'_, '_> {
             let n = self.pw_form();
             let list = self.steel_list(payload);
             self.say(&format!(
-                "payload {x} of {y} is written to the SeedHammer and read back the same. Now unplug it from this computer, connect it to its power supply, open Sealed Payload and type the {n} words of the plates password; it then works for about 80 seconds. Cut the plates it offers, in this order: {list}. Type each plate here once it is cut."
+                "payload {x} of {y} is written to the SeedHammer and read back the same. Now unplug it from this computer, connect it to its power supply, open Sealed Payload and type the {n} words of the plates password; it then works for about 80 seconds. Cut the plates it offers, in this order: {list}. Type each plate here once all of them are cut."
             ));
             return Ok(true);
         }

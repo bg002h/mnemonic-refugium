@@ -2302,11 +2302,15 @@ fn moh_steel_to_paper_makes_b8_b9_b9c() {
     );
     assert!(ok, "{all}");
     // B9m `f` on a steel read-back: the same page, check and B9c.
-    let mut keys = entry(&words_of(0x44)); // the steel read-back: another seed
+    let mut keys = vec![Key::Enter]; // the plates are cut
+    keys.extend(entry(
+        &mr_codec::root::entropy_plate_string(&[0x44; 32]).expect("ms1"),
+    )); // the steel read-back: another seed
     keys.extend(typed("f"));
     keys.push(Key::Enter); // root 1's page
     keys.extend(entry(&words_of(0x11)));
     keys.push(Key::Enter); // B9c
+    keys.push(Key::Enter); // E-SIT-87: destroy the steel plates
     let dir = shm("m40c");
     let (mut tui, frames, _) = win(keys, (120, 60), Some(&dir));
     let mut s = moh_after_b6(&mut tui, false, false, Some(&dir));
@@ -2320,6 +2324,10 @@ fn moh_steel_to_paper_makes_b8_b9_b9c() {
     assert!(!all.contains("written correctly"), "{all}");
     assert!(
         all.contains("Checked: root 1's backup page matches."),
+        "{all}"
+    );
+    assert!(
+        all.contains("Now destroy every steel plate cut for it in this sitting"),
         "{all}"
     );
     assert!(ok && no_copy, "{all}");
@@ -2365,7 +2373,10 @@ fn moh_b9m_keys() {
     let all = fold(&all);
     assert!(queued >= 1, "f queued nothing: {all}");
     // With no `f` offered (a steel copy made on paper), the line has no `f`.
-    let mut keys = entry(&words_of(0x44)); // the steel read-back: another seed
+    let mut keys = vec![Key::Enter]; // the plates are cut
+    keys.extend(entry(
+        &mr_codec::root::entropy_plate_string(&[0x44; 32]).expect("ms1"),
+    )); // the steel read-back: another seed
     keys.extend(typed("f"));
     keys.push(Key::Enter); // root 1's page
     keys.extend(entry(&words_of(0x55))); // wrong again
@@ -2387,6 +2398,51 @@ fn moh_b9m_keys() {
         all.contains("No match. Type a: type again, e: make again, q: stop."),
         "{all}"
     );
+}
+
+/// E-SIT-87: in the TUI the cutting instructions stay until Enter, the steel plate's form asks for
+/// its ms1 string alone, and the seed's own words are refused there.
+#[test]
+fn ms_steel_form_waits_and_names_ms1() {
+    let mut keys = vec![Key::Enter]; // the plates are cut
+    keys.extend(entry(&words_of(0x33)));
+    keys.extend(typed("a"));
+    keys.extend(entry(
+        &mr_codec::root::entropy_plate_string(&[0x33; 32]).expect("ms1"),
+    ));
+    keys.push(Key::Enter);
+    let all = direct(
+        false,
+        keys,
+        |s| {
+            s.moh_b.form = Some(super::moh_backups::MohForm {
+                paper: None,
+                steel: true,
+                ms1: false,
+            });
+        },
+        |s| {
+            let (_, _, heir) = s.moh_plates();
+            assert!(s.r2_steel_readback(&[heir.expect("heir")]).is_ok());
+        },
+    );
+    let all = fold(&all);
+    let place = |needle: &str| {
+        all.find(needle)
+            .unwrap_or_else(|| panic!("no `{needle}`: {all}"))
+    };
+    let wait = place(
+        "Wait here until every plate listed above is cut; mr-sitting then asks for each one.",
+    );
+    let form = place("The steel plate's ms1 string");
+    let refused = place("those are words: the steel plate holds the ms1 string, not the words");
+    let checked = place("Checked: seed C's steel plate matches.");
+    assert!(
+        wait < form && form < refused && refused < checked,
+        "{wait} {form} {refused} {checked}: {all}"
+    );
+    assert!(all.contains("type none here"), "{all}");
+    assert!(!all.contains("Seed words or ms1"), "{all}");
 }
 
 /// M-9 (B9): an entry that is no seed says "COULD NOT READ SEED"; a right seed typed with the

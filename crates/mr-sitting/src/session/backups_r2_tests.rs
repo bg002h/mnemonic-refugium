@@ -411,6 +411,13 @@ fn ms_readback_switch_form_to_paper() {
         out.said
     );
     assert_eq!(out.copies[0], ["paper"], "{:#?}", out.said);
+    // E-SIT-87: the plates cut before `f` are to be destroyed, once the paper copy is checked.
+    let paper = at(&out.said, "is checked: it matches");
+    let destroy = at(
+        &out.said,
+        "has no steel copy. Now destroy every steel plate cut for it in this sitting (grind or cut through every character), and no plate of another seed or another sitting.",
+    );
+    assert!(paper < destroy, "{:#?}", out.said);
 }
 
 /// R8b (SI-MM): `f` on a paper copy of a secret item queues it for SI-7e; the paper list goes on;
@@ -788,6 +795,145 @@ fn steel_run_p(
     let _ = std::fs::remove_dir_all(&dir);
     let _ = std::fs::remove_dir_all(&fake);
     Steel { said: ui.0, copies }
+}
+
+/// [`steel_run`] of seed C on steel with `answers` at its read-back in place of its ms1 string.
+fn steel_answers(answers: &[&str]) -> Steel {
+    // `extra` comes before the ms1 string `steel_run_p` answers last.
+    steel_run_p(&["steel"], true, "", &|_| {}, answers)
+}
+
+/// The words of the seed [`ms1`] writes for `fill`.
+fn words_of(fill: u8) -> String {
+    Seed::from_entropy(SeedLanguage::English, &[fill; 32], "")
+        .expect("a seed")
+        .words_text()
+        .to_string()
+}
+
+/// Seed C's ms1 string with its last character changed.
+fn mis_cut() -> String {
+    let mut cut = ms1(0x22);
+    let last = if cut.pop() == Some('q') { 'p' } else { 'q' };
+    cut.push(last);
+    cut
+}
+
+/// E-SIT-87: the seed's own words are refused at a steel plate; the plate is checked by its ms1
+/// string alone.
+#[test]
+fn ms_steel_readback_refuses_words() {
+    let words = words_of(0x22);
+    let out = steel_answers(&[&words, "", "a"]);
+    let said = out.said;
+    let refused = at(
+        &said,
+        "was not read: those are words: the steel plate holds the ms1 string, not the words; type the ms1 string",
+    );
+    let checked = at(&said, "on steel is checked: it matches");
+    assert!(refused < checked, "{said:#?}");
+    assert_eq!(count(&said, "on steel is checked: it matches"), 1);
+    assert_eq!(out.copies[0], ["steel"]);
+}
+
+/// E-SIT-87: what the steel's own reader takes and refuses.
+#[test]
+fn ms_steel_reader_takes_ms1_only() {
+    let ms = ms1(0x22);
+    let grouped = ms
+        .to_uppercase()
+        .as_bytes()
+        .chunks(4)
+        .map(|c| std::str::from_utf8(c).expect("ascii"))
+        .collect::<Vec<_>>()
+        .join(" ");
+    let mixed = format!("{}{}", ms[..30].to_uppercase(), &ms[30..]);
+    for good in [ms.clone(), grouped, mixed] {
+        let got = super::backups_r2::steel_ms1(&good).expect("an ms1 string");
+        assert_eq!(*got, ms, "{good}");
+    }
+    let words =
+        "those are words: the steel plate holds the ms1 string, not the words; type the ms1 string";
+    let other = "the steel plate's string begins with ms1, and this does not";
+    for (typed, why) in [
+        ("zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo wrong", words),
+        ("abandon ability", words),
+        ("abc", other),
+        ("", other),
+        ("0c1e24e5917779d297e14d45f14e1a1a", other),
+        ("0000 0001 0002 0003", other),
+        ("mr1qqqq", other),
+    ] {
+        assert_eq!(
+            super::backups_r2::steel_ms1(typed).expect_err(typed),
+            why,
+            "{typed}"
+        );
+    }
+}
+
+/// E-SIT-87: what a scanner sends for a CompactSeedQR, the seed's own entropy in hex or a raw scan,
+/// is no reading of a steel plate; a wrong character in the plate's string may be mis-cut.
+#[test]
+fn ms_steel_readback_refuses_seed_qr_scans() {
+    let cut = mis_cut();
+    let hex = "22".repeat(32);
+    let out = steel_answers(&[&hex, "", "a", &cut, "", "a"]);
+    let said = out.said;
+    let refused = at(
+        &said,
+        "was not read: the steel plate's string begins with ms1, and this does not",
+    );
+    let unread = at(
+        &said,
+        "was not read: the ms1 string does not read as a 12- or 24-word seed: a character is mistyped or mis-cut, or this is no plate of this sitting",
+    );
+    let checked = at(&said, "on steel is checked: it matches");
+    assert!(refused < unread && unread < checked, "{said:#?}");
+    assert_eq!(count(&said, "on steel is checked: it matches"), 1);
+    assert_eq!(count(&said, "Now destroy every other"), 0, "{said:#?}");
+}
+
+/// E-SIT-87: a good plate of another seed is called one, whatever its length.
+#[test]
+fn ms_steel_readback_keeps_a_shorter_seeds_plate() {
+    let other = mr_codec::root::entropy_plate_string(&[0x99; 16]).expect("ms1");
+    let said = steel_answers(&[&other, "", "a"]).said;
+    let keep = at(
+        &said,
+        "So the plate you typed is a good backup of another seed, not a mis-cut plate: keep it.",
+    );
+    let checked = at(&said, "on steel is checked: it matches");
+    assert!(keep < checked, "{said:#?}");
+    assert_eq!(count(&said, "was not read"), 0, "{said:#?}");
+}
+
+/// E-SIT-87: `e` after a mismatch has the plate cut again and shows no words to copy.
+#[test]
+fn ms_steel_cut_again_shows_no_words() {
+    let other = ms1(0x99);
+    let out = steel_answers(&[&other, "", "a", &mis_cut(), "", "e", ""]);
+    let said = out.said;
+    let differs = at(
+        &said,
+        "the ms1 string read is a whole, valid seed, but another one. So the plate you typed is a good backup of another seed, not a mis-cut plate: keep it. Find ",
+    );
+    let again = at(
+        &said,
+        "again: on the SeedHammer open Sealed Payload again, type the plates password, skip to this plate and cut it on a new plate. The plate cut for it before in this sitting still holds the seed: once the new plate is checked, destroy that one (grind or cut through every character), and no plate of another seed or another sitting. Press Enter here once the new plate is cut.",
+    );
+    let destroy = at(
+        &said,
+        "is checked. Now destroy every other steel plate cut for it in this sitting (grind or cut through every character), and no plate of another seed or another sitting.",
+    );
+    let checked = at(&said, "on steel is checked: it matches");
+    assert!(
+        differs < again && again < checked && checked < destroy,
+        "{said:#?}"
+    );
+    let words = words_of(0x22);
+    assert_eq!(count(&said, &words), 0, "{said:#?}");
+    assert_eq!(out.copies[0], ["steel"]);
 }
 
 /// SI-WORDS: the phone wallet's screen is titled "Phone wallet (<person>), not backed up".

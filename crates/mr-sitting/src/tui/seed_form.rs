@@ -38,8 +38,12 @@ impl SeedForm {
             row += 1;
         }
         row += 1;
+        // E-SIT-87: a steel plate's form, where practice fills in nothing.
+        let steel = self.instruction.contains("The steel holds no words");
         let label = if self.instruction.contains("CompactSeedQR") {
             "Seed words or ms1 or CompactSeedQR"
+        } else if steel {
+            "The steel plate's ms1 string"
         } else {
             "Seed words or ms1"
         };
@@ -53,7 +57,7 @@ impl SeedForm {
         };
         put(row, x, &edge(corners[0], corners[1]), width, false);
         row += 1;
-        let help = if practice {
+        let help = if practice && !steel {
             "Enter accepts the practice input."
         } else {
             "Finish with an empty line. If the scanner sends Enter, press Enter once more."

@@ -1167,11 +1167,16 @@ impl Session<'_, '_> {
             Plate::Key(l) => format!("Check seed {l} from its backup"),
         };
         let count = if m.entropy.len() == 16 { 12 } else { 24 };
-        let plate = if steel {
-            self.plates[i].steel_title()
-        } else {
-            self.plates[i].title.clone()
-        };
+        if steel {
+            let title = title.replace("from its backup", "from its steel plate");
+            let plate = self.plates[i].steel_title();
+            let instruction = format!(
+                "Use {plate}. Type its ms1 string from the steel itself, not from your paper copy or memory, or scan its QR code if it has one. Spaces and capitals do not matter. The steel holds no words: type none here."
+            );
+            self.seed_form(title, instruction, self.next_asked(i));
+            return;
+        }
+        let plate = self.plates[i].title.clone();
         let instruction = format!(
             "Use {plate}. Scan its ms1 or CompactSeedQR if present (hex scanner, or type raw12/raw24 for binary). Or type its {count} words from the paper or steel, not from memory."
         );

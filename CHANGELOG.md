@@ -33,6 +33,28 @@ What guards money:
   Before, a wallet could be made with a passphrase that holds a tab, and `mr verify`, `mr member`, `mr address` and
   `mr export` then refused that passphrase. Those four now take every passphrase that is not empty. `mr child` warns and
   goes on.
+- **`mr-sitting` checks a steel seed plate by its `ms1` string alone.** The plate holds no words, and words typed there are
+  now refused. Making a plate again means cutting it again, and the cutting instructions stay on the screen until you
+  press Enter. If you checked a steel plate by typing words or by scanning a code from paper, check it again, one run
+  for each plate: on the offline computer run `mr-sitting verify` with that sitting's approval and hand-back, and type
+  the plate's `ms1` string from the steel (it also asks for the seed's passphrase). If it says that the plate's letter
+  is on no plate of this plan, use the next way. Or, on the same computer, run `ms decode -`, type the string, end
+  with Ctrl-D, and compare the words with your paper. If the string does not read, type it once more from the steel,
+  and in `ms decode -` too. If neither reads it, make a new plate from another copy of the seed (for example with
+  `mr-sitting kit-seed`) and check that one; only then destroy the plate that does not read (grind or cut through
+  every character). A string that `ms decode -` reads is not mis-cut, even if `mr-sitting verify` does not read it or
+  you have no paper to compare with: keep that plate. If the string reads but does not match, the plate holds a whole,
+  valid seed: it is the plate of another seed or another sitting, or the passphrase was mistyped. Keep it, even where
+  `mr-sitting verify` goes on to say that the plate may be mis-engraved and to destroy it: an `ms1` string that reads
+  is not mis-engraved. Check the passphrase, and look for the right plate. If the plate that does not read is the only
+  copy you have, keep it: `ms repair --ms1 -` can correct up to 4 wrong characters. Check the corrected string with
+  `mr-sitting verify` before you trust it; then make a new plate from it, check that one, and only then destroy the
+  old one.
+- **`mr lost-or-stolen` says more, and says it for each case on its own:** every path that opens first for some deposit,
+  with the shortest wait first; each slot of a shape when slots differ; the single-sig accounts and the hot wallet that a
+  card lists for a seed someone else may have; a seed with no copy left at hand, now counted as missing; the command to
+  sweep with your own seeds now; and where to send each sweep. If you ran it before after a real loss or theft, run it
+  again.
 - `mr-sitting`: after a check of a backup of a seed that has a passphrase, and before the wallet is delivered, it says
   that the seed's backup restores nothing without the passphrase, which no backup holds.
 - `mr-sitting`: when an earlier sitting of the same approval reached delivery without its end, the notice at the start
