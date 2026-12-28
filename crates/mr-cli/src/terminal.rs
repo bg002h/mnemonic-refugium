@@ -1,5 +1,6 @@
 //! `mr`'s `Io` (design/SPEC_mr_codec_api.md section 4.2): the terminal
-//! prompts of `common.rs` and the writer of `out.rs`, unchanged.
+//! prompts of `common.rs` and the writer of `out.rs`, unchanged but for
+//! `TerminalIo::reading` (errata E157).
 
 use zeroize::Zeroizing;
 
@@ -7,12 +8,28 @@ use crate::common::Failure;
 use crate::io::Io;
 
 /// `mr`'s `Io`: the terminal prompts of `common.rs` and the writer of
-/// `out.rs`, unchanged.
+/// `out.rs`, unchanged but for `TerminalIo::reading` (errata E157).
 #[derive(Default)]
 pub struct TerminalIo {
     /// The `--heir-file` plan `heir_file_check` made, which
     /// `heir_file_write` takes.
     heir: Option<crate::export::HeirPlan>,
+    /// The remedy of errata E157's refusal, and whether its note went out;
+    /// `None`: answers are taken as typed.
+    edge: Option<(&'static str, bool)>,
+}
+
+impl TerminalIo {
+    /// The `Io` of a verb that reads a passphrase at a prompt: unless
+    /// `exact` (`--passphrase-exact`), an answer of `ask_secret` loses the
+    /// spaces, tabs and byte-order marks at its ends (errata E157); `remedy`
+    /// says how to give no passphrase.
+    pub fn reading(exact: bool, remedy: &'static str) -> TerminalIo {
+        TerminalIo {
+            heir: None,
+            edge: (!exact).then_some((remedy, false)),
+        }
+    }
 }
 
 impl Io for TerminalIo {
@@ -25,7 +42,13 @@ impl Io for TerminalIo {
     }
 
     fn ask_secret(&mut self, question: &str) -> Result<Option<Zeroizing<String>>, Failure> {
-        crate::common::ask_secret(question)
+        let answer = crate::common::ask_secret(question)?;
+        match (&mut self.edge, answer) {
+            (Some((remedy, said)), Some(pass)) if !pass.is_empty() => {
+                crate::passphrase::as_read("the prompt", remedy, pass, said).map(Some)
+            }
+            (_, answer) => Ok(answer),
+        }
     }
 
     fn stderr_line(&mut self, line: &str) {

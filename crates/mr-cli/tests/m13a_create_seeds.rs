@@ -554,7 +554,8 @@ fn fix_pp_create_argv_value_refused() {
 /// Errata E120.
 #[test]
 fn edge_space_create_and_upgrade_refuse() {
-    let edge = "the passphrase from the prompt begins or ends with spaces, tabs or a byte-order mark, so it was not used. Remove them; or, if they are part of the passphrase, give --passphrase-exact.";
+    let edge = "the passphrase from the prompt begins or ends with spaces, tabs or a byte-order mark, so it was not used. Remove them; or, if they are part of the passphrase, give --passphrase-exact, here and every time this passphrase is read.";
+    let note = "note: seed 1's passphrase begins or ends with spaces, tabs or a byte-order mark. Write that down with it. Every mr command that reads it needs --passphrase-exact; without that flag mr removes those characters, and another wallet opens.";
     let only = "the passphrase from the prompt held only spaces, tabs or a byte-order mark. To use them as the passphrase, give --passphrase-exact; for no passphrase, leave out --passphrase 1=-.";
     let pw = "correct-horse-m13a ";
     let seed = seed_in(0, m13a_common::TAG, 32, SeedLanguage::English, pw);
@@ -580,7 +581,10 @@ fn edge_space_create_and_upgrade_refuse() {
         assert!(!all(&o).contains("correct-horse"));
         assert!(!out(&o).contains("mr1"), "no card minted");
     }
-    ok(&create(&["--passphrase-exact"], pw));
+    let o = create(&["--passphrase-exact"], pw);
+    ok(&o);
+    // Errata E157: every reader needs the flag too, which the run says.
+    assert_eq!(all(&o).matches(note).count(), 1, "{}", all(&o));
     // `upgrade` asks before it reads its card.
     let upgrade = |extra: &[&str]| {
         let mut a: Vec<String> = ["upgrade", "--network", "signet", "--seeds", &p]
@@ -594,7 +598,9 @@ fn edge_space_create_and_upgrade_refuse() {
     let o = upgrade(&[]);
     code(&o, 8);
     has(&o, edge);
-    lacks(&upgrade(&["--passphrase-exact"]), edge);
+    let o = upgrade(&["--passphrase-exact"]);
+    lacks(&o, edge);
+    assert_eq!(all(&o).matches(note).count(), 1, "{}", all(&o));
 }
 
 /// A new card takes a passphrase of 1 to 100 printable ASCII characters

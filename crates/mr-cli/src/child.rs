@@ -8,6 +8,7 @@ use bitcoin::secp256k1::Secp256k1;
 use clap::Args;
 use clap::builder::TypedValueParser as _;
 use mr_codec::Network;
+use mr_codec::app::root::EMPTY_LINE;
 use mr_codec::bip85::{ChainLink, grown};
 use mr_codec::error::{
     CHILD_WORDS_END, Procedure, T23, check_now_line, child_pass_prompt, child_pass_still_no_match,
@@ -45,9 +46,7 @@ pub struct ChildArgs {
     /// A root's passphrase is typed at the prompt, never here: refused.
     #[arg(long, hide = true, num_args = 0.., allow_hyphen_values = true, value_name = "PASSPHRASE")]
     pub passphrase: Option<Vec<String>>,
-    /// Take the passphrase exactly as typed, a space or tab at its start or
-    /// end included (without this, such a passphrase is refused; `--check`
-    /// always takes it as typed).
+    /// Take the passphrase exactly as typed, a space or tab at its start or end included (without this, such a root passphrase is refused; with `--check`, and at the question for a grown seed's own passphrase, those characters are removed, with a note)
     #[arg(long)]
     pub passphrase_exact: bool,
     /// The card (its mr1 strings), to check the children against.
@@ -166,9 +165,16 @@ fn run_checks(
             "this plate names no letter: give a card of this set (MR1_CARD), or `--letters` from the kit notes' index line, or `--letters B,C,D,E,F,G,H,I,J,K,L,M,N,O,P` to grow every letter and keep those a card names",
         ));
     }
-    // `--check` makes nothing: it reads the passphrase as typed.
+    // `--check` makes nothing: it reads the passphrase as a reading verb does
+    // (errata E157), so the library refuses none. Without it the run prints
+    // words: the passphrase is taken as typed, or refused.
+    let mut io = if a.check {
+        crate::terminal::TerminalIo::reading(a.passphrase_exact, EMPTY_LINE)
+    } else {
+        crate::terminal::TerminalIo::default()
+    };
     let pass = ask_new_root_passphrase(
-        &mut crate::terminal::TerminalIo::default(),
+        &mut io,
         1,
         "the root's passphrase (empty for none; not shown):",
         "the root's passphrase again:",
@@ -346,6 +352,12 @@ fn run_checks(
         }
         let (Some(pass), Some(x)) = (answer.filter(|p| !p.is_empty()), link(l)) else {
             continue;
+        };
+        // Errata E157: a reading question, with `--check` and without.
+        let pass = if a.passphrase_exact {
+            pass
+        } else {
+            crate::passphrase::as_read("the prompt", EMPTY_LINE, pass, &mut false)?
         };
         let recheck = words_entropy(&x.words)
             .ok_or_else(|| Failure::invalid("a root child's words are not a BIP-39 phrase"))

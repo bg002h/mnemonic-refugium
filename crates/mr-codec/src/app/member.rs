@@ -305,6 +305,15 @@ pub fn run(
         .map(mr_codec::seeds::Seed::position)
         .collect();
     pp_positions.sort_unstable();
+    // Those of them whose passphrase begins or ends with a space, a tab or a
+    // byte-order mark: the recipe's commands carry `--passphrase-exact` too
+    // (errata E157).
+    let pp_edge: Vec<usize> = seeds
+        .iter()
+        .flat_map(|s| s.seeds.iter())
+        .filter(|s| s.passphrase_has_edge())
+        .map(mr_codec::seeds::Seed::position)
+        .collect();
     let all_checks = if cards.len() > 1 {
         let ids: Vec<(String, usize)> = cards
             .iter()
@@ -619,6 +628,9 @@ pub fn run(
                 .collect();
             for k in &with {
                 tail.push(format!("--passphrase-stdin {k}"));
+            }
+            if with.iter().any(|k| pp_edge.contains(k)) {
+                tail.push("--passphrase-exact".to_owned());
             }
             let gloss = if with.is_empty() {
                 String::new()

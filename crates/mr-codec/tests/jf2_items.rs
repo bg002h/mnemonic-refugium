@@ -457,6 +457,7 @@ fn jf2_7_passphrase_seed_lines() {
                 closed_holder: false,
                 loose_holder: true,
                 zero_seats: Vec::new(),
+                exact: false,
             },
             PassphraseSeed {
                 seed: 1,
@@ -466,6 +467,8 @@ fn jf2_7_passphrase_seed_lines() {
                 closed_holder: false,
                 loose_holder: true,
                 zero_seats: Vec::new(),
+                // Errata E157: its passphrase has an edge.
+                exact: true,
             },
         ],
     );
@@ -473,7 +476,7 @@ fn jf2_7_passphrase_seed_lines() {
         lines,
         vec![
             "seed 2 (letter B) has a passphrase: each `mr verify` run above that types seed 2, and each run of its holder's at their kit, adds `--passphrase-stdin N`, N its position among the seeds that run types, and takes its passphrase on the line after the empty line that ends the seeds".to_owned(),
-            "seed 1 (letter A) has a passphrase: each `mr verify` run above that types seed 1, and each run of its holder's at their kit, adds `--passphrase-stdin N`, N its position among the seeds that run types, and takes its passphrase on the line after the empty line that ends the seeds".to_owned(),
+            "seed 1 (letter A) has a passphrase: each `mr verify` run above that types seed 1, and each run of its holder's at their kit, adds `--passphrase-stdin N` and `--passphrase-exact`, N its position among the seeds that run types, and takes its passphrase on the line after the empty line that ends the seeds".to_owned(),
         ]
     );
     assert!(passphrase_seed_lines(Network::Signet, &[]).is_empty());
@@ -584,6 +587,7 @@ fn jf2_7_passphrase_hot_parent_with_seats() {
             closed_holder: false,
             loose_holder: true,
             zero_seats: Vec::new(),
+            exact: false,
         }],
     );
     assert_eq!(
