@@ -1,5 +1,8 @@
 # Signet rehearsal (M15) — DRAFT
 
+> **Not version 1 yet.** This software has not reached v1 and has not been
+> formally released. Backward compatibility and availability are not guaranteed.
+
 Spec §7a's recipes on hardware signers, on signet: Coldcard Q (1.5.3Q, 6.6.1QX
 EDGE), Coldcard Mk5 (5.6.3, 6.6.1X EDGE) and Jade 1.0.41 no-radio. One stage
 per TRACE M15 row; results close or narrow Q4, Q5 and Q13.

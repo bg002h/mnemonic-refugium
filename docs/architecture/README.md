@@ -1,5 +1,8 @@
 # Refugium architecture
 
+> **Not version 1 yet.** This software has not reached v1 and has not been
+> formally released. Backward compatibility and availability are not guaranteed.
+
 Refugium describes families of Bitcoin wallets parametrically: an `mr1` card stores
 templates, seats, epoch rules and recovery metadata from which member wallets are
 reconstructed. This overview says who owns what, how the pieces depend on one another,
