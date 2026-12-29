@@ -149,7 +149,9 @@ you type words into: choose word 1 from a free letter's words. If you
 skip this, nothing is lost: `create` refuses a used letter.
 
 Give `--replace @I` for each seat to replace, I the seat's number;
-several at once are allowed. If a root made any seed of this set, give
+several at once are allowed. A seed can fill more than one seat: after
+a loss or theft, or when its holder leaves, replace every seat it fills.
+If a root made any seed of this set, give
 the flags of the line "later cards …" in the kit notes of this set's
 newest card, as printed (`--root-letters …` and `--grown none`):
 `create` then prints each root's move check, which runs before the

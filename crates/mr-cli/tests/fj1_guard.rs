@@ -343,6 +343,26 @@ const J3_CARD_SEAT_HASHED_LINES: [(&str, &str, &str); 2] = [
     ),
 ];
 
+/// Step (3) of the spend recipe on a `tr()` card with script paths (errata
+/// E167): the base's line, the head's.
+const E167_LINES: [(&str, &str, &str); 3] = [
+    (
+        "tr/member",
+        r#"(3) sweep with `sendall`, the simpler no-change sweep: one command per path below, under that path's lock fields (DESTINATION is the address `mr address` gave; the wallet only watches, so `psbt` makes it return a PSBT to sign; FEE_RATE is the fee rate in sat/vB, which `sendall` needs on a node with no fee estimates). In `sendall`, write in `inputs` one object per UTXO of the member (step (2)'s `txid` and `vout`, the `sequence` as printed): without `inputs`, `sendall` sweeps every UTXO of the wallet, other members' too. Or build the spend by hand with `walletcreatefundedpsbt`, every UTXO of the member an input ("add_inputs": false) and one output with "subtractFeeFromOutputs": [0], so there is no change, with a "fee_rate" in sat/vB (a node with no fee estimates refuses the call without one), passing the chosen path's lock fields explicitly (Core defaults `locktime` to 0, which fails every after() path):"#,
+        r#"(3) sweep with no change: one command per path below, under that path's lock fields (DESTINATION is the address `mr address` gave; the wallet only watches, so each command returns a PSBT to sign; FEE_RATE is the fee rate in sat/vB). Write in `inputs` one object per UTXO of the member (step (2)'s `txid` and `vout`, the rest as printed). A path through a script has `walletcreatefundedpsbt`, with each input's `weight`: Core takes every taproot input for a smaller one, a key path's, so with `sendall` you would pay a lower fee rate than you type. In it, TOTAL is the sum of the `amount`s step (2) lists for those UTXOs, in BTC: Core refuses a TOTAL that is too high, and with one that is too low the rest goes to DESTINATION as a second output. To raise the fee of a sweep through a script before it confirms, run the same `walletcreatefundedpsbt` command with a higher FEE_RATE and sign again; do not use `psbtbumpfee` for it, which takes those inputs for smaller ones too. The commands:"#,
+    ),
+    (
+        "tr/member",
+        r#"    bitcoin-cli -signet -rpcwallet=WALLET_NAME -named sendall recipients='["DESTINATION"]' options='{"inputs":[{"txid":"TXID","vout":VOUT}],"psbt":true,"fee_rate":FEE_RATE}'"#,
+        r#"    bitcoin-cli -signet -rpcwallet=WALLET_NAME -named walletcreatefundedpsbt inputs='[{"txid":"TXID","vout":VOUT,"weight":332}]' outputs='{"DESTINATION":TOTAL}' options='{"add_inputs":false,"subtractFeeFromOutputs":[0],"changeAddress":"DESTINATION","fee_rate":FEE_RATE}'"#,
+    ),
+    (
+        "tr/member",
+        r#"    bitcoin-cli -signet -rpcwallet=WALLET_NAME -named sendall recipients='["DESTINATION"]' options='{"inputs":[{"txid":"TXID","vout":VOUT}],"locktime":1260000,"psbt":true,"fee_rate":FEE_RATE}'"#,
+        r#"    bitcoin-cli -signet -rpcwallet=WALLET_NAME -named walletcreatefundedpsbt inputs='[{"txid":"TXID","vout":VOUT,"weight":337}]' outputs='{"DESTINATION":TOTAL}' locktime=1260000 options='{"add_inputs":false,"subtractFeeFromOutputs":[0],"changeAddress":"DESTINATION","fee_rate":FEE_RATE}'"#,
+    ),
+];
+
 const SEAT_CHECK_LINES: [(&str, &str, &str); 6] = [
     (
         "j3/member",
@@ -1221,7 +1241,9 @@ fn fj1_first_card_outputs_gain_only_j1_lines() {
                         }
                     }
                     if what == "stderr" {
-                        for (run, base_line, head_line) in SEAT_CHECK_LINES {
+                        for (run, base_line, head_line) in
+                            SEAT_CHECK_LINES.into_iter().chain(E167_LINES)
+                        {
                             if run != name {
                                 continue;
                             }

@@ -978,13 +978,22 @@ pub fn elsewhere(cards: &[Card], chain: &Chain, l: u8) -> Option<(usize, Place)>
 /// The first card given that replaced a card not given, and that card's
 /// digest (spec §5f step 7, AT86, errata E160).
 pub fn replaced_not_given(cards: &[Card], chain: &Chain) -> Option<(usize, [u8; 8])> {
+    all_replaced_not_given(cards, chain).into_iter().next()
+}
+
+/// Every card given that replaced a card not given, with that card's digest
+/// (`export`'s warning, errata E165); a card given twice counts once.
+pub fn all_replaced_not_given(cards: &[Card], chain: &Chain) -> Vec<(usize, [u8; 8])> {
     use crate::header::CardLink;
-    (0..cards.len()).find_map(|c| match cards[c].header.link {
-        Some(CardLink::Successor { pred_digest, .. }) if chain.link_of(c).is_none() => {
-            Some((c, pred_digest))
-        }
-        _ => None,
-    })
+    (0..cards.len())
+        .filter(|&c| chain.dup_of(c).is_none())
+        .filter_map(|c| match cards[c].header.link {
+            Some(CardLink::Successor { pred_digest, .. }) if chain.link_of(c).is_none() => {
+                Some((c, pred_digest))
+            }
+            _ => None,
+        })
+        .collect()
 }
 
 /// The positional card's hot child: the child entry of its bundle list (at

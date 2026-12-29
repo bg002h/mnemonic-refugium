@@ -33,6 +33,10 @@ pub struct CreateRequest {
     /// A seat the successor replaces, in card seats (repeatable; only with
     /// `--supersedes`).
     pub replace: Vec<String>,
+    /// Keep a seat whose seed `--replace` takes off another seat, the seed
+    /// still being safe (`@i`, in card seats; repeatable; only with
+    /// `--supersedes`; errata E163).
+    pub accept_kept_seed: Vec<String>,
     /// Another card of the chain: each addendum of the live base card and
     /// any retired card (repeatable; one card per value, a chunked card's
     /// strings in one value separated by spaces).
@@ -234,6 +238,7 @@ impl Default for CreateRequest {
             addendum_to: Default::default(),
             supersedes: Default::default(),
             replace: Default::default(),
+            accept_kept_seed: Default::default(),
             card: Default::default(),
             no_other_addenda: Default::default(),
             no_other_retired_cards: Default::default(),

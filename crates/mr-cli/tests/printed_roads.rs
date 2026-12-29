@@ -407,7 +407,7 @@ fn pr_remint_sheet_says_which_rows_file_is_missing() {
 
 /// The printed `mr verify` and `mr export` of `line`, run with the things its
 /// reader holds: both exit 0. Returns the export.
-fn follow_recovery(
+pub fn follow_recovery(
     line: &str,
     m: &f::Made,
     chain: &[&f::Made],

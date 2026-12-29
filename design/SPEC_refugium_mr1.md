@@ -10865,7 +10865,8 @@ reads "not known (shape 1's: it needs every seat's key)" there, and the
 line ends "a mk encode line carries --tie only when the tie of every shape
 that uses its seat is known, else --untied"; and "wallet tie: not known,
 it needs every seat's key" where no shape has all its keys. They also
-print the (0, 0) md1 card.
+print the (0, 0) md1 card (an addendum's: §3 *An addendum's (0, 0) md1
+card*).
 
 *The verdict.* `mr` seats keys against member (0, 0) and works out each
 shape's tie T from the keys at its seats, whatever they came from (plates,
@@ -11328,7 +11329,8 @@ their own seed and those plates.
   uses; a seat's mk1 plate is minted with the distinct ties of the shapes
   that use the seat, or untied (§2); the printed `mk encode` line carries
   them all. Shape 0's tie equals the (0, 0) md1's with its keys, so plates
-  minted for that md1 keep naming the wallet.
+  minted for that md1 keep naming the wallet; on an addendum it does not
+  (*An addendum's (0, 0) md1 card*, below).
   **What bytes change** (fold I): the flag regrouping; K, S_total, shape
   blocks, mappings and lengths; m from all payloads; the set-id and
   digest preimages; the S cap. So every card's bytes, set id and digest
@@ -11900,7 +11902,8 @@ with shapes, the card seat, §3 *Shapes*); and **r**
   to it. P⁺ is an ordinary md1 payload with explicit origins, so
   everything computed from the decoded payload sees the real paths: the
   (0, 0) md1 card and its wallet tie (§2), `member --as md1`, the (0, 0)
-  policy id, seating (§4) and every derivation. So mk1 plates minted with
+  policy id, seating (§4) and every derivation (an addendum's (0, 0) md1
+  card and policy id apart, below). So mk1 plates minted with
   `mk encode --from-md1` carry the convention's paths. P⁺ depends on the
   network; the card does not: a mainnet and a signet card with the same
   content are the same bytes, with one set id and one digest, and give
@@ -11923,6 +11926,47 @@ with shapes, the card seat, §3 *Shapes*); and **r**
   `PathComponent`,
   `BitReader`, `BitWriter` and `varint::{read_varint, write_varint}` are
   public (r19 N4); `mr` depends on them staying so (§9 Q36).
+  **An addendum's (0, 0) md1 card** (errata E164). An addendum's member
+  (0, 0) is on address chains 2·σ_base and 2·σ_base + 1 (its link
+  block's σ_base, §5d), never on P⁺'s own 0 and 1, which are its base
+  card's. So on an addendum the (0, 0) md1 card, the (0, 0) policy id and
+  the wallet `--against` compares are those of member (0, 0) as `member`
+  gives it, with its `<c;c+1>` step, and never P⁺'s. Under the card
+  `create` and `decode` print "this md1 card is this addendum's wallet
+  (0, 0) alone, on address chains <c> and <c+1>. The --tie of this
+  addendum's key plates is not this md1 card's, so `md` refuses those
+  plates beside it unless given `--accept-tie-mismatch`: check the plates
+  first with `mr verify` and the mr1 card" (every tie of the card, shape
+  0's too, is still the unshifted (0, 0) stand-in's, §5b).
+  An md1 card holds an `UNSPENDABLE(liana)` key on chains 0 and 1 only, so
+  such an addendum has no (0, 0) md1 card: the two verbs print "(0, 0) md1
+  card: none. This addendum's wallet (0, 0) is on address chains <c> and
+  <c+1>, and an md1 card holds an UNSPENDABLE(liana) key only on chains 0
+  and 1: keep the mr1 card, which no md1 card can stand in for", and the
+  policy id line reads "(0, 0) policy id: none (no md1 card holds this
+  wallet)".
+  `verify --against` on an addendum refuses, exit 1, an md1 card that
+  matches P⁺ itself: its base card's own, where the two cards have the
+  same first template, or the addendum's as `mr` printed it before this
+  erratum: "member (0, 0)
+  does not match the md1 card: this addendum's wallet (0, 0) is on address
+  chains <c> and <c+1>, and the md1 card's is on chains 0 and 1. Either it
+  is the (0, 0) md1 card of the card this addendum was added to (`mr
+  decode` of that card then prints it, and it is good), or an earlier `mr`
+  printed it for this addendum. In the second case take no address from
+  that md1 card: `mr export` does not find coins sent there. If any were
+  sent, keep that md1 card: `md descriptor` with its strings and the key
+  plates of its seats in `--from-mk1` (and `--accept-tie-mismatch` if it
+  says they name another wallet) prints the descriptor that finds them,
+  and this set's seeds spend them. `mr decode` of this addendum prints its
+  right md1 card"; where the addendum has no md1 card, "No md1 card holds
+  this addendum's wallet (0, 0): use the mr1 card" stands in place of "`mr
+  decode` of this addendum prints its right md1 card", and any
+  other md1 card is refused, exit 1, "`--against`: this addendum's wallet
+  (0, 0) is on address chains <c> and <c+1>, and no md1 card holds an
+  UNSPENDABLE(liana) key there, so no md1 card can match it". The seat
+  numbers in `--against`'s texts are the card's, also where the md1 card
+  counts its keys otherwise. A first card and a successor are as before: their member (0, 0) is P⁺'s.
   **Rounds field** (present iff its flag is set; the flag without the
   path-convention flag is refused, D): a 5-bit count (entries − 1), then
   per entry the seat (5 bits) and its round as an md1 LP4-ext varint.
@@ -13640,9 +13684,10 @@ and it never ends: no row can produce an `after()` without a delta
 leaves its range. Every rule below that ranges over epochs, from the first
 receivable to the last valid, ranges over epoch 0 alone. A card with
 S = 1 and no delta describes exactly one wallet, member (0, 0), which is
-the (0, 0) md1 card of P⁺ (§3), never the carried run (r20 M2): `create`
+the (0, 0) md1 card of P⁺ (§3; an addendum's: §3 *An addendum's (0, 0)
+md1 card*), never the carried run (r20 M2): `create`
 prints that card, says the `mr1` card is that wallet plus a header, and
-that an md1 alone loses the seat map, and so the seating by letter that
+(where there is an md1 card) that an md1 alone loses the seat map, and so the seating by letter that
 kits by role rely on (§5c); it issues the `mr1` card (it does not
 refuse). Test vectors cover a lockless
 `wsh(multi(2,@0,@1,@2))` with S = 1 and with add-wait rows, an
@@ -16594,7 +16639,10 @@ the header cleaner than a must-be-0 flag would. With it goes
     other card given to the run, glossed with those cards' digests and set
     ids and where the reader finds them: a plate minted for an earlier card
     names none of the addendum's wallets and is refused without that
-    card),
+    card; since errata E165 on a successor too, whose replaced cards can
+    still hold funds; where one of those cards was replaced, by this card
+    or by another of them, the gloss ends " (leave out the `--card` of
+    any replaced card no longer kept because it was emptied)"),
     and, in the creator's kit notes, "heir <name>'s
     bag: seal it after your `mr verify` runs, write its serial here
     (________), and check the seal whenever you see that kit; if the seal
@@ -21082,7 +21130,7 @@ the header cleaner than a must-be-0 flag would. With it goes
      command; fish, `fish --private`): his plate alone now spends the heir
      path. There he checks the card with `mr verify MR1_CARD --network NET --digest
      DIGEST` (the digest his bag sheet gives), then runs `mr export MR1_CARD --network NET --seeds -
-     --keys <the bag's mk1 plates> --height H --time T` (at its seeds prompt, BOB_PLATE; H and T the tip's `blocks` and `mediantime` in a node's `bitcoin-cli getblockchaininfo`, written down that day before he goes to the offline computer). His plate seats by letter and fingerprint; on
+     --keys <the bag's mk1 plates> --height H --time T` (at its seeds prompt, BOB_PLATE; H and T the tip's `blocks` and `mediantime` in a node's `bitcoin-cli getblockchaininfo`, written down that day before he goes to the offline computer). If his kit holds more than one card of this set, he runs the `mr export` line of his newest bag's label instead: it takes each other card with `--card`. His plate seats by letter and fingerprint; on
      a card with several shapes, `--shape` is in every spend line it prints.
   3. To put his seed on a signer: decode his ms1 plate to its words on the
      offline computer, in a shell started with history off, with `ms decode
@@ -21618,6 +21666,53 @@ O10; owner 2026-10-13 on reviews r1 to r8):
   "`--replace @<i>`: seat @<i> is on no card of this chain"; one naming
   a seat twice is refused, usage, exit 2: "`--replace @<i>` is given
   twice".
+- **A replaced seed at another seat** (errata E163). One seed can fill
+  several seats of a card (`--same-seed`). A seed that a seed
+  replacement takes off a seat, or that sat at a `--replace` seat which a
+  room successor drops, is a **replaced seed**. Where it still fills
+  another seat of the new card, a kept seat or a `--replace` seat that
+  takes the same seed again, whoever has it can still sign there: after a
+  theft that seat is the thief's. So `create` refuses, exit 2, right
+  after AT22 and before any prompt but that of `--seeds -`, one refusal
+  for the first such letter in letter order: "`--replace @<i>` takes seed <L> off seat @<i>, but seed
+  <L> still fills seat @<k> on the new card: whoever has seed <L> can
+  still sign there. If seed <L> was lost, stolen or seen by someone else,
+  or its holder leaves this set, add `--replace @<k>` and name a new seed
+  for seat @<k> (`--word1 @<k>=WORD1` with the new seed's first word, or
+  the new seed in `--seeds`; if you give `--seat-map`, put the new seed's
+  letter at seat @<k> there). Only if seed <L> is safe and is meant to
+  stay there, add `--accept-kept-seed @<k>`". Several seats: "`--replace
+  @<i> --replace @<i'>` takes seed <L> off seats @<i> and @<i'>", "seats
+  @<k> and @<k'>", "`--replace @<k> --replace @<k'>`" and
+  "`--accept-kept-seed @<k> --accept-kept-seed @<k'>`", "the new seeds'
+  letters at seats @<k> and @<k'>", `--word1` naming the first; the words "add `--replace @<k>` and " name only the seats
+  that are not in `--replace` yet, and go when there are none.
+  `--accept-kept-seed @<k>` (repeatable; only with `--supersedes`) lets
+  the seed stay at that seat, and `create` warns "warning: seed <L> still
+  fills seat @<k> on the new card (`--accept-kept-seed`): whoever has
+  seed <L> can still sign there"; the re-mint note names the flag for
+  those seats after its `--replace` flags. The flag at any other seat
+  changes nothing and warns "warning: `--accept-kept-seed @<k>`: seat
+  @<k> keeps no seed that `--replace` takes off another seat; the flag
+  changes nothing"; a value that is no `@j` is refused, exit 2:
+  "`--accept-kept-seed` value <n>: expected @j, a placeholder", <n> the
+  value's place among the flag's values. The hot seat is not counted as a
+  seat that the seed fills, on either side: its key is the hot child's,
+  and AT80 and AT83 hold its parent where the parent's seat stays on the
+  card. **The hot parent's seat dropped**: where a room successor drops a
+  `--replace` seat which the hot entry's parent `<P>` filled, `<P>` fills
+  no seat of the new card, and the new card uses `@<h>` with a child of `<P>` (`@<h>` not in `--replace`, or
+  `--hot-child` absent or naming `<P>`), `create` refuses, exit 2, first
+  in step 9: "`--replace @<i>` takes seed <P> off seat @<i>, but seed <P>
+  is the parent of the hot seat's child at seat @<h>: whoever has seed
+  <P> can still sign there. If seed <P> was lost, stolen or seen by
+  someone else, or its holder leaves this set, make a new parent seed at
+  a free letter (below), list it in your creator role, and give
+  `--replace @<h>` and `", H-N's hot flags with LETTER for `<P'>`, "`,
+  LETTER its letter, ", H-N's source line, ". Only if seed <P> is safe,
+  leave `--replace @<i>` out: this successor drops seat @<i>, so there is
+  nothing to replace there", then AT16's list form on a line of its own;
+  where no letter is free, AT17 in place of it all.
 - **What `create` prints per replaced seat** (**AT77**), on stdout, in
   ascending seat order: "seat @<i>: letter <L> kept, round <r>: a new
   key from the same seed (privacy replacement)", or "seat @<i>: letter
@@ -21674,7 +21769,9 @@ M-4; minors audit I-d; owner 2026-10-13). The predecessor's **hot
 entry** (its bundle list's child entry whose child letter is the hot
 seat's, §3 *Bundle list*, §5c) names the hot seat `@<h>`, its parent
 `<P>` (the parent's letter), the child's length `<len>` and index `<j>`;
-`@<p>` is the seat `<P>` fills on the predecessor, when it fills one.
+`@<p>` is the seat `<P>` fills on the predecessor, when it fills one that
+the successor has (a seat that a room successor drops is none, errata
+E163).
 `--hot` and `--hot-on` are not taken with `--supersedes` (argument
 parser conflicts, exit 2): the successor's hot seat is the
 predecessor's `@<h>`.
@@ -21844,7 +21941,15 @@ hot flags and source lines are *The successor command*'s, below):
   "a child of <P>, its parent, which seat @<p> keeps"; with `--replace
   @<h>` and `@<p>` seed-replaced, "a child of <P'>, which replaces its
   parent <P> at seat @<p>"; without `--replace @<h>` (a room successor),
-  "the same child <P>/<len'>/<j>, as the card it supersedes names it";
+  "the same child <P>/<len'>/<j>, as the card it supersedes names it",
+  and there the text goes on (errata E163) "; to give the hot seat a new
+  child instead (always, when the hot device was lost or stolen), add
+  `--replace @<h>`. If seed <P> was lost, stolen or seen by someone else,
+  `--hot-child` must also name another seed than <P>, and every other seat
+  that seed <P> fills needs `--replace` and a new seed too"; the first
+  form goes on "; if seed <P> was lost, stolen or seen by someone else,
+  add `--replace @<p>` with a new seed for it instead, and name that seed
+  in `--hot-child`";
   <Y> the letter <reason> names; <len'> the given length in the first
   two forms, the entry's in the third (review r4 N-1).
 - **AT83** (`--replace @<p>` with a new seed, `@<h>` not in
@@ -22272,7 +22377,14 @@ with `"active": false`, and Bitcoin Core's `getnewaddress` and
 RPC `importdescriptors`, field `active`: "Set this descriptor to be the
 active descriptor for the corresponding output type/externality",
 default false); and `export` is the heir's tool, which never blocks
-recovery. A spend line of a card whose set has an addendum among the
+recovery. When a card given replaced a card that was not given, `export`
+warns, once per such card given (errata E165), "card <d> replaced card
+<p>, which was not given: this run does not look for coins still on card
+<p> or on an addendum of it. If you have card <p>, run this again with it,
+each addendum of it and each card it replaced, each with `--card`, and
+their mk1 plates in `--keys`", <p> the replaced card's digest; the same
+text is stdout's last line, where the reader of an empty scan looks, and
+the heir file's, and the exit status does not change. A spend line of a card whose set has an addendum among the
 cards given ends with `--card <strings>` for every other card of that
 set given, in run order. So does every `mr current` command that
 `address`, `member` and `current` print, and the one `create
@@ -22507,8 +22619,8 @@ hot flag and source line a `create` refusal prints is one of this
 rule's. In J1 only AT80, AT81 and AT83 print parts of it (their hot
 flags and source lines); J2 (AT18, AT21) and J3 (AT47) print whole
 commands, and each owes the rows that run them. The `--replace` set is
-what keeps a thief's key off the successor, and `create` cannot check
-it, so the command spells out every flag below, and its closing "…"
+what keeps a thief's key off the successor, and `create` checks it only
+where the replaced seed fills another seat too (errata E163), so the command spells out every flag below, and its closing "…"
 stands only for what "What "…" stands for" lists.
 - **Inputs.**
   - **<card strings> and <chain flags>** (review r8 I-3). <card strings>
@@ -23123,7 +23235,8 @@ each step refuses, exit 1 unless marked usage, before the next runs):
    form for a letter that is not fresh,
    or, when no letter is fresh at all, AT17's first sentence (*Fresh
    letters*) in its place.
-9. `--supersedes` only, the hot seat, in this order: AT84; AT83; AT82;
+9. `--supersedes` only, the hot seat, in this order: the hot parent's
+   seat dropped (errata E163, *A replaced seed at another seat*); AT84; AT83; AT82;
    AT15's second form, or, when no letter is fresh at all, AT17's first
    sentence (*Fresh letters*) in its place; AT80; AT81; AT85; then, on a
    room successor that keeps the hot child and was given neither
@@ -24082,7 +24195,9 @@ wrapped by `scripts/fold-i-clean-procedures.py`).
   you type words into: choose word 1 from a free letter's words. If you
   skip this, nothing is lost: `create` refuses a used letter."
   "Give `--replace @I` for each seat to replace, I the seat's number;
-  several at once are allowed. If a root made any seed of this set, give
+  several at once are allowed. A seed can fill more than one seat: after
+  a loss or theft, or when its holder leaves, replace every seat it fills.
+  If a root made any seed of this set, give
   the flags of the line \"later cards …\" in the kit notes of this set's
   newest card, as printed (`--root-letters …` and `--grown none`):
   `create` then prints each root's move check, which runs before the
@@ -24155,8 +24270,10 @@ the next runs):
   on a later card*); then §5d's step 8, `--seat-map` counted as a letter
   source; AT17 with its J2 way out; then, `--supersedes` given `--root
   -` only, AT22 when a root-made seat is kept, right after the letters
-  are read, still before any prompt.
-- Step 9 (the hot seat): in a `--supersedes` run given `--root -`, AT80
+  are read, still before any prompt; then, `--supersedes` only, a
+  replaced seed that still fills another seat (errata E163).
+- Step 9 (the hot seat): first the hot parent's seat dropped (errata
+  E163); in a `--supersedes` run given `--root -`, AT80
   as *The new-root form of the successor command* says (deferred to step
   10 for a new root's hot parent).
 - Step 10 (today's checks): in a `--root` run, *Root mode: order of the
@@ -28319,7 +28436,8 @@ Under that ruling, the build's bounds and mechanisms are adopted as
   [--retire-child <letter>/<12|24>/<i> …] [--first-hot-child <letter>]
   [--compromised <set-id> …] [--accept-disproved-card <set-id> …]]
   [--shapes <file>] [--room <n>] [--root - … --root-first-card [--root-label-set-id]]
-  [(--addendum-to <mr1> | --supersedes <mr1> [--replace @<i> …])
+  [(--addendum-to <mr1> | --supersedes <mr1> [--replace @<i> …]
+  [--accept-kept-seed @<i> …])
   [--card <mr1> …] [--no-other-addenda] [--no-other-retired-cards]
   [--root-letters <[N:]L,…> …] [--grown none]] [--accept-late-unlock]
   [--hot-cold-seed] [--heir-holds-hot-path]`
@@ -31078,7 +31196,10 @@ register the `-tr` members
   (§5c *Root mode*; ruled, owner, 2026-10-07 16:33 UTC; the format
   *default*), on the offline computer. It reads the draws from stdin,
   never an argument; asks the root's passphrase twice (empty = none);
-  prints the history-off line (§5c) first. **Stdin**: line-based, as
+  prints the history-off line (§5c) first, and right before the prompt for
+  the draws, on stderr (errata E166), "use new rolls, flips or pills for
+  every root, seed and password: never any that you used before".
+  **Stdin**: line-based, as
   `mr`'s prompt helpers read (one line per answer). The draws are read
   line by line until the first empty line (or the end of input); they
   may span any number of lines, whitespace inside and between lines
@@ -31531,7 +31652,8 @@ register the `-tr` members
   against its recorded digest (§3, r10 I1). `verify` warns on a consent bit that its open test finds
   unneeded, testing epochs 0 … E_s with no tip (§3, r10 N2, r11 M5). `--against` checks only
   that member (0, 0) matches the md1
-  card, which is equal for any deltas. The ids compared are form-aware
+  card, which is equal for any deltas (an addendum's two refusals of its
+  own: §3 *An addendum's (0, 0) md1 card*). The ids compared are form-aware
   (§2, §4): when both carry xpubs and each seat's (fingerprint, xpub)
   presence is the same on both, their `WalletPolicyId`s are compared,
   which cover every seat's origin path, fingerprint and xpub;
@@ -34361,9 +34483,16 @@ instead, and the heir decides how hard to look (operator, 2026-09-27):
     time lock, once median time past has advanced by the value's low 16
     bits × 512 seconds, measured as BIP 68 does.
   - A path with neither: the defaults work.
+  - A `tr()` script path, with or without a lock (errata E167): each
+    input's `"weight"`, the path's largest input weight (§6, `cost`).
+    Core sizes a watched taproot input as its key path's, 57.5 vB, which
+    every script path here exceeds, so without the weight the sweep pays a
+    lower fee rate than the one typed.
   `sendall` with `inputs` (each with its `sequence`) and `locktime` is
   a simpler no-change sweep, which the spec's regtest run used for
-  migration (r26 N2); it too takes a `fee_rate` (*default*, r94 M-5).
+  migration (r26 N2); it too takes a `fee_rate` (*default*, r94 M-5). It
+  takes no weight, so it does not serve a `tr()` script path (errata
+  E167).
   (4) Sign the PSBT on the signers that registered the member's policy
   (`mr member … --for-spend --as policy`, which, unlike `mr member --as
   policy`, runs past the member's deadline; §9 Q4, Q5; erratum, E52
@@ -34446,7 +34575,51 @@ instead, and the heir decides how hard to look (operator, 2026-09-27):
   path's lock fields explicitly (Core defaults `locktime` to 0, which
   fails every after() path):", then, on mainnet only, the destination
   line, then each path's lock-field line and its
-  `sendall` line. The destination line (E115), the same for every run and
+  `sendall` line.
+  **On a `tr()` member with a script path** (errata E167; owner,
+  2026-12-28 21:43 UTC, "Yes, for those paths only", §9 Q42) each script
+  path has, in place of its `sendall` line, `-named
+  walletcreatefundedpsbt inputs='[{"txid":"TXID","vout":VOUT,"weight":W}]'
+  outputs='{"DESTINATION":TOTAL}' options='{"add_inputs":false,
+  "subtractFeeFromOutputs":[0],"changeAddress":"DESTINATION",
+  "fee_rate":FEE_RATE}'` (no blank inside the options as printed), W the
+  largest input weight of a script path with these keys and this opening
+  (`cost`), with `"sequence":<n>` after `"vout"` for an `older()` path and
+  ` locktime=<n>` before ` options` for an `after()` path; the key path
+  keeps its `sendall` line, and step (3) reads "(3) sweep with no change:
+  one command per path below, under that path's lock fields (DESTINATION
+  is <destination>; the wallet only watches, so each command returns a
+  PSBT to sign; FEE_RATE is the fee rate in sat/vB). Write in `inputs` one
+  object per UTXO of the member (step (2)'s `txid` and `vout`, the rest as
+  printed). A path through a script has `walletcreatefundedpsbt`, with
+  each input's `weight`: Core takes every taproot input for a smaller one,
+  a key path's, so with `sendall` you would pay a lower fee rate than you
+  type. In it, TOTAL is the sum of the `amount`s step (2) lists for those
+  UTXOs, in BTC: Core refuses a TOTAL that is too high, and with one that
+  is too low the rest goes to DESTINATION as a second output. To raise the
+  fee of a sweep through a script before it confirms, run the same
+  `walletcreatefundedpsbt` command with a higher FEE_RATE and sign again;
+  do not use `psbtbumpfee` for it, which takes those inputs for smaller
+  ones too. The commands:"; when the member has a spendable key path,
+  "The key path has `sendall`: without `inputs`, it sweeps every UTXO of
+  the wallet, other members' too." stands before "A path through a
+  script", and "To raise the fee of a sweep by the key path, `sendall`
+  cannot be run again, since it refuses coins already spent: run
+  `bitcoin-cli … -rpcwallet=WALLET_NAME -named walletcreatefundedpsbt
+  inputs='[{"txid":"TXID","vout":VOUT}]' outputs='{"DESTINATION":TOTAL}'
+  options='{"add_inputs":false,"subtractFeeFromOutputs":[0],
+  "changeAddress":"DESTINATION","fee_rate":FEE_RATE}'` with the same
+  UTXOs, their TOTAL and a higher FEE_RATE, and sign the PSBT it returns.
+  Step (2) no longer lists those UTXOs once the sweep is sent:
+  `bitcoin-cli … gettxout TXID VOUT false` prints each one's amount as
+  `value`." before "The commands:" (no blank inside the options as printed; Core
+  sizes a key path right, so it needs no weight; `psbtbumpfee` leaves the
+  old fee over and, once that is more than a few hundred satoshis, asks
+  for a change address, which the wallet does not have). `changeAddress` is DESTINATION so that a TOTAL typed too low
+  sends nothing back to the card: the wallet, which only watches, has no
+  change address of its own. A `tr()` member with no script path, and
+  every other script type, keeps the text and the commands above.
+  The destination line (E115), the same for every run and
   both output forms, reads "check DESTINATION before you fill it in: use
   an address that starts with bc1q or bc1p (capitals are fine), 1 or 3.
   Do not use any other kind, such as bc1z, unless you know that the
@@ -35358,7 +35531,11 @@ instead, and the heir decides how hard to look (operator, 2026-09-27):
     or with the `sendall` it prints as commands, was put to the owner on
     a decision card after the fee-rate ruling: "Lead with sendall"
     (2026-10-04 15:04 UTC), `walletcreatefundedpsbt` following as the
-    manual alternative, built.
+    manual alternative, built. **Narrowed** by the owner on 2026-12-28
+    (21:43 UTC, decision card "Change the printed sweep command for
+    taproot script paths?", "Yes, for those paths only"): for a `tr()`
+    script path, and for no other, `mr` prints `walletcreatefundedpsbt`
+    with each input's weight in place of `sendall` (§7a, errata E167).
 43. (Closed by the Q43 fold, spec thread 2026-10-05: a *default* design,
     pending the owner, except its sharing form, which the owner ruled
     on a card, "Every card".)
@@ -40527,12 +40704,13 @@ it reads a secret and is not reviewed: a flag whose long name holds
 `seed`, `pass`, `root` or `secret`, or whose clap help or long help holds
 `stdin`, `prompt` or `passphrase` (any case), must be in
 `SECRET_FILE_FLAGS` or in the test's list of public flags, exactly these
-28: `create` `--root-record`, `--root-label-set-id`, `--root-first-card`,
-`--root-letters`, `--same-seed`, `--seed-language`,
-`--accept-seed-language`, `--hot-parent-passphrase`, `--hot-parent-fp`,
-`--hot-cold-seed`; `upgrade` `--same-seed`, `--seed-language`,
-`--accept-seed-language`, `--hot-parent-passphrase`, `--hot-parent-fp`,
-`--hot-cold-seed`; `verify` `--seed-language`, `--accept-seed-language`;
+31: `create` `--root-record`, `--root-label-set-id`, `--root-first-card`,
+`--root-letters`, `--same-seed`, `--accept-kept-seed` (errata E163),
+`--seed-language`, `--accept-seed-language`, `--hot-parent-passphrase`,
+`--hot-parent-fp`, `--hot-cold-seed`, `--passphrase-exact`; `upgrade`
+`--same-seed`, `--seed-language`, `--accept-seed-language`,
+`--hot-parent-passphrase`, `--hot-parent-fp`, `--hot-cold-seed`,
+`--passphrase-exact`; `verify` `--seed-language`, `--accept-seed-language`;
 `member`, `address` and `export` each `--seed-language`,
 `--accept-seed-language`, `--accept-unconfirmed-seeds`;
 `lost-or-stolen` `--root-letters`. A listed flag the schema does not emit

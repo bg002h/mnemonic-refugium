@@ -53,10 +53,7 @@ pub fn run(
     }
 
     r.line(format!("set id: {}", card.set_id().to_hex()));
-    match md_codec::compute_wallet_policy_id(d) {
-        Ok(id) => r.line(format!("(0, 0) policy id: {}", hex(id.as_bytes()))),
-        Err(e) => r.line(format!("(0, 0) policy id: none ({e})")),
-    }
+    r.line(card.policy_id_00_line());
     r.line(format!("card digest: {}", card.digest().to_hex()));
     // Spec §5d: the link line (AT8/AT9's reading is below), the room line
     // (AT1 or AT2) and a successor's report.
@@ -109,12 +106,9 @@ pub fn run(
         ),
     }
     r.line(mr_codec::ties::CardTies::of_card(&card)?.line(false));
-    let md1 = card.md1_00()?;
-    r.line("(0, 0) md1 card:");
-    for s in &md1.strings {
-        r.line(format!("  {s}"));
-    }
-    if let Some(w) = md1.warning() {
+    let (md1_lines, md1_warning) = card.md1_00_lines()?;
+    r.lines(md1_lines);
+    if let Some(w) = md1_warning {
         r.warn(w);
     }
     r.line(describe::seat_map_line(h, &card.seat_letters));

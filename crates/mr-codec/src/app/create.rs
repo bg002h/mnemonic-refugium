@@ -4657,7 +4657,7 @@ fn run_numbered(
         v.extend(keys_line);
         v
     };
-    let md1 = c.md1_00()?;
+    let (md1_lines, md1_warning) = c.md1_00_lines()?;
     let hot_report = match &hot_run {
         Some(h) => Some((
             h.beside_words(&set_id)?,
@@ -4723,9 +4723,13 @@ fn run_numbered(
         );
         if s_count == 1 {
             // Spec §5 "No epoch axis": the S = 1 suggestion.
-            r.line(
-                "with one slot and no delta this card describes one wallet, member (0, 0): the mr1 card is that wallet, the (0, 0) md1 card below, plus a header; the md1 card alone loses the seat map, and with it the seating by letter that kits by role rely on (§5c)",
-            );
+            // An addendum whose first wallet no md1 card holds has no md1
+            // card below (errata E164).
+            r.line(if c.first_member().is_err() {
+                "with one slot and no delta this card describes one wallet, member (0, 0): the mr1 card is that wallet, plus a header"
+            } else {
+                "with one slot and no delta this card describes one wallet, member (0, 0): the mr1 card is that wallet, the (0, 0) md1 card below, plus a header; the md1 card alone loses the seat map, and with it the seating by letter that kits by role rely on (§5c)"
+            });
         }
     }
     // The preset's Δ line: only when the preset wrote the run's Δ, never beside
@@ -4979,11 +4983,8 @@ fn run_numbered(
         ),
     );
     r.lines(tie_lines);
-    r.line("(0, 0) md1 card:");
-    for s in &md1.strings {
-        r.line(format!("  {s}"));
-    }
-    if let Some(w) = md1.warning() {
+    r.lines(md1_lines);
+    if let Some(w) = md1_warning {
         r.warn(w);
     }
     // `upgrade`: the (0, 0) proof, and what to replace (spec §6, §7).
@@ -5027,6 +5028,7 @@ fn run_numbered(
         let causes = match up {
             Some(u) => {
                 let given: Vec<&str> = given_strings.iter().map(String::as_str).collect();
+                let md1 = c.md1_00()?;
                 mr_codec::upgrade::keep_causes(&given, &u.input, &u.md1, &md1.strings, network)?
                     .join("; ")
             }

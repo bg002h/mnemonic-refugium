@@ -427,6 +427,19 @@ pub fn run(
             }
         }
     }
+    // Errata E165: a card given replaced one that was not given.
+    let replaced_missing: Vec<String> = mr_codec::lost::all_replaced_not_given(&all, &ch)
+        .into_iter()
+        .map(|(i, p)| {
+            mr_codec::chain_text::export_replaced_not_given(
+                &all[i].digest().to_hex(),
+                &bitcoin::hex::DisplayHex::to_lower_hex_string(&p[..]),
+            )
+        })
+        .collect();
+    for l in &replaced_missing {
+        r.warn(l.clone());
+    }
     // The output begins with each card's bundle list as a checklist.
     for c in &runs {
         if let Some(b) = &c.card.header.bundle {
@@ -1526,6 +1539,8 @@ pub fn run(
             &marked,
         ));
         f.line(ex::window_rule(a.history));
+        // The file's reader may not have this run's output (errata E165).
+        f.lines(replaced_missing.clone());
         let mut text = f.out.join("\n");
         text.push('\n');
         // The file is named by its flag: a path is no public value (errata
@@ -1566,6 +1581,8 @@ pub fn run(
         }
         r.lines(ex::nothing_found_lines(last, &c.digest, hot, refused));
     }
+    // Errata E165: said again where the reader of an empty scan looks last.
+    r.lines(replaced_missing);
     Ok(crate::app::exit_codes::SUCCESS)
 }
 

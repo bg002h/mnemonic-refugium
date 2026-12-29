@@ -109,6 +109,7 @@ pub fn run_with_limit(
     if a.from == From::Pills {
         e.line(format_args!("{TOSS_RULE}"));
     }
+    e.line(format_args!("{NEW_DRAWS}"));
     let draws = ask_until_empty(prompt)?.unwrap_or_else(|| Zeroizing::new(String::new()));
     run_with_input(&a.letters, source, draws, a.passphrase_exact, outside, r)
 }

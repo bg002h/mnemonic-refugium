@@ -48,6 +48,8 @@ mod current_chain_current;
 mod e105_exit_codes;
 #[path = "e158_lost.rs"]
 mod e158_lost;
+#[path = "e163_items.rs"]
+mod e163_items;
 #[path = "every_path_dated.rs"]
 mod every_path_dated;
 #[path = "fh_items.rs"]

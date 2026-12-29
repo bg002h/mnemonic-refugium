@@ -36,7 +36,7 @@
       ],
       "locks_in_range": true,
       "md1": {
-        "refusal": "md1 carries the UNSPENDABLE(liana) internal key only at <0;1>: only member (0, 0) of this set has an md1 card; use --as descriptor or --as policy"
+        "refusal": "md1 carries the UNSPENDABLE(liana) internal key only at <0;1>: only member (0, 0) of a card that is no addendum has an md1 card; use --as descriptor or --as policy"
       },
       "policy": {
         "keys": [
@@ -76,7 +76,7 @@
       ],
       "locks_in_range": true,
       "md1": {
-        "refusal": "md1 carries the UNSPENDABLE(liana) internal key only at <0;1>: only member (0, 0) of this set has an md1 card; use --as descriptor or --as policy"
+        "refusal": "md1 carries the UNSPENDABLE(liana) internal key only at <0;1>: only member (0, 0) of a card that is no addendum has an md1 card; use --as descriptor or --as policy"
       },
       "policy": {
         "keys": [
@@ -116,7 +116,7 @@
       ],
       "locks_in_range": true,
       "md1": {
-        "refusal": "md1 carries the UNSPENDABLE(liana) internal key only at <0;1>: only member (0, 0) of this set has an md1 card; use --as descriptor or --as policy"
+        "refusal": "md1 carries the UNSPENDABLE(liana) internal key only at <0;1>: only member (0, 0) of a card that is no addendum has an md1 card; use --as descriptor or --as policy"
       },
       "policy": {
         "keys": [

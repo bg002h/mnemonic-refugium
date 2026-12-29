@@ -3718,10 +3718,11 @@ pub enum Error {
     #[error("rendering the member: {0}")]
     MemberRender(String),
 
-    /// `member --as md1` for a Liana-key member other than (0, 0) (spec §4:
-    /// "md1 refuses this internal key on any use site but `<0;1>`").
+    /// `member --as md1` for a Liana-key member other than a base card's or
+    /// a successor's (0, 0) (spec §4: "md1 refuses this internal key on any
+    /// use site but `<0;1>`"; an addendum's (0, 0) is on none: errata E164).
     #[error(
-        "md1 carries the UNSPENDABLE(liana) internal key only at <0;1>: only member (0, 0) of this set has an md1 card; use --as descriptor or --as policy"
+        "md1 carries the UNSPENDABLE(liana) internal key only at <0;1>: only member (0, 0) of a card that is no addendum has an md1 card; use --as descriptor or --as policy"
     )]
     LianaMd1OnlyAtOrigin,
 

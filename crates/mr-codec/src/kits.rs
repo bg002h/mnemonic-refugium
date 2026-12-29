@@ -1006,6 +1006,9 @@ pub struct LaterKits {
     /// The digest and set id of each chain card given to the run, in the
     /// run's order.
     pub copies: Vec<(String, String)>,
+    /// Whether one of those cards was replaced, by the new card or by another
+    /// of them (errata E165).
+    pub replaced: bool,
     /// The chain's keys a kit new to the set needs.
     pub chain_keys: Vec<ChainKey>,
     /// The new card's hot entry (parent, length, index).
@@ -1216,6 +1219,9 @@ pub struct RemintChain {
     pub room: Option<u16>,
     /// The `--replace` seats, ascending.
     pub replace: Vec<u8>,
+    /// The `--accept-kept-seed` seats the run needed (errata E163),
+    /// ascending.
+    pub kept_seed: Vec<u8>,
     /// The seats whose letter the run read (`ChainRun::kept_letters[i]` is
     /// `None`), the hot seat left out, ascending.
     pub letter_seats: Vec<u8>,
@@ -4637,7 +4643,7 @@ fn new_kit_held(card: &KitCard, part: &NewKitPart) -> Option<String> {
     })
 }
 
-/// Where the reader of an addendum's `mr export` line finds the set's other
+/// Where the reader of a later card's `mr export` line finds the set's other
 /// cards ([`set_cards`]).
 #[derive(Clone, Copy)]
 enum SetCardsAt {
@@ -4649,20 +4655,16 @@ enum SetCardsAt {
     Executor,
 }
 
-/// An addendum's `mr export` line takes the set's other cards: a seat plate
-/// minted for an earlier card names none of the addendum's wallets, and is
-/// refused without that card. The ` --card "CHAIN_CARD"` flags and their
-/// gloss; both empty on any other card.
+/// A later card's `mr export` line takes the set's other cards: on an
+/// addendum, a seat plate minted for an earlier card names none of the
+/// addendum's wallets, and is refused without that card; on a successor, the
+/// cards it replaced can still hold funds (errata E165). The
+/// ` --card "CHAIN_CARD"` flags and their gloss; both empty on a first card.
 fn set_cards(card: &KitCard, at: SetCardsAt) -> (String, String) {
-    let Some(copies) = card
-        .later
-        .as_ref()
-        .filter(|_| card.addendum)
-        .map(|l| &l.copies)
-        .filter(|c| !c.is_empty())
-    else {
+    let Some(later) = card.later.as_ref().filter(|l| !l.copies.is_empty()) else {
         return (String::new(), String::new());
     };
+    let copies = &later.copies;
     let flags = " --card \"CHAIN_CARD\"".repeat(copies.len());
     let named: Vec<String> = copies
         .iter()
@@ -4684,10 +4686,15 @@ fn set_cards(card: &KitCard, at: SetCardsAt) -> (String, String) {
             "in the executor's kit too, and EXECUTOR_KIT_PLATES takes in those plates"
         }
     };
+    let emptied = if later.replaced {
+        " (leave out the `--card` of any replaced card no longer kept because it was emptied)"
+    } else {
+        ""
+    };
     (
         flags,
         format!(
-            ", CHAIN_CARD {each}the strings of {} in one quoted value: {them} {place}",
+            ", CHAIN_CARD {each}the strings of {} in one quoted value: {them} {place}{emptied}",
             crate::seeds::and_list(&named)
         ),
     )
@@ -4841,6 +4848,14 @@ fn remint_note(
                 .replace
                 .iter()
                 .map(|i| format!("--replace @{i}"))
+                .collect();
+            have.push(format!("`{}`", flags.join(" ")));
+        }
+        if !ch.kept_seed.is_empty() {
+            let flags: Vec<String> = ch
+                .kept_seed
+                .iter()
+                .map(|i| format!("--accept-kept-seed @{i}"))
                 .collect();
             have.push(format!("`{}`", flags.join(" ")));
         }
