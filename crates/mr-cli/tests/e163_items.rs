@@ -7,6 +7,7 @@ use std::process::Output;
 
 #[allow(unused_imports)]
 use crate::fj1_common::*;
+use crate::fj2_common::zero_fp;
 use crate::fj3_common::{err_lines, out_lines};
 use crate::printed_roads::follow_recovery;
 use mr_codec::card::md1_card;
@@ -177,6 +178,96 @@ fn e163_several_seats_named_in_one_text() {
     holds(&err(&o), "seed B still fills seat");
 }
 
+/// An `upgrade` of a funded wallet whose seeds share a letter: seed A at @0,
+/// seed C1 at @1, another seed C2 of letter C at @2 and, with `again`, C1 at
+/// @3 too, whose fingerprint the card gives as `00000000` with `zero`; its
+/// records at the convention path, round 0.
+fn two_seeds_of_one_letter(again: bool, zero: bool) -> (Made, Vec<String>) {
+    use crate::m13b_common::{Paths, TAG, Up};
+    use mr_codec::corpus_m10a::SeedSpec;
+    let (c1, c2) = (SeedSpec::tag(2, "m13b-c1"), SeedSpec::tag(2, "m13b-c2"));
+    let mut u = Up::new(if again {
+        "wsh(multi(2,@0,@1,@2,@3))"
+    } else {
+        "wsh(multi(2,@0,@1,@2))"
+    });
+    u.owners = vec![SeedSpec::tag(0, TAG), c1.clone(), c2];
+    if again {
+        u.owners.push(c1);
+        u = u.with(&["--same-seed"]);
+    }
+    u.paths = Paths::PerSeat;
+    let fp = |i: u8| u.seed(i).master_fingerprint();
+    let (one, other) = (fp(1), fp(2));
+    let again_as = if zero { ",C#00000000" } else { "" };
+    u.roles = Some(vec![
+        format!("alice=creator:A,C#{one}{again_as}"),
+        format!("bob=cosigner:C#{other}"),
+    ]);
+    if zero {
+        u.fp_over.insert(3, Some([0; 4]));
+        u.record_over.insert(3, zero_fp(&u.record(3)));
+    }
+    let u = u.accept_letters();
+    let o = u.run();
+    let keys = (0..u.n())
+        .map(|i| format!("@{i}={}", record_at(&u.seed(i), i, 0)))
+        .collect();
+    (made_from(&u.args(), &o), keys)
+}
+
+#[test]
+fn e163_two_seeds_of_one_letter() {
+    // Seed C1 stolen: `--replace @1`. Seat @2's seed has the same letter and
+    // another fingerprint: it is not the thief's.
+    let successor = |again: bool, zero: bool, extra: &[&str]| {
+        let (m, mut keys) = two_seeds_of_one_letter(again, zero);
+        keys[1] = key('K', 1, 0);
+        let block = if again {
+            "wsh(multi(2,@0,@1,@2,@3))"
+        } else {
+            "wsh(multi(2,@0,@1,@2))"
+        };
+        let mut a = s(&[
+            "--supersedes",
+            &m.value(),
+            "--no-other-addenda",
+            "--room",
+            "16",
+            "--shapes",
+            &shapes(&[block]),
+            "--replace",
+            "@1",
+            "--word1",
+            &format!("@1={}", word1('K', 1)),
+            "--keys",
+        ]);
+        a.extend(keys);
+        a.extend(roles(&["alice=creator:A,K", "bob=cosigner:C"]));
+        a.extend(s(extra));
+        a
+    };
+    let a = successor(false, false, &[]);
+    let o = create_output(&a);
+    exit(&o, 0);
+    lacks(&all(&o), "still fills");
+    has_line(
+        &err(&o),
+        "warning: seat @2 holds a seed of letter C too, another one by its fingerprint. If it is the same words with another passphrase, whoever has the words of the seed you replace needs at most that passphrase to sign there: then replace seat @2 with a new seed too (`--replace @2`)",
+    );
+    assert_eq!(letters_of(&made_from(&a, &o)), ['A', 'K', 'C']);
+    // C1 at @3 too: that seat is named, and @2 is not. The same where the card
+    // gives no known fingerprint for @3.
+    for zero in [false, true] {
+        let o = create_output(&successor(true, zero, &["--same-seed"]));
+        exit(&o, 2);
+        holds(
+            &err(&o),
+            "mr: `--replace @1` takes seed C off seat @1, but seed C still fills seat @3 on the new card: ",
+        );
+    }
+}
+
 /// Shape 0 for the hot seat @0, shape 1 for its parent's seat @2, each with
 /// heir C's lock.
 const HOT: [&str; 2] = [
@@ -257,8 +348,25 @@ fn e163_another_hot_child_and_what_a_stolen_parent_needs() {
     exit(&o, 2);
     has_line(
         &err(&o),
-        "mr: `--hot-child K:24`: seat @0's hot child on this card is a child of B, its parent, which seat @2 keeps: give `--hot-child B:24`; if seed B was lost, stolen or seen by someone else, add `--replace @2` with a new seed for it instead, and name that seed in `--hot-child`",
+        "mr: `--hot-child K:24`: seat @0's hot child on this card is a child of B, its parent, which seat @2 keeps: give `--hot-child B:24`; if seed B was lost, stolen or seen by someone else, add `--replace @2` with a new seed for it instead (if you give `--seat-map`, put the new seed's letter at seat @2 there), and name that seed in `--hot-child`",
     );
+    // `--replace @2` too, seed B's letter left in `--seat-map`: told so.
+    let with_map = |map: &str| {
+        room(
+            &HOT,
+            &[key('K', 2, 1)],
+            'K',
+            &[
+                &["--replace", "@0", "--replace", "@2", "--seat-map", map],
+                &of_k[..],
+            ]
+            .concat(),
+        )
+    };
+    let o = create_output(&with_map("hot,C,B"));
+    exit(&o, 2);
+    holds(&err(&o), "put the new seed's letter at seat @2 there");
+    exit(&create_output(&with_map("hot,C,K")), 0);
     // Both seats, one new seed.
     let w = format!("@2={}", word1('K', 2));
     let a = room(
@@ -765,20 +873,22 @@ fn e165_export_names_a_replaced_card_not_given() {
 
 #[test]
 fn e165_every_replaced_card_not_given() {
-    // S2 replaced S, which replaced N; S and N1P's successor each name one.
+    // N1P's successor alone, and given twice: one warning each time.
     let n1 = n1p();
     let s1 = s1p(&n1);
-    let o = export(&[&s1], &[words('B', 0), words('C', 1)]);
     let l = replaced_line(&s1, &n1);
-    assert_eq!(
-        err_lines(&o)
-            .iter()
-            .filter(|x| **x == format!("warning: {l}"))
-            .count(),
-        1,
-        "{}",
-        all(&o)
-    );
+    for cards in [&[&s1][..], &[&s1, &s1]] {
+        let o = export(cards, &[words('B', 0), words('C', 1)]);
+        assert_eq!(
+            err_lines(&o)
+                .iter()
+                .filter(|x| **x == format!("warning: {l}"))
+                .count(),
+            1,
+            "{}",
+            all(&o)
+        );
+    }
 }
 
 /// E165's words where a card named was replaced.

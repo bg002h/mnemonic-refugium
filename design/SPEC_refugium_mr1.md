@@ -21672,7 +21672,17 @@ O10; owner 2026-10-13 on reviews r1 to r8):
   room successor drops, is a **replaced seed**. Where it still fills
   another seat of the new card, a kept seat or a `--replace` seat that
   takes the same seed again, whoever has it can still sign there: after a
-  theft that seat is the thief's. So `create` refuses, exit 2, right
+  theft that seat is the thief's. Two seats of one letter whose
+  fingerprints on the card are both known (a `00000000` is not) and differ
+  hold two seeds (*`upgrade` of a funded wallet whose seeds share a
+  letter*): the one is not a seat that the other fills, and nothing is
+  refused for it. The same words with another passphrase have another
+  fingerprint too, so `create` warns for each such seat: "warning: seat
+  @<k> holds a seed of letter <L> too, another one by its fingerprint. If
+  it is the same words with another passphrase, whoever has the words of
+  the seed you replace needs at most that passphrase to sign there: then
+  replace seat @<k> with a new seed too (`--replace @<k>`)". Where the
+  replaced seed itself still fills another seat, `create` refuses, exit 2, right
   after AT22 and before any prompt but that of `--seeds -`, one refusal
   for the first such letter in letter order: "`--replace @<i>` takes seed <L> off seat @<i>, but seed
   <L> still fills seat @<k> on the new card: whoever has seed <L> can
@@ -21948,8 +21958,9 @@ hot flags and source lines are *The successor command*'s, below):
   `--hot-child` must also name another seed than <P>, and every other seat
   that seed <P> fills needs `--replace` and a new seed too"; the first
   form goes on "; if seed <P> was lost, stolen or seen by someone else,
-  add `--replace @<p>` with a new seed for it instead, and name that seed
-  in `--hot-child`";
+  add `--replace @<p>` with a new seed for it instead (if you give
+  `--seat-map`, put the new seed's letter at seat @<p> there), and name
+  that seed in `--hot-child`";
   <Y> the letter <reason> names; <len'> the given length in the first
   two forms, the entry's in the third (review r4 N-1).
 - **AT83** (`--replace @<p>` with a new seed, `@<h>` not in

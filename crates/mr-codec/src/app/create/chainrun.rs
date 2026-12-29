@@ -3,6 +3,7 @@
 //! hands [`ChainRun`] to `create::run_numbered`, which runs step 10 (today's
 //! checks on the new card) with the chain's inputs.
 
+use bitcoin::bip32::Fingerprint;
 use std::collections::{BTreeMap, BTreeSet};
 
 use mr_codec::Network;
@@ -229,7 +230,10 @@ pub(crate) fn kept_root_seats(
 /// (`seed_replaced`, and the `--replace` seats a room successor drops,
 /// `dropped`), the other seats of the new card (`used`, but `@<h>`,
 /// whose key is the hot child's) that this same seed still fills: kept seats,
-/// and `--replace` seats whose new letter is that seed's. Each must be named
+/// and `--replace` seats whose new letter is that seed's. Two seats of one
+/// letter whose old fingerprints (`old_fp`) are both known and differ hold two
+/// seeds (an `upgrade` of a funded wallet): a warning, since the same words
+/// with another passphrase look so too. Each seat the seed fills must be named
 /// in `--accept-kept-seed`. The accepted seats, ascending.
 #[allow(clippy::too_many_arguments)]
 fn kept_seeds(
@@ -240,6 +244,7 @@ fn kept_seeds(
     dropped: &BTreeSet<u8>,
     hot_h: Option<u8>,
     old_letter: impl Fn(u8) -> Option<u8>,
+    old_fp: impl Fn(u8) -> Option<Fingerprint>,
     seat_letter: impl Fn(u8) -> Option<u8>,
     r: &mut Report,
 ) -> Result<Vec<u8>, Failure> {
@@ -252,18 +257,29 @@ fn kept_seeds(
             accepted.push(i);
         }
     }
-    // Each replaced seed's letter, with the seats it is taken off.
-    let mut taken: BTreeMap<u8, Vec<u8>> = BTreeMap::new();
+    // Each replaced seed's letter and fingerprint, with the seats it is taken
+    // off: in letter order, then in the order of its first such seat.
+    type Taken = Vec<(Option<Fingerprint>, Vec<u8>)>;
+    let mut taken: BTreeMap<u8, Taken> = BTreeMap::new();
     for &i in seed_replaced.iter().chain(dropped) {
         if Some(i) == hot_h {
             continue;
         }
         if let Some(l) = old_letter(i) {
-            taken.entry(l).or_default().push(i);
+            let fp = old_fp(i);
+            let seeds = taken.entry(l).or_default();
+            match seeds.iter_mut().find(|(f, _)| *f == fp) {
+                Some((_, off)) => off.push(i),
+                None => seeds.push((fp, vec![i])),
+            }
         }
     }
     let mut kept_seed: BTreeSet<u8> = BTreeSet::new();
-    for (&l, off) in &taken {
+    let mut other_seed: BTreeMap<u8, u8> = BTreeMap::new();
+    let each = taken
+        .iter()
+        .flat_map(|(&l, seeds)| seeds.iter().map(move |(fp, off)| (l, *fp, off)));
+    for (l, fp, off) in each {
         let still: Vec<u8> = used
             .iter()
             .copied()
@@ -274,7 +290,13 @@ fn kept_seeds(
                 } else {
                     old_letter(k)
                 };
-                now == Some(l)
+                // A seat that takes its own letter again takes the same seed
+                // (AT15 refuses any other), so its old fingerprint holds.
+                let two_seeds = matches!((fp, old_fp(k)), (Some(a), Some(b)) if a != b);
+                if now == Some(l) && two_seeds {
+                    other_seed.insert(k, l);
+                }
+                now == Some(l) && !two_seeds
             })
             .collect();
         let (named, open): (Vec<u8>, Vec<u8>) = still
@@ -290,6 +312,11 @@ fn kept_seeds(
         if !named.is_empty() {
             r.note(chain_text::kept_seed_accepted(l, &named));
             kept_seed.extend(named);
+        }
+    }
+    for (k, l) in other_seed {
+        if !kept_seed.contains(&k) {
+            r.note(chain_text::kept_letter_other_seed(l, k));
         }
     }
     for i in accepted {
@@ -1251,6 +1278,16 @@ fn successor(
         live.iter()
             .find_map(|&c| all[c].seat_letters.get(usize::from(i)).copied())
     };
+    // Its master fingerprint, where a live card gives one (`00000000` is none).
+    let old_fp = |i: u8| -> Option<Fingerprint> {
+        live.iter().find_map(|&c| {
+            let fps = &all[c].card_seats().fingerprints;
+            fps.get(usize::from(i))
+                .copied()
+                .flatten()
+                .filter(|f| *f != Fingerprint::default())
+        })
+    };
     // `--replace`: card seats, each a seat some card given has (and the
     // chain's live cards keep), once.
     let mut replace: BTreeSet<u8> = BTreeSet::new();
@@ -1521,6 +1558,7 @@ fn successor(
         &dropped,
         hot_h,
         old_letter,
+        old_fp,
         seat_letter,
         r,
     )?;

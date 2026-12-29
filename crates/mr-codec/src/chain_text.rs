@@ -726,6 +726,15 @@ pub fn kept_seed_accepted(letter: u8, seats: &[u8]) -> String {
     )
 }
 
+/// Errata E163: seat `seat` keeps a seed of a replaced seed's letter whose
+/// fingerprint differs.
+pub fn kept_letter_other_seed(letter: u8, seat: u8) -> String {
+    let l = letter_char(letter);
+    format!(
+        "warning: seat @{seat} holds a seed of letter {l} too, another one by its fingerprint. If it is the same words with another passphrase, whoever has the words of the seed you replace needs at most that passphrase to sign there: then replace seat @{seat} with a new seed too (`--replace @{seat}`)"
+    )
+}
+
 /// Errata E163: an `--accept-kept-seed` seat that keeps no replaced seed.
 pub fn kept_seed_unneeded(seat: u32) -> String {
     format!(
@@ -1160,7 +1169,7 @@ pub fn at82(x: char, given_len: u32, h: u8, reason: &At82Reason) -> String {
     // Errata E163: the first and third forms send back to the old parent.
     let instead = match reason {
         At82Reason::ParentKept { parent, p_seat } => format!(
-            "; if seed {parent} was lost, stolen or seen by someone else, add `--replace @{p_seat}` with a new seed for it instead, and name that seed in `--hot-child`"
+            "; if seed {parent} was lost, stolen or seen by someone else, add `--replace @{p_seat}` with a new seed for it instead (if you give `--seat-map`, put the new seed's letter at seat @{p_seat} there), and name that seed in `--hot-child`"
         ),
         At82Reason::ParentReplaced { .. } => String::new(),
         At82Reason::SameChild { parent, .. } => format!(
