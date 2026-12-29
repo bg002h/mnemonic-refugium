@@ -222,6 +222,13 @@ fn ms_root_dice_hand() {
             .any(|l| l == ST_R_01 || l.starts_with(ST_R_01)),
         "{r:?}"
     );
+    // ST-D-18, once.
+    let new_draws = mr_codec::app::root::NEW_DRAWS;
+    assert_eq!(
+        r.err_lines().iter().filter(|l| *l == new_draws).count(),
+        1,
+        "{r:?}"
+    );
     let words = words_of(&tail);
     assert!(
         format!("{}{}", r.out, r.err).contains(&words),

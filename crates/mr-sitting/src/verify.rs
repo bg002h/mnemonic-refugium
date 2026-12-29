@@ -307,6 +307,9 @@ fn plate_letters_text(h: &HandBack, n: u32) -> String {
     }
 }
 
+/// Every form of ST-V-04 (E-SIT-89): the plate read, so it is a whole seed.
+const KEEP: &str = "keep this plate: it reads as a whole seed, which can be another card's";
+
 /// ST-V-04's text for a mismatch of `b`.
 fn mismatch(p: &Plan, h: &HandBack, b: &Block, letter: char) -> String {
     let tail = "A forgotten passphrase cannot be rebuilt: the seat is lost and needs a new card";
@@ -315,10 +318,10 @@ fn mismatch(p: &Plan, h: &HandBack, b: &Block, letter: char) -> String {
             let name = block_name(p, h, b);
             let regrow = match grown_of(p, *l) {
                 Some((n, _)) => format!(
-                    "if it still fails, the plate may be mis-engraved: the creator regrows seed {l} from root {n}'s plate with mr-sitting child (with seed {l}'s own passphrase, if it has one), engraves and checks a fresh plate, and destroys this one"
+                    "if it still fails, {KEEP}. The creator regrows seed {l} from root {n}'s plate with mr-sitting child (with seed {l}'s own passphrase, if it has one), and engraves and checks a fresh plate for it"
                 ),
                 None => format!(
-                    "if it still fails, this plate does not restore seed {l}, and no other plate rebuilds it"
+                    "if it still fails, this plate does not restore seed {l}, and no other plate rebuilds it; {KEEP}"
                 ),
             };
             format!(
@@ -326,11 +329,11 @@ fn mismatch(p: &Plan, h: &HandBack, b: &Block, letter: char) -> String {
             )
         }
         Block::Root(n) => format!(
-            "this plate has letter A and {}; root {n} does not match it: a wrong passphrase (the root's, or a grown seed's own), or another set's root. Next: (1) type the plate again from the steel; (2) check the passphrases; (3) if it still fails, this plate does not restore root {n}'s seeds",
+            "this plate has letter A and {}; root {n} does not match it: a wrong passphrase (the root's, or a grown seed's own), or another set's root. Next: (1) type the plate again from the steel; (2) check the passphrases; (3) if it still fails, this plate does not restore root {n}'s seeds; {KEEP}",
             plate_letters_text(h, *n)
         ),
         Block::Hot => format!(
-            "this plate has letter {letter}; the phone wallet seed does not match it: a wrong passphrase, or another set's seed. Next: (1) type the plate again from the steel; (2) check the passphrase"
+            "this plate has letter {letter}; the phone wallet seed does not match it: a wrong passphrase, or another set's seed. Next: (1) type the plate again from the steel; (2) check the passphrase; (3) if it still fails, {KEEP}"
         ),
     }
 }

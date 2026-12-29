@@ -155,11 +155,11 @@ fn ms_eos_root_sigterm_at_read() {
     let rt = RuntimeDir::new();
     let mut l = Live::start(&common::sitting_bin(), &args, &Opts::wrapped(&rt.0));
     // FIX stdio contract D1: off a terminal the coin question is not
-    // printed, so the wait is for the history-off line, the last line printed
-    // before the read. It prints before the read's pre-read hook, so the
+    // printed, so the wait is for the line that asks for new draws (E166), the last
+    // line printed before the read. It prints before the read's pre-read hook, so the
     // signal may land just before the read and this no longer pins "at
     // read" (FOLLOWUPS mr-sitting-sigterm-at-read-settle).
-    l.wait_for(mr_codec::error::HISTORY_OFF_LINE, 1);
+    l.wait_for(mr_codec::app::root::NEW_DRAWS, 1);
     assert_set_caught(l.pid());
     let t = std::time::Instant::now();
     // SAFETY: a signal to the child this test started.
@@ -174,7 +174,7 @@ fn ms_eos_root_sigterm_at_read() {
     assert!(!run.err.lines().any(|x| x.starts_with("mr: ")), "{run:?}");
     assert_eq!(
         run.err.lines().last().map(str::trim_end),
-        Some(mr_codec::error::HISTORY_OFF_LINE),
+        Some(mr_codec::app::root::NEW_DRAWS),
         "{run:?}"
     );
     assert_eq!(run.out, "", "{run:?}");

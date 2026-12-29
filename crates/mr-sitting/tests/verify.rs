@@ -255,7 +255,7 @@ fn ms_verify_key_mismatch() {
     let stdin = script(&[&common::c_words(), "", "x"]);
     let v = verify(&s.rt.0, &plan_c(), &s.hb, &[], &stdin);
     assert_eq!(v.code, 1, "{v:?}");
-    let want = "this plate has letter C; key C (bob, cosigner) does not match it: a wrong passphrase, or another set's seed C. Next: (1) type the plate again from the steel; (2) check the passphrase; (3) if it still fails, this plate does not restore seed C, and no other plate rebuilds it. A forgotten passphrase cannot be rebuilt: the seat is lost and needs a new card";
+    let want = "this plate has letter C; key C (bob, cosigner) does not match it: a wrong passphrase, or another set's seed C. Next: (1) type the plate again from the steel; (2) check the passphrase; (3) if it still fails, this plate does not restore seed C, and no other plate rebuilds it; keep this plate: it reads as a whole seed, which can be another card's. A forgotten passphrase cannot be rebuilt: the seat is lost and needs a new card";
     assert!(v.err_lines().iter().any(|l| l == want), "{v:?}");
     assert!(!v.out.contains("verify code"), "{v:?}");
 }
@@ -296,7 +296,7 @@ fn ms_verify_root_mismatch() {
     let stdin = script(&[root_words(), "", "r", ""]);
     let v = verify(&s.rt.0, &plan, &s.hb, &["--root", "1"], &stdin);
     assert_eq!(v.code, 1, "{v:?}");
-    let want = "this plate has letter A and names letters B, D; root 1 does not match it: a wrong passphrase (the root's, or a grown seed's own), or another set's root. Next: (1) type the plate again from the steel; (2) check the passphrases; (3) if it still fails, this plate does not restore root 1's seeds";
+    let want = "this plate has letter A and names letters B, D; root 1 does not match it: a wrong passphrase (the root's, or a grown seed's own), or another set's root. Next: (1) type the plate again from the steel; (2) check the passphrases; (3) if it still fails, this plate does not restore root 1's seeds; keep this plate: it reads as a whole seed, which can be another card's";
     assert!(v.err_lines().iter().any(|l| l == want), "{v:?}");
     assert!(!v.out.contains("verify code"), "{v:?}");
 }
@@ -329,9 +329,11 @@ fn ms_verify_no_block() {
 /// words.
 fn none2_session() -> (Sat, String) {
     let coins1 = common::root_coins();
-    let mut coins2 = coins1.clone();
-    let last = coins2.pop().expect("a flip");
-    coins2.push(if last == 'H' { 'T' } else { 'H' });
+    // The other side each time: flips of its own (E-SIT-88 refuses root 1's again).
+    let coins2: String = coins1
+        .chars()
+        .map(|c| if c == 'H' { 'T' } else { 'H' })
+        .collect();
     let words_of = |coins: &str| {
         let e = mr_codec::root::root_from_draws(mr_codec::root::Source::Coins, coins, 0)
             .expect("a root");
@@ -441,7 +443,7 @@ fn ms_verify_hot_mismatch() {
     assert_eq!(v.code, 1, "{v:?}");
     let l = letter_char(child.letter());
     let want = format!(
-        "this plate has letter {l}; the phone wallet seed does not match it: a wrong passphrase, or another set's seed. Next: (1) type the plate again from the steel; (2) check the passphrase"
+        "this plate has letter {l}; the phone wallet seed does not match it: a wrong passphrase, or another set's seed. Next: (1) type the plate again from the steel; (2) check the passphrase; (3) if it still fails, keep this plate: it reads as a whole seed, which can be another card's"
     );
     assert!(v.err_lines().iter().any(|x| *x == want), "{v:?}");
     assert!(!v.out.contains("verify code"), "{v:?}");
@@ -479,7 +481,7 @@ fn ms_verify_grown_mismatch() {
     let stdin = script(&[other.words.as_str(), ""]);
     let v = verify(&s.rt.0, &plan, &s.hb, &[], &stdin);
     assert_eq!(v.code, 1, "{v:?}");
-    let want = "this plate has letter D; key D (carol, heir) does not match it: a wrong passphrase, or another set's seed D. Next: (1) type the plate again from the steel; (2) check the passphrase; (3) if it still fails, the plate may be mis-engraved: the creator regrows seed D from root 1's plate with mr-sitting child (with seed D's own passphrase, if it has one), engraves and checks a fresh plate, and destroys this one. A forgotten passphrase cannot be rebuilt: the seat is lost and needs a new card";
+    let want = "this plate has letter D; key D (carol, heir) does not match it: a wrong passphrase, or another set's seed D. Next: (1) type the plate again from the steel; (2) check the passphrase; (3) if it still fails, keep this plate: it reads as a whole seed, which can be another card's. The creator regrows seed D from root 1's plate with mr-sitting child (with seed D's own passphrase, if it has one), and engraves and checks a fresh plate for it. A forgotten passphrase cannot be rebuilt: the seat is lost and needs a new card";
     assert!(v.err_lines().iter().any(|l| l == want), "{v:?}");
     assert!(!v.err.contains("not shown):"), "no passphrase asked: {v:?}");
     assert!(!v.out.contains("verify code"), "{v:?}");
