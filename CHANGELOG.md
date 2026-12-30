@@ -171,6 +171,7 @@ What is new or has another name:
 - `mr member --as md1` prints an `md descriptor` line that `md` takes for every epoch and slot.
 - `mr-sitting` takes a plate that names no wallet where the plan has one that names it: both hold the same key. It refuses
   a kit whose plate has strings of both, or lacks one: such a plate does not read.
+- `mr` and `mr-sitting` read key plates whose path is in the short form (mk-codec at 44898969).
 - Library: `mr_codec::ties` is new; `api::record_plates` takes what the plates are for (`PlateUse`); `PlateCheck.stub`,
   `StubVerdict` and `PlateProblem::StubMismatch` are gone.
 
