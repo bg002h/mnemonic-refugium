@@ -54,6 +54,19 @@ What guards money:
   card lists for a seed someone else may have; a seed with no copy left at hand, now counted as missing; the command to
   sweep with your own seeds now; and where to send each sweep. If you ran it before after a real loss or theft, run it
   again.
+- **`mr lost-or-stolen` puts the line about a deposit at another epoch under every shape that it applies to**, with that
+  shape's own command. The line says that such a deposit may be open now. If you ran it after a loss or theft on a card
+  with more than one shape, run it again, and run the command of every such line.
+- **The lines that explain a seeds prompt say how to give a seed with a passphrase** (`--passphrase-stdin N`): under the
+  commands of `mr lost-or-stolen`, in the kit notes and on the pages "For a co-signer" and "An heir finds a chain in the
+  kit". Kit notes and pages printed by an earlier release do not say it: print them again, or write on them "a seed with
+  a passphrase adds `--passphrase-stdin N`, N its position among the seeds typed, and its passphrase on the line after
+  the empty line that ends the seeds".
+- **`mr` and `mr-sitting` no longer tell you to wipe a signer, or to load a seed on it, with no word about the seed that
+  it holds.** They name a new or empty signer, and no other unless its own seed is backed up. Kit notes and sheets
+  printed by an earlier release still have the old texts: print the kit notes again, or write on them "never wipe a
+  signer, and never load a seed on it, before every other seed on it is written down elsewhere". `mr-sitting` also names
+  a key plate made for another wallet by the last eight characters of a string on it.
 - **`mr create --supersedes` refuses a replaced seed that still fills another seat**, exit status 2: whoever has that seed
   could still sign there. The same holds where the seed is the hot seat's parent and a room successor drops the parent's
   seat. Do what the refusal says: a new seed at each seat it names, or a new parent seed for the hot seat. Where the seed
@@ -69,7 +82,7 @@ What guards money:
 - **`mr export` says when a card that was replaced is not given**, on stderr and as the last line on stdout: coins may
   still be on it. The `mr export` lines on a successor's kit papers now name the older cards too. If you made a successor
   with an earlier release, write on each heir's and executor's kit: "give `mr export` every card of this set, each older
-  one with `--card`".
+  one with `--card`; leave out a card for which the run stops with "nothing to export for card"".
 - **`mr member --for-spend` prints another sweep command for a taproot script path**: `walletcreatefundedpsbt` with the
   weight of each input. With `sendall`, Bitcoin Core takes such an input for a smaller one, and the sweep paid a lower
   fee rate than the one you typed. All other paths keep `sendall`. For a taproot wallet with a script path step (3) also

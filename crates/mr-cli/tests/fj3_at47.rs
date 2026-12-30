@@ -1480,7 +1480,7 @@ fn fj3_od_at48_reads_e_s() {
     let older = h_at(
         &o,
         &format!(
-            "a deposit at another epoch may open sooner or later: run `mr member {strings} --network testnet --epoch E --slot S --for-spend --compromised --height H --time T --seeds - --keys KIT_PLATES KIT_SEAT_CHECKS` (at its seeds prompt, THEIR_SEEDS) on its member for its paths"
+            "a deposit at another epoch may open sooner (it may be open now) or later: run `mr member {strings} --network testnet --epoch E --slot S --for-spend --compromised --height H --time T --seeds - --keys KIT_PLATES KIT_SEAT_CHECKS` now (at its seeds prompt, THEIR_SEEDS) on its member for its paths"
         ),
     );
     assert_eq!(older, at + 1, "{}", out(&o));
@@ -1536,7 +1536,7 @@ fn fj3_od_at43_reads_e_s() {
         "shape 0: frozen until height 1,051,560, then spendable by C (its C path)",
     );
     let older_line = format!(
-        "a deposit at another epoch may open sooner or later: run `mr member {strings} --network testnet --epoch E --slot S --for-spend --height H --time T --seeds - --keys KIT_PLATES KIT_SEAT_CHECKS` (at its seeds prompt, THEIR_SEEDS) on its member for its paths"
+        "a deposit at another epoch may open sooner (it may be open now) or later: run `mr member {strings} --network testnet --epoch E --slot S --for-spend --height H --time T --seeds - --keys KIT_PLATES KIT_SEAT_CHECKS` now (at its seeds prompt, THEIR_SEEDS) on its member for its paths"
     );
     let older = h_at(&o, &older_line);
     let gloss = h_at_prefix(&o, "E and S: ");
@@ -1583,7 +1583,7 @@ fn fj3_od_at43_older_epoch_above_e_s() {
         "shape 0: frozen until height 999,000, then spendable by C (its C path)",
     );
     let older_line = format!(
-        "a deposit at another epoch may open sooner or later: run `mr member {strings} --network testnet --epoch E --slot S --for-spend --height H --time T --seeds - --keys KIT_PLATES KIT_SEAT_CHECKS` (at its seeds prompt, THEIR_SEEDS) on its member for its paths"
+        "a deposit at another epoch may open sooner (it may be open now) or later: run `mr member {strings} --network testnet --epoch E --slot S --for-spend --height H --time T --seeds - --keys KIT_PLATES KIT_SEAT_CHECKS` now (at its seeds prompt, THEIR_SEEDS) on its member for its paths"
     );
     let older = h_at(&o, &older_line);
     let gloss = h_at_prefix(&o, "E and S: ");
@@ -1625,9 +1625,14 @@ fn fj3_od_at43_compromised_older_epoch() {
         "shape 0: frozen until height 1,051,560, then spendable by C (its C path)",
     );
     let older_line = format!(
-        "a deposit at another epoch may open sooner or later: run `mr member {strings} --network testnet --epoch E --slot S --for-spend --compromised --height H --time T --seeds - --keys KIT_PLATES KIT_SEAT_CHECKS` (at its seeds prompt, THEIR_SEEDS) on its member for its paths"
+        "a deposit at another epoch may open sooner (it may be open now) or later: run `mr member {strings} --network testnet --epoch E --slot S --for-spend --compromised --height H --time T --seeds - --keys KIT_PLATES KIT_SEAT_CHECKS` now (at its seeds prompt, THEIR_SEEDS) on its member for its paths"
     );
-    let older = h_at(&o, &older_line);
+    // The line stands twice: under shape 0's AT43 line and under its
+    // AT48 line.
+    let older = out_lines(&o)
+        .iter()
+        .position(|l| *l == older_line)
+        .unwrap_or_else(|| panic!("{}", out(&o)));
     let gloss = h_at_prefix(&o, "E and S: ");
     assert!(
         out_lines(&o)[gloss].ends_with("never to a card this run names in its sweep order"),
@@ -1641,16 +1646,18 @@ fn fj3_od_at43_compromised_older_epoch() {
     );
     h_in_order(&o, &[frozen, older, gloss, succ, gone]);
     h_at(&o, "sweep order: shape 0");
-    h_at(
+    let cannot = h_at(
         &o,
         &format!(
             "you cannot sweep shape 0 now with the seeds you hold. Its C path opens to you at height 1,051,560; then sweep it with `mr member {strings} --network testnet --epoch E --slot S --for-spend --compromised --height H --time T --seeds - --keys KIT_PLATES KIT_SEAT_CHECKS` (at its seeds prompt, THEIR_SEEDS)."
         ),
     );
+    assert_eq!(out_lines(&o)[cannot + 1], older_line, "{}", out(&o));
     assert_eq!(h_count(&o, "E and S: "), 1, "{}", out(&o));
     lacks(&out(&o), "as well");
     lacks(&out(&o), "No path of it opens");
-    assert_eq!(h_count(&o, "a deposit at another epoch"), 1, "{}", out(&o));
+    // Under shape 0's AT43 line and under its AT48 line.
+    assert_eq!(h_count(&o, "a deposit at another epoch"), 2, "{}", out(&o));
     for l in out_lines(&o) {
         let mut rest = l.as_str();
         while let Some(i) = rest.find("mr member ") {
@@ -1702,7 +1709,7 @@ fn fj3_om_at43_not_compromised_older_epoch() {
         "shape 0: frozen until height 1,051,560, then spendable by C (its C path)",
     );
     let older_line = format!(
-        "a deposit at another epoch may open sooner or later: run `mr member {strings} --network testnet --shape 0 --epoch E --slot S --for-spend --height H --time T --seeds - --keys KIT_PLATES KIT_SEAT_CHECKS` (at its seeds prompt, THEIR_SEEDS) on its member for its paths"
+        "a deposit at another epoch may open sooner (it may be open now) or later: run `mr member {strings} --network testnet --shape 0 --epoch E --slot S --for-spend --height H --time T --seeds - --keys KIT_PLATES KIT_SEAT_CHECKS` now (at its seeds prompt, THEIR_SEEDS) on its member for its paths"
     );
     let older = h_at(&o, &older_line);
     let gloss = h_at_prefix(&o, "E and S: ");
@@ -1719,7 +1726,8 @@ fn fj3_om_at43_not_compromised_older_epoch() {
         "{}",
         out(&o)
     );
-    assert_eq!(h_count(&o, "a deposit at another epoch"), 1, "{}", out(&o));
+    // Under each shape's AT43 line, with that shape's command.
+    assert_eq!(h_count(&o, "a deposit at another epoch"), 2, "{}", out(&o));
     let plates = [om.plate(0), om.plate(2)];
     let m = h_run(&older_line, 0, 0, H, &[words('C', 1)], Some(&plates));
     exit(&m, 0);
@@ -1884,9 +1892,9 @@ fn fj3_at48_time_and_both_forms() {
         "you cannot sweep shape 1 now with the seeds you hold. Its C path opens to you at height 1,001,000, and 52,560 blocks (328 to 402 days) after each deposit; then sweep it with `mr member {strings} --network testnet --shape 1 --epoch E --slot S --for-spend --compromised --height H --time T --seeds - --keys KIT_PLATES KIT_SEAT_CHECKS` (at its seeds prompt, THEIR_SEEDS)."
     );
     let older_line = format!(
-        "a deposit at another epoch may open sooner or later: run `mr member {strings} --network testnet --shape 1 --epoch E --slot S --for-spend --compromised --height H --time T --seeds - --keys KIT_PLATES KIT_SEAT_CHECKS` (at its seeds prompt, THEIR_SEEDS) on its member for its paths"
+        "a deposit at another epoch may open sooner (it may be open now) or later: run `mr member {strings} --network testnet --shape 1 --epoch E --slot S --for-spend --compromised --height H --time T --seeds - --keys KIT_PLATES KIT_SEAT_CHECKS` now (at its seeds prompt, THEIR_SEEDS) on its member for its paths"
     );
-    let gloss_line = "E and S: the epoch and slot of a member that holds funds (`mr export` with every card of this set finds them); THEIR_SEEDS your seeds, each its words or its ms1 plate on one line (for the hot seat: its parent's, or the hot child's own ms1 plate); KIT_PLATES an mk1 plate (one quoted value each) for every seat whose seed is not in THEIR_SEEDS: your kit holds one for each seat whose seed your role does not list, and for a seat whose seed you no longer hold, any kit whose role does not list its letter holds one; leave `--keys` out when THEIR_SEEDS fill every seat; KIT_SEAT_CHECKS the `--seat-check` arguments this kit's notes give, each with its flag; H and T the tip's `blocks` and `mediantime` from your node's `bitcoin-cli getblockchaininfo` when you run it; sweep what is in a shape of the sweep order only to a destination `mr procedure a-seed-plate-or-signer-is-stolen` step 3 names, never to a card this run names in its sweep order";
+    let gloss_line = "E and S: the epoch and slot of a member that holds funds (`mr export` with every card of this set finds them); THEIR_SEEDS your seeds, each its words or its ms1 plate on one line (for the hot seat: its parent's, or the hot child's own ms1 plate); a seed with a passphrase adds `--passphrase-stdin N`, N its position among the seeds typed, and its passphrase on the line after the empty line that ends the seeds; KIT_PLATES an mk1 plate (one quoted value each) for every seat whose seed is not in THEIR_SEEDS: your kit holds one for each seat whose seed your role does not list, and for a seat whose seed you no longer hold, any kit whose role does not list its letter holds one; leave `--keys` out when THEIR_SEEDS fill every seat; KIT_SEAT_CHECKS the `--seat-check` arguments this kit's notes give, each with its flag; H and T the tip's `blocks` and `mediantime` from your node's `bitcoin-cli getblockchaininfo` when you run it; sweep what is in a shape of the sweep order only to a destination `mr procedure a-seed-plate-or-signer-is-stolen` step 3 names, never to a card this run names in its sweep order";
     let a = h_at(&o, &first);
     let g = h_at(&o, gloss_line);
     let b = h_at(&o, &second);
@@ -2018,7 +2026,7 @@ fn fj3_at48_older_epoch_once() {
     let older = h_at(
         &o,
         &format!(
-            "a deposit at another epoch may open sooner or later: run `mr member {strings} --network testnet --shape 0 --epoch E --slot S --for-spend --compromised --height H --time T --seeds - --keys KIT_PLATES KIT_SEAT_CHECKS` (at its seeds prompt, THEIR_SEEDS) on its member for its paths"
+            "a deposit at another epoch may open sooner (it may be open now) or later: run `mr member {strings} --network testnet --shape 0 --epoch E --slot S --for-spend --compromised --height H --time T --seeds - --keys KIT_PLATES KIT_SEAT_CHECKS` now (at its seeds prompt, THEIR_SEEDS) on its member for its paths"
         ),
     );
     let gloss = h_at_prefix(&o, "E and S: ");
@@ -2027,7 +2035,14 @@ fn fj3_at48_older_epoch_once() {
         "you cannot sweep shape 1 now with the seeds you hold. No path of it opens to the seeds you hold: tell the holders of its seats.",
     );
     assert_eq!((older, gloss, s1), (s0 + 1, s0 + 2, s0 + 3), "{}", out(&o));
-    assert_eq!(h_count(&o, "a deposit at another epoch"), 1, "{}", out(&o));
+    // One under each shape's AT48 line, with that shape's command.
+    assert_eq!(
+        out_lines(&o)[s1 + 1],
+        out_lines(&o)[older].replace("--shape 0", "--shape 1"),
+        "{}",
+        out(&o)
+    );
+    assert_eq!(h_count(&o, "a deposit at another epoch"), 2, "{}", out(&o));
     // Only an earlier epoch changes this line (at member (0, 0) C's path is
     // open and C could sign it), and the line prints no command: the
     // older-epoch line follows it, then "E and S" (the older-epoch line
@@ -2041,12 +2056,18 @@ fn fj3_at48_older_epoch_once() {
     let older = h_at(
         &o,
         &format!(
-            "a deposit at another epoch may open sooner or later: run `mr member {strings} --network testnet --shape 0 --epoch E --slot S --for-spend --compromised --height H --time T --seeds - --keys KIT_PLATES KIT_SEAT_CHECKS` (at its seeds prompt, THEIR_SEEDS) on its member for its paths"
+            "a deposit at another epoch may open sooner (it may be open now) or later: run `mr member {strings} --network testnet --shape 0 --epoch E --slot S --for-spend --compromised --height H --time T --seeds - --keys KIT_PLATES KIT_SEAT_CHECKS` now (at its seeds prompt, THEIR_SEEDS) on its member for its paths"
         ),
     );
     let gloss = h_at_prefix(&o, "E and S: ");
     assert_eq!((older, gloss), (s0 + 1, s0 + 2), "{}", out(&o));
-    assert_eq!(h_count(&o, "a deposit at another epoch"), 1, "{}", out(&o));
+    assert_eq!(
+        out_lines(&o)[s0 + 4],
+        out_lines(&o)[older].replace("--shape 0", "--shape 1"),
+        "{}",
+        out(&o)
+    );
+    assert_eq!(h_count(&o, "a deposit at another epoch"), 2, "{}", out(&o));
 }
 
 #[test]

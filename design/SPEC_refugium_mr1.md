@@ -16642,7 +16642,9 @@ the header cleaner than a must-be-0 flag would. With it goes
     card; since errata E165 on a successor too, whose replaced cards can
     still hold funds; where one of those cards was replaced, by this card
     or by another of them, the gloss ends " (leave out the `--card` of
-    any replaced card no longer kept because it was emptied)"),
+    any replaced card no longer kept because it was emptied, and of any
+    for which the run, given every plate kept, stops with \"nothing to
+    export for card\": the run without it finds the rest)"),
     and, in the creator's kit notes, "heir <name>'s
     bag: seal it after your `mr verify` runs, write its serial here
     (________), and check the seal whenever you see that kit; if the seal
@@ -17977,7 +17979,10 @@ the header cleaner than a must-be-0 flag would. With it goes
     card's strings, THEIR_OWN_SEED your seed's words or its ms1 plate,
     THEIR_KIT_MK1_PLATES this kit's mk1 plates (one quoted value each),
     THEIR_DEVICE_RECORD your signer's record and THEIR_KIT_SEAT_CHECKS the
-    `--seat-check` arguments this kit's notes give, each with its flag",
+    `--seat-check` arguments this kit's notes give, each with its flag;
+    a seed with a passphrase adds `--passphrase-stdin N`, N its position
+    among the seeds typed, and its passphrase on the line after the empty
+    line that ends the seeds",
     "THEIR_DEVICE_RECORD" printed only where the kit's notes give no
     `--seat-check` value, as §6's closing checklist gives that holder's
     command (*default*, not yet built, review r258 M-6, r260 M-7: without
@@ -22838,7 +22843,9 @@ network, a usage error, exit 2, as printed):
   strings together; never an md1 card),
   THEIR_SEEDS your seeds, each its words or its ms1 plate in one quoted
   value: those this kit holds and any new seed of yours, or hot child's
-  ms1 plate, that came with the new card,
+  ms1 plate, that came with the new card, a seed with a passphrase adds
+  `--passphrase-stdin N`, N its position among the seeds typed, and its
+  passphrase on the line after the empty line that ends the seeds,
   THEIR_KIT_MK1_PLATES this kit's mk1 plates, except those a move
   marked \"old …: keep until …\" and those kept with a card left out
   above, and those that came with
@@ -22911,7 +22918,10 @@ network, a usage error, exit 2, as printed):
   THEIR_OWN_SEED your seed's words or its ms1 plate, THEIR_KIT_MK1_PLATES
   this kit's mk1 plates (one quoted value each), THEIR_DEVICE_RECORD
   your signer's record and THEIR_KIT_SEAT_CHECKS the `--seat-check`
-  arguments this kit's notes give, each with its flag"; ` "THEIR_DEVICE_RECORD"`
+  arguments this kit's notes give, each with its flag; a seed with a
+  passphrase adds `--passphrase-stdin N`, N its position among the seeds
+  typed, and its passphrase on the line after the empty line that ends
+  the seeds"; ` "THEIR_DEVICE_RECORD"`
   and `, THEIR_DEVICE_RECORD your signer's record` are printed where
   today's rule prints them and nowhere else: a holder's own seat that no
   shape of the addendum uses needs no confirmation (*Its unused parent
@@ -22965,7 +22975,10 @@ network, a usage error, exit 2, as printed):
   NET the network your
   kit notes name, THEIR_SEEDS your seeds, each its words or its ms1
   plate on one line: those this kit holds and any new seed of
-  yours, or hot child's ms1 plate, that came with the new card,
+  yours, or hot child's ms1 plate, that came with the new card, a
+  seed with a passphrase adds `--passphrase-stdin N`, N its position
+  among the seeds typed, and its passphrase on the line after the
+  empty line that ends the seeds,
   THEIR_KIT_MK1_PLATES your kit's mk1 plates, except those a move
   marked \"old …: keep until …\" and those kept with a card left out
   above, and those that came with
@@ -24836,12 +24849,14 @@ card `c`:
   early (E102); review r1 I-5;
   J3-OPEN-R1 Q3, option D; review r2
   I-3). A deposit at another epoch opens at another time: after the
-  first AT43 or AT48 line that a valid member (e, s), e ≠ e_s, could
-  change, print once, right after the lines of that line's shape (so before AT48's "E and S" line when "E and S"
-  has not printed yet; review r2 N-2), "a deposit at another epoch may
-  open sooner or later: run `mr member <c's strings> --network <net> --shape <k>
+  AT43 or AT48 lines of each shape in which a valid member (e, s),
+  e ≠ e_s, could change one, print, for that shape, right after them
+  (under its AT43 lines and again under its AT48 line when each could
+  change; before AT48's "E and S" line when "E and S" has not printed
+  yet; review r2 N-2; errata E194), "a deposit at another epoch may open
+  sooner (it may be open now) or later: run `mr member <c's strings> --network <net> --shape <k>
   --epoch E --slot S --for-spend --height H --time T --seeds
-  THEIR_SEEDS --keys KIT_PLATES KIT_SEAT_CHECKS <chain cards>` on its
+  THEIR_SEEDS --keys KIT_PLATES KIT_SEAT_CHECKS <chain cards>` now on its
   member for its paths", with <c's strings>, `--shape <k>` and <chain
   cards> as in AT48, for the shape of the line it follows (review r1
   I-5; review r2 I-2, I-3), and `--for-spend --compromised` in place of
@@ -25474,7 +25489,10 @@ older-epoch line included; review r2 I-2), one line:
 "E and S: the epoch and slot of a member that holds funds (`mr export`
 with every card of this set finds them); THEIR_SEEDS your seeds, each
 its words or its ms1 plate in one quoted value (for the hot seat: its
-parent's, or the hot child's own ms1 plate); KIT_PLATES an mk1 plate
+parent's, or the hot child's own ms1 plate); a seed with a passphrase
+adds `--passphrase-stdin N`, N its position among the seeds typed, and
+its passphrase on the line after the empty line that ends the seeds;
+KIT_PLATES an mk1 plate
 (one quoted value each) for every seat whose seed is not in
 THEIR_SEEDS: your kit holds one for each seat whose seed your role
 does not list, and for a seat whose seed you no longer hold, any kit
@@ -25688,7 +25706,10 @@ passphrase", reworded (*Texts J3 retires*, below).
   --network NET --seeds - --keys KIT_PLATES --height H --time
   T` (at its seeds prompt, YOUR_SEED), with every card in the kit (one as MR1_CARD, its strings bare,
   each other with `--card OTHER_CARD`, its strings in one quoted value),
-  YOUR_SEED your seed's words or its ms1 plate and KIT_PLATES the kit's
+  YOUR_SEED your seed's words or its ms1 plate (a seed with a
+  passphrase adds `--passphrase-stdin N`, N its position among the seeds
+  typed, and its passphrase on the line after the empty line that ends
+  the seeds) and KIT_PLATES the kit's
   mk1 plates (one quoted value each). 2. Read which card is live, which
   are retired, and which shapes were carried: `export` names each. 3.
   Run its scans. A late deposit can sit on a retired card: sweep it off

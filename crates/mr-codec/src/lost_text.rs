@@ -1292,14 +1292,14 @@ pub const AT48_NO_PATH: &str =
 /// `--compromised` when the shape of the line it follows is compromised.
 pub fn older_epoch_line(command: &str) -> String {
     format!(
-        "a deposit at another epoch may open sooner or later: run `{command}` (at its seeds prompt, THEIR_SEEDS) on its member for its paths"
+        "a deposit at another epoch may open sooner (it may be open now) or later: run `{command}` now (at its seeds prompt, THEIR_SEEDS) on its member for its paths"
     )
 }
 
 /// §5f *AT48*, the "E and S" line, after the first line that printed the
 /// `mr member` command (the older-epoch line included; review r2 I-2;
 /// review r3 I-4).
-pub const E_AND_S: &str = "E and S: the epoch and slot of a member that holds funds (`mr export` with every card of this set finds them); THEIR_SEEDS your seeds, each its words or its ms1 plate on one line (for the hot seat: its parent's, or the hot child's own ms1 plate); KIT_PLATES an mk1 plate (one quoted value each) for every seat whose seed is not in THEIR_SEEDS: your kit holds one for each seat whose seed your role does not list, and for a seat whose seed you no longer hold, any kit whose role does not list its letter holds one; leave `--keys` out when THEIR_SEEDS fill every seat; KIT_SEAT_CHECKS the `--seat-check` arguments this kit's notes give, each with its flag; H and T the tip's `blocks` and `mediantime` from your node's `bitcoin-cli getblockchaininfo` when you run it; sweep what is in a shape of the sweep order only to a destination `mr procedure a-seed-plate-or-signer-is-stolen` step 3 names, never to a card this run names in its sweep order";
+pub const E_AND_S: &str = "E and S: the epoch and slot of a member that holds funds (`mr export` with every card of this set finds them); THEIR_SEEDS your seeds, each its words or its ms1 plate on one line (for the hot seat: its parent's, or the hot child's own ms1 plate); a seed with a passphrase adds `--passphrase-stdin N`, N its position among the seeds typed, and its passphrase on the line after the empty line that ends the seeds; KIT_PLATES an mk1 plate (one quoted value each) for every seat whose seed is not in THEIR_SEEDS: your kit holds one for each seat whose seed your role does not list, and for a seat whose seed you no longer hold, any kit whose role does not list its letter holds one; leave `--keys` out when THEIR_SEEDS fill every seat; KIT_SEAT_CHECKS the `--seat-check` arguments this kit's notes give, each with its flag; H and T the tip's `blocks` and `mediantime` from your node's `bitcoin-cli getblockchaininfo` when you run it; sweep what is in a shape of the sweep order only to a destination `mr procedure a-seed-plate-or-signer-is-stolen` step 3 names, never to a card this run names in its sweep order";
 
 // ---- step K: the kit lines AT72, AT52 and AT73 ----
 

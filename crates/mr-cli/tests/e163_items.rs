@@ -892,8 +892,7 @@ fn e165_every_replaced_card_not_given() {
 }
 
 /// E165's words where a card named was replaced.
-const EMPTIED: &str =
-    "(leave out the `--card` of any replaced card no longer kept because it was emptied)";
+const EMPTIED: &str = "(leave out the `--card` of any replaced card no longer kept because it was emptied, and of any for which the run, given every plate kept, stops with \"nothing to export for card\": the run without it finds the rest)";
 
 #[test]
 fn e165_open_heirs_and_executors_lines_too() {
@@ -981,6 +980,177 @@ fn e165_a_successors_bag_label_takes_the_older_cards() {
     let a = a(&n);
     lacks(&a.stdout, "(leave out the `--card` of any");
     holds(&a.stdout, "--card \"CHAIN_CARD\"");
+}
+
+/// The successor of N whose seat @1, heir bob's own, takes seed H, `extra`
+/// appended.
+fn heirs_seat_replaced(n: &Made, extra: &[&str]) -> Made {
+    let mut v = s(&[
+        "--supersedes",
+        &n.value(),
+        "--no-other-addenda",
+        "--replace",
+        "@1",
+        "--word1",
+        &format!("@1={}", word1('H', 1)),
+        "--keys",
+    ]);
+    v.extend([key('B', 0, 0), key('H', 1, 1), key('F', 2, 0)]);
+    v.extend(roles(&[
+        "alice=creator:B",
+        "bob=heir:H",
+        "carol=cosigner:F",
+    ]));
+    v.push("--hot-cold-seed".to_owned());
+    v.extend(s(extra));
+    create(&v)
+}
+
+/// `line` as printed, filled in with what bob holds: `mr verify`, then `mr
+/// export` with each card of `older`, which stops at a card none of whose
+/// keys he can make; then, as the line says, without that card's `--card`,
+/// until it runs. The last run's output, and the cards left out.
+fn export_as_the_line_says<'a>(
+    line: &str,
+    m: &Made,
+    older: &[&'a Made],
+    plates: &[String],
+    checks: &[String],
+) -> (Output, Vec<&'a Made>) {
+    let fills = |cards: &[String], w: Vec<String>| {
+        let mut i = 0;
+        let w: Vec<String> = w
+            .into_iter()
+            .map(|x| {
+                if x == "CHAIN_CARD" {
+                    i += 1;
+                    cards[i - 1].clone()
+                } else {
+                    x
+                }
+            })
+            .collect();
+        fill(
+            &w,
+            &[
+                ("MR1_CARD", m.strings.clone()),
+                ("THEIR_KIT_MK1_PLATES", plates.to_vec()),
+                ("THEIR_KIT_SEAT_CHECKS", check_args(checks)),
+                ("HEIGHT", vec!["900000".to_owned()]),
+                ("TIME", vec!["1790000000".to_owned()]),
+                ("-", vec![words('H', 1)]),
+                ("THEIR_OWN_SEED", vec![words('H', 1)]),
+            ],
+        )
+    };
+    exit(&mr(&fills(&[], span_args(line, "mr verify "))), 0);
+    let mut left = older.to_vec();
+    let mut out_of = Vec::new();
+    loop {
+        let mut w = span_args(line, "mr export ");
+        for _ in 0..out_of.len() {
+            let at = w.iter().position(|x| x == "--card").expect("--card");
+            w.drain(at..at + 2);
+        }
+        let values: Vec<String> = left.iter().map(|c| c.value()).collect();
+        let mut a = fills(&values, w);
+        a.push("--no-child-discovery".to_owned());
+        let o = mr(&a);
+        if o.status.code() == Some(0) {
+            return (o, out_of);
+        }
+        exit(&o, 2);
+        let k: usize = err(&o)
+            .split("nothing to export for card ")
+            .nth(1)
+            .and_then(|r| r.split(':').next())
+            .and_then(|k| k.parse().ok())
+            .unwrap_or_else(|| panic!("no card named:\n{}", all(&o)));
+        out_of.push(left.remove(k - 2));
+    }
+}
+
+/// The words of E165 for a card that the run stops at.
+const STOPS: &str = "and of any for which the run, given every plate kept, stops with \"nothing to export for card\": the run without it finds the rest)";
+
+fn bobs_bag_label(m: &Made) -> String {
+    m.kit("bob")
+        .into_iter()
+        .find(|l| l.starts_with("  bag label: "))
+        .expect("bob's bag label")
+}
+
+#[test]
+fn e165_the_heirs_own_seat_was_the_one_replaced() {
+    let n = n();
+    let m = heirs_seat_replaced(&n, &[]);
+    let label = bobs_bag_label(&m);
+    let mut checks = n.seat_checks("bob");
+    checks.extend(m.seat_checks("bob"));
+    let plates = [n.plate(0), n.plate(2), m.plate(1)];
+    let (o, left_out) = export_as_the_line_says(&label, &m, &[&n], &plates, &checks);
+    assert_eq!(left_out.len(), 1, "{}", all(&o));
+    holds(&out(&o), &m.set_id);
+    holds(&label, STOPS);
+}
+
+#[test]
+fn e165_an_open_heirs_own_seat_was_the_one_replaced() {
+    let n = n();
+    let m = heirs_seat_replaced(&n, &["--heir-card", "bob=open"]);
+    let line = m
+        .notes("bob")
+        .into_iter()
+        .find(|l| l.starts_with("to find this set's funds, run "))
+        .unwrap_or_else(|| panic!("no such line:\n{}", m.stdout));
+    let mut checks = n.seat_checks("bob");
+    checks.extend(m.seat_checks("bob"));
+    let plates = [n.plate(0), n.plate(2), m.plate(1)];
+    let (o, left_out) = export_as_the_line_says(&line, &m, &[&n], &plates, &checks);
+    assert_eq!(left_out.len(), 1, "{}", all(&o));
+    holds(&out(&o), &m.set_id);
+    holds(&line, STOPS);
+}
+
+#[test]
+fn e165_the_heirs_own_seat_replaced_with_two_older_cards() {
+    let n = n();
+    let s1 = heirs_seat_replaced(&n, &[]);
+    // Carol's seat then, so bob's seed H is on both cards after N.
+    let mut v = s(&[
+        "--supersedes",
+        &s1.value(),
+        "--card",
+        &n.value(),
+        "--no-other-retired-cards",
+        "--no-other-addenda",
+        "--replace",
+        "@2",
+        "--word1",
+        &format!("@2={}", word1('K', 2)),
+        "--keys",
+    ]);
+    v.extend([key('B', 0, 0), key('H', 1, 1), key('K', 2, 1)]);
+    v.extend(roles(&[
+        "alice=creator:B",
+        "bob=heir:H",
+        "carol=cosigner:K",
+    ]));
+    v.push("--hot-cold-seed".to_owned());
+    let s2 = create(&v);
+    let label = bobs_bag_label(&s2);
+    let mut checks = n.seat_checks("bob");
+    checks.extend(s1.seat_checks("bob"));
+    checks.extend(s2.seat_checks("bob"));
+    let plates = [n.plate(0), n.plate(2), s1.plate(1), s2.plate(2)];
+    for older in [[&n, &s1], [&s1, &n]] {
+        let (o, left_out) = export_as_the_line_says(&label, &s2, &older, &plates, &checks);
+        assert_eq!(left_out.len(), 1, "{}", all(&o));
+        assert_eq!(left_out[0].set_id, n.set_id);
+        holds(&out(&o), &s2.set_id);
+        holds(&out(&o), &s1.set_id);
+    }
+    holds(&label, STOPS);
 }
 
 // ---- errata E166: new draws for `mr root` ----------------------------------

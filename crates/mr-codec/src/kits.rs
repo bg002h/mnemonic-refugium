@@ -3350,7 +3350,7 @@ fn kit_notes(
         } else if !own.is_empty() && !closed {
             let record = !kit_gives_values(card, r);
             notes.push(format!(
-                "your check: `mr verify {} --network {} --seeds - --keys THEIR_KIT_MK1_PLATES {}THEIR_KIT_SEAT_CHECKS` (at its seeds prompt, THEIR_OWN_SEED), {} being this card's strings, THEIR_OWN_SEED your seed's words or its ms1 plate, THEIR_KIT_MK1_PLATES this kit's mk1 plates (one quoted value each){} and THEIR_KIT_SEAT_CHECKS the `--seat-check` arguments this kit's notes give, each with its flag",
+                "your check: `mr verify {} --network {} --seeds - --keys THEIR_KIT_MK1_PLATES {}THEIR_KIT_SEAT_CHECKS` (at its seeds prompt, THEIR_OWN_SEED), {} being this card's strings, THEIR_OWN_SEED your seed's words or its ms1 plate, THEIR_KIT_MK1_PLATES this kit's mk1 plates (one quoted value each){} and THEIR_KIT_SEAT_CHECKS the `--seat-check` arguments this kit's notes give, each with its flag; a seed with a passphrase adds `--passphrase-stdin N`, N its position among the seeds typed, and its passphrase on the line after the empty line that ends the seeds",
                 crate::guard::CARD_PLACEHOLDER,
                 card.network,
                 if record { "\"THEIR_DEVICE_RECORD\" " } else { "" },
@@ -4687,7 +4687,7 @@ fn set_cards(card: &KitCard, at: SetCardsAt) -> (String, String) {
         }
     };
     let emptied = if later.replaced {
-        " (leave out the `--card` of any replaced card no longer kept because it was emptied)"
+        " (leave out the `--card` of any replaced card no longer kept because it was emptied, and of any for which the run, given every plate kept, stops with \"nothing to export for card\": the run without it finds the rest)"
     } else {
         ""
     };

@@ -136,8 +136,6 @@ impl Run {
 pub(crate) struct Out {
     /// The lines, in order.
     pub(crate) lines: Vec<String>,
-    /// Whether the older-epoch line has printed (once per run).
-    pub(crate) older_epoch_printed: bool,
     /// Whether a `mr member` command has printed (AT48's "E and S" line
     /// follows the first).
     pub(crate) member_command_printed: bool,

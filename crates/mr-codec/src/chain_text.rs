@@ -1545,7 +1545,7 @@ pub fn at53(network: Network, helper: bool) -> String {
         (
             " --seeds -",
             " (at its seeds prompt, THEIR_SEEDS)",
-            "THEIR_SEEDS your seeds, each its words or its ms1 plate on one line: those this kit holds and any new seed of yours, or hot child's ms1 plate, that came with the new card, ",
+            "THEIR_SEEDS your seeds, each its words or its ms1 plate on one line: those this kit holds and any new seed of yours, or hot child's ms1 plate, that came with the new card, a seed with a passphrase adds `--passphrase-stdin N`, N its position among the seeds typed, and its passphrase on the line after the empty line that ends the seeds, ",
         )
     };
     format!(
@@ -1572,7 +1572,7 @@ pub fn addendum_check_line(network: Network, record: bool) -> String {
         ("", "")
     };
     format!(
-        "your check: `mr verify MR1_CARD --card CHAIN_CARD --network {network} --seeds - --keys THEIR_KIT_MK1_PLATES {rec_arg}THEIR_KIT_SEAT_CHECKS` (at its seeds prompt, THEIR_OWN_SEED), with every other card of this set in this kit as `--card` (one `--card CHAIN_CARD` each), MR1_CARD being this card's strings, CHAIN_CARD another card's strings (one quoted value each; a chunked card's strings together), THEIR_OWN_SEED your seed's words or its ms1 plate, THEIR_KIT_MK1_PLATES this kit's mk1 plates (one quoted value each){rec_gloss} and THEIR_KIT_SEAT_CHECKS the `--seat-check` arguments this kit's notes give, each with its flag. {NEW_SEAT_PLATES}"
+        "your check: `mr verify MR1_CARD --card CHAIN_CARD --network {network} --seeds - --keys THEIR_KIT_MK1_PLATES {rec_arg}THEIR_KIT_SEAT_CHECKS` (at its seeds prompt, THEIR_OWN_SEED), with every other card of this set in this kit as `--card` (one `--card CHAIN_CARD` each), MR1_CARD being this card's strings, CHAIN_CARD another card's strings (one quoted value each; a chunked card's strings together), THEIR_OWN_SEED your seed's words or its ms1 plate, THEIR_KIT_MK1_PLATES this kit's mk1 plates (one quoted value each){rec_gloss} and THEIR_KIT_SEAT_CHECKS the `--seat-check` arguments this kit's notes give, each with its flag; a seed with a passphrase adds `--passphrase-stdin N`, N its position among the seeds typed, and its passphrase on the line after the empty line that ends the seeds. {NEW_SEAT_PLATES}"
     )
 }
 

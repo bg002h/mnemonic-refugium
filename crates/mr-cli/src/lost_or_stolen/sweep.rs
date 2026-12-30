@@ -12,10 +12,10 @@ use super::{Out, Run};
 /// shape, in the sweep order, one line for each group of slots that read
 /// the same for \<U\> (the runner's seats on its card); the `mr member`
 /// command in full in the first of them that has one, or on a line of its
-/// own when only a "With \<letters\>" clause needs it; then the older-epoch
-/// line when a valid member (e, s), e ≠ e_s, could change one of them and
-/// the line has not printed yet, then the "E and S" line once a `mr member`
-/// command has printed.
+/// own when only a "With \<letters\>" clause needs it; then the shape's
+/// older-epoch line when a valid member (e, s), e ≠ e_s, could change one of
+/// them (errata E194), then the "E and S" line once a `mr member` command
+/// has printed.
 pub(crate) fn at48(run: &Run, out: &mut Out) {
     for &(c, k) in &run.analysis.sweep_order {
         let digest = (run.cards.len() > 1).then(|| run.cards[c].digest().to_hex());
@@ -25,8 +25,7 @@ pub(crate) fn at48(run: &Run, out: &mut Out) {
         let read = |e: u64, s: usize| reading(run, c, k, e, s);
         let text = |r: &Reading| at48_line(run, c, k, "", r, "").text;
         let readings = slots::readings(run, c, k, &read);
-        let change =
-            !out.older_epoch_printed && slots::could_change(run, c, k, &readings, &read, &text);
+        let change = slots::could_change(run, c, k, &readings, &read, &text);
         let groups = slots::groups(readings, &text);
         let mut printed = false;
         let mut with = false;
@@ -63,28 +62,25 @@ pub(crate) fn at48(run: &Run, out: &mut Out) {
     }
 }
 
-/// Step H: the older-epoch line, once, and AT48's "E and S" line, once
-/// (spec §5f *Paths*), after a line of shape `shape` of card `card` (step
-/// G calls it after an AT43 line that a member at another epoch could
-/// change; [`at48`] after an AT48 line): `--for-spend --compromised` when
-/// that shape is a compromised shape of its card, else `--for-spend`
-/// alone (J3-OPEN-R3 Q1, option B).
+/// Step H: the older-epoch line of shape `shape` of card `card` (errata
+/// E194: one under each shape that a member at another epoch could change),
+/// and AT48's "E and S" line, once (spec §5f *Paths*), after that shape's
+/// lines (step G calls it after its AT43 lines; [`at48`] after its AT48
+/// lines): `--for-spend --compromised` when that shape is a compromised
+/// shape of its card, else `--for-spend` alone (J3-OPEN-R3 Q1, option B).
 pub(crate) fn older_epoch(run: &Run, out: &mut Out, card: usize, shape: usize) {
-    if !out.older_epoch_printed {
-        let compromised = run
-            .analysis
-            .cards
-            .get(card)
-            .is_some_and(|ca| ca.compromised.contains(&shape));
-        out.push(lost_text::older_epoch_line(&command(
-            run,
-            card,
-            shape,
-            compromised,
-        )));
-        out.older_epoch_printed = true;
-        out.member_command_printed = true;
-    }
+    let compromised = run
+        .analysis
+        .cards
+        .get(card)
+        .is_some_and(|ca| ca.compromised.contains(&shape));
+    out.push(lost_text::older_epoch_line(&command(
+        run,
+        card,
+        shape,
+        compromised,
+    )));
+    out.member_command_printed = true;
     e_and_s(out);
 }
 

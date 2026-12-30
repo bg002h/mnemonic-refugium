@@ -773,7 +773,7 @@ fn fj3_kit_outputs_gain_only_j3_lines() {
                                                 name,
                                                 &crate::fj1_guard::g_unstage_later(
                                                     &g_unstage_quorum(&g_unstage_new_seat(
-                                                        stripped
+                                                        &g_unstage_e195(stripped)
                                                     ))
                                                 )
                                             )
@@ -965,6 +965,17 @@ fn g_unstage_chain_consent(name: &str, text: &str) -> String {
         "{name}: the flag is listed"
     );
     text.replace(listed, "")
+}
+
+/// The notes before they said how a seed with a passphrase is given at a
+/// seeds prompt (errata E195): AT53's words of it and the check lines'.
+pub fn g_unstage_e195(text: &str) -> String {
+    const PP: &str = "a seed with a passphrase adds `--passphrase-stdin N`, N its position among the seeds typed, and its passphrase on the line after the empty line that ends the seeds";
+    text.replace(
+        &format!("came with the new card, {PP}, "),
+        "came with the new card, ",
+    )
+    .replace(&format!("each with its flag; {PP}"), "each with its flag")
 }
 
 /// The notes before they named the plate of a holder's own new seat: that

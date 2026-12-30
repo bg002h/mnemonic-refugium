@@ -92,7 +92,7 @@ pub(crate) fn at43(run: &Run, out: &mut Out) {
                     sweeps.push(lost_text::at43_sweep(&place, &path));
                 }
             }
-            if !out.older_epoch_printed && change {
+            if change {
                 super::sweep::older_epoch(run, out, c, k);
             }
         }

@@ -50,7 +50,7 @@ fn sec_tl_los_at43_time_lock_at_tip() {
     let at = h_at(&o, OT_AT43);
     let older = h_at_prefix(
         &o,
-        "a deposit at another epoch may open sooner or later: run `mr member ",
+        "a deposit at another epoch may open sooner (it may be open now) or later: run `mr member ",
     );
     assert_eq!(older, at + 1, "{}", out(&o));
 }
@@ -62,7 +62,7 @@ fn sec_tl_member_for_spend_time_lock_at_tip() {
     exit(&o, 0);
     let line = out_lines(&o)[h_at_prefix(
         &o,
-        "a deposit at another epoch may open sooner or later: run `mr member ",
+        "a deposit at another epoch may open sooner (it may be open now) or later: run `mr member ",
     )]
     .clone();
     let plate = [ot.plate(0)];

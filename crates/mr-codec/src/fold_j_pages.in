@@ -28,7 +28,10 @@ value each, a chunked card's strings together; never an md1 card),
 NET the network your
 kit notes name, THEIR_SEEDS your seeds, each its words or its ms1
 plate on one line: those this kit holds and any new seed of
-yours, or hot child's ms1 plate, that came with the new card,
+yours, or hot child's ms1 plate, that came with the new card, a
+seed with a passphrase adds `--passphrase-stdin N`, N its position
+among the seeds typed, and its passphrase on the line after the
+empty line that ends the seeds,
 THEIR_KIT_MK1_PLATES your kit's mk1 plates, except those a move
 marked "old …: keep until …" and those kept with a card left out
 above, and those that came with
@@ -391,7 +394,10 @@ and others retired. 1. Run `mr export MR1_CARD --card OTHER_CARD
 --network NET --seeds - --keys KIT_PLATES --height H --time
 T` (at its seeds prompt, YOUR_SEED), with every card in the kit (one as MR1_CARD, its strings bare,
 each other with `--card OTHER_CARD`, its strings in one quoted value),
-YOUR_SEED your seed's words or its ms1 plate and KIT_PLATES the kit's
+YOUR_SEED your seed's words or its ms1 plate (a seed with a
+passphrase adds `--passphrase-stdin N`, N its position among the seeds
+typed, and its passphrase on the line after the empty line that ends
+the seeds) and KIT_PLATES the kit's
 mk1 plates (one quoted value each). 2. Read which card is live, which
 are retired, and which shapes were carried: `export` names each. 3.
 Run its scans. A late deposit can sit on a retired card: sweep it off
