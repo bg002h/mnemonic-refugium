@@ -1,8 +1,8 @@
 {
   "chunk_headers": [
     {
-      "chunk_set_id": "2ab3a",
-      "content_bytes": 42,
+      "chunk_set_id": "6601c",
+      "content_bytes": 44,
       "count": 4,
       "index": 0,
       "ok": true,
@@ -17,8 +17,8 @@
       "refusal": "the mr1 checksum does not verify (mr repair corrects up to 4 substituted characters)"
     },
     {
-      "chunk_set_id": "2ab3a",
-      "content_bytes": 42,
+      "chunk_set_id": "6601c",
+      "content_bytes": 44,
       "count": 4,
       "index": 3,
       "ok": true,
@@ -26,10 +26,10 @@
     }
   ],
   "chunks": [
-    "mr1pj4vaqcqypvter2sc5ratmxgqyppqqxpxpgnxjakqqn88sqhs396gdsrcmlymxs2uzf9guswqpjf7ndwa70tqupl",
-    "mr1zj4vaqcxee2gq06nwep3s8tpk0tl2fxy6nz56stc9hqx5n0wjkqq5s9u93v9fg9jn6pw7vjcm9vj84h6wx7pma72",
-    "mr1pj4vaqcf3hqzqcn7hpj44uh0gyegac5wxz6z0l0syph3pk6v3p4yhmv4vk0u9hfkxjsnkw6k7x5rtqgaxhxcvua4",
-    "mr1pj4vaqcd8u95674pvrptyp32qlmm365heu9tpx8pnpdluwa44t5hgxcr0uqdvl4w4h4tgcc6lsq06t0gfv4dx0gw"
+    "mr1pkvqwqcqypvter2sc5ratmxgqyppqqxpxpgnxjakqqn88sqhs396gdsrcmlymxs6u2gs69frkf28yrldlfnyta67j9v",
+    "mr1zkvqwqcxqpnvu4yq8afhvsccr4sm84l4ynzdf32dg9uzmsr2fhhftqq2gz7zckz55zefaqh0xfvdjkug7hfd09u6ht4",
+    "mr1pkvqwqcf3hqzqcn7hpj44uh0gyegac5wxz6z04682c3lmupqdugdknygdf97m9t9nlpd6d355yank4jfp476lswwtzf",
+    "mr1pkvqwqcw7x5n7z6d02skps4jqc4q0aaca2tu7z4snrseskl78w6646t5rvph7qxk06h2m645vvd0cqtn8ms7yy7ejy2"
   ],
   "decode": {
     "testnet": {
@@ -49,12 +49,12 @@
       }
     ],
     "exit": 22,
-    "report": "# Repair report\n#   mr1 string 2: 1 correction at position 20: '4' -> 'k'\nmr1pj4vaqcqypvter2sc5ratmxgqyppqqxpxpgnxjakqqn88sqhs396gdsrcmlymxs2uzf9guswqpjf7ndwa70tqupl\nmr1zj4vaqcxee2gq06nwep3s8tpk0tl2fxy6nz56stc9hqx5n0wjkqq5s9u93v9fg9jn6pw7vjcm9vj84h6wx7pma72\nmr1pj4vaqcf3hqzqcn7hpj4kuh0gyegac5wxz6z0l0syph3pk6v3p4yhmv4vk0u9hfkxjsnkw6k7x5rtqgaxhxcvua4\nmr1pj4vaqcd8u95674pvrptyp32qlmm365heu9tpx8pnpdluwa44t5hgxcr0uqdvl4w4h4tgcc6lsq06t0gfv4dx0gw\n",
+    "report": "# Repair report\n#   mr1 string 2: 1 correction at position 20: '4' -> 'k'\nmr1pkvqwqcqypvter2sc5ratmxgqyppqqxpxpgnxjakqqn88sqhs396gdsrcmlymxs6u2gs69frkf28yrldlfnyta67j9v\nmr1zkvqwqcxqpnvu4yq8afhvsccr4sm84l4ynzdf32dg9uzmsr2fhhftqq2gz7zckz55zefaqh0xfvdjkug7hfd09u6ht4\nmr1pkvqwqcf3hqzqcn7hpj4kuh0gyegac5wxz6z04682c3lmupqdugdknygdf97m9t9nlpd6d355yank4jfp476lswwtzf\nmr1pkvqwqcw7x5n7z6d02skps4jqc4q0aaca2tu7z4snrseskl78w6646t5rvph7qxk06h2m645vvd0cqtn8ms7yy7ejy2\n",
     "strings": [
-      "mr1pj4vaqcqypvter2sc5ratmxgqyppqqxpxpgnxjakqqn88sqhs396gdsrcmlymxs2uzf9guswqpjf7ndwa70tqupl",
-      "mr1zj4vaqcxee2gq06nwep3s8tpk0tl2fxy6nz56stc9hqx5n0wjkqq5s9u93v9fg9jn6pw7vjcm9vj84h6wx7pma72",
-      "mr1pj4vaqcf3hqzqcn7hpj4kuh0gyegac5wxz6z0l0syph3pk6v3p4yhmv4vk0u9hfkxjsnkw6k7x5rtqgaxhxcvua4",
-      "mr1pj4vaqcd8u95674pvrptyp32qlmm365heu9tpx8pnpdluwa44t5hgxcr0uqdvl4w4h4tgcc6lsq06t0gfv4dx0gw"
+      "mr1pkvqwqcqypvter2sc5ratmxgqyppqqxpxpgnxjakqqn88sqhs396gdsrcmlymxs6u2gs69frkf28yrldlfnyta67j9v",
+      "mr1zkvqwqcxqpnvu4yq8afhvsccr4sm84l4ynzdf32dg9uzmsr2fhhftqq2gz7zckz55zefaqh0xfvdjkug7hfd09u6ht4",
+      "mr1pkvqwqcf3hqzqcn7hpj4kuh0gyegac5wxz6z04682c3lmupqdugdknygdf97m9t9nlpd6d355yank4jfp476lswwtzf",
+      "mr1pkvqwqcw7x5n7z6d02skps4jqc4q0aaca2tu7z4snrseskl78w6646t5rvph7qxk06h2m645vvd0cqtn8ms7yy7ejy2"
     ]
   },
   "trace_rows": [

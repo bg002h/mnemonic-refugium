@@ -2290,8 +2290,8 @@ fn s4_md1(with_h: bool) -> Vec<String> {
         "md encode \"wsh(multi(2,@0/48'/1'/0'/2'/<0;1>/*,@1/48'/1'/1'/2'/<0;1>/*,@2/48'/1'/2'/2'/<0;1>/*))\" {keys} --fingerprint @0=244c267a --fingerprint @1=5436d724 --fingerprint @2=00000000 --network signet"
     );
     let md1 = crate::fh_items::md_encode_in_process(&cmd).expect("md encode");
-    // Measured by probe c (md-cli 0.20.3): U 5 strings, W 6.
-    assert_eq!(md1.len(), if with_h { 6 } else { 5 }, "{md1:?}");
+    // Measured with md-cli 0.29.0-dev: U 5 strings, W 7.
+    assert_eq!(md1.len(), if with_h { 7 } else { 5 }, "{md1:?}");
     md1
 }
 
@@ -2415,7 +2415,7 @@ fn p13s_help_md_network() {
     assert!(!filled.contains("_i"), "a placeholder left: {filled}");
     let on = |net: &str| filled.replace("NETWORK", net);
     let ok = crate::fh_items::md_encode_in_process(&on("mainnet")).expect("mainnet runs");
-    assert_eq!(ok.len(), 4, "{ok:?}");
+    assert_eq!(ok.len(), 5, "{ok:?}");
     let e = crate::fh_items::md_encode_in_process(&on("main")).expect_err("main is refused");
     assert!(e.starts_with("--network main is not md's"), "{e}");
     // The real md where `fh_items`' rule finds it.
@@ -2478,7 +2478,7 @@ fn p13s_upgrade_zero_key_runs() {
             .replacen("KEY", &key, 1);
         let o = crate::m11_common::mr(&s4_base(&u, &w, &["--keys".to_owned(), arg]));
         crate::m11_common::code(&o, 0);
-        assert_eq!(s4_set_id(&o), "18aa1fb563bd99e0");
+        assert_eq!(s4_set_id(&o), "4b70ef483157f397");
     }
     // RED, kept as a refusal pin: H's plate as minted.
     let real = crate::fj1_common::plate_of(&format!(
@@ -2566,7 +2566,7 @@ fn p13s_upgrade_witness_right_key_runs() {
         &[flag.clone(), format!("@2=[00000000/{S4_PATH2}]{xpub}")],
     ));
     crate::m11_common::code(&o, 0);
-    assert_eq!(s4_set_id(&o), "18aa1fb563bd99e0");
+    assert_eq!(s4_set_id(&o), "4b70ef483157f397");
     // Every seat keyed by the md1: no key from `--keys`, so a witness no
     // seating fits keeps today's remedy (the owner-heir md1 fully keyed,
     // another wallet's descriptor as its witness).

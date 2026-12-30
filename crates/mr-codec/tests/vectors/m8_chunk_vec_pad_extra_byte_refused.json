@@ -1,48 +1,48 @@
 {
   "chunk_headers": [
     {
-      "chunk_set_id": "34478",
-      "content_bytes": 40,
+      "chunk_set_id": "67c7a",
+      "content_bytes": 42,
       "count": 6,
       "index": 0,
       "ok": true,
       "version": 1
     },
     {
-      "chunk_set_id": "34478",
-      "content_bytes": 40,
+      "chunk_set_id": "67c7a",
+      "content_bytes": 42,
       "count": 6,
       "index": 1,
       "ok": true,
       "version": 1
     },
     {
-      "chunk_set_id": "34478",
-      "content_bytes": 40,
+      "chunk_set_id": "67c7a",
+      "content_bytes": 42,
       "count": 6,
       "index": 2,
       "ok": true,
       "version": 1
     },
     {
-      "chunk_set_id": "34478",
-      "content_bytes": 40,
+      "chunk_set_id": "67c7a",
+      "content_bytes": 42,
       "count": 6,
       "index": 3,
       "ok": true,
       "version": 1
     },
     {
-      "chunk_set_id": "34478",
-      "content_bytes": 40,
+      "chunk_set_id": "67c7a",
+      "content_bytes": 42,
       "count": 6,
       "index": 4,
       "ok": true,
       "version": 1
     },
     {
-      "chunk_set_id": "34478",
-      "content_bytes": 39,
+      "chunk_set_id": "67c7a",
+      "content_bytes": 41,
       "count": 6,
       "index": 5,
       "ok": true,
@@ -50,24 +50,24 @@
     }
   ],
   "chunks": [
-    "mr1png3upgqyqggyqq9zfds3cff9kz8rjjtvyw2j5qqcy8pzrqhesjayxcpkxlexe5jkcnavx9vjmvfr0hk5m6u2",
-    "mr1png3upg8puf28yrsqvm89fqpl2dmyxxqavxea0afycn2v2n2p0qkuq6jda62cqzjqhsk9s4yjs9n4y7gmf8uj",
-    "mr1png3upgfqk20g9mejtrv4nrwqyp38awr9tdew7sfj3m3guv95yhl0syph3pk6v3p4yhmv4v5q5eeatqmac3mp",
-    "mr1png3upgw0u9hfkxjsnkw6k7x5n7z6d02skps4jqc4q0aaca2tu7z4snrseskl78w6646t5rv3xdpwf3sh0nmf",
-    "mr1png3upgsph7qxk06h2m645vvd06n8pv7elj04rhghfegw5duuus9nxthlrt7us7amt6nk6pg032m3qsfg727y",
-    "mr1png3upg4e6yd7ssxnqh52075q5keqpdtf3zekphs0p40a9m8c6vv8qrvfa8zpfvmkvlqqqqwwnu706twscn"
+    "mr1pk03apgqyqggyqq9zfds3cff9kz8rjjtvyw2j5qqcy8pzrqhesjayxcpkxlexe5jkcnavxd08uydhcdulr4g2d0e",
+    "mr1pk03apgydz53my4rjpcqxdnj5sql4xajrrqwkrv7h75jvf4x9f4qhstwqdfx7a9vqpfqtctzc2jmka4gwuud8ha0",
+    "mr1pk03apgfqk20g9mejtrv4nrwqyp38awr9tdew7sfj3m3guv95yh4682c3lmupqdugdknygdf976e96ah0wr9z40d",
+    "mr1pk03apgw2kt87zm5mrfgfm8dt0r2flpdxh4gtqc2eqv2s877uw4970p2cf3cvct0lrhdd2a96pku0jy0x33z2ap6",
+    "mr1pk03apgsph7qxk06h2m645vvd06m7lmvnvect8k0unaga696w2r4r088ypvejalc6lhy8hw675u9jkwu9nl0mmd8",
+    "mr1pk03apghdq5uazxlggrfst698l2q2tvsqk45c3vmqmc8s6h7janudxxrspky7n3q5kdmx0sqqqqsljgzamh6zt4"
   ],
   "decode": {
     "testnet": {
       "ok": false,
-      "refusal": "the embedded md1 payload does not decode: TLV ordering violation: tag 0x02 followed by 0x00; require ascending"
+      "refusal": "the embedded md1 payload does not decode: TLV ordering violation: tag 0x06 followed by 0x00; require ascending"
     }
   },
   "name": "m8_chunk_vec_pad_extra_byte_refused",
   "note": "the keyed 2-of-3 with one more zero byte after its content: more than 7 bits after P, refused; repair prints nothing (errata E105: exit 2)",
   "repair": {
     "exit": 2,
-    "refusal": "the embedded md1 payload does not decode: TLV ordering violation: tag 0x02 followed by 0x00; require ascending"
+    "refusal": "the embedded md1 payload does not decode: TLV ordering violation: tag 0x06 followed by 0x00; require ascending"
   },
   "trace_rows": [
     "m8_chunk_pad_le7"
