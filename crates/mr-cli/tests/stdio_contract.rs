@@ -450,7 +450,7 @@ fn heir_refusal(place: &str) -> String {
 
 #[test]
 fn stdio_r50_heir_replace_notice() {
-    values(&row("R50"), "rc=0\n1\n1\n600\n547\n");
+    values(&row("R50"), "rc=0\n1\n1\n600\n557\n");
 }
 
 #[test]

@@ -1235,6 +1235,11 @@ impl SweepTo {
 /// other networks the coins have no value and addresses start differently.
 pub const DESTINATION_KINDS: &str = "  check DESTINATION before you fill it in: use an address that starts with bc1q or bc1p (capitals are fine), 1 or 3. Do not use any other kind, such as bc1z, unless you know that the Bitcoin upgrade for it is active. Until it is, anyone who mines a block can take the coins, and Core may accept the address without a warning.";
 
+/// Why each path has a second command (spec §7a *Sweep on stock Core*).
+const PSBT_VERSION_0: &str = " Each path has two commands that make the same sweep: run one. Core 32 and later return a PSBT of version 2 from the first, and some signers and programs refuse that, Core 31 and earlier among them; the second, with `psbt_version=0`, returns a version 0 PSBT. Core 31 and earlier do not know `psbt_version`: there run the first, which returns version 0.";
+/// TOTAL in the second command, where step (3) does not explain it yet.
+const TOTAL_OF_SECOND: &str = " In the second, TOTAL is the sum of the `amount`s step (2) lists for those UTXOs, in BTC: Core refuses a TOTAL that is too high, and with one that is too low the rest goes to DESTINATION as a second output.";
+
 /// A path's `locktime` and its inputs' `sequence`, as Core takes them: the
 /// guard excludes mixed height/time and blocks/seconds on a path, so of
 /// several locks of one kind the largest counts.
@@ -1296,12 +1301,19 @@ fn recipe_sendall(cli: &str, p: &crate::paths::Path) -> String {
 /// typed FEE_RATE. `weight_wu` is the input's weight by this path
 /// ([`crate::cost::tree_max_weights`]). `changeAddress` is DESTINATION too:
 /// when TOTAL is typed too low, the rest goes there.
-fn recipe_funded(cli: &str, p: &crate::paths::Path, weight_wu: u64) -> String {
+fn recipe_funded(
+    cli: &str,
+    p: &crate::paths::Path,
+    weight_wu: Option<u64>,
+    version_0: bool,
+) -> String {
     let (locktime, sequence) = recipe_locks(p);
     let sequence = sequence.map_or_else(String::new, |s| format!(",\"sequence\":{s}"));
     let locktime = locktime.map_or_else(String::new, |l| format!(" locktime={l}"));
+    let weight = weight_wu.map_or_else(String::new, |w| format!(",\"weight\":{w}"));
+    let version = if version_0 { " psbt_version=0" } else { "" };
     format!(
-        "    {cli} -rpcwallet=WALLET_NAME -named walletcreatefundedpsbt inputs='[{{\"txid\":\"TXID\",\"vout\":VOUT{sequence},\"weight\":{weight_wu}}}]' outputs='{{\"DESTINATION\":TOTAL}}'{locktime} options='{{\"add_inputs\":false,\"subtractFeeFromOutputs\":[0],\"changeAddress\":\"DESTINATION\",\"fee_rate\":FEE_RATE}}'"
+        "    {cli} -rpcwallet=WALLET_NAME -named walletcreatefundedpsbt inputs='[{{\"txid\":\"TXID\",\"vout\":VOUT{sequence}{weight}}}]' outputs='{{\"DESTINATION\":TOTAL}}'{locktime} options='{{\"add_inputs\":false,\"subtractFeeFromOutputs\":[0],\"changeAddress\":\"DESTINATION\",\"fee_rate\":FEE_RATE}}'{version}"
     )
 }
 
@@ -1404,10 +1416,10 @@ pub fn spend_recipe(
         ),
         if scripts {
             format!(
-                "(3) sweep with no change: one command per path below, under that path's lock fields (DESTINATION is {}; the wallet only watches, so each command returns a PSBT to sign; FEE_RATE is the fee rate in sat/vB). Write in `inputs` one object per UTXO of the member (step (2)'s `txid` and `vout`, the rest as printed).{} A path through a script has `walletcreatefundedpsbt`, with each input's `weight`: Core takes every taproot input for a smaller one, a key path's, so with `sendall` you would pay a lower fee rate than you type. In it, TOTAL is the sum of the `amount`s step (2) lists for those UTXOs, in BTC: Core refuses a TOTAL that is too high, and with one that is too low the rest goes to DESTINATION as a second output. To raise the fee of a sweep through a script before it confirms, run the same `walletcreatefundedpsbt` command with a higher FEE_RATE and sign again; do not use `psbtbumpfee` for it, which takes those inputs for smaller ones too.{} The commands:",
+                "(3) sweep with no change: two commands per path below, under that path's lock fields (DESTINATION is {}; the wallet only watches, so each command returns a PSBT to sign; FEE_RATE is the fee rate in sat/vB). Write in `inputs` one object per UTXO of the member (step (2)'s `txid` and `vout`, the rest as printed).{} A path through a script has `walletcreatefundedpsbt` in both, with each input's `weight`: Core takes every taproot input for a smaller one, a key path's, so with `sendall` you would pay a lower fee rate than you type. In every `walletcreatefundedpsbt`, TOTAL is the sum of the `amount`s step (2) lists for those UTXOs, in BTC: Core refuses a TOTAL that is too high, and with one that is too low the rest goes to DESTINATION as a second output. To raise the fee of a sweep through a script before it confirms, run the same `walletcreatefundedpsbt` command with a higher FEE_RATE and sign again; do not use `psbtbumpfee` for it, which takes those inputs for smaller ones too.{}{PSBT_VERSION_0} The commands:",
                 to.destination(),
                 if key_path {
-                    " The key path has `sendall`: without `inputs`, it sweeps every UTXO of the wallet, other members' too."
+                    " The key path has `sendall` first: without `inputs`, it sweeps every UTXO of the wallet, other members' too."
                 } else {
                     ""
                 },
@@ -1421,12 +1433,12 @@ pub fn spend_recipe(
             )
         } else {
         format!(
-            "(3) sweep with `sendall`, the simpler no-change sweep: one command per path below, \
+            "(3) sweep with `sendall`, the simpler no-change sweep: two commands per path below, \
              under that path's lock fields (DESTINATION is {}; the wallet only watches, so `psbt` \
              makes it return a PSBT to sign; FEE_RATE is the fee rate in sat/vB, which `sendall` \
-             needs on a node with no fee estimates). In `sendall`, write in `inputs` one object \
+             needs on a node with no fee estimates). In both commands, write in `inputs` one object \
              per UTXO of the member (step (2)'s `txid` and `vout`, the `sequence` as printed): \
-             without `inputs`, `sendall` sweeps every UTXO of the wallet, other members' too. Or \
+             without `inputs`, `sendall` sweeps every UTXO of the wallet, other members' too.{PSBT_VERSION_0}{TOTAL_OF_SECOND} Or \
              build the spend by hand with `walletcreatefundedpsbt`, every UTXO of the member an \
              input (\"add_inputs\": false) and one output with \"subtractFeeFromOutputs\": [0], so \
              there is no change, with a \"fee_rate\" in sat/vB (a node with no fee estimates \
@@ -1479,10 +1491,16 @@ pub fn spend_recipe(
     listed.sort_by_key(|(signs, ..)| !*signs);
     for (_, p, keys, note) in &listed {
         out.push(recipe_path_line(p, keys, note.as_deref()));
-        out.push(match script_weight(&weights, p, map) {
-            Some(w) => recipe_funded(&cli, p, w),
-            None => recipe_sendall(&cli, p),
-        });
+        match script_weight(&weights, p, map) {
+            Some(w) => {
+                out.push(recipe_funded(&cli, p, Some(w), false));
+                out.push(recipe_funded(&cli, p, Some(w), true));
+            }
+            None => {
+                out.push(recipe_sendall(&cli, p));
+                out.push(recipe_funded(&cli, p, None, true));
+            }
+        }
     }
     // A seed held only as an ms1 plate reaches a signer through its words
     // (errata E54 R4-16; journey J3 M7).

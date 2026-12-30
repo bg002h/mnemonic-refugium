@@ -77,8 +77,11 @@ What guards money:
   weight of each input. With `sendall`, Bitcoin Core takes such an input for a smaller one, and the sweep paid a lower
   fee rate than the one you typed. All other paths keep `sendall`. For a taproot wallet with a script path step (3) also
   says how to raise the fee of a sweep that waits.
+- `mr member --for-spend` prints a second command per path, for signers that do not read the version 2 PSBTs of Bitcoin
+  Core 32.
 - The creator's kit notes say to move the coins once a year. In a set made with a root, they also say how to make the
   wallets of later epochs without `mr`, and name the extras' place for the extra plate of a later card.
+- An heir file says what it does not hold.
 - `mr root` and `mr-sitting` ask for new rolls, flips or pills for every root, seed and password, and `mr-sitting` refuses
   draws that were already used for another one in the same sitting. If you made two of them from the same draws, treat
   both as known to whoever finds one: make new ones and move the funds.

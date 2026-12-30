@@ -16544,9 +16544,25 @@ No rule of §2 changes: a run without such a plate is still refused.
 
 §7 re-mint lines, E128. The sheet of a kit without the hot child's parent seed gives inputs for a card of the same wallet with no hot child. It left out `--hot-cold-seed`, which an ordinary seed can need too, and the run was then refused.
 
+## E185 (erratum): an heir file says what it does not hold
+
+§7 `--heir-file`. The file holds the cards and epochs of its run. It now says so to its reader, with the way to a new file, and holds the lines that `export` prints on an empty scan.
+
+## E186 (erratum): a version 0 PSBT from Bitcoin Core 32
+
+§7a *Sweep on stock Core*, §9 Q42. Core 32 returns PSBTs of version 2, which some signers and programs refuse. No one command gives version 0 on Core 31 and 32 alike, so each path of step (3) now has two: the first is unchanged, and the second, `walletcreatefundedpsbt … psbt_version=0`, returns version 0 on Core 32 and later.
+
+## E187 (erratum): the page "An heir spending", from the plate to the node
+
+§5c. `mr export` prints calls for a Bitcoin node, and the heir runs it on a computer without one. Step 2 now says how the calls get to the node and what comes back, and gives `mr export` the seat checks of the bag's sheet.
+
 ## E188 (erratum): where plates go in a set made with a root
 
 §5c *Extra plates*, §7 `create` *Root mode: kits*, §5f `--held`. A later card given `--root-letters` now sends each extra plate to the extras' place, as a `--root` run does. In both, the two texts on storing and on a loss name the root plate. `--held` and its page now say that a root's plate at hand counts as a plate of every seed that root made, and what counts for the hot seat; the page also names what prints the words that a sweep asks for.
+
+## E189 (erratum): `mr repair` warns after every correction that nothing else checks
+
+§3 `repair`. A string with more than 4 errors can be corrected to another valid one. The warning stood only with a string that is no card. It now also follows a corrected card of one string, a corrected chunk and a corrected set with chunks missing. A whole chunk set checks itself and has no warning. The exit status does not change.
 
 ## E190 (erratum): a height and a date that change places
 

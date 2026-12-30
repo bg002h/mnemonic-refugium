@@ -727,13 +727,14 @@ pub(crate) fn s2_line(line: &str) -> bool {
         || e181_line(t)
 }
 
-/// Whether `t` is a line of the errata E181 to E183, which the frozen bases
+/// Whether `t` is a line of the errata E181 to E186, which the frozen bases
 /// do not have: the yearly move, a wallet without `mr`, who can spend without
-/// the creator.
+/// the creator, a path's second command.
 fn e181_line(t: &str) -> bool {
     t.starts_with("Yearly: move your coins ")
         || t.starts_with("without `mr`, shape ")
         || (t.starts_with("spending path ") && t.contains(" can be spent without "))
+        || (t.starts_with("bitcoin-cli ") && t.ends_with(" psbt_version=0"))
 }
 
 /// The paragraph errata E182 adds to the sheet "Recovery without mr".
@@ -747,8 +748,31 @@ anywhere, `mr export` looks in all of them. If not, make these wallets
 one after another in a program that takes descriptors, as the lines
 \"without `mr`, shape …\" in the creator's kit notes of each card say.";
 
-/// The words errata E188 changes, and what stood there before.
-const LATER_WORDS: [(&str, &str); 2] = [
+/// The words the errata E186 and E188 change inside a line, and what
+/// stood there before.
+const LATER_WORDS: [(&str, &str); 9] = [
+    (
+        " Each path has two commands that make the same sweep: run one. Core 32 and later return a PSBT of version 2 from the first, and some signers and programs refuse that, Core 31 and earlier among them; the second, with `psbt_version=0`, returns a version 0 PSBT. Core 31 and earlier do not know `psbt_version`: there run the first, which returns version 0.",
+        "",
+    ),
+    (
+        " In the second, TOTAL is the sum of the `amount`s step (2) lists for those UTXOs, in BTC: Core refuses a TOTAL that is too high, and with one that is too low the rest goes to DESTINATION as a second output.",
+        "",
+    ),
+    ("two commands per path below", "one command per path below"),
+    (
+        "In both commands, write in `inputs`",
+        "In `sendall`, write in `inputs`",
+    ),
+    (
+        "The key path has `sendall` first: ",
+        "The key path has `sendall`: ",
+    ),
+    (
+        "`walletcreatefundedpsbt` in both, with ",
+        "`walletcreatefundedpsbt`, with ",
+    ),
+    ("In every `walletcreatefundedpsbt`, TOTAL", "In it, TOTAL"),
     (
         mr_codec::kits::NEVER_STORE_ROOT,
         mr_codec::kits::NEVER_STORE,

@@ -1534,6 +1534,26 @@ pub fn run(
                     .is_ok_and(|sh| !sh.evaluator().axis().has_axis())
             })
     });
+    let mut nothing: Vec<String> = Vec::new();
+    for c in &runs {
+        let last = card_last_epoch(&c.card);
+        let hot = seating_card(&c.card, network).hot.is_some();
+        // A card any of whose rows the row check refuses never finds
+        // nothing, whatever the run's `--epochs` (spec PR 44 (2)).
+        // A slot whose written form fails keeps the card too (spec PR 48
+        // (10), review r188 I-2).
+        // Slot 0 counts as a row for a bare `sh()` slot's own refusal (spec
+        // §5a, PR 52 item 10).
+        // Every shape counts (errata E117).
+        let mut refused = false;
+        for k in 0..c.card.shape_count() {
+            let shape = c.card.shape(k)?;
+            let ev = shape.evaluator();
+            refused |= (0..ev.slot_count()).any(|s| guard::row_check_skip(ev, s).is_some())
+                || !guard::written_form_notes(ev).is_empty();
+        }
+        nothing.extend(ex::nothing_found_lines(last, &c.digest, hot, refused));
+    }
     if let Some(path) = &a.heir_file {
         // Window 0, with the window rule in place of every `mr` command:
         // the quick scan's main and probe calls over every descriptor and,
@@ -1544,12 +1564,17 @@ pub fn run(
             f.line(l);
         }
         list_descs(&all_descs, true, &mut f);
+        if ch.room() > 0 || all.iter().any(|c| c.header.is_successor()) {
+            f.line(mr_codec::chain_text::AT13);
+        }
         quick_calls(&all_descs, 0, &[], true, a.history, &spend, network, &mut f)?;
         if a.history {
             history_calls(&descs, 0, &[], a.exhaustive, true, network, &mut f)?;
         }
         // `export`'s `--history` advice, and where this file's reader finds
         // what `--history` gives (errata E114; review heir-window s1 I1, I2).
+        f.line(ex::HEIR_FILE_LIMITS);
+        f.lines(nothing.clone());
         f.line(ex::heir_history_advice(
             a.history,
             epochless,
@@ -1580,25 +1605,7 @@ pub fn run(
     if !a.history {
         r.line(ex::history_advice(epochless, epochless_shape, &marked));
     }
-    for c in &runs {
-        let last = card_last_epoch(&c.card);
-        let hot = seating_card(&c.card, network).hot.is_some();
-        // A card any of whose rows the row check refuses never finds
-        // nothing, whatever the run's `--epochs` (spec PR 44 (2)).
-        // A slot whose written form fails keeps the card too (spec PR 48
-        // (10), review r188 I-2).
-        // Slot 0 counts as a row for a bare `sh()` slot's own refusal (spec
-        // §5a, PR 52 item 10).
-        // Every shape counts (errata E117).
-        let mut refused = false;
-        for k in 0..c.card.shape_count() {
-            let shape = c.card.shape(k)?;
-            let ev = shape.evaluator();
-            refused |= (0..ev.slot_count()).any(|s| guard::row_check_skip(ev, s).is_some())
-                || !guard::written_form_notes(ev).is_empty();
-        }
-        r.lines(ex::nothing_found_lines(last, &c.digest, hot, refused));
-    }
+    r.lines(nothing);
     // Errata E165: said again where the reader of an empty scan looks last.
     r.lines(replaced_missing);
     Ok(crate::app::exit_codes::SUCCESS)

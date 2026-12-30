@@ -476,7 +476,8 @@ fn m14_regtest_sweep_sendall() {
         ],
     );
     let wide = core.w("relict", &["decodepsbt", r["psbt"].as_str().expect("psbt")]);
-    assert_eq!(wide["tx"]["vin"].as_array().expect("vin").len(), 3);
+    // `inputs` stands in the answer for a PSBT of version 0 and of version 2.
+    assert_eq!(wide["inputs"].as_array().expect("inputs").len(), 3);
     // With the printed `inputs` filled in: member (0, 0)'s two UTXOs only.
     let options = fill_inputs(&printed, &mine);
     let r = core.w(
@@ -617,6 +618,26 @@ fn run_printed(
     serde_json::from_slice(&r.stdout).expect("Core's JSON")
 }
 
+/// The two sweep commands the recipe `o` prints under the line that starts
+/// with `head`.
+#[track_caller]
+fn two_commands(o: &Output, head: &str) -> [String; 2] {
+    let text = err(o);
+    let ls: Vec<&str> = text.lines().collect();
+    let at = ls
+        .iter()
+        .position(|l| l.starts_with(head))
+        .unwrap_or_else(|| panic!("no {head:?} in:\n{}", all(o)));
+    let two: Vec<String> = ls[at + 1..]
+        .iter()
+        .map(|l| l.trim_start())
+        .take_while(|l| l.starts_with("bitcoin-cli "))
+        .map(str::to_owned)
+        .collect();
+    two.try_into()
+        .unwrap_or_else(|v| panic!("two commands under {head:?}: {v:#?}"))
+}
+
 /// The sweep command `line` for `utxos` to `dest`: its one input object
 /// repeated for each of them.
 fn fill_sweep(line: &str, utxos: &[Value], dest: &str) -> String {
@@ -746,6 +767,69 @@ fn m14_regtest_sweep_script_path_pays_the_typed_rate() {
         );
     }
     assert!(core.balance_of(&dest) > 4.49);
+}
+
+#[test]
+#[ignore = "needs bitcoind: scripts/regtest-spend/run.sh"]
+fn m14_regtest_sweep_psbt_version_0() {
+    // §7a (3), errata E186: each path's second command, as printed, returns a
+    // version 0 PSBT from Core 32 on; Core 31 and earlier refuse its
+    // `psbt_version`, and there the first command's PSBT has version 0.
+    let Some(core) = Core::start("sweep_psbt_version_0") else {
+        return;
+    };
+    let version = core.rpc(&["getnetworkinfo"])["version"]
+        .as_i64()
+        .expect("a version");
+    let older = Fx::new("wsh(or_d(pk(@0),and_v(v:pkh(@1),older(10))))").network(Network::Regtest);
+    let dest = core.plain_address("dest");
+    for (n, card) in [oh(&[]), RtCard::from_fx(&older)].iter().enumerate() {
+        let (wallet, heir) = (format!("relict_{n}"), format!("heir_{n}"));
+        let (m, o) = card.for_spend(&core, 0, 0, &[]);
+        watch(&core, &wallet, &[&m]);
+        signer(&core, &heir, &[&m], &card.seeds[1..2]);
+        for (i, btc) in [(0, 1.0), (1, 0.5)] {
+            core.fund(&card.addr(&core, 0, 0, i, &[]), btc);
+        }
+        if n == 0 {
+            core.mine_to_height(u64::from(recipe_value(&o, "@1", "locktime")));
+        } else {
+            assert_eq!(recipe_value(&o, "@1", "sequence"), 10);
+            core.mine(11);
+        }
+        let utxos = utxos_of(&core, &wallet, &m);
+        assert_eq!(utxos.len(), 2);
+        let [first, second] = two_commands(&o, "  the @1 path: ");
+        assert!(second.ends_with(" psbt_version=0"), "{second}");
+        let go = |line: &str| {
+            let cmd = fill_sweep(line, &utxos, &dest)
+                .replace("WALLET_NAME", &wallet)
+                .replace("FEE_RATE", "20")
+                .replacen("bitcoin-cli", &core.cli_shell_no_chain(), 1);
+            std::process::Command::new("sh")
+                .args(["-c", &cmd])
+                .output()
+                .expect("sh runs")
+        };
+        let good = if version >= 320_000 {
+            go(&second)
+        } else {
+            let r = go(&second);
+            assert!(!r.status.success());
+            let e = String::from_utf8_lossy(&r.stderr);
+            assert!(e.contains("Unknown named parameter psbt_version"), "{e}");
+            go(&first)
+        };
+        let e = String::from_utf8_lossy(&good.stderr);
+        assert!(good.status.success(), "{e}");
+        let r: Value = serde_json::from_slice(&good.stdout).expect("Core's JSON");
+        let psbt = r["psbt"].as_str().expect("psbt");
+        let d = core.w(&wallet, &["decodepsbt", psbt]);
+        assert_eq!(d["psbt_version"], serde_json::json!(0));
+        sign_send_at(&core, &r, &[&heir], &dest, 20);
+        core.mine(1);
+    }
+    assert!(core.balance_of(&dest) > 2.99);
 }
 
 /// Member `m`'s receive (`false`) or change (`true`) descriptor.

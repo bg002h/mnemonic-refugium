@@ -1,11 +1,13 @@
 //! Rows of the errata E181 to E193 (TRACE section "Kits, pages, export and
 //! repair"): the yearly move, the wallets of later epochs without `mr`, who
-//! can spend without the creator, the extras' place, a height and a date that
-//! change places, and the lines beside them.
+//! can spend without the creator, the heir file's limits, the version 0 PSBT,
+//! the page "An heir spending", the extras' place, `repair`'s warning, a
+//! height and a date that change places, and the lines beside them.
 
 use std::process::Output;
 
-use crate::e163_items::one_owner;
+use crate::e105_exit_codes::{flip, vector_chunks};
+use crate::e163_items::{for_spend, one_owner, step_3};
 use crate::fj1_common::*;
 use crate::fj2_common::{
     child_of_words, create_in, fx, fx_stdin, procedure_page, ra, ra_args, rn, rn_args, root_stdin,
@@ -683,6 +685,262 @@ fn e184_plain_remint_keeps_hot_cold_seed() {
     exit(&o, 0);
     holds(&out(&o), &format!("set id: {}", m.set_id));
 }
+// ---- errata E185: what the heir file does not hold ------------------------
+
+/// `mr export` over `cards` with bob's plate and `--heir-file` at `path`.
+fn heir_file(cards: &[&Made], path: &std::path::Path) -> (Output, String) {
+    let mut c = Cmd::new("export").card(cards[0]);
+    for x in &cards[1..] {
+        c = c.flag_card(x);
+    }
+    let o = c
+        .net()
+        .seeds(&[words('B', 0), words('C', 1), words('F', 2), words('G', 3)][..cards.len() + 2])
+        .with(&["--no-child-discovery", "--heir-file"])
+        .with(&[&path.to_string_lossy()])
+        .tip()
+        .go();
+    exit(&o, 0);
+    let t = std::fs::read_to_string(path).expect("the heir file");
+    (o, t)
+}
+
+#[test]
+fn e185_heir_file_says_its_limits() {
+    let d = folder("heir");
+    let n = n();
+    let (o, t) = heir_file(&[&n], &d.join("one.txt"));
+    let ls = lines(&t);
+    let at = |want: &str| {
+        let v: Vec<usize> = (0..ls.len()).filter(|&i| ls[i].starts_with(want)).collect();
+        assert!(!v.is_empty(), "no {want:?} in:\n{t}");
+        v
+    };
+    let call = at("printf ")[0];
+    assert!(at(mr_codec::chain_text::AT13)[0] < call);
+    let limits = "this file holds only the cards and the epochs named at its top. Coins on a card made later, or received in a later epoch, are in none of its calls, and finding nothing here does not show that there are none. Before you rely on this file, run `mr export` again with every mr1 card of this set that you can find, at today's height and time (`--heir-file` then writes a new file)";
+    let none = "a scan that finds nothing is not proof of absence";
+    let order = [
+        *at("printf ").last().expect("a call"),
+        at(limits)[0],
+        at(none)[0],
+        at("run `--history` as well for")[0],
+    ];
+    assert!(order.is_sorted(), "{order:?}\n{t}");
+    // Stdout says the "nothing found" lines too, and not the file's own.
+    holds(&out(&o), none);
+    lacks(&out(&o), limits);
+    // The file says them once for each card.
+    let a = a(&n);
+    let (_, t) = heir_file(&[&n, &a], &d.join("two.txt"));
+    assert_eq!(t.lines().filter(|l| l.starts_with(none)).count(), 2);
+    let _ = std::fs::remove_dir_all(&d);
+}
+
+#[test]
+fn e185_the_rerun_finds_a_later_card() {
+    let d = folder("rerun");
+    let n = n();
+    let (_, before) = heir_file(&[&n], &d.join("heir.txt"));
+    let a = a(&n);
+    lacks(&before, &a.digest);
+    // The file's advice: every card, a new file under the same name.
+    let (_, after) = heir_file(&[&n, &a], &d.join("heir.txt"));
+    holds(&after, &a.digest);
+    assert!(after.matches("\nprintf ").count() >= before.matches("\nprintf ").count());
+    let _ = std::fs::remove_dir_all(&d);
+}
+// ---- errata E186: a version 0 PSBT ----------------------------------------
+
+/// A `walletcreatefundedpsbt` command of the recipe.
+fn funded(input: &str, locktime: &str, version_0: bool) -> String {
+    format!(
+        "    bitcoin-cli -testnet -rpcwallet=WALLET_NAME -named walletcreatefundedpsbt inputs='[{{\"txid\":\"TXID\",\"vout\":VOUT{input}}}]' outputs='{{\"DESTINATION\":TOTAL}}'{locktime} options='{{\"add_inputs\":false,\"subtractFeeFromOutputs\":[0],\"changeAddress\":\"DESTINATION\",\"fee_rate\":FEE_RATE}}'{}",
+        if version_0 { " psbt_version=0" } else { "" }
+    )
+}
+
+/// The `sendall` command of the recipe.
+fn sendall(input: &str, locktime: &str) -> String {
+    format!(
+        "    bitcoin-cli -testnet -rpcwallet=WALLET_NAME -named sendall recipients='[\"DESTINATION\"]' options='{{\"inputs\":[{{\"txid\":\"TXID\",\"vout\":VOUT{input}}}]{locktime},\"psbt\":true,\"fee_rate\":FEE_RATE}}'"
+    )
+}
+
+#[test]
+fn e186_each_path_has_a_version_0_command() {
+    let seeds = [words('B', 0), words('C', 1), words('F', 2)];
+    let cmds = |block: &str| {
+        let o = for_spend(&one_owner(block), &seeds);
+        exit(&o, 0);
+        let ls = step_3(&o);
+        let mut v = Vec::new();
+        for i in 1..ls.len() {
+            // Two commands under each path's own line.
+            if ls[i].starts_with("    bitcoin-cli ") && ls[i - 1].starts_with("    bitcoin-cli ") {
+                assert!(!ls[i - 2].starts_with("    bitcoin-cli "), "{ls:#?}");
+                v.push([ls[i - 1].clone(), ls[i].clone()]);
+            }
+        }
+        let n = ls
+            .iter()
+            .filter(|l| l.starts_with("    bitcoin-cli "))
+            .count();
+        assert_eq!(n, 2 * v.len(), "{ls:#?}");
+        (ls[0].clone(), v)
+    };
+    let why = " Each path has two commands that make the same sweep: run one. Core 32 and later return a PSBT of version 2 from the first, and some signers and programs refuse that, Core 31 and earlier among them; the second, with `psbt_version=0`, returns a version 0 PSBT. Core 31 and earlier do not know `psbt_version`: there run the first, which returns version 0.";
+    let (text, v) = cmds(
+        "wsh(or_d(pk(@0),or_i(and_v(v:pk(@1),after(1260000)),and_v(v:pk(@2),older(4320)))))\ndelta-blocks 52560",
+    );
+    assert_eq!(
+        text,
+        format!(
+            "(3) sweep with `sendall`, the simpler no-change sweep: two commands per path below, under that path's lock fields (DESTINATION is the address `mr address` gave; the wallet only watches, so `psbt` makes it return a PSBT to sign; FEE_RATE is the fee rate in sat/vB, which `sendall` needs on a node with no fee estimates). In both commands, write in `inputs` one object per UTXO of the member (step (2)'s `txid` and `vout`, the `sequence` as printed): without `inputs`, `sendall` sweeps every UTXO of the wallet, other members' too.{why} In the second, TOTAL is the sum of the `amount`s step (2) lists for those UTXOs, in BTC: Core refuses a TOTAL that is too high, and with one that is too low the rest goes to DESTINATION as a second output. Or build the spend by hand with `walletcreatefundedpsbt`, every UTXO of the member an input (\"add_inputs\": false) and one output with \"subtractFeeFromOutputs\": [0], so there is no change, with a \"fee_rate\" in sat/vB (a node with no fee estimates refuses the call without one), passing the chosen path's lock fields explicitly (Core defaults `locktime` to 0, which fails every after() path):"
+        )
+    );
+    assert_eq!(
+        v,
+        [
+            [sendall("", ""), funded("", "", true)],
+            [
+                sendall("", ",\"locktime\":1260000"),
+                funded("", " locktime=1260000", true)
+            ],
+            [
+                sendall(",\"sequence\":4320", ""),
+                funded(",\"sequence\":4320", "", true)
+            ],
+        ]
+    );
+    // A taproot script path has its input's weight in both.
+    let (text, v) = cmds(
+        "tr(@0,{and_v(v:pk(@1),older(4320)),and_v(v:pk(@2),after(1200000))})\nepochs\ndelta-blocks 52560",
+    );
+    holds(&text, &format!("{why} The commands:"));
+    holds(
+        &text,
+        " The key path has `sendall` first: without `inputs`, ",
+    );
+    holds(
+        &text,
+        " A path through a script has `walletcreatefundedpsbt` in both, with each input's `weight`: ",
+    );
+    holds(
+        &text,
+        " In every `walletcreatefundedpsbt`, TOTAL is the sum of ",
+    );
+    let both = |i: &str, l: &str| [funded(i, l, false), funded(i, l, true)];
+    assert_eq!(
+        v,
+        [
+            [sendall("", ""), funded("", "", true)],
+            both(",\"sequence\":4320,\"weight\":336", ""),
+            both(",\"weight\":337", " locktime=1200000"),
+        ]
+    );
+}
+// ---- errata E187: the page "An heir spending" ------------------------------
+
+#[test]
+fn e187_heir_page_followed_to_the_node() {
+    let page = squeezed(&procedure_page("an-heir-spending"));
+    let m = rn();
+    let plate = m
+        .stderr
+        .lines()
+        .find_map(|l| l.split_once("kit bob, ms1 plate of D: engrave this ms1 string:"))
+        .map(|(_, p)| p.trim().to_owned())
+        .expect("bob's plate");
+    let (h, t) = crate::m11_common::TIP;
+    let dir = folder("page");
+    // The page's `verify` and `export` lines, filled from bob's bag.
+    let args = |prefix: &str| {
+        let c = page
+            .split('`')
+            .skip(1)
+            .step_by(2)
+            .filter(|c| c.starts_with(prefix))
+            .find(|c| c.contains("MR1_CARD --network NET --"))
+            .unwrap_or_else(|| panic!("no {prefix} on the page:\n{page}"));
+        let c = c.replace("<the bag's mk1 plates>", "PLATES").replace(
+            "<the --seat-check arguments on the bag's sheet, each with its flag>",
+            "CHECKS",
+        );
+        let w = shell_words(&c);
+        fill(
+            &w[1..],
+            &[
+                ("MR1_CARD", m.strings.clone()),
+                ("NET", s(&["testnet"])),
+                ("DIGEST", vec![m.digest.clone()]),
+                ("PLATES", vec![m.plate(0)]),
+                ("CHECKS", m.seat_check_args("bob")),
+                ("H", s(&[&h.to_string()])),
+                ("T", s(&[&t.to_string()])),
+            ],
+        )
+    };
+    let o = run(&args("mr verify MR1_CARD --network NET --digest"));
+    exit(&o, 0);
+    let mut a = args("mr export ");
+    assert!(a.contains(&"--seat-check".to_owned()), "{a:?}");
+    assert_eq!(a.split_off(a.len() - 2), s(&[">", "FILE"]));
+    let o = run_with_stdin(&a, &format!("{plate}\n\n"));
+    exit(&o, 0);
+    lacks(&err(&o), "untied");
+    let file = out(&o);
+    // The page's own line takes the calls out of FILE, and a shell reads them.
+    holds(
+        &page,
+        "`grep '^printf ' FILE > calls.sh`, then `sh calls.sh`",
+    );
+    #[cfg(unix)]
+    {
+        std::fs::write(dir.join("FILE"), &file).expect("FILE");
+        let o = std::process::Command::new("sh")
+            .args(["-c", "grep '^printf ' FILE > calls.sh && sh -n calls.sh"])
+            .current_dir(&dir)
+            .output()
+            .expect("sh runs");
+        assert!(o.status.success(), "{}", all(&o));
+        let calls = std::fs::read_to_string(dir.join("calls.sh")).expect("calls.sh");
+        assert!(calls.lines().count() >= 2, "{calls}");
+        assert!(
+            calls.lines().all(|l| l.contains(" | bitcoin-cli ")),
+            "{calls}"
+        );
+    }
+    // Then FILE's own `mr member` line: the JSON on stdout, the recipe on
+    // stderr.
+    let l = file
+        .lines()
+        .find(|l| l.trim_start().starts_with("mr member ") && l.contains("--for-spend"))
+        .unwrap_or_else(|| panic!("no `mr member` line in:\n{file}"));
+    let a = fill(
+        &shell_words(l.trim())[1..],
+        &[
+            ("EPOCH", s(&["0"])),
+            ("SLOT", s(&["0"])),
+            ("HEIGHT", s(&[&h.to_string()])),
+            ("TIME", s(&[&t.to_string()])),
+        ],
+    );
+    let o = run_with_stdin(&a, &format!("{plate}\n\n"));
+    exit(&o, 0);
+    serde_json::from_str::<serde_json::Value>(&out(&o)).expect("import.json is JSON");
+    holds(&err(&o), "(3) sweep with ");
+    // No seed in the three files.
+    let words = fx(&FX1, 'D').words_text().to_string();
+    let words: Vec<&str> = words.split(' ').collect();
+    for t in [&file, &out(&o), &err(&o)] {
+        for w in words.windows(3) {
+            lacks(t, &w.join(" "));
+        }
+        lacks(t, &plate);
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
 // ---- errata E188: storage in a set made with a root -----------------------
 
 const NEVER_STORE_ROOT: &str = "never store an mk1 plate with the root plate that made its seed, or with its own seed's ms1 plate: they burn together, and together they give an offline test of that plate's passphrase";
@@ -841,6 +1099,75 @@ fn e188_held_help_names_root_seats() {
     assert!(!sweep(&["root", "signer@0"], "@1"));
     // Both signers are stolen too, and each seed has an ms1 plate of its own.
     assert!(sweep(&["root", "signer@0", "signer@1"], "@0,@1"));
+}
+// ---- errata E189: `repair`'s warning ---------------------------------------
+
+#[test]
+fn e189_every_unchecked_correction_warns() {
+    const WARNING: &str = "warning: `mr repair` corrects up to 4 substitutions per string, and a string with more errors can be corrected to another valid string: compare every corrected position with the engraving";
+    let repair = |v: &[String]| {
+        let o = run(&[s(&["repair"]), v.to_vec(), s(&["--network", "testnet"])].concat());
+        let ls = err_lines(&o);
+        let n = ls
+            .iter()
+            .filter(|l| l.contains("a string with more errors"))
+            .count();
+        (o, ls, n)
+    };
+    // A one-string card: between what it decodes to and what to do next.
+    let one = n1p().strings;
+    assert_eq!(one.len(), 1);
+    let (o, ls, n) = repair(&[flip(&one[0], 9)]);
+    exit(&o, 20);
+    assert_eq!(n, 1, "{ls:#?}");
+    let at = ls.iter().position(|l| l == WARNING).expect("the warning");
+    holds(&ls[at - 1], "the repaired card decodes: ");
+    assert!(ls[at + 1].starts_with("next: "), "{ls:#?}");
+    // One chunk, and a set with a chunk missing.
+    let card = vector_chunks("m8_chunk_vec_chunked_card");
+    let bad = flip(&card[0], 12);
+    for v in [vec![bad.clone()], vec![bad.clone(), card[1].clone()]] {
+        let (o, ls, n) = repair(&v);
+        exit(&o, 16);
+        assert_eq!(n, 1, "{ls:#?}");
+        assert!(ls.contains(&WARNING.to_owned()), "{ls:#?}");
+    }
+    // The whole set checks itself; so does what needed no correction.
+    let mut whole = card.clone();
+    whole[0] = bad;
+    for (v, want) in [
+        (whole, 16),
+        (card.clone(), 0),
+        (one.clone(), 0),
+        (card[..1].to_vec(), 0),
+    ] {
+        let (o, ls, n) = repair(&v);
+        exit(&o, want);
+        assert_eq!(n, 0, "{ls:#?}");
+    }
+    // A string of a version this release does not read: its one line only.
+    let (o, ls, n) = repair(&s(&[version_2()]));
+    exit(&o, 22);
+    assert_eq!(n, 0, "{ls:#?}");
+    assert_eq!(
+        ls.iter().filter(|l| l.contains("corrected, but")).count(),
+        1,
+        "{ls:#?}"
+    );
+    // A corrected string that is no card says it in its own line.
+    let (o, ls, n) = repair(&s(&["mr1pqpqqqqqqqqqqqqqkp84zc4lkrsth"]));
+    exit(&o, 22);
+    assert_eq!(n, 1, "{ls:#?}");
+    assert!(!ls.contains(&WARNING.to_owned()), "{ls:#?}");
+}
+
+/// The damaged version 2 string of the shared vectors.
+fn version_2() -> &'static str {
+    include_str!("../../../testdata/version-rule.tsv")
+        .lines()
+        .find_map(|l| l.strip_prefix("mr1-repair-2\t"))
+        .and_then(|l| l.split('\t').nth(2))
+        .expect("the vector")
 }
 // ---- errata E190: a height and a date that change places ------------------
 

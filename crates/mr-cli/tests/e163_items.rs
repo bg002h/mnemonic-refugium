@@ -1009,7 +1009,7 @@ fn e166_root_says_new_draws_before_the_prompt() {
 // ---- errata E167: the sweep command of a taproot script path ---------------
 
 /// `mr member --for-spend` of member (0, 0) of `m` with `seeds`.
-fn for_spend(m: &Made, seeds: &[String]) -> Output {
+pub(crate) fn for_spend(m: &Made, seeds: &[String]) -> Output {
     Cmd::new("member")
         .card(m)
         .net()
@@ -1034,7 +1034,7 @@ pub(crate) fn one_owner(block: &str) -> Made {
 }
 
 /// The recipe's lines from step (3) up to step (4).
-fn step_3(o: &Output) -> Vec<String> {
+pub(crate) fn step_3(o: &Output) -> Vec<String> {
     let ls = err_lines(o);
     let a = ls.iter().position(|l| l.starts_with("(3) ")).expect("(3)");
     let b = ls.iter().position(|l| l.starts_with("(4) ")).expect("(4)");
@@ -1049,19 +1049,24 @@ fn funded(extra: &str, weight: u64, locktime: &str) -> String {
     )
 }
 
+/// [`funded`]'s version 0 form (errata E186), the path's second command.
+fn funded_0(extra: &str, weight: u64, locktime: &str) -> String {
+    format!("{} psbt_version=0", funded(extra, weight, locktime))
+}
+
 /// Step (3)'s text on a card with a taproot script path; `key_path`: whether
 /// the card has a key path too.
 fn step_3_text(key_path: bool) -> String {
     let (key, bump) = if key_path {
         (
-            " The key path has `sendall`: without `inputs`, it sweeps every UTXO of the wallet, other members' too.",
+            " The key path has `sendall` first: without `inputs`, it sweeps every UTXO of the wallet, other members' too.",
             " To raise the fee of a sweep by the key path, `sendall` cannot be run again, since it refuses coins already spent: run `bitcoin-cli -testnet -rpcwallet=WALLET_NAME -named walletcreatefundedpsbt inputs='[{\"txid\":\"TXID\",\"vout\":VOUT}]' outputs='{\"DESTINATION\":TOTAL}' options='{\"add_inputs\":false,\"subtractFeeFromOutputs\":[0],\"changeAddress\":\"DESTINATION\",\"fee_rate\":FEE_RATE}'` with the same UTXOs, their TOTAL and a higher FEE_RATE, and sign the PSBT it returns. Step (2) no longer lists those UTXOs once the sweep is sent: `bitcoin-cli -testnet gettxout TXID VOUT false` prints each one's amount as `value`.",
         )
     } else {
         ("", "")
     };
     format!(
-        "(3) sweep with no change: one command per path below, under that path's lock fields (DESTINATION is the address `mr address` gave; the wallet only watches, so each command returns a PSBT to sign; FEE_RATE is the fee rate in sat/vB). Write in `inputs` one object per UTXO of the member (step (2)'s `txid` and `vout`, the rest as printed).{key} A path through a script has `walletcreatefundedpsbt`, with each input's `weight`: Core takes every taproot input for a smaller one, a key path's, so with `sendall` you would pay a lower fee rate than you type. In it, TOTAL is the sum of the `amount`s step (2) lists for those UTXOs, in BTC: Core refuses a TOTAL that is too high, and with one that is too low the rest goes to DESTINATION as a second output. To raise the fee of a sweep through a script before it confirms, run the same `walletcreatefundedpsbt` command with a higher FEE_RATE and sign again; do not use `psbtbumpfee` for it, which takes those inputs for smaller ones too.{bump} The commands:"
+        "(3) sweep with no change: two commands per path below, under that path's lock fields (DESTINATION is the address `mr address` gave; the wallet only watches, so each command returns a PSBT to sign; FEE_RATE is the fee rate in sat/vB). Write in `inputs` one object per UTXO of the member (step (2)'s `txid` and `vout`, the rest as printed).{key} A path through a script has `walletcreatefundedpsbt` in both, with each input's `weight`: Core takes every taproot input for a smaller one, a key path's, so with `sendall` you would pay a lower fee rate than you type. In every `walletcreatefundedpsbt`, TOTAL is the sum of the `amount`s step (2) lists for those UTXOs, in BTC: Core refuses a TOTAL that is too high, and with one that is too low the rest goes to DESTINATION as a second output. To raise the fee of a sweep through a script before it confirms, run the same `walletcreatefundedpsbt` command with a higher FEE_RATE and sign again; do not use `psbtbumpfee` for it, which takes those inputs for smaller ones too.{bump} Each path has two commands that make the same sweep: run one. Core 32 and later return a PSBT of version 2 from the first, and some signers and programs refuse that, Core 31 and earlier among them; the second, with `psbt_version=0`, returns a version 0 PSBT. Core 31 and earlier do not know `psbt_version`: there run the first, which returns version 0. The commands:"
     )
 }
 
@@ -1078,13 +1083,15 @@ fn e167_script_paths_get_the_weight_and_the_key_path_sendall() {
         .iter()
         .filter(|l| l.starts_with("    bitcoin-cli "))
         .collect();
-    assert_eq!(cmds.len(), 3, "{ls:#?}");
+    assert_eq!(cmds.len(), 6, "{ls:#?}");
     assert_eq!(
         cmds[0],
         "    bitcoin-cli -testnet -rpcwallet=WALLET_NAME -named sendall recipients='[\"DESTINATION\"]' options='{\"inputs\":[{\"txid\":\"TXID\",\"vout\":VOUT}],\"psbt\":true,\"fee_rate\":FEE_RATE}'"
     );
-    assert_eq!(*cmds[1], funded(",\"sequence\":4320", 336, ""));
-    assert_eq!(*cmds[2], funded("", 337, " locktime=1200000"));
+    assert_eq!(*cmds[2], funded(",\"sequence\":4320", 336, ""));
+    assert_eq!(*cmds[3], funded_0(",\"sequence\":4320", 336, ""));
+    assert_eq!(*cmds[4], funded("", 337, " locktime=1200000"));
+    assert_eq!(*cmds[5], funded_0("", 337, " locktime=1200000"));
     // Typed into a shell with the capitals filled in, each command reaches
     // `bitcoin-cli` as named arguments that are JSON.
     #[cfg(unix)]
@@ -1153,6 +1160,7 @@ fn e167_the_weight_is_the_paths_own() {
             ",\"sequence\":4320"
         };
         has_line(&ls.join("\n"), &funded(extra, w.weight_wu, ""));
+        has_line(&ls.join("\n"), &funded_0(extra, w.weight_wu, ""));
     }
 }
 
@@ -1168,5 +1176,12 @@ fn e167_other_cards_keep_sendall() {
         "{}",
         ls[0]
     );
-    lacks(&ls[1..].join("\n"), "walletcreatefundedpsbt");
+    // `walletcreatefundedpsbt` is each path's second command alone.
+    for l in ls
+        .iter()
+        .filter(|l| l.contains("walletcreatefundedpsbt"))
+        .skip(1)
+    {
+        assert!(l.ends_with(" psbt_version=0"), "{l}");
+    }
 }

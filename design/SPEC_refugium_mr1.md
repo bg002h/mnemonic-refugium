@@ -12268,10 +12268,17 @@ with shapes, the card seat, §3 *Shapes*); and **r**
     `mr verify <the strings> --network NETWORK --digest DIGEST`,
     NETWORK the card's network (as `--network` takes it), DIGEST the
     card digest recorded for it" (the `--network` typed in place of
-    NETWORK when one was typed); for one chunk of a chunked card,
+    NETWORK when one was typed), and, when a string that is not chunked
+    was corrected, between the two the **correction warning** (errata
+    E189), since no chunk set checks it: "warning: `mr repair` corrects up
+    to 4 substitutions per string, and a string with more errors can be
+    corrected to another valid string: compare every corrected position
+    with the engraving"; for one chunk of a chunked card,
     "warning: this string is chunk <i> of a <n>-chunk card (chunks are
     numbered from 0), not a card on its own: chunk<s> <runs> <is|are>
-    missing; give all <n> chunks to one `mr repair` call"; for any other
+    missing; give all <n> chunks to one `mr repair` call", and then, when
+    it was corrected, the correction warning (after a set with chunks
+    missing too); for any other
     string that passes the checksum, "warning: the [corrected ]string
     passes the checksum but is not a card (<the refusal>): check it
     character by character against the engraving: `mr repair` corrects
@@ -21238,8 +21245,17 @@ the header cleaner than a must-be-0 flag would. With it goes
      command; fish, `fish --private`): his plate alone now spends the heir
      path. There he checks the card with `mr verify MR1_CARD --network NET --digest
      DIGEST` (the digest his bag sheet gives), then runs `mr export MR1_CARD --network NET --seeds -
-     --keys <the bag's mk1 plates> --height H --time T` (at its seeds prompt, BOB_PLATE; H and T the tip's `blocks` and `mediantime` in a node's `bitcoin-cli getblockchaininfo`, written down that day before he goes to the offline computer). If his kit holds more than one card of this set, he runs the `mr export` line of his newest bag's label instead: it takes each other card with `--card`. His plate seats by letter and fingerprint; on
+     --keys <the bag's mk1 plates> <the --seat-check arguments on the bag's sheet, each with its flag> --height H --time T > FILE` (at its seeds prompt, BOB_PLATE; H and T the tip's `blocks` and `mediantime` in a node's `bitcoin-cli getblockchaininfo`, written down that day before he goes to the offline computer). If his kit holds more than one card of this set, he runs the `mr export` line of his newest bag's label instead, with `> FILE` after it: it takes each other card with `--card`. His plate seats by letter and fingerprint; on
      a card with several shapes, `--shape` is in every spend line it prints.
+     FILE holds no seed, but every address of the set. He copies it to a
+     computer with a Bitcoin node, and there runs `grep '^printf ' FILE >
+     calls.sh`, then `sh calls.sh`; FILE says how to read what the calls find.
+     He never types his plate on that computer. Back on the offline computer
+     he runs the `mr member` line of FILE for what was found, once with
+     `> import.json` after it, and once with `2> recipe.txt` after it (the
+     prompt then does not show: type the plate and an empty line all the
+     same). Neither file holds a seed. He copies both to the computer with
+     the node and follows recipe.txt there; his signer (step 3) signs.
   3. To put his seed on a signer: decode his ms1 plate to its words on the
      offline computer, in a shell started with history off, with `ms decode
      -` (type the string, end with Ctrl-D, never the string on the command
@@ -34126,7 +34142,15 @@ at slot 0 draws none (*default*, E53 M-v, batch N3 choice 3). Without
   [k·1000 + 900, k·1000 + 999]; the descriptors are ranged, so nothing
   else changes" (with `--history`, [k·20, k·20 + 19] for the address
   index; the Core rescan needs no edit, only the repeated rescans
-  above). Just before the rule it writes *Index windows*' `--history`
+  above). AT13 stands before its first call, under stdout's condition,
+  and after its last call it says what it cannot hold (errata E185):
+  "this file holds only the cards and the epochs named at its top. Coins
+  on a card made later, or received in a later epoch, are in none of its
+  calls, and finding nothing here does not show that there are none.
+  Before you rely on this file, run `mr export` again with every mr1 card
+  of this set that you can find, at today's height and time
+  (`--heir-file` then writes a new file)", then, per card, the "nothing
+  found" lines as stdout prints them. Just before the rule it writes *Index windows*' `--history`
   advice (below) as `export` prints it, "run `--history` as well for:
   …", followed without `--history` by "; this file was written without
   `--history` and holds none of its outputs: for them, and wherever
@@ -34899,30 +34923,44 @@ instead, and the heir decides how hard to look (operator, 2026-09-27):
   E52 R2-S5, R2-22; Nits A+B review r1 I-1, M-1, M-3, review r2 M-1;
   r90 M-6; r91 M-1). Unlike the general recipe above, the printed
   step (3) leads, in prose, with `sendall`, the simpler no-change
-  sweep, whose ready command per path with `inputs` (above) is the
-  only spend it prints as a command, and then names
+  sweep, whose ready command per path with `inputs` (above) comes
+  first, with a second one under it that returns a version 0 PSBT
+  (`walletcreatefundedpsbt … psbt_version=0`, errata E186), and then names
   `walletcreatefundedpsbt` as the manual alternative (every
   UTXO of the member an input, `"add_inputs": false`, one output with
   `"subtractFeeFromOutputs": [0]`, a `"fee_rate"`, the chosen path's
   lock fields passed explicitly, since Core defaults `locktime` to 0;
   owner, 2026-10-04 15:04 UTC, §9 Q42; built). The
   printed step (3) reads (the build's words, *default*, PR 27 build):
-  "(3) sweep with `sendall`, the simpler no-change sweep: one command
+  "(3) sweep with `sendall`, the simpler no-change sweep: two commands
   per path below, under that path's lock fields (DESTINATION is
   <destination>; the wallet only watches, so `psbt` makes it return a
   PSBT to sign; FEE_RATE is the fee rate in sat/vB, which `sendall`
-  needs on a node with no fee estimates). In `sendall`, write in
+  needs on a node with no fee estimates). In both commands, write in
   `inputs` one object per UTXO of the member (step (2)'s `txid` and
   `vout`, the `sequence` as printed): without `inputs`, `sendall` sweeps
-  every UTXO of the wallet, other members' too. Or build the spend by
+  every UTXO of the wallet, other members' too. Each path
+  has two commands that make the same sweep: run one. Core 32 and later
+  return a PSBT of version 2 from the first, and some signers and programs
+  refuse that, Core 31 and earlier among them; the second, with
+  `psbt_version=0`, returns a version 0 PSBT. Core 31 and earlier do not
+  know `psbt_version`: there run the first, which returns version 0. In
+  the second, TOTAL is the sum of the `amount`s step (2) lists for those
+  UTXOs, in BTC: Core refuses a TOTAL that is too high, and with one that
+  is too low the rest goes to DESTINATION as a second output. Or build the spend by
   hand with `walletcreatefundedpsbt`, every UTXO of the member an input
   ("add_inputs": false) and one output with "subtractFeeFromOutputs":
   [0], so there is no change, with a "fee_rate" in sat/vB (a node with
   no fee estimates refuses the call without one), passing the chosen
   path's lock fields explicitly (Core defaults `locktime` to 0, which
   fails every after() path):", then, on mainnet only, the destination
-  line, then each path's lock-field line and its
-  `sendall` line.
+  line, then each path's lock-field line, its `sendall` line and its
+  version 0 line: `-named walletcreatefundedpsbt` with the arguments of a
+  taproot script path below, without `weight`, and ` psbt_version=0` at
+  the end. Core 32 returns PSBTs of version 2 (BIP 370). `psbt_version`
+  is an argument of `walletcreatefundedpsbt` from Core 32 on, and not one
+  of its `options`; `sendall` has none, and ignores it among its options
+  without an error (errata E186).
   **On a `tr()` member with a script path** (errata E167; owner,
   2026-12-28 21:43 UTC, "Yes, for those paths only", §9 Q42) each script
   path has, in place of its `sendall` line, `-named
@@ -34934,21 +34972,27 @@ instead, and the heir decides how hard to look (operator, 2026-09-27):
   (`cost`), with `"sequence":<n>` after `"vout"` for an `older()` path and
   ` locktime=<n>` before ` options` for an `after()` path; the key path
   keeps its `sendall` line, and step (3) reads "(3) sweep with no change:
-  one command per path below, under that path's lock fields (DESTINATION
+  two commands per path below, under that path's lock fields (DESTINATION
   is <destination>; the wallet only watches, so each command returns a
   PSBT to sign; FEE_RATE is the fee rate in sat/vB). Write in `inputs` one
   object per UTXO of the member (step (2)'s `txid` and `vout`, the rest as
-  printed). A path through a script has `walletcreatefundedpsbt`, with
-  each input's `weight`: Core takes every taproot input for a smaller one,
+  printed). A path through a script has `walletcreatefundedpsbt` in both,
+  with each input's `weight`: Core takes every taproot input for a smaller one,
   a key path's, so with `sendall` you would pay a lower fee rate than you
-  type. In it, TOTAL is the sum of the `amount`s step (2) lists for those
+  type. In every `walletcreatefundedpsbt`, TOTAL is the sum of the `amount`s step (2) lists for those
   UTXOs, in BTC: Core refuses a TOTAL that is too high, and with one that
   is too low the rest goes to DESTINATION as a second output. To raise the
   fee of a sweep through a script before it confirms, run the same
   `walletcreatefundedpsbt` command with a higher FEE_RATE and sign again;
   do not use `psbtbumpfee` for it, which takes those inputs for smaller
-  ones too. The commands:"; when the member has a spendable key path,
-  "The key path has `sendall`: without `inputs`, it sweeps every UTXO of
+  ones too. Each path
+  has two commands that make the same sweep: run one. Core 32 and later
+  return a PSBT of version 2 from the first, and some signers and programs
+  refuse that, Core 31 and earlier among them; the second, with
+  `psbt_version=0`, returns a version 0 PSBT. Core 31 and earlier do not
+  know `psbt_version`: there run the first, which returns version 0. The
+  commands:"; when the member has a spendable key path,
+  "The key path has `sendall` first: without `inputs`, it sweeps every UTXO of
   the wallet, other members' too." stands before "A path through a
   script", and "To raise the fee of a sweep by the key path, `sendall`
   cannot be run again, since it refuses coins already spent: run
@@ -34959,13 +35003,16 @@ instead, and the heir decides how hard to look (operator, 2026-09-27):
   UTXOs, their TOTAL and a higher FEE_RATE, and sign the PSBT it returns.
   Step (2) no longer lists those UTXOs once the sweep is sent:
   `bitcoin-cli … gettxout TXID VOUT false` prints each one's amount as
-  `value`." before "The commands:" (no blank inside the options as printed; Core
+  `value`." before "Each path has two commands" (no blank inside the options as printed; Core
   sizes a key path right, so it needs no weight; `psbtbumpfee` leaves the
   old fee over and, once that is more than a few hundred satoshis, asks
   for a change address, which the wallet does not have). `changeAddress` is DESTINATION so that a TOTAL typed too low
   sends nothing back to the card: the wallet, which only watches, has no
   change address of its own. A `tr()` member with no script path, and
-  every other script type, keeps the text and the commands above.
+  every other script type, keeps the text and the commands above. Under
+  each path's command, the key path's too, stands its version 0 line
+  (errata E186), on a script path the same command with ` psbt_version=0`
+  at the end.
   The destination line (E115), the same for every run and
   both output forms, reads "check DESTINATION before you fill it in: use
   an address that starts with bc1q or bc1p (capitals are fine), 1 or 3.
