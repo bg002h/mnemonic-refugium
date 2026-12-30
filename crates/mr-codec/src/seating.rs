@@ -403,6 +403,30 @@ pub enum Confirmation {
     SeatCheck(usize),
 }
 
+/// The first two seats of `seats` that hold one key (key and chain code).
+/// No wallet of a card has one key at two seats: `create`, `upgrade` and `md`
+/// refuse it. Two seats whose keys the card itself holds are left to it.
+pub fn one_key_at_two_seats(card: &SeatingCard, seats: &[Option<SeatFill>]) -> Option<(u8, u8)> {
+    let key = |i: usize| {
+        seats[i]
+            .as_ref()
+            .map(|f| (f.xpub.public_key, f.xpub.chain_code))
+    };
+    let own = |i: usize| card.keyed_xpub(i as u8).is_some();
+    (0..seats.len()).find_map(|i| {
+        (i + 1..seats.len())
+            .find(|&j| key(i).is_some() && key(i) == key(j) && !(own(i) && own(j)))
+            .map(|j| (i as u8, j as u8))
+    })
+}
+
+/// Its text.
+pub fn one_key_text((i, j): (u8, u8)) -> String {
+    format!(
+        "seats @{i} and @{j} would both get one key, and no wallet of this card has that. If you gave a seat number with a plate (`@i=`), check it. If it is right, or you gave none, `mr` put a plate at a seat by its path alone: give the mk1 plate of every seat with that path, each with its own `@i=`; or, where your seeds fill both seats, leave the plate out"
+    )
+}
+
 /// A filled seat.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SeatFill {

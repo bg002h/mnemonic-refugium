@@ -50,6 +50,8 @@ mod e105_exit_codes;
 mod e158_lost;
 #[path = "e163_items.rs"]
 mod e163_items;
+#[path = "e168_items.rs"]
+mod e168_items;
 #[path = "every_path_dated.rs"]
 mod every_path_dated;
 #[path = "fh_items.rs"]

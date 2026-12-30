@@ -16476,6 +16476,30 @@ No rule of §2 changes: a run without such a plate is still refused.
 
 §7a *Sweep on stock Core*, §9 Q42. `mr` printed `sendall` for every path. Core knows only the key path's size of a taproot input that it watches, and `sendall` takes no weight, so a sweep by a script path paid less than the FEE_RATE typed (39 to 79 percent of it in trials), and could wait for a long time in a busy mempool. For a `tr()` script path `mr member --for-spend` now prints `walletcreatefundedpsbt` with each input's weight, one output and no change; the fee rate is then the one typed. The holder also types TOTAL, the sum of the coins: Core refuses one that is too high, and one that is too low sends the rest to DESTINATION too. To raise the fee of a script path's sweep the same command is run again with a higher rate, not `psbtbumpfee`. The key path keeps `sendall`, which cannot be run again, so step (3) prints a `walletcreatefundedpsbt` command without a weight for it. Every other script type keeps its text and commands. Tried on Bitcoin Core 31.0 and 32.1.
 
+## E171 (erratum): no key for a seat that an addendum does not use
+
+§4, the role table. An addendum can leave seats of its set unused, and `create` asks for no key there. The row of such a seat reads "key left out", and the `--keys` line to use from then on leaves the seat out, so that `mr verify` takes the line as printed.
+
+## E172 (erratum): one key at two seats is no wallet of the card
+
+§4 *Bindings*. Where several seats share an origin path, a plate with another seat's number, or a plate that the rule puts at a seat by its path alone, could give one key to two seats. `member --for-spend` refuses such a seating, exit 2, with the ways on; `export` leaves it out with a note, goes on with the others, and refuses when none is left. A seat whose key the card itself holds twice is left to the card.
+
+## E173 (erratum): `lost-or-stolen` names what an older card had at a seat, and says what it does not judge
+
+§5f *The chain*, *The triage*, `--sibling`. A seat number names another seed on a replaced card. The verb said so when the replaced card was given first; now it says so too when the live card is first, with the card to give first for the older seed, and for `hot` alike. Where the live card has no such seat, or no hot seat any more, the item is refused as before, and the refusal now goes on with the given addendum that has the seat, and with each older card that had it. A `--sibling` card is read for its letters only: the triage now says that it is not judged, and to run again with it as the card.
+
+## E175 (erratum): `create` takes the older plates of the seats that stay
+
+§2 *ties*, §5f AT47, §7 kit notes. E153 refuses plates that name other wallets and none the one that the keys make. The wallet that a run of `create` makes, an addendum's or that of a successor's shape with a replaced seat, is on no older plate; nor does a plate older than a card given name a wallet that this card made in the same way, as after a second replacement. Where the plates that name a wallet are of seats that stay, they are taken, with a note, when every seat that the new card uses has a declared fingerprint: the new card declares it, and at a seat that stays a card given declares the same. One rule holds for each kind of seat, in the plates' shape or in another, and the re-mint note goes by it too. The note says what the plates do not show: a run that makes a lost card again with a wrong key can meet it too, where a key of an older card is missing, so it asks for `mr verify` with the run's `--keys` line and with the `--digest` and each `--seat-check` value in the lost card's kit notes. The digest covers the fingerprints, the seat checks the keys. A kit that holds the seed of every seat that the card uses has no seat check in its notes: there the check takes these seeds, each with its passphrase if it has one; without its passphrase a seed also agrees with a key that was exported without it. A plate that names a wallet which no card given makes, nor can make at that plate's seat with a key that is missing, is refused, with a sentence on what it can mean: a card of the set that is not given, a later one among them, or a wrong key. Without one of these fingerprints the run is refused as before, the text says why `mr` cannot tell and names the same check, and `--accept-tie-mismatch` is the way on. The re-mint note of an addendum names that flag (E149) only where such a fingerprint is missing, and for a refusal only. The note speaks for its plates: the warning that a plate names another wallet does not come beside it. `verify` and the other verbs are unchanged. The successor command's note now says that a role takes the replaced seat's new letter.
+
+## E178 (erratum): a card given whose older card is not given
+
+§7 *Siblings*. The collision test reads the cards given. A successor or an addendum given with `--sibling` or `--bundle-card` shows only its own keys, so `create` and `upgrade` now warn when the card that it replaced, or its set's first card, is not given.
+
+## E179 (erratum): `--epochs` over cards with and without epochs
+
+§7 `export`. A range that starts at 0 now runs over several cards of which some have no epoch axis: those are scanned at epoch 0, with a warning. A range that starts later is refused, and the refusal gives the range that runs.
+
 ## E138 (erratum): the API's input weight of a member without a witness
 
 API §3.13. `api::input_weights` left out the 1 WU that an input without a witness weighs beside an input with one (BIP 144: its witness is written as an item count of 0), and that Bitcoin Core counts for every input. So the figure of a `pkh`, `sh(multi)` or `sh(sortedmulti)` member was 1 WU below the input's weight when its signatures had their full size. Found by comparing with 330 signed inputs on regtest; every other kind of member was right. What `mr` prints does not change.

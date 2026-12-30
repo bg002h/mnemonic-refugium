@@ -8,7 +8,7 @@ use bitcoin::bip32::{DerivationPath, Fingerprint, Xpub};
 use md_codec::Descriptor;
 use mr_codec::Network;
 use mr_codec::card::Card;
-use mr_codec::header::{BundleEntry, letter_char};
+use mr_codec::header::{BundleEntry, CardLink, letter_char};
 use mr_codec::plates;
 use mr_codec::seating::{CreateSeat, SeatingCard};
 use mr_codec::seeds::SeedSet;
@@ -1108,6 +1108,50 @@ pub fn collision_check(
         }
     }
     Ok(())
+}
+
+/// A warning for each given card that follows a card not given: its seats may
+/// use keys that only the older card shows, and the collision test reads only
+/// the cards given (spec §7 *Siblings*). `chain`: the run's chain cards.
+pub fn unseen_cards(given: &[Given], chain: &[&Card], verb: &str) -> Vec<String> {
+    let all: Vec<&Card> = given
+        .iter()
+        .filter_map(|g| g.card.as_ref())
+        .chain(chain.iter().copied())
+        .collect();
+    let mut out: Vec<String> = Vec::new();
+    for g in given {
+        let what = match g.card.as_ref().and_then(|c| c.header.link.as_ref()) {
+            Some(CardLink::Successor {
+                pred_digest,
+                pred_set_id,
+            }) if !all.iter().any(|c| c.digest().as_bytes() == pred_digest) => format!(
+                "this card replaced card {} (set {}), which is not given",
+                crate::app::common::hex(pred_digest),
+                crate::app::common::hex(pred_set_id)
+            ),
+            Some(CardLink::Addendum { parent_set_id, .. })
+                if !all.iter().any(|c| {
+                    !matches!(c.header.link, Some(CardLink::Addendum { .. }))
+                        && c.set_id().as_bytes() == parent_set_id
+                }) =>
+            {
+                format!(
+                    "this card is an addendum of set {}, whose first card is not given",
+                    crate::app::common::hex(parent_set_id)
+                )
+            }
+            _ => continue,
+        };
+        let l = format!(
+            "`{}` {}: {what}, so `{verb}` cannot see whether this card uses a key of that one again. If you have it, give it with `--sibling` too, and each card that it replaced",
+            g.flag, g.name
+        );
+        if !out.contains(&l) {
+            out.push(l);
+        }
+    }
+    out
 }
 
 /// Whether given card `g` may be a keyless copy of the md1 being upgraded

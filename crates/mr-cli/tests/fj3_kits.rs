@@ -646,20 +646,8 @@ fn g_unstage_words(name: &str, text: &str) -> String {
             "a set this one replaced, \u{a7}4) and",
         ),
         (
-            ", `--accept-tie-mismatch` (for the mk1 plates minted for a card before this one)),",
-            "),",
-        ),
-        (
             "every seed the heir holds together",
             "every seed the heir holds together (\u{a7}5c)",
-        ),
-        (
-            "`--accept-tie-mismatch` (for the mk1 plates minted for a card before this one), ",
-            "",
-        ),
-        (
-            "the consent flags (`--accept-tie-mismatch` (for the mk1 plates minted for a card before this one)), ",
-            "",
         ),
     ] {
         t = t.replace(now, base);

@@ -736,7 +736,8 @@ fn lock_text(kind: LockKind, value: i64) -> String {
 /// (b); fold I final review, WA-I1), so a seat only a later shape uses is on
 /// a path. `shape0` is the card seat of each of shape 0's own `@j` (its
 /// `@0 … @(n₀−1)`, or, on an addendum, its written mapping: J3 Build impact
-/// (14)).
+/// (14)). `no_key`: the seats of an addendum that no shape of it uses; the
+/// run has no key for them, so their rows and the `--keys` line have none.
 #[allow(clippy::too_many_arguments)]
 fn role_table(
     nb: &Numbering,
@@ -747,6 +748,7 @@ fn role_table(
     letters: &[u8],
     fingerprints: &[Option<Fingerprint>],
     typed: bool,
+    no_key: &BTreeSet<u8>,
 ) -> Result<Vec<String>, Failure> {
     // Per shape: its number, the card seat of each own `@j` (shape 0's are
     // the card's) and the paths of its member (0, 0).
@@ -765,7 +767,11 @@ fn role_table(
     for (i, s) in seats.iter().enumerate() {
         let i8 = i as u8;
         let pk = s.xpub.public_key.serialize();
-        let pk: String = crate::app::common::hex(&pk[..6]);
+        let pubkey = if no_key.contains(&i8) {
+            "key left out".to_owned()
+        } else {
+            format!("pubkey {}…", crate::app::common::hex(&pk[..6]))
+        };
         let fp = fingerprints[i].map_or_else(|| "none".to_owned(), |f| f.to_string());
         let mut uses = Vec::new();
         for (k, map, paths) in &shapes_paths {
@@ -815,7 +821,7 @@ fn role_table(
             String::new()
         };
         out.push(format!(
-            "  @{i}{typed_j}: letter {}, fingerprint {fp}, pubkey {pk}…, path {}: {}",
+            "  @{i}{typed_j}: letter {}, fingerprint {fp}, {pubkey}, path {}: {}",
             letter_char(letters[i]),
             plates::show_path(&s.path),
             uses.join("; ")
@@ -824,6 +830,7 @@ fn role_table(
     let keys: Vec<String> = seats
         .iter()
         .enumerate()
+        .filter(|(i, _)| !no_key.contains(&(*i as u8)))
         .map(|(i, s)| {
             let origin = plates::show_path(&s.path);
             let origin = origin.trim_start_matches("m/");
@@ -3254,6 +3261,7 @@ fn run_numbered(
 
     // Every seat's key: the hot seat's derived from the child.
     let mut inputs: Vec<KeyInput> = Vec::with_capacity(n);
+    let mut no_key: BTreeSet<u8> = BTreeSet::new();
     for (i, k) in cold_inputs.iter().enumerate() {
         if let Some(k) = k {
             inputs.push(k.clone());
@@ -3263,6 +3271,7 @@ fn run_numbered(
         // An unused parent seat of an addendum has no key; a placeholder
         // stands in, never printed (A-4 item 2).
         if let Some(ch) = chain.as_ref().filter(|c| !c.used.contains(&i8)) {
+            no_key.insert(i8);
             inputs.push(chainrun::placeholder_key(
                 ch,
                 i8,
@@ -3759,6 +3768,13 @@ fn run_numbered(
             _ => sibling::RunKind::Successor,
         }),
     )?;
+    let chain_cards: Vec<&Card> = chain
+        .iter()
+        .flat_map(|ch| ch.cards.iter().map(|x| &x.card))
+        .collect();
+    for l in sibling::unseen_cards(&given, &chain_cards, verb) {
+        r.warn(l);
+    }
     let reuse_lines = sibling::letter_reuse(
         &new_seats,
         hot_seat,
@@ -4642,6 +4658,7 @@ fn run_numbered(
         &letters.letters,
         &printed_fps,
         up.is_none(),
+        &no_key,
     )?;
     // Spec §5c *The refuges in the kit notes*: every refuge's @i table,
     // alone-spend table and "needs" lines, right after the role table's last
@@ -5777,6 +5794,19 @@ fn judge_plates(
         return Ok(Vec::new());
     }
     let used: BTreeSet<u8> = shapes.iter().flat_map(|(_, s)| s.iter().copied()).collect();
+    // Each shape's seats, and each seat's fingerprint as the card made
+    // declares it.
+    let mapped: Vec<Vec<u8>> = shapes.iter().map(|(_, s)| s.clone()).collect();
+    let made: BTreeMap<u8, Fingerprint> = shapes
+        .iter()
+        .flat_map(|(d, s)| {
+            d.tlv
+                .fingerprints
+                .iter()
+                .flatten()
+                .filter_map(|(j, f)| Some((*s.get(usize::from(*j))?, Fingerprint::from(*f))))
+        })
+        .collect();
     let at = |i: usize| used.contains(&(i as u8));
     let first: Vec<Held> = inputs
         .iter()
@@ -5822,6 +5852,29 @@ fn judge_plates(
         },
         &given,
     )?;
+    // Spec §2 *ties*: the wallets that this run makes, whether every seat of
+    // the card made has a declared fingerprint, and the plates of the seats
+    // that stay, each with whether a card given declares its fingerprint for
+    // its seat and path.
+    if let Some(ch) = chain {
+        for (n, seats) in mapped.iter().enumerate() {
+            if ch.kind == chainrun::Kind::Addendum || seats.iter().any(|i| ch.changed.contains(i)) {
+                judged.renewed.insert(n);
+            }
+        }
+        judged.declared = !chainrun::undeclared(ch, &cards.iter().collect::<Vec<_>>(), &|i| {
+            Some((inputs.get(usize::from(i))?.path.clone(), *made.get(&i)?))
+        });
+        for (i, k) in inputs.iter().enumerate() {
+            if k.position == 0 || !k.is_plate() || !at(i) || ch.changed.contains(&(i as u8)) {
+                continue;
+            }
+            let says = k
+                .fingerprint
+                .is_some_and(|f| cards.iter().any(|c| chainrun::declares(c, i, &k.path, f)));
+            judged.kept.insert(k.position, says);
+        }
+    }
     let all = Given {
         keys: &given,
         seeds,

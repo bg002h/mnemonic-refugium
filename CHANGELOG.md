@@ -15,6 +15,8 @@ What guards money:
   of them names the one that their keys make, exit status 1. `mr export` warns and goes on, so that an heir can still
   try. If you know that the keys belong together, pass `--accept-tie-mismatch` (not in `mr verify`) and compare the first
   two addresses with ones you know.
+- `mr create` takes the old key plates of seats that stay when the cards declare the fingerprint of every seat that the
+  new card uses.
 - `mr` no longer tells you to make a plate again when it names another wallet: the name of whatever the keys make, right
   or wrong, would then stand on it.
 - On a pass one line says how many of the plates name this wallet, or that they name none.
@@ -107,6 +109,7 @@ What guards money:
   two paths of the same keys are told apart.
 - The warning about a passphrase outside 1 to 100 printable ASCII characters gives the place of the character, and names a
   byte order mark, a line end and a tab.
+- `mr member --for-spend` refuses one key at two seats; `mr export` leaves such a seating out.
 
 What is new or has another name:
 

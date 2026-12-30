@@ -1009,6 +1009,9 @@ pub struct LaterKits {
     /// Whether one of those cards was replaced, by the new card or by another
     /// of them (errata E165).
     pub replaced: bool,
+    /// Whether some seat that a shape of the new card uses has no declared
+    /// fingerprint (the opposite of [`crate::ties::Judged::declared`]).
+    pub undeclared: bool,
     /// The chain's keys a kit new to the set needs.
     pub chain_keys: Vec<ChainKey>,
     /// The new card's hot entry (parent, length, index).
@@ -5100,13 +5103,14 @@ fn remint_note(
         .map(|f| format!("`{f}`"))
         .collect();
     // An addendum's kept seats have the plates of the cards it follows, which
-    // name those cards' wallets. A shape with no new seat has no plate that
-    // names its own.
+    // name those cards' wallets. `create` takes them by the fingerprints that
+    // these cards declare; without one it asks for the flag.
     if later.is_some_and(|ch| ch.flag == "--addendum-to")
+        && card.later.as_ref().is_some_and(|l| l.undeclared)
         && !consents.iter().any(|f| f == "`--accept-tie-mismatch`")
     {
         consents.push(
-            "`--accept-tie-mismatch` (for the mk1 plates minted for a card before this one)"
+            "`--accept-tie-mismatch` (only if the run refuses the mk1 plates minted for a card before this one)"
                 .to_owned(),
         );
     }

@@ -3,7 +3,7 @@
 //! hands [`ChainRun`] to `create::run_numbered`, which runs step 10 (today's
 //! checks on the new card) with the chain's inputs.
 
-use bitcoin::bip32::Fingerprint;
+use bitcoin::bip32::{DerivationPath, Fingerprint};
 use std::collections::{BTreeMap, BTreeSet};
 
 use mr_codec::Network;
@@ -1783,9 +1783,10 @@ fn successor(
 
 /// A placeholder key for an unused parent seat (an addendum's seat no shape
 /// of it uses): it has no key in this run, and nothing prints or checks the
-/// one standing in. Its fingerprint is the one a card given declares for the
-/// seat. Where a given seed has that fingerprint, the key standing in is that
-/// seed's at the seat's path, so the letter checks see the seat's own seed.
+/// one standing in (the role table says "key left out"). Its fingerprint is
+/// the one a card given declares for the seat. Where a given seed has that
+/// fingerprint, the key standing in is that seed's at the seat's path, so the
+/// letter checks see the seat's own seed.
 pub(crate) fn placeholder_key(
     ch: &ChainRun,
     i: u8,
@@ -1834,6 +1835,34 @@ fn hot_of(c: &Card) -> Option<(u8, u8, mr_codec::header::ChildLength, u32)> {
         e.child.length,
         u32::from(e.child.index),
     ))
+}
+
+/// Whether `card` declares the fingerprint `f` for its seat `i`, at `path`.
+pub(crate) fn declares(card: &Card, i: usize, path: &DerivationPath, f: Fingerprint) -> bool {
+    let s = card.card_seats();
+    f != Fingerprint::default()
+        && s.fingerprints.get(i).copied().flatten() == Some(f)
+        && s.paths
+            .get(i)
+            .is_some_and(|p| mr_codec::hot::derivation_path(p) == *path)
+}
+
+/// Whether a seat that some shape of the new card uses has no declared
+/// fingerprint (spec §2 *ties*, *Older plates in `create`*): `made` gives a
+/// seat's path and fingerprint as the new card has them, and at a seat that
+/// stays one of `cards`, the cards given, declares the same.
+pub(crate) fn undeclared(
+    ch: &ChainRun,
+    cards: &[&Card],
+    made: &dyn Fn(u8) -> Option<(DerivationPath, Fingerprint)>,
+) -> bool {
+    !ch.used.iter().all(|i| {
+        made(*i).is_some_and(|(path, f)| {
+            f != Fingerprint::default()
+                && (ch.changed.contains(i)
+                    || cards.iter().any(|c| declares(c, usize::from(*i), &path, f)))
+        })
+    })
 }
 
 /// What a later card's kit sheets add (spec §5d *Kit sheets of a later
@@ -1914,6 +1943,12 @@ pub(crate) fn later_kits(
                 .collect::<Vec<_>>()
         }));
     }
+    let made = new_card.card_seats();
+    let undeclared = undeclared(ch, &cards, &|i| {
+        let i = usize::from(i);
+        let path = mr_codec::hot::derivation_path(made.paths.get(i)?);
+        Some((path, made.fingerprints.get(i).copied().flatten()?))
+    });
     cards.push(new_card);
     let mut keys: Vec<ChainKey> = Vec::new();
     // The keys that some shape uses whose tie the run cannot work out.
@@ -2014,6 +2049,7 @@ pub(crate) fn later_kits(
             .collect(),
         copies,
         replaced,
+        undeclared,
         chain_keys: keys,
         hot_child,
     })
