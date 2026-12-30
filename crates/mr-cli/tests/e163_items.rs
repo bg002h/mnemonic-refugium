@@ -1020,7 +1020,7 @@ fn for_spend(m: &Made, seeds: &[String]) -> Output {
 }
 
 /// A first card of one block over seeds B (creator) and C, F (heirs).
-fn one_owner(block: &str) -> Made {
+pub(crate) fn one_owner(block: &str) -> Made {
     let mut a = s(&[
         "--shapes",
         &shapes(&[block]),

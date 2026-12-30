@@ -25,7 +25,8 @@ Never on your everyday computer, and never on a signer.
    `mr`'s prompts, never on the command line (`mr` refuses them there,
    but by then the shell has seen them) and never piped from `printf` or
    `echo`, which puts them in the shell's history. Each input ends with an
-   empty line; the passphrase is asked only after the input is accepted.
+   empty line (`mr child` at a terminal goes on by itself once the root is
+   complete); the passphrase is asked only after the input is accepted.
 3. **Where secrets appear.** `mr` prints every secret (a root's words, a
    child's words, every ms1 string `create` prints for you to engrave) and
    every root fingerprint on the screen's error stream (stderr) only. A
@@ -728,6 +729,15 @@ for letter L.
    delete its history file (bash writes the session back on exit); then
    delete every file this procedure wrote; a live system with no
    persistent storage is wiped by shutting it down.
+
+**The words bring back the keys, not the wallet.** Every epoch and every
+slot of a card is a wallet of its own, with other key numbers and other
+locks. A signer's standard wallet, or a wallet made from the card's
+template as it is written, can show nothing while coins lie in a later
+epoch: that does not mean that they are gone. If you can get `mr`
+anywhere, `mr export` looks in all of them. If not, make these wallets
+one after another in a program that takes descriptors, as the lines
+"without `mr`, shape …" in the creator's kit notes of each card say.
 
 Signer menus do not reach index 270,028; a tool that takes an index is
 needed. The indexes move with the root's passphrase, which is one reason

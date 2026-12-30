@@ -483,7 +483,11 @@ fn fi_shapes_shape_flag_on_every_k2_line() {
     // `--shape 0` and with `--shape 1`; the kit sheets hold none.
     let c = j4d_create();
     code(c, 0);
-    let cmds = runnable(&out(c));
+    let (yearly, cmds): (Vec<String>, Vec<String>) = runnable(&out(c))
+        .into_iter()
+        .partition(|l| l.ends_with(" --lead 2y"));
+    assert_eq!(yearly.len(), 1, "{yearly:?}");
+    assert!(yearly[0].contains(" --shape K "), "{yearly:?}");
     assert_eq!(cmds.len(), 2, "{cmds:?}");
     for k in 0..2 {
         assert_eq!(
@@ -702,11 +706,15 @@ fn fi_shapes_every_printed_mr_command_carries_its_shape() {
     let lead = ["--min-lead", "2000"];
     // `create`'s report: 2, one per shape (the other row asserts the
     // kit sheets hold none).
-    let c = runnable(&out(j4d_create()));
+    let (yearly, c): (Vec<String>, Vec<String>) = runnable(&out(j4d_create()))
+        .into_iter()
+        .partition(|l| l.ends_with(" --lead 2y"));
+    assert_eq!(yearly.len(), 1, "{yearly:?}");
     assert_eq!(c.len(), 2, "{c:?}");
+    assert!(yearly[0].contains(" --shape K "), "{yearly:?}");
     let gc = runnable(&out(&create(&create_args(root_fixtures::j1d()))));
-    assert_eq!(gc.len(), 1, "{gc:?}");
-    assert!(!gc[0].contains("--shape"));
+    assert_eq!(gc.len(), 2, "{gc:?}");
+    assert!(gc.iter().all(|l| !l.contains("--shape")), "{gc:?}");
     // `member --for-spend`: the recipe's 2 `mr member` lines.
     let spend = member(Some(1), &card, &["--for-spend"]);
     code(&spend, 0);

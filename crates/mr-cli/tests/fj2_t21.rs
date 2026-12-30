@@ -7,6 +7,7 @@
 
 use crate::fj1_common::*;
 use crate::fj2_common::*;
+use crate::fj3_common::k_yearly;
 use crate::w14s1_cli::{
     K_REHEARSAL_HEAD, k_at28, k_at28_one_root, k_at28_tail, k_child_commands, k_rehearsal,
     k_root_command,
@@ -328,14 +329,15 @@ fn fj2_t21_at28_privacy_only() {
     // Fold J slice J3 (spec §5f *Kit notes*): AT72 and AT73 follow the
     // rehearsal line, last.
     assert_eq!(
-        notes[notes.len() - 2..],
+        notes[notes.len() - 3..],
         [
             "Yearly: run `mr export` with every card of this set, retired ones included, run its scans, and move any late deposit to the live card",
+            k_yearly(1).as_str(),
             "alice's journal is kept with alice's kit notes and a card copy. If something is lost or stolen, read its first page",
         ],
-        "Alice's notes end with AT72 and AT73"
+        "Alice's notes end with AT72, the yearly move and AT73"
     );
-    let last = notes[notes.len() - 3].clone();
+    let last = notes[notes.len() - 4].clone();
     assert_eq!(last, k_rehearsal(&[k_root_command(1, "B,D", "MR1_CARD")]));
     assert!(
         !rsp.notes("bob")
@@ -467,14 +469,15 @@ fn fj2_t21_rehearsal_line_successor() {
     // Fold J slice J3 (spec §5f *Kit notes*): AT72 and AT73 follow the
     // rehearsal line, last.
     assert_eq!(
-        notes[notes.len() - 2..],
+        notes[notes.len() - 3..],
         [
             "Yearly: run `mr export` with every card of this set, retired ones included, run its scans, and move any late deposit to the live card",
+            k_yearly(1).as_str(),
             "alice's journal is kept with alice's kit notes and a card copy. If something is lost or stolen, read its first page",
         ],
-        "Alice's notes end with AT72 and AT73"
+        "Alice's notes end with AT72, the yearly move and AT73"
     );
-    let last = notes[notes.len() - 3].clone();
+    let last = notes[notes.len() - 4].clone();
     assert_eq!(last, k_rehearsal(&[k_root_command(1, "B", "MR1_CARD")]));
     assert!(
         !rs.notes("bob")
@@ -547,14 +550,15 @@ fn fj2_t21_two_roots() {
     // Fold J slice J3 (spec §5f *Kit notes*): AT72 and AT73 follow the
     // rehearsal line, last.
     assert_eq!(
-        notes[notes.len() - 2..],
+        notes[notes.len() - 3..],
         [
             "Yearly: run `mr export` with every card of this set, retired ones included, run its scans, and move any late deposit to the live card",
+            k_yearly(3).as_str(),
             "alice's journal is kept with alice's kit notes and a card copy. If something is lost or stolen, read its first page",
         ],
-        "Alice's notes end with AT72 and AT73"
+        "Alice's notes end with AT72, the yearly move and AT73"
     );
-    let last = notes[notes.len() - 3].clone();
+    let last = notes[notes.len() - 4].clone();
     assert_eq!(
         last,
         k_rehearsal(&[
@@ -623,14 +627,15 @@ fn fj2_t21_unused_root_plate() {
         // Fold J slice J3 (spec §5f *Kit notes*): AT72 and AT73 follow the
         // rehearsal line, last.
         assert_eq!(
-            notes[notes.len() - 2..],
+            notes[notes.len() - 3..],
             [
                 "Yearly: run `mr export` with every card of this set, retired ones included, run its scans, and move any late deposit to the live card",
+                k_yearly(3).as_str(),
                 "alice's journal is kept with alice's kit notes and a card copy. If something is lost or stolen, read its first page",
             ],
-            "{name}: Alice's notes end with AT72 and AT73"
+            "{name}: Alice's notes end with AT72, the yearly move and AT73"
         );
-        let last = notes[notes.len() - 3].clone();
+        let last = notes[notes.len() - 4].clone();
         assert_eq!(
             last,
             k_rehearsal(&[k_root_command(1, "B,C,D,G,H", "MR1_CARD")]),

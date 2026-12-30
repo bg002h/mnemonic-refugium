@@ -424,6 +424,32 @@ fn alone_table(card: &KitCard, ps: &[Person<'_>], r: &Refuge<'_>) -> Vec<String>
             reason_text(&need)
         ));
     }
+    // Who can spend without the creator (spec §5c): a path the creator is in
+    // that two or more others satisfy together.
+    if let Some(c) = ps
+        .iter()
+        .position(|p| p.roles.iter().any(|x| x.role == Role::Creator))
+    {
+        let mut without = sets.clone();
+        without[c].clear();
+        for (j, path) in r.paths.iter().enumerate() {
+            if sets[c].is_disjoint(&path.keys) {
+                continue;
+            }
+            let Some(names) = fewest_others(path, &without, c).filter(|n| n.len() > 1) else {
+                continue;
+            };
+            let names: Vec<String> = names.iter().map(|&n| ps[n].name.to_owned()).collect();
+            out.push(format!(
+                "  spending path {} of refuge {}{q} can be spent without {}: {} together can do it, {}",
+                j + 1,
+                r.k,
+                ps[c].name,
+                list(&names),
+                path.when
+            ));
+        }
+    }
     out
 }
 
@@ -560,6 +586,30 @@ fn reason_text(need: &tv::NeedsLine) -> String {
         ));
     }
     clauses.join("; ")
+}
+
+/// Whether persons other than the creator can, together, spend by some path
+/// that opens later, on a card on which the creator has a seat (spec §5f
+/// *Kit notes*, the yearly move).
+pub fn others_open_later(card: &KitCard, roles: &[RoleDecl]) -> Result<bool, Error> {
+    let ps = persons(roles);
+    // A creator with no seat can move no coins.
+    if ps
+        .iter()
+        .filter(|p| p.roles.iter().any(|r| r.role == Role::Creator))
+        .all(|p| seats_of(card, p).is_empty())
+    {
+        return Ok(false);
+    }
+    let others: BTreeSet<u8> = ps
+        .iter()
+        .filter(|p| !p.roles.iter().any(|r| r.role == Role::Creator))
+        .flat_map(|p| seats_of(card, p))
+        .collect();
+    Ok(refuges(card)?
+        .iter()
+        .flat_map(|r| &r.paths)
+        .any(|p| !p.opens.is_empty() && p.satisfied_by(&others)))
 }
 
 /// Every refuge's @i table, alone-spend table and "needs" lines, in shape
@@ -976,6 +1026,34 @@ pub fn order_lines(card: &KitCard, roles: &[RoleDecl]) -> Result<Vec<String>, Er
                 w.j + 1,
                 crate::tip::fmt_int(i128::from(w.b))
             ));
+        }
+        if let (Some(dh), Some(dt), Some(last)) = (
+            r.ev.delta(crate::tree::AbsKind::Height),
+            r.ev.delta(crate::tree::AbsKind::Time),
+            r.ev.last_valid_epoch(0),
+        ) {
+            let top = last.min(crate::guard::e_hi(r.ev, tip, card.ctx.horizon_years));
+            let more = top.saturating_sub(r.epoch);
+            let same = |i: usize, j: usize| r.paths[i].keys == r.paths[j].keys;
+            for w in crate::unlock::order_swaps(&f, (dh, dt), (tip.height, tip.time), more, same) {
+                let (first, second) = if w.height_first {
+                    (w.height, w.time)
+                } else {
+                    (w.time, w.height)
+                };
+                out.push(format!(
+                    "warning: refuge {}{q}: by the estimate spending path {} opens before spending path {} in epoch {}, and after it from epoch {} on: a step of {} blocks is about {} seconds, and the time step is {} seconds. To keep the order, give both paths a height or both a date, or make the time step (`delta-seconds`) {} seconds",
+                    r.k,
+                    first + 1,
+                    second + 1,
+                    r.epoch,
+                    r.epoch + w.after,
+                    crate::tip::fmt_int(i128::from(dh)),
+                    crate::tip::fmt_int(i128::from(dh) * 600),
+                    crate::tip::fmt_int(i128::from(dt)),
+                    i128::from(dh) * 600,
+                ));
+            }
         }
         if crate::unlock::time_lock_note(&f) {
             out.push(format!(

@@ -516,6 +516,7 @@ fn run_main() -> u8 {
     use std::io::Write;
     use zeroize::Zeroizing;
 
+    let _ = mr_codec::app::common::COMMIT.set(mr_cli::GIT_COMMIT);
     let args: Zeroizing<Vec<String>> = Zeroizing::new(
         std::env::args_os()
             .map(|a| a.to_string_lossy().into_owned())

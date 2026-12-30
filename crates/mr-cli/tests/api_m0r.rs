@@ -2194,7 +2194,11 @@ impl CreateRun {
     fn checked(&self) -> TypedOutcome {
         let (t, said) = self.typed();
         let m = self.mr();
-        assert_eq!(out(&m), t.outcome.stdout(), "stdout");
+        assert_eq!(
+            m11_common::without_commit(&out(&m)),
+            t.outcome.stdout(),
+            "stdout"
+        );
         // FIX stdio contract D1: `mr` ran off a terminal, so it prints no
         // question label; the scripted terminal's own echo of the questions
         // (each a line ending in a space) is taken out of `said`.

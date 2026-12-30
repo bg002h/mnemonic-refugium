@@ -52,6 +52,8 @@ mod e158_lost;
 mod e163_items;
 #[path = "e168_items.rs"]
 mod e168_items;
+#[path = "e181_items.rs"]
+mod e181_items;
 #[path = "every_path_dated.rs"]
 mod every_path_dated;
 #[path = "fh_items.rs"]

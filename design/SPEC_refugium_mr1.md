@@ -11203,7 +11203,9 @@ their own seed and those plates.
   which compares no shapes (§7 `address`; ruled, owner, 2026-10-11,
   option 3; batch 1, item (1)). The card-wide `--hot-cold-seed` test stays. Every
   `member`, `address` or `current` line `create` or a
-  kit sheet prints on a K ≥ 2 card carries its `--shape k` (*default*),
+  kit sheet prints on a K ≥ 2 card carries its `--shape k` (*default*;
+  the yearly move of the creator's kit notes has one line for all of
+  them, with `--shape K`, §5f *Kit notes*, errata E181),
   and **T14** (usage, "this card has <K> shapes: give `--shape` 0 …
   <K−1>") lists each shape's display id and the seats it uses.
   **The card's grammar** (fold I; it replaces the flag list and field
@@ -15186,7 +15188,13 @@ under the letter rule below).
   input: "kit <name>, ms1 plate of <L>: to mint it, run `ms encode
   --phrase -`, type seed <L>'s words on its standard input and end with
   Ctrl-D on a line of its own (end of input, not an empty line; they
-  are not printed here)" (the hot-child variant the same). `mr child`
+  are not printed here)" (the hot-child variant the same, but for its
+  last words: "they are printed on stderr with the hot-child line, not
+  here", or, where this run prints no words of the hot child, "this run
+  does not print them: take them from the hot device, or from another ms1
+  plate of this child"; errata E193); for a seed given in this run in a
+  list other than English the command is `ms encode --phrase - --language
+  <token>` (errata E192). `mr child`
   and `create` read a root at their prompt as **either the 24 English
   words or one ms1 string** (read as `--seeds` reads an ms1 plate,
   codex32 checksum checked, decoded to its 32 bytes); a `0x02` ms1
@@ -15234,8 +15242,8 @@ under the letter rule below).
   of *Seed letter* above); if not, nothing is loaded and T23's
   passphrase clause follows. A wrong passphrase, index or plate reading
   fails it about 15 times in 16; passing it is no proof. The values that
-  route needs stay in the kit notes as data (the index line, §7 `create`
-  *Root mode: kits*). Bob's and every other kit are unchanged (an heir
+  route needs stay in the kit notes as data (the index line and the
+  lines "without `mr`", §7 `create` *Root mode: kits*). Bob's and every other kit are unchanged (an heir
   who holds his own ms1 plate keeps the restore note).
   **The history-off line and the wipe line**, printed verbatim wherever
   this section names them. History-off, printed first by `mr root` and
@@ -16630,10 +16638,17 @@ the header cleaner than a must-be-0 flag would. With it goes
   (S(creator) above), whether or not the creator's role lists them, one
   clause per root, ascending; the
   clauses joined with "; ", each <letters> ascending, joined as a list
-  ("B and D"; "seed <L>" in place of "seeds <letters>" for one).
+  ("B and D"; "seed <L>" in place of "seeds <letters>" for one). Then
+  (errata E183), for each spending path j that holds a seat of S(creator)
+  and that two or more other persons satisfy together without the
+  creator, while none of them does so alone, "  spending path <j> of
+  refuge <k><q> can be spent without <creator>: <names> together can do
+  it, <when>", <names> the fewest such persons, chosen and joined as in a
+  cell.
 
   `create` and `upgrade` also print every refuge's @i table, alone-spend
-  table and their "needs <m> keys" lines on stdout, right after the role
+  table and their "needs <m> keys" and "can be spent without" lines on
+  stdout, right after the role
   table's last row, at stdout's indentation (the leading spaces shown
   above). A carry-over successor takes no `--shapes` (§5d), so its kits
   print no refuge name (create-advice M4): its
@@ -17110,7 +17125,10 @@ the header cleaner than a must-be-0 flag would. With it goes
   ("<n> kit mk1 plates + <m> extra plates", always printed, with "+ 0
   extra plates" when there are none, E29), and adds to the creator's
   kit notes "if an ms1 plate is lost, give the extra plate of every seat
-  its seed fills to `--keys`", followed by one line per seed naming each
+  its seed fills to `--keys`" (in a set with a root, `--root` or
+  `--root-letters` on a later card, "if a root plate or its passphrase is
+  lost, or an ms1 plate, give the extra plate of every seat whose seed it
+  held to `--keys`"; errata E188), followed by one line per seed naming each
   of its seats and that seat's place ("seed A: @0's with B, @2's with
   C", r32 N-2; "@j's at a place of its own" on a one-seed card, E29), since one seed can fill several seats, through a hot
   child or `upgrade`'s `--same-seed`, and each seat's extra plate can
@@ -17269,7 +17287,11 @@ the header cleaner than a must-be-0 flag would. With it goes
   **total mk1 plate count** over
   all kits, and the advice "never store an mk1 plate with its own seed's
   ms1 plate: they burn together, and together they give an offline test
-  of that seed's passphrase"; within one kit this holds by construction
+  of that seed's passphrase" (in a set with a root, `--root` or
+  `--root-letters` on a later card, "never store an mk1 plate with the
+  root plate that made its seed, or with its own seed's ms1 plate: they
+  burn together, and together they give an offline test of that plate's
+  passphrase"; errata E188); within one kit this holds by construction
   (a seat-key line, which carries such a seat's xpub, falls under §1a's
   card exception instead).
   It also prints, in the notes of every kit that holds no seed of a
@@ -19608,7 +19630,8 @@ the header cleaner than a must-be-0 flag would. With it goes
     slot s no cold owner key can spend: if the hot device is lost, your
     only recovery for deposits there is racing the thief with the hot
     key re-derived from seed <L> to a plain cold single-sig wallet of yours", and, when that holds at every such row, "this set has
-    no cold owner key". For each such row whose owner-cold paths are
+    no cold owner key" (on a card of several shapes "shape <k> has no cold
+    owner key", <k> the hot seat's shape; errata E191). For each such row whose owner-cold paths are
     **all locked** (none open at once, however short the lock), it
     prints the softer "at slot s your cold path opens <N blocks after
     each deposit | <duration> after each deposit | at <date>>: if the
@@ -20378,7 +20401,8 @@ the header cleaner than a must-be-0 flag would. With it goes
      `mr`'s prompts, never on the command line (`mr` refuses them there,
      but by then the shell has seen them) and never piped from `printf` or
      `echo`, which puts them in the shell's history. Each input ends with an
-     empty line; the passphrase is asked only after the input is accepted.
+     empty line (`mr child` at a terminal goes on by itself once the root is
+     complete); the passphrase is asked only after the input is accepted.
   3. **Where secrets appear.** `mr` prints every secret (a root's words, a
      child's words, every ms1 string `create` prints for you to engrave) and
      every root fingerprint on the screen's error stream (stderr) only. A
@@ -21097,6 +21121,15 @@ the header cleaner than a must-be-0 flag would. With it goes
      delete its history file (bash writes the session back on exit); then
      delete every file this procedure wrote; a live system with no
      persistent storage is wiped by shutting it down.
+
+  **The words bring back the keys, not the wallet.** Every epoch and every
+  slot of a card is a wallet of its own, with other key numbers and other
+  locks. A signer's standard wallet, or a wallet made from the card's
+  template as it is written, can show nothing while coins lie in a later
+  epoch: that does not mean that they are gone. If you can get `mr`
+  anywhere, `mr export` looks in all of them. If not, make these wallets
+  one after another in a program that takes descriptors, as the lines
+  "without `mr`, shape …" in the creator's kit notes of each card say.
 
   Signer menus do not reach index 270,028; a tool that takes an index is
   needed. The indexes move with the root's passphrase, which is one reason
@@ -24657,7 +24690,15 @@ urge. It works from any kit (owner, walk J-A8).
   several `--held` flags, are one list (`--held @0,@2`, `--held @0 @2`
   and `--held @0 --held @2` are the same); `none` goes alone (step 2;
   J3-OPEN Q5). It names no secret: no
-  seed or key is given to this verb. The hot seat
+  seed or key is given to this verb. A root's plate that the runner still
+  has, with its passphrase if it has one, counts as a plate of every seed
+  that root made, also when `root` is one of the items (it names the
+  plates of all roots, and a plate that may have been copied); a plate
+  that is not at hand counts for none, and what a signer or an ms1 plate
+  holds counts without it. The help and the page "Something is lost or
+  stolen: first steps" say so, and what counts for the hot seat; the page
+  also says where a sweep's words for such a seed come from (errata
+  E188). The hot seat
   `@<h>` may be named: it means the runner holds the hot child's seed
   (the hot device, the child's own ms1 plate, or its parent seed); its
   parent's seat in `--held` counts as holding `@<h>` too (J3-OPEN Q1,
@@ -25714,8 +25755,8 @@ passphrase", reworded (*Texts J3 retires*, below).
   export` with every card names live; for a seat that only an addendum
   has, that addendum; each other card with `--card OTHER_CARD`, its
   strings in one quoted value),
-  ITEM what is missing, SEATS the seats whose seeds you hold now (as
-  `@0,@2`, or `none`), NET the network your kit notes name, and H and T
+  ITEM what is missing, SEATS the seats whose seeds you hold now, as a plate or on a signer of yours (as
+  `@0,@2`, or `none`; the hot seat: its device, its own ms1 plate, or its parent seed; a root's plate that you still have, with its passphrase if it has one, counts as a plate of every seed that root made; a sweep asks for those seeds' own words, not the root's: steps 1 and 2 of `mr procedure restoring-from-the-root-plate` print them, also after a theft), NET the network your kit notes name, and H and T
   the tip's `blocks` and `mediantime` from your node's `bitcoin-cli
   getblockchaininfo`. Its first verdict line says whether this is an
   emergency."
@@ -25953,6 +25994,22 @@ before them, so they stay the last lines; errata E62 item 6):
   a later card): "Yearly: run `mr export` with every card of this set,
   retired ones included, run its scans, and move any late deposit to the
   live card".
+- **The yearly move** (errata E181; owner, 2026-12-29, "Yes, one line in
+  the kit"), in each kit whose role is `creator`, when the creator has a
+  seat of the card and the persons without a `creator` role can together
+  satisfy a spending path that opens later (§5c *The refuges in the kit
+  notes*): "Yearly: move your coins before an heir or a co-signer can
+  spend them without you; `mr` does not remind you. Run `mr current
+  MR1_CARD --network <net> --height H --time T --lead 2y` with this card,
+  until a successor card replaces it (an addendum does not: its own kit
+  notes have this line where it needs one); H and T are the tip's
+  `blocks` and `mediantime` from `bitcoin-cli getblockchaininfo`. Send
+  every coin of this card at an older epoch than the one it names to a
+  new address of that epoch (`mr address`). Where it says that a path
+  opens so many blocks or days after each deposit, send each coin to a
+  new address before half of that time has passed". On a card of K ≥ 2
+  shapes the command has ` --shape K` after MR1_CARD, and "once for each
+  shape K from 0 to <K−1> " stands before "with this card".
 - **AT52** (walk J-A1), in each kit whose role is `cosigner`, or
   `executor` with letters (W-14 stage 2, §2.9 of the design note; errata
   E62 item 1), when the run has a `creator` role: "If any plate or signer of yours is lost or
@@ -28969,8 +29026,9 @@ Under that ruling, the build's bounds and mechanisms are adopted as
   the root that made it (its words: `mr child` on the offline computer,
   the plate typed at its prompt; <the procedure pointer "Restoring from
   the root plate">)". **Extra plates** (minted as §5c *Extra plates*
-  says when the creator lists every seed): **in a `--root` run every
-  extra plate goes to the extras' place**, one place of its own apart
+  says when the creator lists every seed): **in a `--root` run, and on
+  a later card given `--root-letters` (errata E188), every extra plate goes
+  to the extras' place**, one place of its own apart
   from every root plate and from every ms1 plate of the creator's
   (extras may lie together there; a letter-A seed's own extra is thereby
   still kept away from that seed); the storage line reads "store it at
@@ -29014,7 +29072,36 @@ Under that ruling, the build's bounds and mechanisms are adopted as
   "export each root child's key with no passphrase"; the root-plate
   note, and the ms1 restore note only when the kit holds an ms1 plate
   other than a root plate (§5c); the no-`mr` sheet after the root-plate
-  note (§5c); the layout note (§5c); the history-off line, the wipe line
+  note (§5c), and right after it the **lines without `mr`** (errata E182):
+  for each shape <k>, one line for each group of slots whose members have
+  the same script at epoch 0, in the order of the groups' first slots
+  (a slot that `mr` gives no wallets for, §5a, has no line): "without
+  `mr`, shape <k>, slot<s> <list>: `<script>`, each @i the key of seat @i
+  (by the seat's own number, not the typed one; these notes give its
+  origin path) with `/<C;C+1>/*` after it, C = <C>", <script> the
+  member's at epoch 0 in the card's seats and <C> the member's receive
+  chain, 2·(S_total·E + base_k + S) (§5), with the known terms added up:
+  "<2·S_total> × E" on a shape with epochs, "2 × S" where the line names
+  several slots, and the rest as one number where it is not 0 or stands
+  alone, joined with " + "; then in brackets what it uses, "E the epoch:
+  0, 1, 2 and so on" and "S the slot", joined with "; "; on a shape with
+  epochs "; add <Δ> × E to every height in an `after()`" and "; add <Δ> ×
+  E to every time in an `after()` (a number of 500000000 or more)", Δ
+  without separators, each where the shape has that step, and, where a
+  lock of the group is `open`, "; but leave `after(1)` and
+  `after(500000000)` as they are"; and where the script holds
+  `UNSPENDABLE(liana)`, "; the key `UNSPENDABLE(liana)` is an xpub of
+  depth 0, with the same `/<C;C+1>/*` after it: its public key is
+  0250929b74c1a04954b78b4b6035e97a5e078a5a0f28ec96d547bfee9ace803ac0, its
+  chain code the SHA-256 of the public keys (33 bytes each) in the xpubs
+  of these seats, one after another in this order: <seats>", <seats> those
+  of the template's leaves as written, also of leaves that the slot leaves
+  out. On a shape with epochs, a group with a lock that is clamped at
+  epoch 0, or that is at its kind's minimum beside an `open` one, has
+  "only `mr` gives these wallets: a lock of theirs does not move by the
+  same step in every epoch" in place of all that follows the slots. A
+  later card given `--root-letters` without `--root -` has these lines
+  too, right before its root index lines; the layout note (§5c); the history-off line, the wipe line
   and the destroy line (§5c, `mr root`); the **J11 line**; the re-mint
   sheet (below, the shapes file in full and `--room`); and the one
   **later-card line** (fold J, slice J2, §5e; one value per root and
@@ -29952,7 +30039,8 @@ register the `-tr` members
   satisfied by owner cold seeds alone (letters the creator's role lists
   and no heir's role lists), `create` warns that a lost hot device
   leaves only a race with the thief for deposits there, and, when every
-  such row lacks one, that the set has no cold owner key; for a row
+  such row lacks one, that the set (on a card of several shapes, that
+  shape) has no cold owner key; for a row
   whose owner-cold paths all carry a lock (an `older()`, or an
   `after()` above the tip) it prints the softer warning that deposits
   younger than that lock can only be raced for (§5c, §7a, r26 I-2,
@@ -30176,7 +30264,8 @@ register the `-tr` members
   --time T`, this run's tip, with `mr` <version>: re-mint at that tip with
   that release, kept with this kit; a later release may refuse that tip, a
   mainnet tip below its anchor with no override", H, T and <version>
-  filled in), since the open test, which sets the card's open-consent bits
+  filled in, <version> as `mr --version` prints it, with the commit, or
+  without it where the program does not know its commit, errata E193), since the open test, which sets the card's open-consent bits
   (§3), and the guardrails read it (*default*, journeys r5 J5 N7, r6
   R6-5(c), review r197 I-5: the same inputs at a later tip can set other
   consent bits, so another digest, or be refused; `--accept-tip` does not
@@ -30350,7 +30439,10 @@ register the `-tr` members
   only a person who holds seed <L> can make this card again: its hot child
   <len>/<i> is derived from that seed, which this kit does not hold", and
   then what it can do alone. On a first card: make a card of the same
-  wallet, by the note's inputs with no hot flag: the former hot seat's key
+  wallet, by the note's inputs with no flag of the hot child
+  (`--hot-cold-seed` stays when the run took it: an ordinary seed can
+  need it, and `create` only warns where it is not needed; errata E184):
+  the former hot seat's key
   is its mk1 plate (or its seat-key line's record, in a kit that lists
   `hot`), `--seat-map` gives its letter in place of `hot`, and `--role`
   lists that letter in place of `hot`, or, where only an heir or no role
@@ -38593,7 +38685,7 @@ earlier (block H against H + 1), so a modelled tie never lets the `after()` path
    each deposit" (the kit notes' days, at 540 s per block, §5c). The
    epoch-move boundary of these values is 105,120 − 56,940 = 48,180 blocks
    past the tip, at height 371,180 (U11: computed in blocks, never from
-   dates); item 4 defines it and reports it. It is not the holder's refresh reminder: the wallet raises that per coin at half the wait to the coin's first path no creator key is needed for (S2b; Brian 2026-11-05), and `mr` prints none.
+   dates); item 4 defines it and reports it. It is not the holder's refresh reminder: the wallet raises that per coin at half the wait to the coin's first path no creator key is needed for (S2b; Brian 2026-11-05), and `mr` counts nothing and reminds nobody; the creator's kit notes hold one fixed line on the yearly move (§5f *Kit notes*; errata E181, owner, 2026-12-29).
 
 2. **The per-coin order warning** (U12 as changed by S9; W97, W100).
    Beside the reorder test (§6 *Rows keep the order of paths unless told
@@ -38633,7 +38725,8 @@ earlier (block H against H + 1), so a modelled tie never lets the `after()` path
    - *Order and position* (S5, S10). Each is an `Io` line on stderr,
      printed where the §6 reorder test prints its own lines, so before
      the report and the card text. The lines go in order of refuge k;
-     within one refuge, item 2's warnings (j ascending), then the
+     within one refuge, item 2's warnings (j ascending; the height and
+     date warnings of errata E190 after them), then the
      time-lock note below, then item 3's warnings (j ascending). `upgrade`
      prints only the first two, as item 3 is `create`'s.
    - *Time locks* (S3). The condition reads only height `after()` and
@@ -38646,12 +38739,27 @@ earlier (block H against H + 1), so a modelled tie never lets the `after()` path
      height after() and block older() locks". A refuge with no `after()`
      prints no note (no pair of it can invert). The note follows the
      refuge's item 2 warnings (S10, *Order and position* above).
+   - *A height and a date* (errata E190). On a refuge with both steps,
+     for a path whose only lock is a height `after()` and one whose only
+     lock is a time `after()`, with different keys, `create` and `upgrade`
+     compare the height, dated at 600 s a block from the tip, with the
+     date, at the run's epoch E and at each later one up to the last valid
+     one and e_hi. When the order changes, one line for each height path,
+     for the first such date path, on stderr, exit status unchanged:
+     "warning: refuge <k><q>: by the estimate spending path <a> opens
+     before spending path <b> in epoch <E>, and after it from epoch <F>
+     on: a step of <Δ blocks> blocks is about <600·Δ blocks> seconds, and
+     the time step is <Δ seconds> seconds. To keep the order, give both
+     paths a height or both a date, or make the time step
+     (`delta-seconds`) <600·Δ blocks> seconds", <a> the path that is first
+     in epoch E; the last number without separators, as `--delta-seconds`
+     takes it.
    - *Verbs* (S4). Only `create` and `upgrade` print item 2's warning and
      note: the verdict depends only on the template's A and O, which an
      epoch move leaves unchanged (below). `member`, `address`, `current`
      and `export` print neither.
    - *Epoch moves keep the verdict* (W97 "Epoch move should keep order
-     of unlocks and same for Utxo"). The O_P do not change with the
+     of unlocks and same for Utxo"), for the pairs of *Paths and numbers*. The O_P do not change with the
      epoch, and every height `after()` of the shape moves by the same Δ
      (§5), so a pair qualifies at E exactly when it qualifies at every
      later epoch, its A_j − O_i + 1 moving by Δ each epoch and b not at

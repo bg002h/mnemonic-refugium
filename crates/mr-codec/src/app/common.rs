@@ -482,6 +482,19 @@ pub fn set_peer_strings(cards: &[mr_codec::card::Card], more: &[String]) -> Vec<
 /// coin-type warning).
 pub static NETWORK_GIVEN: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
 
+/// The commit the running program was built from, set once by its `main`;
+/// not set by a library user.
+pub static COMMIT: std::sync::OnceLock<&'static str> = std::sync::OnceLock::new();
+
+/// "0.1.0-alpha.8 (f77299c6)", or the version alone when the commit is not
+/// known.
+pub fn release() -> String {
+    match COMMIT.get() {
+        Some(c) if *c != "unknown" => format!("{} ({c})", env!("CARGO_PKG_VERSION")),
+        _ => env!("CARGO_PKG_VERSION").to_owned(),
+    }
+}
+
 /// [`NETWORK_GIVEN`]'s value.
 pub fn network_given() -> bool {
     NETWORK_GIVEN.get().copied().unwrap_or(true)

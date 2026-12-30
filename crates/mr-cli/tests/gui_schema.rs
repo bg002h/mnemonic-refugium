@@ -436,7 +436,7 @@ fn public_flags() -> BTreeSet<(String, String)> {
             ],
         );
     }
-    add("lost-or-stolen", &["--root-letters"]);
+    add("lost-or-stolen", &["--root-letters", "--held"]);
     s
 }
 
@@ -460,7 +460,7 @@ fn looks_secret(name: &str, help: &str) -> bool {
 
 #[test]
 fn gs_secret_word_guard() {
-    assert_eq!(public_flags().len(), 31);
+    assert_eq!(public_flags().len(), 32);
     let d = doc();
     let root = mr_cli::Cli::command();
     let mut emitted_all = BTreeSet::new();

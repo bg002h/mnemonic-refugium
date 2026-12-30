@@ -38,7 +38,7 @@ fn kit(stdout: &str, name: &str) -> Vec<String> {
         .collect()
 }
 
-fn sheet_note(stdout: &str, name: &str) -> String {
+pub(crate) fn sheet_note(stdout: &str, name: &str) -> String {
     kit(stdout, name)
         .into_iter()
         .find(|l| {
@@ -50,7 +50,7 @@ fn sheet_note(stdout: &str, name: &str) -> String {
 
 /// The flags a re-mint note gives, as printed: every backticked span after
 /// its inputs begin that is a flag with a value, or one of `bare`.
-fn sheet_flags(note: &str) -> Vec<String> {
+pub(crate) fn sheet_flags(note: &str) -> Vec<String> {
     const BARE: [&str; 8] = [
         "--accept-tip",
         "--no-other-cards-on-these-paths",
@@ -127,7 +127,7 @@ fn plate(o: &Output, seat: u8) -> String {
 }
 
 /// `mr create` (testnet) with a sheet's flags and `keys`.
-fn remint(flags: &[String], keys: &[String], seeds: Option<&str>) -> Output {
+pub(crate) fn remint(flags: &[String], keys: &[String], seeds: Option<&str>) -> Output {
     let mut a = vec!["create".to_owned()];
     a.extend(flags.iter().cloned());
     a.push("--keys".to_owned());

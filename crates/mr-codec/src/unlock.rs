@@ -81,6 +81,66 @@ pub fn order_warnings(f: &[Facts], tip: i64) -> Vec<OrderWarn> {
     out
 }
 
+/// A height path and a time path whose order by the estimate changes in a
+/// later epoch (spec §16 item 2).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Swap {
+    /// The path with the height, 0-based.
+    pub height: usize,
+    /// The path with the date, 0-based.
+    pub time: usize,
+    /// Whether the height path opens first at the first epoch.
+    pub height_first: bool,
+    /// How many epochs later the order is the other one.
+    pub after: u64,
+}
+
+/// For each path with only a height `after()`, the first path with only a
+/// time `after()` that changes places with it within `more` epochs. Heights
+/// are dated at 600 seconds a block, so the distance moves by the same step
+/// each epoch. `steps` is (Δ blocks, Δ seconds); `same` tells paths with the
+/// same keys, which are left out.
+pub fn order_swaps(
+    f: &[Facts],
+    steps: (i64, i64),
+    tip: (i64, i64),
+    more: u64,
+    same: impl Fn(usize, usize) -> bool,
+) -> Vec<Swap> {
+    let step = i128::from(steps.0) * 600 - i128::from(steps.1);
+    let only = |x: &Facts| x.o == 0 && !x.time_older;
+    let mut out = Vec::new();
+    for (i, fi) in f.iter().enumerate() {
+        let (Some(a), None, true) = (fi.a, fi.t, only(fi)) else {
+            continue;
+        };
+        for (j, fj) in f.iter().enumerate() {
+            let (None, Some(t), true) = (fj.a, fj.t, only(fj)) else {
+                continue;
+            };
+            if same(i, j) {
+                continue;
+            }
+            // Below 0: the height path opens first.
+            let d = i128::from(tip.1) + (i128::from(a) - i128::from(tip.0)) * 600 - i128::from(t);
+            if d == 0 || step == 0 || d.signum() == step.signum() {
+                continue;
+            }
+            let after = d.unsigned_abs() / step.unsigned_abs() + 1;
+            if after <= u128::from(more) {
+                out.push(Swap {
+                    height: i,
+                    time: j,
+                    height_first: d < 0,
+                    after: after as u64,
+                });
+                break;
+            }
+        }
+    }
+    out
+}
+
 /// Item 2's time-lock note: the refuge has an `after()` (either unit) and a
 /// time lock (a time `after()` or a time `older()`).
 pub fn time_lock_note(f: &[Facts]) -> bool {
@@ -181,5 +241,56 @@ mod w14s2s2_bound_tests {
         let f = [fa(500, 10), fa(500, 0)];
         assert!(order_warnings(&f, 0).is_empty());
         assert_eq!(boundary(&f, |_| true), None);
+    }
+
+    #[test]
+    fn e190_order_swaps_counts_the_epochs() {
+        // Errata E190: the height 100 is 60,000 s after the tip (0, 0), the
+        // date 60,300 s; each step brings them 100 s nearer. After 3 steps
+        // they are equal, which is no change of order; after 4 they changed.
+        let height = |a| Facts {
+            a: Some(a),
+            ..Facts::default()
+        };
+        let time = |t| Facts {
+            t: Some(t),
+            ..Facts::default()
+        };
+        let f = [Facts::default(), height(100), time(60_300)];
+        let swaps = |f: &[Facts], steps, more| order_swaps(f, steps, (0, 0), more, |_, _| false);
+        let want = Swap {
+            height: 1,
+            time: 2,
+            height_first: true,
+            after: 4,
+        };
+        assert_eq!(swaps(&f, (1, 500), 4), [want]);
+        assert_eq!(swaps(&f, (1, 500), 3), []);
+        // The other way round, the date first.
+        let back = Swap {
+            height_first: false,
+            ..want
+        };
+        let g = [Facts::default(), height(100), time(59_700)];
+        assert_eq!(swaps(&g, (1, 700), 9), [back]);
+        // Steps that move them apart, equal steps, a tie at the first epoch.
+        assert_eq!(swaps(&f, (1, 700), 9), []);
+        assert_eq!(swaps(&f, (1, 600), 9), []);
+        assert_eq!(swaps(&[height(100), time(60_000)], (1, 500), 9), []);
+        // The first date path that changes places, one line a height path.
+        let h = [height(100), time(70_000), time(60_300), time(60_200)];
+        let first = Swap {
+            height: 0,
+            time: 2,
+            ..want
+        };
+        assert_eq!(swaps(&h, (1, 500), 9), [first]);
+        // The same keys on both, and a path with a wait beside its lock.
+        assert_eq!(order_swaps(&f, (1, 500), (0, 0), 9, |_, _| true), []);
+        let waits = Facts {
+            o: 10,
+            ..height(100)
+        };
+        assert_eq!(swaps(&[waits, time(60_300)], (1, 500), 9), []);
     }
 }

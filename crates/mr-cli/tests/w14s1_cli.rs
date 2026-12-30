@@ -1762,10 +1762,11 @@ fn w14s1_later_card_line_later_card() {
         .position(|l| *l == line)
         .unwrap_or_else(|| panic!("RA: the later-card line:\n{}", ra.stdout));
     assert!(
-        notes[at - 2].starts_with("P: ")
+        notes[at - 3].starts_with("P: ")
+            && notes[at - 2].starts_with("without `mr`, shape 0, slot 0: ")
             && notes[at - 1].starts_with("root 1: it has grown letters "),
-        "RA: after the block table and the root index line: {:?}",
-        &notes[at.saturating_sub(3)..=at]
+        "RA: after the block table, the line without `mr` and the root index line: {:?}",
+        &notes[at.saturating_sub(4)..=at]
     );
     let at72 = notes
         .iter()
@@ -1954,14 +1955,15 @@ fn w14s1_successor_rehearsal_line_per_root() {
     let rs = rs(&rn);
     for (name, m, letters, root) in [("R3S", &r3s, "B,C,D,G,H", FX_3), ("RS", &rs, "B", FX_1)] {
         let notes = crate::fj1_common::without_refuges(&m.notes("alice"));
-        let line = notes[notes.len() - 3].clone();
+        let line = notes[notes.len() - 4].clone();
         assert_eq!(
             line,
             k_rehearsal(&[k_root_command(1, letters, "MR1_CARD")]),
             "{name}"
         );
         assert!(!line.contains("replaced on this card"), "{name}");
-        assert!(notes[notes.len() - 2].starts_with("Yearly: run `mr export`"));
+        assert!(notes[notes.len() - 3].starts_with("Yearly: run `mr export`"));
+        assert!(notes[notes.len() - 2].starts_with("Yearly: move your coins "));
         // Run what you print, MR1_CARD the successor's strings: exit 0.
         let cmds = k_child_commands(&line);
         assert_eq!(cmds.len(), 1, "{name}");

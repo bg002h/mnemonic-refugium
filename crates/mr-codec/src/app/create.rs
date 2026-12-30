@@ -4639,6 +4639,10 @@ fn run_numbered(
             });
         }
     }
+    kc.hot_words_printed = match &hot_run {
+        Some(h) => !h.words()?.is_empty(),
+        None => false,
+    };
     // The tie of every shape, with the run's keys: a seat's `mk encode` line
     // carries those of the shapes that use it.
     let card_ties = mr_codec::ties::CardTies::of_card_with(&c, &|i| {
@@ -6188,7 +6192,7 @@ fn remint_inputs(
         horizon: a.horizon,
         hot_history,
         tip: Some(tip),
-        release: env!("CARGO_PKG_VERSION").to_owned(),
+        release: crate::app::common::release(),
         // The `--shapes` file as given, every block verbatim (spec §7
         // re-mint lines), and `--room` when it is not the default.
         // The text the run's one read returned (no second open of the file).

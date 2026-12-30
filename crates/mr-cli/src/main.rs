@@ -37,6 +37,7 @@ fn main() -> ExitCode {
 }
 
 fn run_main(args: &[String]) -> ExitCode {
+    let _ = mr_codec::app::common::COMMIT.set(mr_cli::GIT_COMMIT);
     let cli = match mr_cli::parse_cli(args) {
         Ok(cli) => cli,
         Err(e) if !e.use_stderr() => {

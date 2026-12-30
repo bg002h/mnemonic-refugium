@@ -132,7 +132,7 @@ pub fn without_refuges(notes: &[String]) -> Vec<String> {
     let end = notes[at..]
         .iter()
         .position(|l| {
-            l.starts_with("Yearly: run `mr export`")
+            l.starts_with("Yearly: ")
                 || l.starts_with("If any plate or signer of yours is lost or stolen")
                 || l.contains("'s journal is kept with ")
         })

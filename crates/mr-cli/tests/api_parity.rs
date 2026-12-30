@@ -79,7 +79,11 @@ fn parity<T: Send + 'static>(
         .unwrap();
     let (code, out, err) = mr(argv, stdin);
     assert_eq!(code, o.code(), "exit code");
-    assert_eq!(out, o.stdout(), "stdout");
+    assert_eq!(
+        crate::m11_common::without_commit(&out),
+        o.stdout(),
+        "stdout"
+    );
     // FIX stdio contract D1: `mr` ran off a terminal, so it prints no
     // question label; the scripted terminal's own echo of the questions
     // (each a line ending in a space) is taken out of `said`.
@@ -255,6 +259,7 @@ fn plan_analysis_cli_parity() {
         .unwrap();
     assert_eq!(raw.code(), 0);
     assert_eq!(typed.outcome.code(), 0);
+    let stdout = crate::m11_common::without_commit(&stdout);
     assert_eq!(stdout, raw.stdout());
     assert_eq!(stdout, typed.outcome.stdout());
     assert_eq!(stderr, format!("{raw_said}{}", raw.stderr().as_str()));

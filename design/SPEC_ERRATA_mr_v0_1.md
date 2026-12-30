@@ -16528,6 +16528,42 @@ No rule of §2 changes: a run without such a plate is still refused.
 
 §3, §5d, §5f, §7. The line of a set id that matches names what a set id does not cover. A number in a `--shapes` file takes commas only between groups of three digits. The text on seats to number again names `--seat-map`. In a set whose run gives `--root-letters`, letter A, the root's own, is offered for a new seed only when no other letter is free. When the run's other new seeds take the last free letters, AT15 says so in place of an empty list.
 
+## E181 (erratum): one yearly line in the creator's kit (owner ruling 2026-12-29)
+
+§5f *Kit notes*, §16 item 1. The owner's ruling of 2026-11-05, "`mr` prints no reminder to move coins", stands but for one fixed line: the creator's kit notes now say to move the coins once a year, with the `mr current` command that names the epoch to move to. It stands on every card on which the creator has a seat and the others can together spend by a path that opens later, with epochs or without. `mr` still counts nothing and reminds nobody.
+
+## E182 (erratum): the wallets of later epochs without `mr`
+
+§5c, §7 `create` *Root mode: kits*. The sheet "Recovery without mr" brings back the words of the seeds. It now says that every epoch and slot of a card is a wallet of its own, so that an empty standard wallet does not show that the coins are gone. The creator's kit notes hold after it, per shape and distinct script, what makes these wallets in a program that takes descriptors: the script in the card's seats, the chain numbers and the steps of the locks. Where a lock does not move by the same step in every epoch, the line says that only `mr` gives them.
+
+## E183 (erratum): who can spend without the creator
+
+§5c *The refuges in the kit notes*. The alone-spend table says what each person can do alone or with others. Under it, a line now names the persons who can together spend a path without the creator.
+
+## E184 (erratum): `--hot-cold-seed` stays in the inputs without a hot child
+
+§7 re-mint lines, E128. The sheet of a kit without the hot child's parent seed gives inputs for a card of the same wallet with no hot child. It left out `--hot-cold-seed`, which an ordinary seed can need too, and the run was then refused.
+
+## E188 (erratum): where plates go in a set made with a root
+
+§5c *Extra plates*, §7 `create` *Root mode: kits*, §5f `--held`. A later card given `--root-letters` now sends each extra plate to the extras' place, as a `--root` run does. In both, the two texts on storing and on a loss name the root plate. `--held` and its page now say that a root's plate at hand counts as a plate of every seed that root made, and what counts for the hot seat; the page also names what prints the words that a sweep asks for.
+
+## E190 (erratum): a height and a date that change places
+
+§16 item 2. On a card with a step in blocks and a step in seconds, a path with a height and one with a date can open in the other order from some epoch on. `create` and `upgrade` now compare the two at 600 seconds a block and warn. The exit status does not change.
+
+## E191 (erratum): the shape without a cold owner key
+
+§5c. On a card of several shapes the warning now names the shape of the hot seat; it said that the set has no cold owner key.
+
+## E192 (erratum): `ms encode` for a seed in another list
+
+§5c. The line that mints an ms1 plate now names the word list of a seed given in the run, where it is not English.
+
+## E193 (erratum): five texts beside these
+
+§5c, §7 re-mint lines. The line of the hot child's ms1 plate says where the words are when the run does not print them. The page "The offline computer" names the one input that ends by itself. The re-mint sheet names the commit beside the version, as `mr --version` does. A key plate of a version or type that this release does not read is no longer called "not a valid mk1 plate"; one that contradicts itself still is. The `mk encode` lines need `mk` 0.24.0 or later: README, CHANGELOG and manual say so.
+
 ## E138 (erratum): the API's input weight of a member without a witness
 
 API §3.13. `api::input_weights` left out the 1 WU that an input without a witness weighs beside an input with one (BIP 144: its witness is written as an item count of 0), and that Bitcoin Core counts for every input. So the figure of a `pkh`, `sh(multi)` or `sh(sortedmulti)` member was 1 WU below the input's weight when its signatures had their full size. Found by comparing with 330 signed inputs on regtest; every other kind of member was right. What `mr` prints does not change.

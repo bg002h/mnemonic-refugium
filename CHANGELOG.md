@@ -4,6 +4,7 @@
 
 **Key plates (`mk1`) made by earlier releases do not read any more, and earlier releases do not read the new ones.** The
 key card format has a new version. Cut the plates of a test wallet again with the lines of a new `mr create`.
+The `mk encode` lines need `mk` 0.24.0 or later.
 
 What guards money:
 
@@ -76,6 +77,8 @@ What guards money:
   weight of each input. With `sendall`, Bitcoin Core takes such an input for a smaller one, and the sweep paid a lower
   fee rate than the one you typed. All other paths keep `sendall`. For a taproot wallet with a script path step (3) also
   says how to raise the fee of a sweep that waits.
+- The creator's kit notes say to move the coins once a year. In a set made with a root, they also say how to make the
+  wallets of later epochs without `mr`, and name the extras' place for the extra plate of a later card.
 - `mr root` and `mr-sitting` ask for new rolls, flips or pills for every root, seed and password, and `mr-sitting` refuses
   draws that were already used for another one in the same sitting. If you made two of them from the same draws, treat
   both as known to whoever finds one: make new ones and move the funds.

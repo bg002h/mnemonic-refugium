@@ -64,7 +64,7 @@ pub struct LostOrStolenArgs {
         value_name = "seats",
         num_args = 1..,
         action = clap::ArgAction::Append,
-        help = "The seats whose seeds you hold now, as a plate or on a signer of yours (@<i>,@<j>, seats of the positional card), or none. Reads every value up to the next flag, and may be repeated"
+        help = "The seats whose seeds you hold now, as a plate or on a signer of yours (@<i>,@<j>, seats of the positional card; the hot seat: its device, its own ms1 plate, or its parent seed), or none. A root's plate that you still have, with its passphrase if it has one, counts as a plate of every seed that root made. Reads every value up to the next flag, and may be repeated"
     )]
     pub held: Vec<String>,
     /// The tip's block height (`blocks` in your node's `bitcoin-cli

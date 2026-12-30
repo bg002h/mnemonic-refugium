@@ -1384,6 +1384,22 @@ pub const E_AND_S: &str = "E and S: the epoch and slot of a member that holds fu
 /// whose kit notes print AT53.
 pub const AT72: &str = "Yearly: run `mr export` with every card of this set, retired ones included, run its scans, and move any late deposit to the live card";
 
+/// The creator's yearly move (spec §5f *Kit notes*): a fixed line on paper,
+/// no reminder. `net` is the card's network, `shapes` how many shapes it has.
+pub fn yearly_move(net: crate::Network, shapes: usize) -> String {
+    let (shape, each) = if shapes > 1 {
+        (
+            " --shape K",
+            format!("once for each shape K from 0 to {} ", shapes - 1),
+        )
+    } else {
+        ("", String::new())
+    };
+    format!(
+        "Yearly: move your coins before an heir or a co-signer can spend them without you; `mr` does not remind you. Run `mr current MR1_CARD{shape} --network {net} --height H --time T --lead 2y` {each}with this card, until a successor card replaces it (an addendum does not: its own kit notes have this line where it needs one); H and T are the tip's `blocks` and `mediantime` from `bitcoin-cli getblockchaininfo`. Send every coin of this card at an older epoch than the one it names to a new address of that epoch (`mr address`). Where it says that a path opens so many blocks or days after each deposit, send each coin to a new address before half of that time has passed"
+    )
+}
+
 /// §5f *Kit notes*, AT52: in each kit whose role is `cosigner`; `creator`
 /// the first `creator` role's name, `heirs` each `heir` role's name in
 /// `--role` order (none: the second sentence is left out).
