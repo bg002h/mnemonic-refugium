@@ -394,6 +394,8 @@ mod sec_export_shape0;
 mod sec_export_shapek;
 #[path = "sec_tl_mtp.rs"]
 mod sec_tl_mtp;
+#[path = "short_path_plates.rs"]
+mod short_path_plates;
 #[path = "ssv_items.rs"]
 mod ssv_items;
 #[path = "stdio_contract.rs"]

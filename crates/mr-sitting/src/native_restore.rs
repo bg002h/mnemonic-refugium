@@ -786,6 +786,51 @@ pub(crate) mod tests {
             .collect()
     }
 
+    /// A key plate whose path is in the short form of mk1 restores as the
+    /// long one does: both long, both short, and one of each.
+    #[test]
+    fn sitting_restore_reads_short_plates() {
+        let (m, _) = crate::creator_verify::tests::fixture();
+        let public: Vec<String> = serde_json::from_value(m["public_records"].clone()).unwrap();
+        let long = plates_naming(&m, |t, _| t);
+        let short: Vec<String> = long
+            .iter()
+            .map(|p| {
+                let (binding, strings) = p.split_once('=').unwrap();
+                let strings: Vec<&str> = strings.split(' ').collect();
+                let mut card = mk_codec::decode(&strings).unwrap();
+                card.short_path = true;
+                let again = mk_codec::encode(&card).unwrap().join(" ");
+                assert_ne!(again, strings.join(" "));
+                format!("{binding}={again}")
+            })
+            .collect();
+        let one_of_each = vec![long[0].clone(), short[1].clone()];
+        for plates in [&long, &short, &one_of_each] {
+            let mut lines: Vec<String> = public
+                .iter()
+                .filter(|s| s.starts_with("mr1"))
+                .cloned()
+                .collect();
+            for p in plates {
+                let (_, strings) = p.split_once('=').unwrap();
+                lines.extend(strings.split(' ').map(str::to_owned));
+            }
+            let s = crate::sheet::scanner_batch(&lines.join("\n")).unwrap();
+            let got = recover(&s, Network::Signet, |p| match p {
+                Prompt::SeatCheck { seat, set } => Ok(Zeroizing::new(
+                    public
+                        .iter()
+                        .find(|s| s.starts_with(&format!("--seat-check {set}:@{seat}=")))
+                        .unwrap()
+                        .clone(),
+                )),
+                other => pass(other),
+            });
+            assert_eq!(got.map(|r| r.warning), Ok(None), "{plates:?}");
+        }
+    }
+
     /// Restore judges the wallet that all keys make by the plates as they
     /// were read: right in silence, no wallet named with a warning, and
     /// another wallet named with a stop that has no override.

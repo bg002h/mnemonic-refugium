@@ -3669,12 +3669,10 @@ fn jfm_export_member_xpub_text_note() {
     code(&o, 0);
     has(
         &o,
-        &format!(
-            "the descriptor's xpub text is the card's form (depth and parent fingerprint of no device's key): it will not match a device's or an mk1 plate's xpub text; compare seat checks: @0 {}, @1 {}",
-            fx.sc(0),
-            fx.sc(1)
-        ),
+        &format!("compare seat checks: @0 {}, @1 {}", fx.sc(0), fx.sc(1)),
     );
+    // The plates state the parent fingerprint, so the xpubs are theirs.
+    lacks(&o, "will not match");
 }
 
 #[cfg(unix)]
