@@ -59,9 +59,10 @@ What guards money:
   with more than one shape, run it again, and run the command of every such line.
 - **The lines that explain a seeds prompt say how to give a seed with a passphrase** (`--passphrase-stdin N`): under the
   commands of `mr lost-or-stolen`, in the kit notes and on the pages "For a co-signer" and "An heir finds a chain in the
-  kit". Kit notes and pages printed by an earlier release do not say it: print them again, or write on them "a seed with
-  a passphrase adds `--passphrase-stdin N`, N its position among the seeds typed, and its passphrase on the line after
-  the empty line that ends the seeds".
+  kit", on the "letter typed, not checked against a seed" lines and the seat-check step that `mr create` and
+  `mr upgrade` print, and on the commands of `mr upgrade`'s sweep. Kit notes, pages and checklists printed by an earlier
+  release do not say it: print them again, or write on them "a seed with a passphrase adds `--passphrase-stdin N`, N its
+  position among the seeds typed, and its passphrase on the line after the empty line that ends the seeds".
 - **`mr` and `mr-sitting` no longer tell you to wipe a signer, or to load a seed on it, with no word about the seed that
   it holds.** They name a new or empty signer, and no other unless its own seed is backed up. Kit notes and sheets
   printed by an earlier release still have the old texts: print the kit notes again, or write on them "never wipe a

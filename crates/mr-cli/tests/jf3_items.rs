@@ -1786,7 +1786,7 @@ fn jf3_mi_no_fingerprints_check_names_record() {
     code(&o, 0);
     let so = out(&o).replace("\r\n", "\n");
     assert!(
-        so.contains("--seeds - --keys THEIR_KIT_MK1_PLATES \"THEIR_DEVICE_RECORD\" THEIR_KIT_SEAT_CHECKS` (at its seeds prompt, THEIR_SEED) at their kit before the first deposit"),
+        so.contains("--seeds - --keys THEIR_KIT_MK1_PLATES \"THEIR_DEVICE_RECORD\" THEIR_KIT_SEAT_CHECKS` (at its seeds prompt, THEIR_SEED; a seed with a passphrase adds `--passphrase-stdin N`, N its position among the seeds typed, and its passphrase on the line after the empty line that ends the seeds) at their kit before the first deposit"),
         "{so}"
     );
     assert!(!so.contains("--keys THEIR_KIT_PLATES`"), "{so}");
@@ -1798,7 +1798,7 @@ fn jf3_mi_no_fingerprints_check_names_record() {
     assert!(
         !out(&o).contains("not checked against a seed")
             || out(&o).contains(
-                "--seeds - THEIR_KIT_SEAT_CHECKS` (at its seeds prompt, THEIR_SEED) at their kit"
+                "--seeds - THEIR_KIT_SEAT_CHECKS` (at its seeds prompt, THEIR_SEED; a seed with a passphrase adds `--passphrase-stdin N`, N its position among the seeds typed, and its passphrase on the line after the empty line that ends the seeds) at their kit"
             )
     );
     assert!(!out(&o).contains("THEIR_DEVICE_RECORD"));

@@ -5685,8 +5685,9 @@ pub struct CreateLetters {
 pub fn unverified_check(network: Network, keys: Option<&str>) -> String {
     let keys = keys.map(|k| format!(" --keys {k}")).unwrap_or_default();
     format!(
-        "`mr verify {} --network {network} --seeds -{keys} THEIR_KIT_SEAT_CHECKS` (at its seeds prompt, THEIR_SEED)",
-        crate::guard::CARD_PLACEHOLDER
+        "`mr verify {} --network {network} --seeds -{keys} THEIR_KIT_SEAT_CHECKS` (at its seeds prompt, THEIR_SEED; {})",
+        crate::guard::CARD_PLACEHOLDER,
+        crate::kits::PASSPHRASE_CLAUSE
     )
 }
 
@@ -6184,8 +6185,9 @@ pub fn create_letters(seats: &[CreateSeat], inputs: &LetterInputs) -> Result<Cre
         let zero_seat = zero_unkeyed(i);
         let command = if seat_lines {
             format!(
-                "`mr verify --network {} --seeds - --seat-lines \"THEIR_KIT_SEAT_LINES\"` (at its seeds prompt, THEIR_OWN_SEED)",
-                inputs.network
+                "`mr verify --network {} --seeds - --seat-lines \"THEIR_KIT_SEAT_LINES\"` (at its seeds prompt, THEIR_OWN_SEED; {})",
+                inputs.network,
+                crate::kits::PASSPHRASE_CLAUSE
             )
         } else if zero_seat {
             // The record in the form the card declares, whatever the kit's

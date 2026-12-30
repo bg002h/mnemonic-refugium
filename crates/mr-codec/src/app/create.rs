@@ -5621,9 +5621,12 @@ fn seat_check_step(
         // `--seeds`.
         if seedless_creator { "" } else { " --seeds -" },
         if seedless_creator {
-            ""
+            String::new()
         } else {
-            " (at its seeds prompt, SEEDS)"
+            format!(
+                " (at its seeds prompt, SEEDS; {})",
+                mr_codec::kits::PASSPHRASE_CLAUSE
+            )
         },
         chain.map_or_else(String::new, |_| {
             format!(". {}", mr_codec::chain_text::NEW_SEAT_PLATES)

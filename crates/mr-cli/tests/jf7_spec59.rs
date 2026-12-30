@@ -757,7 +757,7 @@ fn jf7_r72_checklist_and_verify_ending_give_every_seat_key() {
     c13::ok(&o);
     has(
         &o,
-        "before the first deposit, compare the seat check of every seat a plate fills with that seat's holder's (`mr verify MR1_CARD --network testnet --seeds - --keys \"KEY_1\" \"KEY_2\"` (at its seeds prompt, SEEDS), given a key for every seat, prints each plate's;",
+        "before the first deposit, compare the seat check of every seat a plate fills with that seat's holder's (`mr verify MR1_CARD --network testnet --seeds - --keys \"KEY_1\" \"KEY_2\"` (at its seeds prompt, SEEDS; a seed with a passphrase adds `--passphrase-stdin N`, N its position among the seeds typed, and its passphrase on the line after the empty line that ends the seeds), given a key for every seat, prints each plate's;",
     );
     let fx = Fx::new(MULTI).untied();
     let plates: Vec<String> = (0..3).map(|i| fx.plate(i)).collect();

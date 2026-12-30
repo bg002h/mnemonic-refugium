@@ -4708,7 +4708,7 @@ fn passphrase_clause() -> String {
 }
 
 /// Spec section 18 item 10's "the clause", as the kit notes and labels print it.
-const PASSPHRASE_CLAUSE: &str = "a seed with a passphrase adds `--passphrase-stdin N`, N its position among the seeds typed, and its passphrase on the line after the empty line that ends the seeds";
+pub(crate) const PASSPHRASE_CLAUSE: &str = "a seed with a passphrase adds `--passphrase-stdin N`, N its position among the seeds typed, and its passphrase on the line after the empty line that ends the seeds";
 
 /// A sealed or executor-mode heir's seat-key lines (spec §5c *Heir card
 /// modes*): one per seat the kit's seeds fill, counted as in the one rule

@@ -925,13 +925,13 @@ fn pr31_create_typed_letter_names_seat_key_check() {
     ok(&o);
     let l = line_starting(&o, "seat 2: letter C typed, not checked against a seed");
     assert!(
-        l.ends_with(": the holder of that seed must run `mr verify --network testnet --seeds - --seat-lines \"THEIR_KIT_SEAT_LINES\"` (at its seeds prompt, THEIR_OWN_SEED) at their kit before the first deposit"),
+        l.ends_with(": the holder of that seed must run `mr verify --network testnet --seeds - --seat-lines \"THEIR_KIT_SEAT_LINES\"` (at its seeds prompt, THEIR_OWN_SEED; a seed with a passphrase adds `--passphrase-stdin N`, N its position among the seeds typed, and its passphrase on the line after the empty line that ends the seeds) at their kit before the first deposit"),
         "{l}"
     );
     let l = line_starting(&o, "seat 0: letter A typed, not checked against a seed");
     assert!(
         l.contains(
-            "`mr verify MR1_CARD --network testnet --seeds - --keys THEIR_KIT_PLATES THEIR_KIT_SEAT_CHECKS` (at its seeds prompt, THEIR_SEED)"
+            "`mr verify MR1_CARD --network testnet --seeds - --keys THEIR_KIT_PLATES THEIR_KIT_SEAT_CHECKS` (at its seeds prompt, THEIR_SEED; a seed with a passphrase adds `--passphrase-stdin N`, N its position among the seeds typed, and its passphrase on the line after the empty line that ends the seeds)"
         ),
         "{l}"
     );

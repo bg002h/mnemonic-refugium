@@ -15874,7 +15874,10 @@ the header cleaner than a must-be-0 flag would. With it goes
   ("heirs carol and erin", "heirs carol, erin and fay") (mr-batch-2
   item (2), errata E60 item 2: JF8 C re-check r3 N-1's clause; such an
   heir's kit holds no card, so the command, followed there, is a usage
-  error, exit 2). **On a card without the Fingerprints TLV**
+  error, exit 2). The line's prompt says how a seed with a passphrase
+  is given (errata E195), in this form "(at its seeds prompt,
+  THEIR_SEED; a seed with a passphrase adds `--passphrase-stdin N`, N its position among the seeds typed, and its passphrase on the line after the empty line that ends the seeds)" and in the
+  seat-line form the same after THEIR_OWN_SEED. **On a card without the Fingerprints TLV**
   (`--no-fingerprints`) a wrong typed letter cannot be corrected at
   recovery, since seating step (e) needs the TLV (below), so there
   `create` and `upgrade` **refuse** every seat whose letter no given seed
@@ -18063,7 +18066,9 @@ the header cleaner than a must-be-0 flag would. With it goes
     card with fingerprints the kit notes had given no value and the
     checklist no comparison, so every checklist run had passed while the
     heir's path was lost; a sealed or executor-mode heir's `--seat-lines`
-    pass refuses such a key). On a `--no-fingerprints` card, rule (e)
+    pass refuses such a key). When the step's command takes `--seeds`,
+    its prompt reads "(at its seeds prompt, SEEDS; a seed with a passphrase adds `--passphrase-stdin N`, N its position among the seeds typed, and its passphrase on the line after the empty line that ends the seeds)"
+    (errata E195). On a `--no-fingerprints` card, rule (e)
     (fingerprint over letter, above) cannot apply, so a seat the card
     gives a wrong letter (minted from a wrong `--seat-map`) takes no seed
     of its holder; the notes of each co-signer's and heir's kit that holds
@@ -26812,7 +26817,8 @@ Every refusal below names its override flag and prints why it exists.
   counting as filled when the run was given its parent or its child, as in
   the kit notes, so a seat those seeds fill takes no value; when the run
   was given seeds, the lines add `--seeds SEEDS` (SEEDS the seeds you gave
-  this run), so those seats are filled by their seeds, and, when an
+  this run), each such line's prompt reading "(at its seeds prompt, SEEDS;
+  a seed with a passphrase adds `--passphrase-stdin N`, N its position among the seeds typed, and its passphrase on the line after the empty line that ends the seeds)" (errata E195), so those seats are filled by their seeds, and, when an
   unkeyed seat the run's seeds fill has no fingerprint other than
   `00000000` on the card, `--keys` reads
   `--keys MK1_PLATES "SEAT_RECORD_1" …`, glossed "SEAT_RECORD_1 and so

@@ -294,7 +294,7 @@ fn jf8_c_r1_i1_one_line_for_two_kits_says_when_to_leave_keys_out() {
     let card = c13::card_strings(&o);
     let l = typed_line(&o, 0);
     assert!(
-        l.contains("--keys THEIR_KIT_PLATES THEIR_KIT_SEAT_CHECKS` (at its seeds prompt, THEIR_SEED), leaving `--keys` out when their kit holds no plate and no value, at their kit before the first deposit"),
+        l.contains("--keys THEIR_KIT_PLATES THEIR_KIT_SEAT_CHECKS` (at its seeds prompt, THEIR_SEED; a seed with a passphrase adds `--passphrase-stdin N`, N its position among the seeds typed, and its passphrase on the line after the empty line that ends the seeds), leaving `--keys` out when their kit holds no plate and no value, at their kit before the first deposit"),
         "{l}"
     );
     // bob: his plates and values after `--keys`.

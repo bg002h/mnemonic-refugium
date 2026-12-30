@@ -17,7 +17,7 @@ const T: i64 = 1_900_000_000;
 /// The passphrase of the passphrase seeds here.
 const PP: &str = "correct horse";
 
-/// The words E_AND_S and the newer-card lines say of a seed with a
+/// The words the lines that explain a seeds prompt say of a seed with a
 /// passphrase (errata E195).
 const PP_WORDS: &str = "a seed with a passphrase adds `--passphrase-stdin N`, N its position among the seeds typed, and its passphrase on the line after the empty line that ends the seeds";
 
@@ -598,6 +598,11 @@ fn e195_sweep_command_with_a_passphrase_seed() {
 
 /// N's shapes with carol's seed at @2 a passphrase seed, `extra` appended.
 fn pp_first(extra: &[&str]) -> Made {
+    pp_card(extra, ["alice=creator:B", "bob=heir:D", "carol=cosigner:C"])
+}
+
+/// [`pp_first`]'s card with `kit_roles`.
+fn pp_card(extra: &[&str], kit_roles: [&str; 3]) -> Made {
     let mut a = s(&[
         "--shapes",
         &shapes(&N_BLOCKS),
@@ -610,11 +615,7 @@ fn pp_first(extra: &[&str]) -> Made {
         key('D', 1, 0),
         format!("@2={}", record_at(&pp_seed(2), 2, 0)),
     ]);
-    a.extend(roles(&[
-        "alice=creator:B",
-        "bob=heir:D",
-        "carol=cosigner:C",
-    ]));
+    a.extend(roles(&kit_roles));
     a.push("--hot-cold-seed".to_owned());
     a.extend(s(extra));
     create(&a)
@@ -789,6 +790,167 @@ fn e195_heir_chain_page_names_the_passphrase() {
         &page,
         &format!("YOUR_SEED your seed's words or its ms1 plate ({PP_WORDS}) and KIT_PLATES"),
     );
+}
+
+/// Seat @2's "typed, not checked against a seed" line.
+fn typed_line(m: &Made) -> String {
+    m.stdout
+        .lines()
+        .chain(m.stderr.lines())
+        .map(str::trim)
+        .find(|l| {
+            l.starts_with("seat 2: letter C ") && l.contains("typed, not checked against a seed")
+        })
+        .unwrap_or_else(|| panic!("no typed line:\n{}\n{}", m.stdout, m.stderr))
+        .to_owned()
+}
+
+/// `w`, a printed command filled in for a passphrase seed given first: as
+/// printed it fails; with the passphrase given as [`PP_WORDS`] say, it
+/// runs, and that run's output is returned.
+fn as_printed_then_with_the_passphrase(w: &[String]) -> Output {
+    let o = crate::seeds_stdin::run(w, "");
+    exit(&o, 1);
+    holds(&err(&o), "no passphrase was given");
+    with_the_passphrase(w)
+}
+
+/// `w` with `--passphrase-stdin 1` and its passphrase: it runs.
+fn with_the_passphrase(w: &[String]) -> Output {
+    let mut w = w.to_vec();
+    let at = w
+        .iter()
+        .position(|x| x == "--keys" || x == "--seat-lines")
+        .expect("--keys or --seat-lines");
+    w.splice(at..at, s(&["--passphrase-stdin", "1"]));
+    let o = crate::seeds_stdin::run(&w, &format!("{PP}\n"));
+    exit(&o, 0);
+    o
+}
+
+#[test]
+fn e195_unchecked_seat_check_with_a_passphrase_seed() {
+    let n = pp_first(&[]);
+    let line = typed_line(&n);
+    holds(
+        &line,
+        &format!("(at its seeds prompt, THEIR_SEED; {PP_WORDS}) at their kit before"),
+    );
+    let o = as_printed_then_with_the_passphrase(&fill(
+        &span_args(&line, "mr verify "),
+        &[
+            ("MR1_CARD", n.strings.clone()),
+            ("THEIR_KIT_PLATES", vec![n.plate(0), n.plate(1)]),
+            ("THEIR_KIT_SEAT_CHECKS", check_args(&n.seat_checks("carol"))),
+            ("THEIR_SEED", vec![pp_seed(2).words_text().to_string()]),
+        ],
+    ));
+    holds(&all(&o), "verify: passed");
+}
+
+#[test]
+fn e195_unchecked_seat_lines_check_with_a_passphrase_seed() {
+    // Carol's card is sealed: her check reads the seat-key lines, no card.
+    let n = pp_card(&[], ["alice=creator:B", "bob=cosigner:D", "carol=heir:C"]);
+    let line = typed_line(&n);
+    holds(
+        &line,
+        &format!("(at its seeds prompt, THEIR_OWN_SEED; {PP_WORDS}) at their kit before"),
+    );
+    let seat_lines: Vec<String> = n
+        .kit("carol")
+        .iter()
+        .map(|l| l.trim().to_owned())
+        .filter(|l| l.starts_with("seat key: "))
+        .collect();
+    assert!(!seat_lines.is_empty(), "{}", n.stdout);
+    let o = as_printed_then_with_the_passphrase(&fill(
+        &span_args(&line, "mr verify "),
+        &[
+            ("THEIR_KIT_SEAT_LINES", vec![seat_lines.join("\n")]),
+            ("THEIR_OWN_SEED", vec![pp_seed(2).words_text().to_string()]),
+        ],
+    ));
+    holds(&all(&o), "verify: passed");
+}
+
+/// An `upgrade` whose seat @0 seed has a passphrase and whose (0, 0) lock
+/// is past: the output, the two seeds' words and the two extra plates.
+fn pp_upgrade() -> (Output, Vec<String>, Vec<String>) {
+    use crate::m11_common::seeds_arg;
+    use crate::m13b_common::{Recipe, Up};
+    let mut u = Up::new("wsh(or_d(pk(@0),and_v(v:pkh(@1),after(900000))))");
+    u.seed_over
+        .insert(0, Recipe::of(0, mr_codec::seeds::SeedLanguage::English, PP));
+    let seeds = seeds_arg(&[&u.owners[0], &u.owners[1]]);
+    let o = u
+        .with(&["--seeds", &seeds, "--passphrase", "1=-"])
+        .run_in(&format!("{PP}\n{PP}\n"));
+    exit(&o, 0);
+    let plates: Vec<String> = out_lines(&o)
+        .iter()
+        .filter_map(|l| l.strip_prefix("extra plate for seat @")?.split('`').nth(1))
+        .map(plate_of)
+        .collect();
+    assert_eq!(plates.len(), 2, "{}", all(&o));
+    let words = seeds.split(',').map(str::to_owned).collect();
+    (o, words, plates)
+}
+
+/// The one line of `o` that holds both `mark` and a `mr {verb}` command,
+/// and that command filled in.
+fn upgrade_command(
+    o: &Output,
+    mark: &str,
+    verb: &str,
+    words: &[String],
+    plates: &[String],
+) -> (String, Vec<String>) {
+    let line = out_lines(o)
+        .into_iter()
+        .find(|l| l.contains(mark) && l.contains(&format!("`mr {verb} ")))
+        .unwrap_or_else(|| panic!("no {mark:?} line:\n{}", all(o)));
+    let w = fill(
+        &span_args(&line, &format!("mr {verb} ")),
+        &[
+            ("MR1_CARD", crate::m13a_common::card_strings(o)),
+            ("SEEDS", words.to_vec()),
+            (
+                "E",
+                // Epoch 0 is past its deadline: `address` receives at 2.
+                vec![if verb == "address" { "2" } else { "0" }.to_owned()],
+            ),
+            ("I", vec!["0".to_owned()]),
+            ("MK1_PLATES", plates.to_vec()),
+            ("KEY_1", vec![plates[0].clone()]),
+            ("KEY_2", vec![plates[1].clone()]),
+        ],
+    );
+    (line, w)
+}
+
+#[test]
+fn e195_upgrade_sweep_lines_with_a_passphrase_seed() {
+    let (o, words, plates) = pp_upgrade();
+    let prompt = format!("(at its seeds prompt, SEEDS; {PP_WORDS})");
+    let (line, address) = upgrade_command(&o, "(2) ", "address", &words, &plates);
+    holds(&line, &prompt);
+    as_printed_then_with_the_passphrase(&address);
+    // `member` reads the plates and checks no seed against them: it also
+    // runs without the passphrase.
+    let (line, member) = upgrade_command(&o, "(3) ", "member", &words, &plates);
+    holds(&line, &prompt);
+    with_the_passphrase(&member);
+}
+
+#[test]
+fn e195_seat_check_step_with_a_passphrase_seed() {
+    let (o, words, plates) = pp_upgrade();
+    let mark = "compare the seat check of every seat a plate fills";
+    let (line, verify) = upgrade_command(&o, mark, "verify", &words, &plates);
+    holds(&line, &format!("(at its seeds prompt, SEEDS; {PP_WORDS})"));
+    let v = as_printed_then_with_the_passphrase(&verify);
+    holds(&all(&v), "verify: passed");
 }
 
 #[test]

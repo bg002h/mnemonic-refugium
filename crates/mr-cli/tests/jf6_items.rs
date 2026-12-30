@@ -2101,7 +2101,7 @@ fn jf6_s50_1_kit_notes_no_value_for_a_held_hot_seat() {
 }
 
 /// Spec §5c L10165: the closing checklist's seat-check step.
-const SEAT_CHECK_STEP: &str = "  - before the first deposit, compare the seat check of every seat a plate fills with that seat's holder's (`mr verify MR1_CARD --network testnet --seeds - --keys \"KEY_1\" \"KEY_2\"` (at its seeds prompt, SEEDS), given a key for every seat, prints each plate's; a holder reads their own on their seed's line of the `mr verify` run with their own seed that their kit names, or, for a seed with a passphrase left out of that run, on their device record's line (\"record K → seat @I, sc:X\"); never keep your own seat's value beside your seed: with the seed it tests the passphrase)";
+const SEAT_CHECK_STEP: &str = "  - before the first deposit, compare the seat check of every seat a plate fills with that seat's holder's (`mr verify MR1_CARD --network testnet --seeds - --keys \"KEY_1\" \"KEY_2\"` (at its seeds prompt, SEEDS; a seed with a passphrase adds `--passphrase-stdin N`, N its position among the seeds typed, and its passphrase on the line after the empty line that ends the seeds), given a key for every seat, prints each plate's; a holder reads their own on their seed's line of the `mr verify` run with their own seed that their kit names, or, for a seed with a passphrase left out of that run, on their device record's line (\"record K → seat @I, sc:X\"); never keep your own seat's value beside your seed: with the seed it tests the passphrase)";
 
 /// Spec §6, fold I FI-8 (§7 `create` *Root mode: day-0 checks*): the
 /// signer-screen line, once per shape (one shape here), last in a run

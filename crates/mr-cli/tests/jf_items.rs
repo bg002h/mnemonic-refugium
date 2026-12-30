@@ -3045,7 +3045,7 @@ fn jf9_printed_mr_commands_name_network() {
         "choose your receiving epoch with `mr current MR1_CARD --network testnet --height HEIGHT --time TIME --lead LEAD`, HEIGHT and TIME the chain tip's and LEAD your lead",
         // alice's kit holds every seed and so no plate: no `--keys`
         // (review JF8-C r1 I-1).
-        "the holder of that seed must run `mr verify MR1_CARD --network testnet --seeds - THEIR_KIT_SEAT_CHECKS` (at its seeds prompt, THEIR_SEED) at their kit",
+        "the holder of that seed must run `mr verify MR1_CARD --network testnet --seeds - THEIR_KIT_SEAT_CHECKS` (at its seeds prompt, THEIR_SEED; a seed with a passphrase adds `--passphrase-stdin N`, N its position among the seeds typed, and its passphrase on the line after the empty line that ends the seeds) at their kit",
     ] {
         assert!(a.contains(want), "no {want:?} in:\n{a}");
     }
