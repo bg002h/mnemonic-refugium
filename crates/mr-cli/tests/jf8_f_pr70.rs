@@ -73,12 +73,9 @@ pub fn xpub_of(seed: &Seed, path: &DerivationPath) -> Xpub {
 pub fn md1_with(u: &Up, keys: &[(u8, Xpub)], fps: &[(u8, Option<Fingerprint>)]) -> Vec<String> {
     let mut d = u.descriptor();
     for (i, x) in keys {
-        let mut b = [0u8; 65];
-        b[..32].copy_from_slice(x.chain_code.as_bytes());
-        b[32..].copy_from_slice(&x.public_key.serialize());
         let mut v = d.tlv.pubkeys.clone().unwrap_or_default();
         v.retain(|(j, _)| j != i);
-        v.push((*i, b));
+        v.push((*i, md_codec::AccountKey::from_xpub(x)));
         v.sort_by_key(|(j, _)| *j);
         d.tlv.pubkeys = Some(v);
     }
@@ -99,14 +96,9 @@ pub fn md1_with(u: &Up, keys: &[(u8, Xpub)], fps: &[(u8, Option<Fingerprint>)]) 
 /// funded wallet the md1 describes.
 pub fn witness_of(u: &Up, keys: &[(u8, Xpub)]) -> String {
     let mut d = u.keyed_descriptor();
-    let pks: Vec<(u8, [u8; 65])> = keys
+    let pks: Vec<(u8, md_codec::AccountKey)> = keys
         .iter()
-        .map(|(i, x)| {
-            let mut b = [0u8; 65];
-            b[..32].copy_from_slice(x.chain_code.as_bytes());
-            b[32..].copy_from_slice(&x.public_key.serialize());
-            (*i, b)
-        })
+        .map(|(i, x)| (*i, md_codec::AccountKey::from_xpub(x)))
         .collect();
     d.tlv.pubkeys = Some(pks);
     md_codec::to_miniscript::to_miniscript_descriptor_with_network(

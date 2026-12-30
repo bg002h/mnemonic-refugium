@@ -1482,10 +1482,7 @@ impl SeatCase {
             fps.push((i as u8, seed.master_fingerprint().to_bytes()));
             if self.keyed.contains(&(i as u8)) {
                 let x = seed.xpub_at(&paths[i], self.network)?;
-                let mut b = [0u8; 65];
-                b[..32].copy_from_slice(x.chain_code.as_bytes());
-                b[32..].copy_from_slice(&x.public_key.serialize());
-                pks.push((i as u8, b));
+                pks.push((i as u8, md_codec::AccountKey::from_xpub(&x)));
             }
         }
         if self.fingerprints {

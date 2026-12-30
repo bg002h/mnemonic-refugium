@@ -376,10 +376,7 @@ fn keyed_first_shape(strings: &[String], records: &[String]) -> Vec<String> {
     let entry = |record: &str| {
         let (_, body) = record.split_once('=').unwrap();
         let xpub = mr_codec::plates::parse_record(1, body).unwrap().xpub;
-        let mut entry = [0; 65];
-        entry[..32].copy_from_slice(&xpub.chain_code.to_bytes());
-        entry[32..].copy_from_slice(&xpub.public_key.serialize());
-        entry
+        md_codec::AccountKey::from_xpub(&xpub)
     };
     shapes[0].tlv.pubkeys = Some(vec![(0, entry(&records[0])), (1, entry(&records[1]))]);
     // A seat's entry stands in every shape that uses it: the second shape's

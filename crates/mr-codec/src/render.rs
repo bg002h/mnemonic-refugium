@@ -83,7 +83,7 @@ pub fn template_liana_xpub(template: &Descriptor, network: Network) -> Result<Op
             .map(|(_, b)| b)
             .ok_or(Error::Md(format!("missing pubkey for @{i}")))?;
         let mut pk = [0u8; 33];
-        pk.copy_from_slice(&bytes[32..]);
+        pk.copy_from_slice(&bytes.key[32..]);
         leaf.push(pk);
     }
     Ok(Some(md_codec::nums::liana_unspendable_xpub(
@@ -153,14 +153,13 @@ pub fn renderable_tree(member: &Member) -> Result<&Node, Error> {
 /// refuses to derive with any `@N` unkeyed (`MissingPubkey`). Refuses what
 /// [`renderable_tree`] refuses.
 ///
-/// **The xpubs in these descriptors are derivation-correct but not for signer
-/// registration.** A Pubkeys TLV entry carries only the 33-byte key and the
-/// chain code, so each card xpub is serialised as md-codec assembles it:
-/// depth and child number from its origin, **parent fingerprint 0**. Every
-/// address, script and derivation is right, and Core imports the
+/// **These descriptors are not for signer registration.** Each xpub is written
+/// with depth and child number from its origin and with the parent
+/// fingerprint of its Pubkeys TLV entry, which is 0 where nobody stated it.
+/// Every address, script and derivation is right, and Core imports the
 /// descriptors, but a signer that compares whole serialised xpubs (Ledger,
-/// BitBox02) does not recognise such a key as its own. Registration goes
-/// through [`bip388_policy`] with the seated xpubs.
+/// BitBox02) does not recognise a key with parent fingerprint 0 as its own.
+/// Registration goes through [`bip388_policy`] with the seated xpubs.
 pub fn render_member(
     template: &Descriptor,
     member: &Member,
@@ -284,7 +283,7 @@ pub fn renumber_member(
     };
     let fingerprints = remap_tlv(&template.tlv.fingerprints);
     let pubkeys = template.tlv.pubkeys.as_ref().map(|v| {
-        let mut out: Vec<(u8, [u8; 65])> = v
+        let mut out: Vec<(u8, md_codec::AccountKey)> = v
             .iter()
             .filter(|(i, _)| order.contains(i))
             .map(|(i, b)| (pos(*i), *b))
@@ -1000,11 +999,11 @@ impl CardKey {
             })
             .collect();
         let mut chain_code = [0u8; 32];
-        chain_code.copy_from_slice(&bytes[..32]);
+        chain_code.copy_from_slice(&bytes.key[..32]);
         Ok(CardKey {
             idx: k.idx,
             path,
-            public_key: bitcoin::secp256k1::PublicKey::from_slice(&bytes[32..])
+            public_key: bitcoin::secp256k1::PublicKey::from_slice(&bytes.key[32..])
                 .map_err(|e| Error::Md(e.to_string()))?,
             chain_code,
             fingerprint: k.fingerprint.map(Fingerprint::from),

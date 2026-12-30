@@ -4,9 +4,9 @@
 //! some seat: its last line names those seats.
 
 use crate::fj1_common::{
-    Cmd, DEVICE, Made, N_ROLES, NET, NO_SEAT, a, a_args, child, create, fp, hand, has_line, key,
-    lacks, made_from, ms1, n, np, path, plate_of, rec, record_at, record_of, roles, s, seed,
-    shapes, sheet_value, swap, ties_of, tip, uk, word1, words, x, xpub_bytes, xpub_of,
+    Cmd, DEVICE, Made, N_ROLES, NET, NO_SEAT, a, a_args, account_key, child, create, fp, hand,
+    has_line, key, lacks, made_from, ms1, n, np, path, plate_of, rec, record_at, record_of, roles,
+    s, seed, shapes, sheet_value, swap, ties_of, tip, uk, word1, words, x, xpub_of,
 };
 use crate::m11_common::{Fx, all, args, code, err, mr, out, scratch};
 use crate::m12_common::MULTI;
@@ -264,7 +264,7 @@ fn next_of_uk(
     d.tlv.pubkeys = keyed.then(|| {
         at().map(|(i, s)| {
             let r = if i == 2 { round } else { 0 };
-            (i, xpub_bytes(&record_of(s, &path(i, r), NET)))
+            (i, account_key(&record_of(s, &path(i, r), NET)))
         })
         .collect()
     });
@@ -645,7 +645,7 @@ fn upgraded(template: &str, seats: [(&str, [u8; 4]); 3], fps: bool, extra: &[&st
     let mut d = c6::with_decl(&c6::raw_keyless(template), decl);
     let at = || seats.iter().zip(0u8..);
     d.tlv.fingerprints = fps.then(|| at().map(|((_, f), i)| (i, *f)).collect());
-    d.tlv.pubkeys = Some(at().map(|((r, _), i)| (i, xpub_bytes(r))).collect());
+    d.tlv.pubkeys = Some(at().map(|((r, _), i)| (i, account_key(r))).collect());
     let mut v = s(&["upgrade"]);
     v.extend(mr_codec::card::md1_card(&d).expect("md1 card").strings);
     v.extend(s(&[
@@ -767,7 +767,7 @@ fn partly_keyed_with(c: &mr_codec::seeds::Seed, shared: bool, fps: bool) -> Made
     d.tlv.fingerprints = fps.then(|| (0u8..).zip(owners).collect());
     let b = record_of(&seed('B', 0), &path(u8::from(shared), 0), NET);
     let c = record_of(c, &path(1, 0), NET);
-    d.tlv.pubkeys = Some(vec![(0, xpub_bytes(&b)), (1, xpub_bytes(&c))]);
+    d.tlv.pubkeys = Some(vec![(0, account_key(&b)), (1, account_key(&c))]);
     let letters = crate::fj1_common::letter_values(&['B', 'C', 'F']);
     let mut h = Fx::new(template).header(&d, &letters);
     h.path_convention = !shared;
@@ -1830,7 +1830,7 @@ fn verify_chain_swapped_binding_refused_as_alone() {
         let mut d = c6::with_decl(&c6::raw_keyless(template), decl);
         let at_one = record_of(&seed('B', 0), &path(1, 0), NET);
         let all = [at_one, rec('C', 1, 0), rec('F', 2, 0)];
-        d.tlv.pubkeys = Some((0u8..).zip(all.iter().map(|r| xpub_bytes(r))).collect());
+        d.tlv.pubkeys = Some((0u8..).zip(all.iter().map(|r| account_key(r))).collect());
         let letters = crate::fj1_common::letter_values(&['B', 'C', 'F']);
         let mut h = Fx::new(template).header(&d, &letters);
         h.path_convention = false;

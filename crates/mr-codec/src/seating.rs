@@ -262,8 +262,7 @@ impl SeatingCard {
     }
 
     /// Card seat `i`'s Pubkeys TLV entry as an xpub at the seat's origin
-    /// (depth and child number from the path, parent fingerprint 0: the card
-    /// does not carry them), on this card's network.
+    /// (depth and child number from the path), on this card's network.
     pub fn keyed_xpub(&self, i: u8) -> Option<Xpub> {
         let x = self.seats.xpubs.get(usize::from(i)).copied().flatten()?;
         Some(Xpub {
@@ -433,7 +432,7 @@ pub struct SeatFill {
     /// What filled it.
     pub filler: Filler,
     /// The full xpub (the Pubkeys TLV's, depth and child number from the
-    /// path and parent fingerprint 0, only when nothing given matched it).
+    /// path, only when nothing given matched it).
     pub xpub: Xpub,
     /// The master fingerprint: the seed's, or the plate's origin
     /// fingerprint; never typed.
@@ -1548,10 +1547,7 @@ impl Seating {
                     .into(),
                 });
             };
-            let mut b = [0u8; 65];
-            b[..32].copy_from_slice(f.xpub.chain_code.as_bytes());
-            b[32..].copy_from_slice(&f.xpub.public_key.serialize());
-            pks.push((j as u8, b));
+            pks.push((j as u8, md_codec::AccountKey::from_xpub(&f.xpub)));
         }
         out.tlv.pubkeys = Some(pks);
         // A seed seated by candidacy (`export`, spec L6358) has another

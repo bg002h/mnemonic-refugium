@@ -6,6 +6,10 @@
 key card format has a new version. Cut the plates of a test wallet again with the lines of a new `mr create`.
 The `mk encode` lines need `mk` 0.24.0 or later.
 
+**`mr1` cards that hold keys, made by earlier releases, do not read any more, and earlier releases do not read the new
+ones.** The card now states the parent fingerprint of each key it was given, so the wallet card (`md1`) it stands for gives
+back the xpub of the signer. Make such a card again with `mr upgrade` from the new `md1`. Cards without keys do not change.
+
 What guards money:
 
 - **A key plate now names the wallet that it was made for, or no wallet.** Before, it carried four bytes of the template,

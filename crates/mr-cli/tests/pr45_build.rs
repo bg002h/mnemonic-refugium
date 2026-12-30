@@ -2855,8 +2855,7 @@ fn pr45_record_run_upgrade_md1_key_other_path_text() {
     let mut d = up.descriptor();
     let pks = d.tlv.pubkeys.as_mut().expect("pubkeys");
     let e = pks.iter_mut().find(|(i, _)| *i == 1).expect("seat 1");
-    e.1[..32].copy_from_slice(x.chain_code.as_bytes());
-    e.1[32..].copy_from_slice(&x.public_key.serialize());
+    e.1 = md_codec::AccountKey::from_xpub(&x);
     let bad = m13b_common::md1_strings(&d);
     let good = up.md1();
     let at = args.iter().position(|s| *s == good[0]).expect("md1");

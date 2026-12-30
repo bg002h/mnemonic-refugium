@@ -104,11 +104,14 @@ pub fn shape_tie(
     key: &dyn Fn(u8) -> Option<Xpub>,
 ) -> Result<ShapeTie, Error> {
     let own = d.tlv.pubkeys.clone().unwrap_or_default();
-    let mut keys: Vec<(u8, [u8; 65])> = Vec::with_capacity(seats.len());
+    let mut keys: Vec<(u8, md_codec::AccountKey)> = Vec::with_capacity(seats.len());
     for (j, &seat) in seats.iter().enumerate() {
         let j = j as u8;
         let of_card = own.iter().find(|(i, _)| *i == j).map(|(_, b)| *b);
-        let Some(b) = key(seat).map(|x| key_bytes(&x)).or(of_card) else {
+        let Some(b) = key(seat)
+            .map(|x| md_codec::AccountKey::from_xpub(&x))
+            .or(of_card)
+        else {
             return Ok(ShapeTie::KeyMissing(seat));
         };
         keys.push((j, b));

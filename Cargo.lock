@@ -702,6 +702,7 @@ dependencies = [
  "getrandom",
  "image",
  "libc",
+ "md-codec",
  "mk-codec",
  "mr-cli",
  "mr-codec",

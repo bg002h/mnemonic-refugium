@@ -696,8 +696,8 @@ pub fn hot_seat_check(
     )))
 }
 
-/// Whether two xpubs are one key (its public key and chain code; depth and
-/// parent fingerprint are not part of an md1's Pubkeys TLV).
+/// Whether two xpubs are one key (its public key and chain code: depth and
+/// parent fingerprint do not enter).
 pub fn same_key(a: &Xpub, b: &Xpub) -> bool {
     a.public_key == b.public_key && a.chain_code == b.chain_code
 }

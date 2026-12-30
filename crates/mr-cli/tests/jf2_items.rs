@@ -736,8 +736,7 @@ fn jf2_3_upgrade_md1_key_other_path() {
     let mut d = up.descriptor();
     let pks = d.tlv.pubkeys.as_mut().expect("pubkeys");
     let e = pks.iter_mut().find(|(i, _)| *i == 1).expect("seat 1");
-    e.1[..32].copy_from_slice(x.chain_code.as_bytes());
-    e.1[32..].copy_from_slice(&x.public_key.serialize());
+    e.1 = md_codec::AccountKey::from_xpub(&x);
     let bad = m13b_common::md1_strings(&d);
     let good = up.md1();
     let mut a = up.args();
@@ -1225,6 +1224,29 @@ fn jf2_9_seeds_help_and_comma_words() {
 /// `verify --against`'s pass line when the two carry xpubs or fingerprints
 /// at different seats (spec §7 `verify`, spec PR 43).
 const ACROSS: &str = "(0, 0) matches the md1 card: the same template, and each seat's xpub where both carry one, else its fingerprint, and its origin path (the two carry xpubs or fingerprints at different seats)";
+
+/// One key is one key, whether the md1 card knows its parent fingerprint or
+/// not.
+#[test]
+fn jf2_14_against_an_md1_of_unknown_parents() {
+    let fx = Fx::new(OH).fully_keyed();
+    let made = fx.card().md1_00().unwrap().strings;
+    let strings: Vec<&str> = made.iter().map(String::as_str).collect();
+    let mut md1 = md_codec::chunk::reassemble(&strings).unwrap();
+    for (_, key) in md1.tlv.pubkeys.as_mut().unwrap() {
+        assert_ne!(key.parent_fingerprint, [0; 4]);
+        key.parent_fingerprint = [0; 4];
+    }
+    // Fingerprints for other seats than the card's: the keys are compared one by one.
+    md1.tlv.fingerprints.as_mut().unwrap().remove(0);
+    let bare = md_codec::chunk::split(&md1).unwrap().join(" ");
+    let o = mr(&args(
+        "verify",
+        &fx.strings(),
+        &["--network", "testnet", "--against", &bare],
+    ));
+    assert_eq!(o.status.code(), Some(0), "{}", err(&o));
+}
 
 #[test]
 fn jf2_14_against_keyed_and_fingerprint_forms() {

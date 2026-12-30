@@ -278,7 +278,7 @@ fn liana(l: &str, records: &[String]) -> bitcoin::bip32::Xpub {
             .expect("a seat")
             .parse()
             .expect("a seat");
-        keys.extend_from_slice(&xpub_bytes(&records[i])[32..]);
+        keys.extend_from_slice(&account_key(&records[i]).key[32..]);
     }
     bitcoin::bip32::Xpub {
         network: bitcoin::NetworkKind::Test,

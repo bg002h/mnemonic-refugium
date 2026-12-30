@@ -1243,10 +1243,7 @@ fn upgrade_leg() {
                     let x = child_of(l)
                         .xpub_at(&format!("m/48'/1'/{i}'/2'").parse().unwrap(), net)
                         .unwrap();
-                    let mut b = [0u8; 65];
-                    b[..32].copy_from_slice(x.chain_code.as_bytes());
-                    b[32..].copy_from_slice(&x.public_key.serialize());
-                    (i, b)
+                    (i, md_codec::AccountKey::from_xpub(&x))
                 })
                 .collect(),
         );

@@ -825,8 +825,7 @@ fn m3_render_policy_no_fingerprint_card() {
     );
     let pubkeys = d1.tlv.pubkeys.as_mut().unwrap();
     let entry = pubkeys.iter_mut().find(|(k, _)| *k as usize == i0).unwrap();
-    entry.1[..32].copy_from_slice(x1.chain_code.as_bytes());
-    entry.1[32..].copy_from_slice(&x1.public_key.serialize());
+    entry.1 = md_codec::AccountKey::from_xpub(&x1);
     let e1 = Evaluator::new(&d1, H, vec![]).unwrap();
     let m1 = e1.member(0, 0).unwrap();
     let mut s1 = seated.clone();

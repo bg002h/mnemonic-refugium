@@ -437,14 +437,11 @@ impl Up {
                     .collect(),
             );
         }
-        let pks: Vec<(u8, [u8; 65])> = keyed
+        let pks: Vec<(u8, md_codec::AccountKey)> = keyed
             .iter()
             .map(|&i| {
                 let x = self.xpub(i);
-                let mut b = [0u8; 65];
-                b[..32].copy_from_slice(x.chain_code.as_bytes());
-                b[32..].copy_from_slice(&x.public_key.serialize());
-                (i, b)
+                (i, md_codec::AccountKey::from_xpub(&x))
             })
             .collect();
         if !pks.is_empty() {

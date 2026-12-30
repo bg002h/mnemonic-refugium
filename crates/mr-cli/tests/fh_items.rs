@@ -339,7 +339,7 @@ pub fn md_encode_in_process(cmd: &str) -> Result<Vec<String>, String> {
     if !tlv_fps.is_empty() {
         d.tlv.fingerprints = Some(tlv_fps);
     }
-    let mut pks: Vec<(u8, [u8; 65])> = Vec::new();
+    let mut pks: Vec<(u8, md_codec::AccountKey)> = Vec::new();
     for (i, x) in &keys {
         if *i >= n {
             return Err(format!("--key @{i}: no such placeholder: {cmd}"));
@@ -356,10 +356,7 @@ pub fn md_encode_in_process(cmd: &str) -> Result<Vec<String>, String> {
             return Err(format!("--key @{i}: not a {want} for {network}: {cmd}"));
         }
         let x = Xpub::from_str(x).map_err(|e| format!("--key @{i}: {e}: {cmd}"))?;
-        let mut b = [0u8; 65];
-        b[..32].copy_from_slice(x.chain_code.as_ref());
-        b[32..].copy_from_slice(&x.public_key.serialize());
-        pks.push((*i, b));
+        pks.push((*i, md_codec::AccountKey::from_xpub(&x)));
     }
     pks.sort_by_key(|(i, _)| *i);
     if !pks.is_empty() {
@@ -460,11 +457,9 @@ fn pubkeys(md1: &[String]) -> Option<serde_json::Value> {
     Some(v["descriptor"]["tlv"]["pubkeys"].clone())
 }
 
-/// Seat `i`'s xpub as the md1 carries it (parent fingerprint 0).
+/// Seat `i`'s xpub as the md1 carries it.
 fn md1_xpub(u: &Up, i: u8) -> Xpub {
-    let mut x = u.xpub(i);
-    x.parent_fingerprint = Fingerprint::default();
-    x
+    u.xpub(i)
 }
 
 /// ` --accept-coin-type-mismatch` where a path of `u` carries the other
@@ -1265,8 +1260,6 @@ fn reencode(u: &Up, md1: &[String], xpubs: &[Xpub], fps: &[Fingerprint]) -> Opti
     let (template, origins) = md_inspect_in_process(md1);
     let mut cmd = format!("md encode \"{}\"", route_template(&template, &origins));
     for (i, x) in xpubs.iter().enumerate() {
-        let mut x = *x;
-        x.parent_fingerprint = Fingerprint::default();
         cmd.push_str(&format!(" --key @{i}={x}"));
     }
     for (i, f) in fps.iter().enumerate() {

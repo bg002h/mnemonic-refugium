@@ -922,7 +922,7 @@ fn wide_checks(cards: &[Card], members: &[usize]) -> Vec<ChainError> {
                         tlv.pubkeys
                             .as_ref()
                             .and_then(|v| v.iter().find(|(i, _)| *i == j))
-                            .map(|(_, x)| x.to_vec())
+                            .map(|(_, x)| x.key.to_vec())
                     } else {
                         tlv.fingerprints
                             .as_ref()

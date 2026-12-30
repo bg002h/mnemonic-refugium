@@ -964,13 +964,13 @@ fn m10a_seat_prec_a0_keyed_seat() {
     assert_eq!(fill(&s, 0).filler, Filler::PubkeysTlv);
     assert_eq!(fill(&s, 0).xpub, full);
     // Without anything, the card's own xpub: depth and child number from
-    // the path, parent fingerprint 0.
+    // the path, parent fingerprint from the card.
     let tlv = card.keyed_xpub(0).unwrap();
     assert_eq!(tlv.public_key, full.public_key);
     assert_eq!(tlv.chain_code, full.chain_code);
     assert_eq!(tlv.depth, full.depth);
     assert_eq!(tlv.child_number, full.child_number);
-    assert_eq!(tlv.parent_fingerprint, Fingerprint::default());
+    assert_eq!(tlv, full);
 }
 
 /// Spec §5c L3362: "same key" is the 33-byte key and the chain code only.

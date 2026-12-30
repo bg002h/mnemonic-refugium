@@ -43,8 +43,8 @@ fn fp(s: u8) -> [u8; 4] {
 
 /// `local` keyless, each local seat j at card seat `seats[j]`'s convention
 /// path, with the Fingerprints TLV of [`fp`] by card seat, and the Pubkeys
-/// TLV entries `keyed` (local seat, key bytes).
-fn shape_d(local: &str, seats: &[u8], keyed: &[(u8, [u8; 65])]) -> Descriptor {
+/// TLV entries `keyed` (local seat, key).
+fn shape_d(local: &str, seats: &[u8], keyed: &[(u8, md_codec::AccountKey)]) -> Descriptor {
     let mut d = c6::keyless(local);
     d.tlv.fingerprints = Some(
         seats
@@ -94,15 +94,15 @@ fn card_h(d0: &Descriptor, more: Vec<ShapeHeader>) -> Header {
     }
 }
 
-/// One synthetic key (chain code ‖ compressed key) for a Pubkeys TLV entry.
-fn tlv_key() -> [u8; 65] {
+/// One synthetic key for a Pubkeys TLV entry.
+fn tlv_key() -> md_codec::AccountKey {
     c6::keyed(J1).tlv.pubkeys.expect("keyed")[0].1
 }
 
 /// The three payloads as built; shape 1 keyed at its local seat 1 (card
 /// seat @2) when `keyed_seat_2`.
 fn payloads(keyed_seat_2: bool) -> Vec<Descriptor> {
-    let keyed: Vec<(u8, [u8; 65])> = if keyed_seat_2 {
+    let keyed: Vec<(u8, md_codec::AccountKey)> = if keyed_seat_2 {
         vec![(1, tlv_key())]
     } else {
         Vec::new()
@@ -189,10 +189,7 @@ fn md_tie(d: &Descriptor, seats: &[u8], key: impl Fn(u8) -> Xpub) -> [u8; 4] {
             .enumerate()
             .map(|(j, &s)| {
                 let x = key(s);
-                let mut b = [0u8; 65];
-                b[..32].copy_from_slice(x.chain_code.as_bytes());
-                b[32..].copy_from_slice(&x.public_key.serialize());
-                (j as u8, b)
+                (j as u8, md_codec::AccountKey::from_xpub(&x))
             })
             .collect(),
     );

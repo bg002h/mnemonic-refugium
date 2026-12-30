@@ -1616,10 +1616,7 @@ pub fn md_in_process(cmd: &str) -> Result<String, String> {
                 .enumerate()
                 .map(|(slot, k)| {
                     let x = &cards[*k].1.xpub;
-                    let mut p = [0u8; 65];
-                    p[..32].copy_from_slice(x.chain_code.as_ref());
-                    p[32..].copy_from_slice(&x.public_key.serialize());
-                    (slot as u8, p)
+                    (slot as u8, md_codec::AccountKey::from_xpub(x))
                 })
                 .collect(),
         );

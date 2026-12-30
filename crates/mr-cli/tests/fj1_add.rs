@@ -529,7 +529,7 @@ use mr_codec::chain_text::{
     new_kit_copies, new_kit_mk1, new_kit_ms1, order_of_an_addition, pubkeys_mismatch,
 };
 
-fn pubkey_of(v: &[(u8, [u8; 65])], j: u8) -> [u8; 65] {
+fn pubkey_of(v: &[(u8, md_codec::AccountKey)], j: u8) -> md_codec::AccountKey {
     v.iter().find(|(i, _)| *i == j).expect("an entry").1
 }
 
@@ -555,7 +555,7 @@ fn fj1_later_card_pubkeys() {
     assert_eq!(pubkey_of(&akp, 0), pubkey_of(&ukp, 0), "@0's entry is UK's");
     assert_eq!(
         pubkey_of(&akp, 1),
-        xpub_bytes(&rec('G', 3, 0)),
+        account_key(&rec('G', 3, 0)),
         "@3's is G3r0's"
     );
     let o = Cmd::new("verify").card(&ak).net().flag_card(&uk).go();
@@ -574,10 +574,10 @@ fn fj1_later_card_pubkeys() {
     assert_eq!(pubkey_of(&skp, 1), pubkey_of(&ukp, 1));
     assert_eq!(
         pubkey_of(&skp, 2),
-        xpub_bytes(&rec('H', 2, 1)),
+        account_key(&rec('H', 2, 1)),
         "H2r1's, never F2r0's"
     );
-    assert_ne!(pubkey_of(&skp, 2), xpub_bytes(&rec('F', 2, 0)));
+    assert_ne!(pubkey_of(&skp, 2), account_key(&rec('F', 2, 0)));
     exit(&Cmd::new("verify").card(&sk).net().flag_card(&uk).go(), 0);
     // A and S on N (no Pubkeys TLV): none.
     let n = n();

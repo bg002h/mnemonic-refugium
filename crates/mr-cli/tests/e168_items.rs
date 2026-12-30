@@ -2499,7 +2499,7 @@ fn uk_some(keyed: &[u8], room: &str) -> Made {
         );
         d.tlv.pubkeys = (!keys.is_empty()).then(|| {
             keys.iter()
-                .map(|&i| (i, xpub_bytes(&rec(letters[usize::from(i)], i, 0))))
+                .map(|&i| (i, account_key(&rec(letters[usize::from(i)], i, 0))))
                 .collect()
         });
         mr_codec::card::md1_card(&d).expect("md1 card").strings

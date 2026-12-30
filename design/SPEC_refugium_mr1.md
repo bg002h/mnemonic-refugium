@@ -11783,9 +11783,10 @@ their own seed and those plates.
   bits with the checksum recomputed, must be refused). This also refuses a
   non-minimal varint inside the payload, which md-codec's own reader
   accepts. **Closed TLV set (D):** the payload's TLV section may carry
-  only the md1 tags this `mr` version admits: Fingerprints (0x01), Pubkeys
-  (0x02) and OriginPathOverrides (0x03). These are every tag md-codec
-  defines as of v0.48.3 (`tlv.rs`) except UseSitePathOverrides (0x00),
+  only the md1 tags this `mr` version admits: Fingerprints (0x01),
+  OriginPathOverrides (0x03) and Pubkeys (0x06; 0x02 before, retired).
+  These are every tag md-codec defines (`tlv.rs`) except
+  UseSitePathOverrides (0x00),
   which §4's use-site rule refuses. On a card with the path-convention
   flag, OriginPathOverrides is refused too (D): the convention decides
   every path. Any other tag is refused (D),
@@ -12134,7 +12135,7 @@ with shapes, the card seat, §3 *Shapes*); and **r**
   `c + 1` change). So are the **decode rules** of §4 and the header-flag
   check: a decoder never refuses a card that any release of the same
   version could issue. So is the **closed set of md1 TLV tags** (0x01,
-  0x02, 0x03, above). So is the **path convention** (above): the
+  0x03, 0x06, above). So is the **path convention** (above): the
   purpose-number field (its presence, position, encoding, its value
   270028 and its use as the path's first component), the formula
   `m/Pr'/coin'/(32·r + i)'`, the coin type
@@ -17557,10 +17558,9 @@ the header cleaner than a must-be-0 flag would. With it goes
   given seed that (b), (c), (d) or (e) would seat there must derive it
   at the seat's origin path (r34 N-8); either is then that seat's key,
   used once and confirmed by the card. **Same key** (r34 M-2) means the same
-  33-byte compressed public key and the same 32-byte chain code, which
-  is all a Pubkeys TLV entry carries (md-codec `tlv.rs`; its
-  `xpub_from_tlv_bytes` fills the rest with placeholders); a plate's or
-  seed's depth, parent fingerprint, child number and network are not
+  33-byte compressed public key and the same 32-byte chain code
+  (md-codec `tlv.rs`, `AccountKey::key`); a plate's, a seed's or the
+  card's depth, parent fingerprint, child number and network are not
   compared. A **mismatch is refused** in `verify`, `member` (without
   `--for-spend`), `address`, `create` and `upgrade`, naming the seat and the input ("seat <i>: the
   card carries its xpub and <plate k | seed n> derives another: a wrong plate, a wrong seed or a wrong passphrase (drop it or fix it), or the card's key at this seat is not <plate k | seed n>'s (the card is wrong: deposit nothing to it)"). **In
@@ -20316,9 +20316,9 @@ the header cleaner than a must-be-0 flag would. With it goes
      or record given, and in `mr upgrade` the md1's own key and
      fingerprint for the seat (`md inspect MD1_STRINGS` prints its
      fingerprint and origin path). Compare the keys, never xpub text:
-     one key's xpub text differs from device to device and from md's (an
-     xpub carries its parent's fingerprint, which md, not storing it,
-     leaves 00000000). For an md1, the comparison is step 3's: encode it
+     one key's xpub text can differ (an xpub carries its parent's
+     fingerprint, and a card states 00000000 for one that was not known).
+     For an md1, the comparison is step 3's: encode it
      again with the export's xpub at this seat (at a seat whose holder
      cannot export, with the md1's own: nothing is compared there, the
      key being the md1's) and compare the `pubkeys` `md inspect --json`
@@ -32705,9 +32705,9 @@ register the `-tr` members
   versions without multipath support accept; each hardened step written
   `h`, the checksum over that form, as `export` prints the same
   descriptor, with or without `--for-spend` (*default*, E51 fix-list);
-  plain `member --as descriptor` adds "the descriptor's xpub text is
-  the card's form …: compare seat checks: @0 sc:…" (*default*, E51
-  fix-list). **Key information in
+  plain `member --as descriptor` adds "compare seat checks: @0 sc:…"
+  (*default*, E51 fix-list), after a line that names each seat whose
+  key has no known parent fingerprint, if there is one (E157). **Key information in
   `--as policy`** (E6, r35 I-1, M-5): a seat given a seed or mk1 plate
   carries, byte for byte, the xpub that seed or plate gives, parent
   fingerprint included, with its master fingerprint as the origin
@@ -32730,9 +32730,9 @@ register the `-tr` members
   for display only", r44 N-3: the whole policy, not the seat). These checks are the policy's, stricter than (a0)
   seating (§5c), which compares only the key and chain code, so a seat
   that (a0) seats can still be refused here. A seat given neither seed
-  nor plate is **card-only**: filled from the Pubkeys TLV, it has no
-  parent fingerprint (that needs the parent key), and the policy carries
-  it as a foreign key: the TLV's key and chain code with **`--network`'s
+  nor plate is **card-only**: filled from the Pubkeys TLV. The policy
+  does not use the parent fingerprint that the entry states, and carries
+  the seat as a foreign key: the TLV's key and chain code with **`--network`'s
   extended-key version** (`xpub` on mainnet, `tpub` on signet, testnet
   and regtest; §7's `--network`), depth 0, parent fingerprint 0 and
   child number 0, which is md-codec's reconstruction
@@ -33013,7 +33013,8 @@ register the `-tr` members
   `and_v(v:pk(@2),older(52560))` with `@0` and `@1` dropped, run with
   seed A alone and `--for-spend`, is **refused**, `@0` named "not in
   this member" (r36 M-1, r37 N-2). A descriptor filled from
-  the card alone carries parent fingerprint 0: it derives the right
+  the card alone carries the parent fingerprints that the card states,
+  0 where it states none: it derives the right
   addresses and is not for registration. Wherever a given seed fills a
   seat, the descriptor carries that seed's own master fingerprint as
   the seat's origin fingerprint, a declared `00000000` included;

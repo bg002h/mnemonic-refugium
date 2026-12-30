@@ -423,7 +423,7 @@ verb × flag with no `cmd_<verb>` row.
 | §3 | L2865 | "exactly the zero bits that bring the chunked content to a byte boundary" | chunked: the content's padding is exactly the zero bits to a byte boundary (0 to 7), any other refused — *RB confirm:* Q11 closed (spec PR 6): the text states the build's rule | D | M8 | m8_chunk_pad_le7 |  |
 | §3 | L2877 | "a single string with one extra all-zero data symbol after P" | V: 5 extra zero bits refused | V | M6 | m6_pay_vec_extra_zero_symbol_refused |  |
 | §3 | L2879 | "refuses a non-minimal varint inside the payload" | payload non-minimal varint refused | D | M6 | m6_pay_nonminimal_varint_refused |  |
-| §3 | L2882 | "Fingerprints (0x01), Pubkeys (0x02) and OriginPathOverrides (0x03)" | closed TLV set 0x01–0x03 | D | M6 | m6_pay_tlv_closed_set |  |
+| §3 | L2882 | "OriginPathOverrides (0x03) and Pubkeys (0x06; 0x02 before, retired)" | closed TLV set 0x01, 0x03, 0x06 | D | M6 | m6_pay_tlv_closed_set |  |
 | §3 | L2884 | "except UseSitePathOverrides (0x00)" | 0x00 refused | D | M6 | m6_pay_tlv_0x00_refused |  |
 | §3 | L2886 | "OriginPathOverrides is refused too (D)" | 0x03 under convention refused | D | M6 | m6_pay_tlv_0x03_convention_refused |  |
 | §3 | L2887 | "Any other tag is refused (D)" | unknown tag (kept by md-codec) refused; V: TLV outside set | D | M6 | m6_pay_tlv_unknown_refused |  |

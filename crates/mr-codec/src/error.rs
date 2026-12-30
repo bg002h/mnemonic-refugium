@@ -49,9 +49,9 @@ stop. For each seat it names:
    or record given, and in `mr upgrade` the md1's own key and
    fingerprint for the seat (`md inspect MD1_STRINGS` prints its
    fingerprint and origin path). Compare the keys, never xpub text:
-   one key's xpub text differs from device to device and from md's (an
-   xpub carries its parent's fingerprint, which md, not storing it,
-   leaves 00000000). For an md1, the comparison is step 3's: encode it
+   one key's xpub text can differ (an xpub carries its parent's
+   fingerprint, and a card states 00000000 for one that was not known).
+   For an md1, the comparison is step 3's: encode it
    again with the export's xpub at this seat (at a seat whose holder
    cannot export, with the md1's own: nothing is compared there, the
    key being the md1's) and compare the `pubkeys` `md inspect --json`

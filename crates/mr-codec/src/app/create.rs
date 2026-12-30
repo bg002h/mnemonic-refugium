@@ -1278,7 +1278,10 @@ fn seat_keys(
             } else if let Some(i2) = (0..n).find(|&i2| i2 != i && wants[usize::from(i2)] == k.path)
             {
                 let j2 = nb.stored_to_typed[&i2];
-                same = bound_xpubs.get(&i2) == Some(&k.xpub);
+                // One key is one key, whatever parent its xpub states.
+                same = bound_xpubs.get(&i2).is_some_and(|x| {
+                    (x.chain_code, x.public_key) == (k.xpub.chain_code, k.xpub.public_key)
+                });
                 if same {
                     hint = format!(
                         "; it is the same key as typed @{j2}'s: one key fills one seat; give each seat its own key"
@@ -3592,7 +3595,7 @@ fn run_numbered(
     // shape, the Pubkeys entry of every seat that shape uses (Build impact
     // (23); spec §5d): the seat's key as the run holds it (a kept seat's is
     // the chain's entry), chain code then compressed key.
-    let pubkeys_of = |mapping: &[u8]| -> Option<Vec<(u8, [u8; 65])>> {
+    let pubkeys_of = |mapping: &[u8]| -> Option<Vec<(u8, md_codec::AccountKey)>> {
         if !chain.as_ref().is_some_and(|c| c.pubkeys) {
             return None;
         }
@@ -3602,10 +3605,7 @@ fn run_numbered(
                 .enumerate()
                 .map(|(j, c)| {
                     let x = &seats[usize::from(*c)].xpub;
-                    let mut b = [0u8; 65];
-                    b[..32].copy_from_slice(x.chain_code.as_bytes());
-                    b[32..].copy_from_slice(&x.public_key.serialize());
-                    (j as u8, b)
+                    (j as u8, md_codec::AccountKey::from_xpub(x))
                 })
                 .collect(),
         )
