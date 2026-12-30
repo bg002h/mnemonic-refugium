@@ -759,12 +759,12 @@ fn steel_run_p(
             .into_os_string(),
         envs,
     )));
-    let flips = "THHTHHHTHTHTHTHTTTHTTHTTTTTHTHTTTHTHTTHHTTHHTHHTHHTTHHTTTHHTTTTHHT";
+    let flips = "HTTHTTTHTHTHTHTHHHTHHTHHHHHTHTHHHTHTHHTTHHTTHTTHTTHHTTHHHTTHHHHTTH";
     let mut answers: Vec<String> = vec![form[0].into()];
     if form[0] == "both" {
         answers.extend(paper_secret(0x22));
     }
-    answers.extend(["", "3", flips, "", "", "huge holiday", ""].map(String::from));
+    answers.extend(["", "3", flips, "", "", "mule song", ""].map(String::from));
     answers.extend(extra.iter().map(|x| (*x).to_owned()));
     if then == "f" {
         answers.push("f".into());
@@ -981,10 +981,10 @@ fn ms_r2_steel_two_payloads() {
     let fills: Vec<u8> = (0..17u8)
         .map(|i| if i < 15 { (i << 4) | 5 } else { 0xE0 + i })
         .collect();
-    let flips = "THHTHHHTHTHTHTHTTTHTTHTTTTTHTHTTTHTHTTHHTTHHTHHTHHTTHHTTTHHTTTTHHT";
+    let flips = "HTTHTTTHTHTHTHTHHHTHHTHHHHHTHTHHHTHTHHTTHHTTHTTHTTHHTTHHHTTHHHHTTH";
     let mut answers: Vec<String> = vec![String::new(), String::new()];
     answers.extend(fills.iter().map(|_| "steel".to_owned()));
-    answers.extend(["", "3", flips, "", "", "huge holiday", ""].map(String::from));
+    answers.extend(["", "3", flips, "", "", "mule song", ""].map(String::from));
     // E-SIT-83: a steel title is 14 to 18 characters, so payload 1 holds 11 plates (seeds A to
     // K) and payload 2 the other 6 (seeds L to O, roots 1 and 2).
     for f in &fills[..11] {

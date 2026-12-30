@@ -217,3 +217,33 @@ fn ms_print_purge_si_photo() {
         "{si10}"
     );
 }
+
+/// E-SIT-94, E-SIT-62: SIGTERM while the recovery sheet's photo is read and the library does not
+/// come back: the stop text says that the memory is not wiped.
+#[test]
+fn ms_stop_while_a_photo_is_read_says_not_wiped() {
+    let (rt, _seam, mut p) = common::approval_pty_best_effort("plan-km.txt");
+    let photo = rt.0.join("noise.png");
+    common::noise_photo(&photo);
+    common::to_si_photo(&mut p, "");
+    p.send("sheet\r");
+    p.wait_body("the viewer line", |r| {
+        has(r, "Close the viewer and press Enter")
+    });
+    p.send("\r");
+    p.wait_body("the photo prompt", |r| has(r, "Enter the JPEG or PNG path"));
+    p.send(&format!("{}\r", photo.display()));
+    std::thread::sleep(std::time::Duration::from_secs(4));
+    // SAFETY: a signal to the child this test started.
+    let r = unsafe { libc::kill(i32::try_from(p.pid()).expect("pid"), libc::SIGTERM) };
+    assert_eq!(r, 0);
+    let _ = p.finish();
+    assert_eq!(p.signal(), Some(libc::SIGTERM));
+    let said = text(&p);
+    let end = &said[said.rfind("\x1b[?1049l").expect("the full screen is left")..];
+    assert!(
+        end.contains("the wallet it finalized is not delivered and is never used. mr-sitting ended before it could wipe the seeds in its memory: turn this computer off before you use it for anything else."),
+        "{end}"
+    );
+    assert!(!end.contains("are wiped"), "{end}");
+}

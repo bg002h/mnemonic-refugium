@@ -1544,3 +1544,37 @@ fn check_not_run_requires_the_complete_stop_tail() {
         assert_eq!(best_effort_kind(&r), "BAD");
     }
 }
+
+/// E-SIT-94: SIGTERM while `restore-sheet` reads a photo that keeps the library busy: the run
+/// waits 5 seconds for the read, says that the photo is not wiped, and ends by the signal.
+#[test]
+fn ms_restore_sheet_stopped_while_a_photo_is_read() {
+    let rt = RuntimeDir::new();
+    let photo = rt.0.join("photo.png");
+    common::noise_photo(&photo);
+    let l = Live::start(
+        &common::sitting_bin(),
+        &[
+            "restore-sheet",
+            "--photo",
+            photo.to_str().unwrap(),
+            "--network",
+            "signet",
+            "--best-effort-memory",
+        ],
+        &Opts::wrapped(&rt.0),
+    );
+    std::thread::sleep(std::time::Duration::from_secs(4));
+    // SAFETY: a signal to the child this test started.
+    let r = unsafe { libc::kill(i32::try_from(l.pid()).expect("pid"), libc::SIGTERM) };
+    assert_eq!(r, 0);
+    let run = l.finish_signalled();
+    assert_eq!(run.signal, Some(libc::SIGTERM), "{run:?}");
+    assert_eq!(
+        run.err_lines().last().map(|l| l.to_string()).as_deref(),
+        Some(
+            "mr-sitting: a photo was still being read, so mr-sitting ended before it could wipe that photo from its memory: turn this computer off before you use it for anything else"
+        ),
+        "{run:?}"
+    );
+}

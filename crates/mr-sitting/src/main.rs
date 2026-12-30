@@ -447,8 +447,12 @@ fn main() -> std::process::ExitCode {
         wipe::print_warnings();
         mr_cli::exit_codes::INTERNAL
     });
-    // Waits for live closing-check runs; ends the watcher's grace.
+    // Waits for live closing-check runs and a photo's; ends the watcher's grace.
     wipe::finished();
+    // (A session has said it already.)
+    if sheet::reading() && !wipe::end_printed() {
+        eprintln!("{}", wipe::ST_END_20);
+    }
     // A session a signal stopped re-raises it once wiped (errata E105, the
     // exit-code spec's R10).
     wipe::reraise(code);

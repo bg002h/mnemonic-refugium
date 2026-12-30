@@ -316,3 +316,65 @@ fn ms_used_draws_how_many_in_a_row() {
     assert_eq!(run(DrawKind::Pills, &p, &q(8)), Some(8));
     assert_eq!(run(DrawKind::Pills, &p, &q(7)), None);
 }
+
+/// ST-D-20 (§15).
+const PRACTISED: &str = "these are draws that a practice fills in: they are published, so anyone can make what is made from them. Make new draws, for this sitting only";
+
+/// E-SIT-93: a sitting that is no practice refuses a practice's own draws, of every kind.
+#[test]
+fn ms_practice_draws_refused() {
+    use crate::practice::values::{coins, dice_hand, dice_hashed, pill_line};
+    let fresh = |tag: &str, set: &str, n| Zeroizing::new(drawn(tag, set, n));
+    let rows = [
+        (Method::Coins, coins("key C", 252), fresh("b", "HT", 252)),
+        // Another seed's, and inside a longer draw.
+        (
+            Method::DiceHashed,
+            Zeroizing::new(format!(
+                "{}{}",
+                drawn("c", "123456", 60),
+                &dice_hashed("root 1", 99)[20..60]
+            )),
+            fresh("b", "123456", 100),
+        ),
+    ];
+    for (method, practised, own) in rows {
+        let mut ui = Script::new(&[&practised, "", &own, ""]);
+        let mut s = session(&mut ui);
+        s.cur_label = "key C".into();
+        assert!(s.draw(method, 2).is_ok());
+        drop(s);
+        assert_eq!(ui.count(PRACTISED), 1, "{:?}", ui.said);
+        assert!(ui.answers.is_empty(), "the prompt came again");
+    }
+    let pill = pill_line("key C", 7, 22);
+    let own = pills("fresh", 22);
+    let mut ui = Script::new(&["HTHTTHH", "", &pill, "", &own, "", "HTT", ""]);
+    let mut s = session(&mut ui);
+    s.cur_label = "key C".into();
+    assert!(s.draw(Method::Pills, 2).is_ok());
+    drop(s);
+    assert_eq!(ui.count(PRACTISED), 1, "{:?}", ui.said);
+    // The live dice screen gives the reason as its status.
+    let (practised, own) = (dice_hand("key C", 252), live_rolls("b"));
+    let mut ui = Script::new(&[&practised, &own]);
+    ui.tui = true;
+    let mut s = session(&mut ui);
+    s.cur_label = "key C".into();
+    assert!(s.draw(Method::DiceHand, 2).is_ok());
+    drop(s);
+    assert_eq!(ui.statuses, ["", PRACTISED]);
+}
+
+/// E-SIT-93, the plates password.
+#[test]
+fn ms_practice_draws_refused_for_the_plates_password() {
+    let practised = crate::practice::values::coins("plates", 66);
+    let fresh = drawn("fresh", "HT", 66);
+    let mut ui = Script::new(&["3", &practised, "", &fresh, ""]);
+    let mut s = session(&mut ui);
+    assert!(s.pw_draw(6).is_ok());
+    drop(s);
+    assert_eq!(ui.count(PRACTISED), 1, "{:?}", ui.said);
+    assert!(ui.answers.is_empty());
+}

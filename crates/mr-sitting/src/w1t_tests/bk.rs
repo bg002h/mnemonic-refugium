@@ -271,7 +271,7 @@ pub(super) fn auto_to(d: &mut Driver, stop: impl Fn(&Driver) -> bool) {
         ("type your 237 coin flips", unbroken(ROOT_COINS)),
         ("type your 252 coin flips", C_COINS.to_owned()),
         ("type your 66 coin flips", super::PW_FLIPS.to_owned()),
-        ("type word 1 and word 5", "huge holiday".to_owned()),
+        ("type word 1 and word 6", "mule song".to_owned()),
         ("written or engraved correctly? y = yes", "y".to_owned()),
         ("Engrave a new plate for it? (y/n)", "y".to_owned()),
         ("Check root 1 from its backup", root),

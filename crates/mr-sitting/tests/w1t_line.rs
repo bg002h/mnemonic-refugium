@@ -79,7 +79,7 @@ fn ms_w1t_plates_source_coins() {
         "type your 66 coin flips".to_owned(),
         "coins: give exactly 66 flips (H/T), you gave 65".to_owned(),
         "every source gives mixed bits: this input is a test pattern or a mistake".to_owned(),
-        "1 huge 2 eye 3 agree 4 please 5 holiday 6 cotton".to_owned(),
+        "1 mule 2 put 3 wife 4 flower 5 nasty 6 song".to_owned(),
     ];
     flat_order(&r, &want);
 }
@@ -92,13 +92,13 @@ fn ms_w1t_plates_source_dice_hashed() {
     let d = steel_drive(true)
         .over("Press Enter for 0, or type 1, 2, 3 or 4:", 0, &["2\r"])
         .over(dice, 0, &[&r25, "\r"])
-        .over(dice, 1, &["623651134332156664621114441\r", "\r"]);
+        .over(dice, 1, &["245316642135524613316254435\r", "\r"]);
     let (_rt, r) = steel(&[], &d);
     assert_eq!(r.code, 0, "{r:?}");
     let want: Vec<String> = vec![
         "at least 26, 27 recommended".to_owned(),
         "dice: at least 26 rolls, you gave 25".to_owned(),
-        "1 coyote 2 exercise 3 alter 4 magnet 5 vivid 6 icon".to_owned(),
+        "1 eight 2 fever 3 mind 4 shine 5 action 6 kiss".to_owned(),
     ];
     flat_order(&r, &want);
 }
@@ -110,9 +110,9 @@ fn ms_w1t_plates_source_pills() {
     let pills = "Entropia pills: type the 6 words that landed face up, one draw at a time, on as many lines as you like, then an empty line:";
     let d = steel_drive(true)
         .over("Press Enter for 0, or type 1, 2, 3 or 4:", 0, &["4\r"])
-        .over(pills, 0, &["huge eye agree please holiday\r", "\r"])
-        .over(pills, 1, &["huge eye agree please holiday cottonx\r", "\r"])
-        .over(pills, 2, &["huge huge huge huge huge huge\r", "\r"])
+        .over(pills, 0, &["mule put wife flower nasty\r", "\r"])
+        .over(pills, 1, &["mule put wife flower nasty songx\r", "\r"])
+        .over(pills, 2, &["mule mule mule mule mule mule\r", "\r"])
         .over(pills, 3, &[&format!("{}\r", common::PW6), "\r"]);
     let (_rt, r) = steel(&[], &d);
     assert_eq!(r.code, 0, "{r:?}");
@@ -122,10 +122,10 @@ fn ms_w1t_plates_source_pills() {
         "pills: give exactly 6 draws, you gave 5".to_owned(),
         "pills: draw 6 is not a word of the BIP-39 English list".to_owned(),
         "every source gives mixed bits: this input is a test pattern or a mistake".to_owned(),
-        "1 huge 2 eye 3 agree 4 please 5 holiday 6 cotton".to_owned(),
+        "1 mule 2 put 3 wife 4 flower 5 nasty 6 song".to_owned(),
     ];
     flat_order(&r, &want);
-    assert!(!r.err.contains("cottonx"), "{r:?}");
+    assert!(!r.err.contains("songx"), "{r:?}");
 }
 
 /// ST-G-E01 … ST-G-E21, one per line, as the spec's table gives them.

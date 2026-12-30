@@ -537,9 +537,15 @@ pub(crate) fn run_with_approval(
     drop(s);
     ui.forget_screen();
     let Some(report) = report else {
+        // The run ended without a stop text (its last screen, or its own refusal).
+        let clear = wipe::settle();
+        wipe::mark_end_printed();
+        if !clear {
+            ui.say_final(wipe::ST_END_20);
+        }
         return code;
     };
-    // The wait for live closing-check runs, until the one deadline (item 3a).
+    // The wait for live closing-check runs and a photo's, until the one deadline (item 3a).
     let clear = wipe::settle();
     wipe::mark_end_printed();
     let text = match report {
@@ -4039,9 +4045,13 @@ impl Session<'_, '_> {
 
     /// The draws of `kind` typed as `input` for `owner` (`root 1`, `seed C`
     /// or `the plates password`), kept for the rest of the sitting; refused
-    /// when they repeat another owner's (ST-D-19, E-SIT-88).
+    /// when they repeat another owner's (ST-D-19, E-SIT-88) or a practice's
+    /// (ST-D-20, E-SIT-93).
     fn take_draws(&mut self, owner: &str, kind: DrawKind, input: &str) -> Result<(), Refusal> {
         let new = draws::symbols(kind, input);
+        if !self.is_practice() && crate::practice::values::practised(kind, &new) {
+            return Err(Refusal::Practice);
+        }
         for u in &self.used_draws {
             if u.owner != owner && u.kind == kind {
                 if let Some(n) = draws::repeats(kind, &u.symbols, &new) {

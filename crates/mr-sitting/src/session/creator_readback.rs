@@ -25,7 +25,7 @@ impl Session<'_, '_> {
             } else {
                 self.ui.named(
                     "Verify holder kit",
-                    "Enter the JPEG or PNG path. Leave blank to return.",
+                    "Enter the JPEG or PNG path. Leave blank to return. Reading a photo can take up to a minute.",
                 );
                 let path = self.ask()?;
                 if path.trim().is_empty() {
@@ -98,7 +98,7 @@ impl Session<'_, '_> {
             self.valve_gate()?;
             self.ui.named(
                 "Verify creator recovery sheet",
-                "Enter the JPEG or PNG path. Use the full frame or the first page. You can add more photos. The image contains the signing material for this sitting. Leave blank to return.",
+                "Enter the JPEG or PNG path. Use the full frame or the first page. You can add more photos. The image contains the signing material for this sitting. Leave blank to return. Reading a photo can take up to a minute.",
             );
             self.ui.task_heading("Verify the creator photo");
             let path = self.ask()?;

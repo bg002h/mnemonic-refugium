@@ -807,3 +807,18 @@ fn ms_practice_passphrase_question_names_the_seed_again() {
         "{questions:#?}"
     );
 }
+
+/// E-SIT-93: a practice takes the draws that it fills in itself.
+#[test]
+fn ms_practice_takes_its_own_draws() {
+    let mut d = Driver::practice("one-seed");
+    for _ in 0..40 {
+        let t = d.rows().join(" ");
+        assert!(!t.contains("a practice fills in"), "{t}");
+        if t.contains("is checked: it matches") {
+            return;
+        }
+        d.keys(b"\r");
+    }
+    panic!("no checked plate: {}", d.rows_text());
+}

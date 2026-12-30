@@ -629,3 +629,26 @@ fn moh_pty_sheet_signal_during_second_tile() {
     let end = end_text(&p, code);
     assert!(end.contains(NO_JOB), "the fallback does not say it: {end}");
 }
+
+/// E-SIT-93: a sitting that is no practice refuses the rolls that a practice fills in for root 1.
+#[test]
+fn ms_real_sitting_refuses_practice_rolls() {
+    use common::drive::step;
+    let rt = RuntimeDir::new();
+    let approval = common::approval_fixture_marked("plan-moh.txt", &rt.0, OWNER_HEIR_POLICY, true);
+    let (_seam, mut p) = moh_pty_with(&rt, &approval, Some(Box::new(secret_only)));
+    step(&mut p, "Is this today's block height and date?", "\r");
+    step(
+        &mut p,
+        "or press Enter to make and check every backup",
+        "\r",
+    );
+    step(&mut p, "Press Enter for dice, hand-checkable", "\r");
+    step(&mut p, "Hand-checkable dice: roll one die", "");
+    // In two pieces: whole, it would read as a root's draws in this repository.
+    p.send("421422231331334242224333114131243132232332334444112322233423143");
+    p.send("22321234112123124443223121242133314333424443323414123415");
+    step(&mut p, "they are published, so anyone can make", "");
+    p.send(&common::dice_hand()[..119]);
+    step(&mut p, "How do you want to draw seed C's random bits", "");
+}

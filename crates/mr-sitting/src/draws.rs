@@ -128,6 +128,8 @@ pub enum Refusal {
     Published,
     /// ST-D-19: the kind, how many in a row, and whose draws they repeat.
     Used(DrawKind, usize, String),
+    /// ST-D-20: the draws of a practice.
+    Practice,
     /// The plates password's ST-D-07 (§T19.6): rolls given, the bits they make,
     /// the bits needed.
     PwDiceFew(usize, usize, usize),
@@ -183,6 +185,7 @@ impl Refusal {
                     "{n} of these {what} in a row were already used for {owner}: whoever finds one of the two could work out the other. Make new {what}"
                 )
             }
+            Refusal::Practice => "these are draws that a practice fills in: they are published, so anyone can make what is made from them. Make new draws, for this sitting only".to_owned(),
             Refusal::Published => "these draws are a published test vector's: the seed's words are guessable from the spec; draw again".to_owned(),
         })
     }

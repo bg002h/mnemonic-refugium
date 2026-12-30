@@ -84,6 +84,22 @@ pub fn restore_terminal() {
     }
 }
 
+/// A panic hook of the process.
+type PanicHook = Box<dyn Fn(&std::panic::PanicHookInfo<'_>) + Sync + Send + 'static>;
+
+/// The full screen's panic hook: leaves the full screen, then does as `prev`. Nothing for the
+/// thread that reads a photo: that read ends alone, and the screen and the hidden input go on.
+pub(crate) fn leave_on_panic(
+    prev: PanicHook,
+) -> impl Fn(&std::panic::PanicHookInfo<'_>) + Sync + Send + 'static {
+    move |info| {
+        if !crate::sheet::scanning() {
+            restore_terminal();
+            prev(info);
+        }
+    }
+}
+
 /// [`restore_terminal`] for the emergency stop: no allocation, no blocking lock, raw write(2).
 pub fn restore_terminal_raw() {
     let Ok(mut g) = SAVED.try_lock() else {
@@ -467,10 +483,7 @@ impl Tui<FdPort> {
         }
         // The panic hook leaves the TUI first (§3.7).
         let prev = std::panic::take_hook();
-        std::panic::set_hook(Box::new(move |info| {
-            restore_terminal();
-            prev(info);
-        }));
+        std::panic::set_hook(Box::new(leave_on_panic(prev)));
         write_err(ENTER_SEQ);
         let mut tui = Tui::with_port(
             FdPort {
@@ -582,7 +595,10 @@ impl<P: Port> Tui<P> {
     /// The quit question's text: ST-Q-01 before the hand-back is written,
     /// ST-Q-02 after (§T8).
     fn quit_text(&self) -> String {
-        let t = self.quit_text_base();
+        let mut t = self.quit_text_base();
+        if crate::sheet::reading() {
+            t = format!("{t} {}", crate::wipe::PHOTO_AT_QUIT);
+        }
         // SPEC B14: after delivery Ctrl-Q and Ctrl-C keep today's behaviour.
         if crate::wipe::qr_shown()
             && !matches!(crate::wipe::r2_stage(), Some(crate::wipe::Stage::C))
@@ -1880,6 +1896,26 @@ mod plain_frame_tests {
         assert!(!t.quit_text().contains(warning));
         t.flight = true;
         assert!(t.quit_text().contains(warning));
+        crate::wipe::register_r2(None);
+    }
+
+    /// E-SIT-94: the quit question says that a photo is still being read.
+    #[test]
+    fn ms_quit_question_names_a_photo_still_read() {
+        let _one = crate::sheet::one_read();
+        const LINE: &str = " A photo is still being read in the background: if that has not ended 5 seconds after you quit, its copy stays in memory, and mr-sitting says so.";
+        for stage in [
+            None,
+            Some(crate::wipe::Stage::B),
+            Some(crate::wipe::Stage::C),
+        ] {
+            crate::wipe::register_r2(stage);
+            let t = Tui::with_port(Null, false);
+            crate::sheet::hold_a_read();
+            let with = t.quit_text();
+            crate::sheet::let_go();
+            assert_eq!(with, format!("{}{LINE}", t.quit_text()));
+        }
         crate::wipe::register_r2(None);
     }
 

@@ -361,6 +361,18 @@ pub fn run(bin: &Path, args: &[&str], stdin: &str, opts: &Opts<'_>) -> Run {
     }
 }
 
+/// Writes a photo of one-pixel noise to `at`: a single scan of it takes minutes.
+pub fn noise_photo(at: &Path) {
+    let mut x = 1u64;
+    let photo = image::GrayImage::from_fn(3000, 3000, |_, _| {
+        x = x
+            .wrapping_mul(6_364_136_223_846_793_005)
+            .wrapping_add(1_442_695_040_888_963_407);
+        image::Luma([if x >> 63 == 0 { 0 } else { 255 }])
+    });
+    photo.save(at).expect("save the photo");
+}
+
 /// A run the test talks to: lines are sent when the test chooses, and
 /// stderr is read as it comes.
 pub struct Live {
@@ -721,12 +733,12 @@ pub fn c_answers() -> String {
     script(&refs)
 }
 
-/// The 66 coin flips of §T12.3's plates pre-fill: PW6 (spec §T16).
-pub const PW_FLIPS: &str = "THHTHHHTHTHTHTHTTTHTTHTTTTTHTHTTTHTHTTHHTTHHTHHTHHTTHHTTTHHTTTTHHT";
+/// The 66 coin flips of §T12.3's plates answers: PW6 (no draws of a practice, ST-D-20).
+pub const PW_FLIPS: &str = "HTTHTTTHTHTHTHTHHHTHHTHHHHHTHTHHHTHTHHTTHHTTHTTHTTHHTTHHHTTHHHHTTH";
 /// The plates password the plates answers make.
-pub const PW6: &str = "huge eye agree please holiday cotton";
+pub const PW6: &str = "mule put wife flower nasty song";
 /// The check answer of the plates answers.
-pub const PW_CHECK: &str = "huge holiday";
+pub const PW_CHECK: &str = "mule song";
 
 /// The plates answers (spec §T16) in line mode: Enter (6 words); `3`; the 66
 /// flips; an empty line; Enter (ST-UI-01); the check.

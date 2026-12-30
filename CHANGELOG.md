@@ -100,6 +100,9 @@ What guards money:
   rule, and no longer by its text, which can be a secret in the wrong place.
 - `mr-sitting restore-sheet` and the check of the sheet in the sitting take the recovery sheet of an owner-and-heir
   wallet whose owner's seed has no passphrase of its own.
+- `mr-sitting` refuses the rolls, flips and pills that a practice sitting fills in, when they are typed in a sitting that
+  is no practice: they are published.
+- `mr-sitting` reads a photo for a minute at most, and then says so.
 - **No crash can write a seed to the disk.** `mr` turns core files off and, on Linux, closes its memory to other programs
   of the same user, before it reads an argument. `mr-sitting` did so already.
 - **`mr child` says which key its words are for**: "letter D, index 274131:" or "letter B, seat @0, index 0:" stands

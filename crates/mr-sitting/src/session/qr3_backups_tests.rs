@@ -451,8 +451,8 @@ fn steel_mismatch_e() -> Vec<bool> {
             .into_os_string(),
         vec![("FAKE_PICOTOOL_DIR".to_owned(), fake.display().to_string())],
     )));
-    let flips = "THHTHHHTHTHTHTHTTTHTTHTTTTTHTHTTTHTHTTHHTTHHTHHTHHTTHHTTTHHTTTTHHT";
-    let mut answers: Vec<String> = s(&["steel", "", "3", flips, "", "", "huge holiday", ""]);
+    let flips = "HTTHTTTHTHTHTHTHHHTHHTHHHHHTHTHHHTHTHHTTHHTTHTTHTTHHTTHHHTTHHHHTTH";
+    let mut answers: Vec<String> = s(&["steel", "", "3", flips, "", "", "mule song", ""]);
     answers.extend([
         ms1(0x99),
         String::new(),

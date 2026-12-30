@@ -229,7 +229,7 @@ fn script_of(draw: Draw) -> VecDeque<String> {
             PW_FLIPS,
             "",
             "",
-            "huge holiday", // the plates answers (S3 K3: after the wallet check)
+            "mule song", // the plates answers (S3 K3: after the wallet check)
         ],
         // Root 1's rolls; 3 answers each for root 1 and seed B and 1 for seed D
         // (the draws and passphrases).
@@ -979,8 +979,8 @@ pub fn overlay_box(rows: &[String]) -> Option<(String, Vec<String>)> {
 /// §9.6's letter-C coins and words, and the plates answers of §T16 (line mode).
 pub const C_COINS: &str = "TTHHTHTTHTTTTTTHTTHTTHTTHHHHHHHTHTHTHTHTTHHHTTHTTHHHTTTTHTTHTTHTHTTHHHHTHHHTHHTHHHHHHTTTTHTHTHHHHHTHHTHTTTHHTHTHHHHTTHHHTTHTHTTHHTHHHHHHTTTHHTHHHHTHTTHHTHHHHTTHTTTTTHHHHTTTHTTHTTHTTHHHTHHTHHHHTTHTTHTTHTHHHTTHTTHTHHHTHTTTTHHTTHHHTHHHTTTTHHHHTHHTHTHHTHHT";
 pub const C_WORDS: &str = "cash dog negative stem include loyal police swim lyrics unfair stuff topple sample teach tattoo audit mystery resource napkin chair major reveal suspect swear";
-/// The 66 coin flips of §T12.3's plates pre-fill and the words they give.
-pub const PW_FLIPS: &str = "THHTHHHTHTHTHTHTTTHTTHTTTTTHTHTTTHTHTTHHTTHHTHHTHHTTHHTTTHHTTTTHHT";
+/// 66 coin flips for the plates password (no draws of a practice, ST-D-20).
+pub const PW_FLIPS: &str = "HTTHTTTHTHTHTHTHHHTHHTHHHHHTHTHHHTHTHHTTHHTTHTTHTTHHTTHHHTTHHHHTTH";
 /// The dice-hand root 1 of `Draw::Dice`: its 24 words and 32-byte entropy (the tests' own copies).
 pub fn root_words() -> &'static str {
     static W: std::sync::OnceLock<String> = std::sync::OnceLock::new();

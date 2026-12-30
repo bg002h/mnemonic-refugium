@@ -424,3 +424,43 @@ fn ms_sig_term_end_printed_marked_session_stop() {
         assert!(marked, "cut {cut}: END_PRINTED not set");
     }
 }
+
+/// E-SIT-94: a sitting that ends while a photo is still being read never says that its secrets are
+/// wiped: a stop has E-SIT-62's sentence, any other end ST-END-20.
+#[test]
+fn ms_end_while_a_photo_is_read() {
+    const PHOTO: &str = "mr-sitting: a photo was still being read, so mr-sitting ended before it could wipe that photo from its memory: turn this computer off before you use it for anything else";
+    let run = |cut: usize| {
+        let mut bot = Bot::new();
+        let mut n = 0usize;
+        practice_line(
+            "one-seed",
+            Some((emu_folder("photoend"), free_port())),
+            &mut |ctx, said| {
+                n += 1;
+                (n <= cut).then(|| bot.answer(ctx, said))
+            },
+        )
+    };
+    let _one = crate::sheet::one_read();
+    crate::sheet::hold_a_read();
+    for (cut, code) in [(0, 2), (4, 2), (26, 2), (usize::MAX, 0)] {
+        let r = run(cut);
+        assert_eq!(r.code, code, "{cut}: {}", r.text());
+        let count = |t: &str| r.lines.iter().filter(|l| l.contains(t)).count();
+        assert_eq!(count(PHOTO), usize::from(code == 0), "{cut}: {}", r.text());
+        assert_eq!(
+            count(
+                "mr-sitting ended before it could wipe the seeds in its memory: turn this computer off"
+            ),
+            usize::from(code != 0),
+            "{cut}: {}",
+            r.text()
+        );
+        assert_eq!(count("are wiped from mr-sitting's memory"), 0, "{cut}");
+    }
+    crate::sheet::let_go();
+    let r = run(usize::MAX);
+    assert_eq!(r.code, 0, "{}", r.text());
+    assert!(!r.lines.iter().any(|l| l.contains(PHOTO)), "{}", r.text());
+}

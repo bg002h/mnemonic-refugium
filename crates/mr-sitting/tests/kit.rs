@@ -1960,7 +1960,7 @@ fn ms_r2_st_sh_02_offers_no_none() {
     assert!(!r.err.contains("press Enter, or type none"), "{r:?}");
 }
 
-/// The plates password check (drawn from the fixed 66 flips: words 1 and 5 are asked) refuses a
+/// The plates password check (drawn from the fixed 66 flips: words 1 and 6 are asked) refuses a
 /// right first word with a wrong second and shows the words again.
 #[test]
 fn ms_r2_plates_password_check_refuses_wrong_word() {
@@ -1975,14 +1975,14 @@ fn ms_r2_plates_password_check_refuses_wrong_word() {
         .over(
             "of the plates password, from your paper, on one line:",
             0,
-            &["huge cotton\r"],
+            &["mule nasty\r"],
         );
     let (_rt, r) = steel(&[], &d);
     assert_eq!(r.code, 0, "{r:?}");
     let flat = r.err.split_whitespace().collect::<Vec<_>>().join(" ");
     assert!(
         flat.contains(
-            "those are not words 1 and 5 of the plates password: here are the words again"
+            "those are not words 1 and 6 of the plates password: here are the words again"
         ),
         "{r:?}"
     );
