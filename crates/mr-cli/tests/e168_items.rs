@@ -27,6 +27,414 @@ fn scanned(o: &Output) -> std::collections::BTreeSet<String> {
         .collect()
 }
 
+/// A shape with an epoch axis of 52,560 blocks: creator @0 alone, heir @1
+/// from height 1,100,000.
+const AXIS: &str =
+    "wsh(or_d(pk(@0),and_v(v:pk(@1),after(1100000))))\nslots none\nepochs\ndelta-blocks 52560";
+/// Both of `AXIS`'s seats with @2, no epochs: a successor that replaces @2
+/// sweeps it.
+const SWEPT: &str = "wsh(multi(2,@0,@1,@2))";
+
+/// N with the shapes `SWEPT` and `AXIS`, `extra` appended.
+fn nx(extra: &[&str]) -> Made {
+    create(&with_shapes(n_args(extra), &[SWEPT, AXIS]))
+}
+
+/// The last epoch of "epochs 0 … <n>" in the line of the shape `id`.
+fn scan_end(o: &Output, id: &str) -> u64 {
+    let what = &format!(" (id {id}): epochs 0 … ");
+    let t = out(o);
+    let l = t
+        .lines()
+        .find(|l| l.contains(what))
+        .unwrap_or_else(|| panic!("no scan range for {what} in:\n{}", all(o)));
+    let at = l.find("0 … ").expect("a range") + "0 … ".len();
+    l[at..]
+        .chars()
+        .filter(|c| *c != ',')
+        .take_while(char::is_ascii_digit)
+        .collect::<String>()
+        .parse()
+        .expect("an epoch")
+}
+
+/// `mr export` over `cards` with every seat's seed and `rest`.
+fn export(cards: &[&Made], rest: &[&str]) -> Output {
+    let mut c = Cmd::new("export").card(cards[0]).net();
+    for x in &cards[1..] {
+        c = c.flag_card(x);
+    }
+    let seeds = [('B', 0), ('C', 1), ('F', 2), ('H', 2), ('G', 3)].map(|(l, i)| words(l, i));
+    c.seeds(&seeds)
+        .with(&["--no-child-discovery"])
+        .with(rest)
+        .go()
+}
+
+// ---- errata E168: a carried shape used past the new card's own scan --------
+
+/// The addendum of `n` with a shorter epoch: 26,280 blocks.
+fn short_addendum(n: &Made) -> Made {
+    let mut a = with_shapes(
+        a_args(n, &["--hot-cold-seed"]),
+        &[
+            "wsh(or_d(multi(2,@0,@3),and_v(v:pk(@1),after(1200000))))\nslots none\nepochs\ndelta-blocks 26280",
+        ],
+    );
+    let at = a
+        .iter()
+        .position(|x| *x == key('B', 0, 0))
+        .expect("@0's key");
+    a.insert(at + 1, key('C', 1, 0));
+    create(&a)
+}
+
+fn e168_text(k: usize, id: &str, old: u64, new: u64) -> String {
+    format!(
+        "shape {k} (id {id}): with the old cards an address could be taken up to epoch {old}, but today `mr export` with this card alone scans only epochs 0 … {new} of it. If an address past epoch {new} was ever used, write into every kit, beside this card's lines: run `mr export` as those lines say, and then once more with `--epochs 0..{old}` in place of `--height` and `--time`; the coins of both runs count"
+    )
+}
+
+#[test]
+fn e168_carried_shape_far_epoch_warned() {
+    let n = nx(&[]);
+    let a = short_addendum(&n);
+    let made = create(&sa_args(&n, &a, &[]));
+    let id = &shape_ids(&made)[1];
+    let tip = tip();
+    let t: Vec<&str> = tip.iter().map(String::as_str).collect();
+    let usual = export(&[&made], &t);
+    exit(&usual, 0);
+    let new = scan_end(&usual, id);
+    let both = export(&[&n, &a], &t);
+    let old = scan_end(&both, id);
+    assert!(old > new, "{old} > {new}");
+    warned(&made.stderr, &e168_text(1, id, old, new), 1);
+    // The second run finds the far epoch; the usual one today does not.
+    let far = scanned(&export(&[&made], &["--epochs", &format!("0..{old}")]));
+    let near = scanned(&usual);
+    assert!(near.iter().all(|d| far.contains(d)));
+    assert!(far.len() > near.len());
+    // Thirteen years later the usual run itself goes past `old`: a fixed
+    // range in its place would miss coins.
+    let later = export(&[&made], &["--height", "1683280", "--time", "2310000000"]);
+    exit(&later, 0);
+    assert!(scan_end(&later, id) > old);
+}
+
+#[test]
+fn e168_second_successor_warned_too() {
+    // The far epoch was given by cards that the replaced card replaced.
+    let n = nx(&[]);
+    let a = short_addendum(&n);
+    let s1 = create(&sa_args(&n, &a, &[]));
+    let mut v = s(&["--supersedes", &s1.value(), "--card", &n.value()]);
+    v.extend(s(&["--card", &a.value(), "--no-other-retired-cards"]));
+    v.extend(s(&["--no-other-addenda", "--replace", "@2", "--word1"]));
+    v.extend([format!("@2={}", word1('J', 2)), "--keys".to_owned()]);
+    v.extend([
+        key('B', 0, 0),
+        key('C', 1, 0),
+        key('J', 2, 2),
+        key('G', 3, 0),
+    ]);
+    v.extend(roles(&[
+        "alice=creator:B",
+        "bob=heir:C",
+        "carol=cosigner:J",
+        "dan=cosigner:G",
+    ]));
+    v.push("--hot-cold-seed".to_owned());
+    let s2 = create(&v);
+    holds(
+        &s2.stderr,
+        ": with the old cards an address could be taken up to epoch ",
+    );
+}
+
+#[test]
+fn e168_no_addendum_no_word() {
+    let n = nx(&[]);
+    lacks(&s_(&n).stderr, "an address could be taken up to epoch");
+}
+
+// ---- errata E169: a replaced card's advice ---------------------------------
+
+fn e169_current(d: &str, live: &str) -> String {
+    format!(
+        "card {d} is retired: successor {live} replaces it. When you move funds from here, send them to an address that `mr address` gives on card {live} (with `--kits-updated {live}`). A shape that card {live} carries over has the same addresses there, and its funds may stay. Only while some kit does not have card {live} yet does a routine migration stay inside this card's set (step 5 of that card's order): for that one run this without card {live}"
+    )
+}
+
+fn e169_member(d: &str, live: &str) -> String {
+    format!(
+        "card {d} is retired: successor {live} replaces it. In step (3), \"the address `mr address` gave\" is one that it gave on card {live}, never one of this card (only while some kit does not have card {live} yet does a routine migration stay inside this card's set, as step 5 of that card's order says); an heir who spends after the owner sends to a wallet of their own. If a seed of this card may be in other hands, follow `mr procedure a-seed-plate-or-signer-is-stolen` step 3 instead"
+    )
+}
+
+fn current(cards: &[&Made], rest: &[&str]) -> Output {
+    let mut c = Cmd::new("current").card(cards[0]).net();
+    for x in &cards[1..] {
+        c = c.flag_card(x);
+    }
+    c.with(&["--lead", "2y"]).with(rest).tip().go()
+}
+
+#[test]
+fn e169_current_retired_names_successor() {
+    let n = nx(&[]);
+    let live = s_(&n);
+    let o = current(&[&n, &live], &["--shape", "1"]);
+    exit(&o, 0);
+    holds(&out(&o), &e169_current(&n.digest, &live.digest));
+    lacks(&out(&o), "migrate to slot");
+    // Without the successor nothing is known of it: as before.
+    let o = current(&[&n], &["--shape", "1"]);
+    exit(&o, 0);
+    holds(&out(&o), "migrate to slot 0 of epoch 1");
+    lacks(&out(&o), "is retired");
+    // The live card itself.
+    let o = current(&[&live, &n], &["--shape", "1"]);
+    exit(&o, 0);
+    holds(&out(&o), "migrate to slot 0 of epoch 1");
+    // The address it sends to.
+    let o = Cmd::new("address")
+        .card(&live)
+        .net()
+        .flag_card(&n)
+        .with(&["--kits-updated", &live.digest, "--shape", "0"])
+        .with(&["--epoch", "0", "--slot", "0", "--index", "0"])
+        .seeds(&[words('B', 0), words('C', 1), words('H', 2)])
+        .tip()
+        .go();
+    exit(&o, 0);
+    assert_eq!(address_lines(&o), 1);
+}
+
+#[test]
+fn e169_the_api_says_the_same() {
+    use mr_codec::api::{self, ChainRequest, CurrentRequest, LeadValue, SlotResult, TipRequest};
+    let n = nx(&[]);
+    let live = s_(&n);
+    let lead = |days: i64, t: &str| LeadValue {
+        seconds: days * 86_400,
+        text: t.to_owned(),
+    };
+    let req = CurrentRequest {
+        card: n.strings.clone(),
+        chain: ChainRequest {
+            card: vec![live.value()],
+        },
+        shape: Some(1),
+        tip: TipRequest {
+            height: 1_000_000,
+            time: 1_900_000_000,
+            accept_tip: false,
+        },
+        lead: lead(730, "2y"),
+        min_lead: lead(30, "30"),
+        min_lead_given: false,
+        slot: None,
+        beyond_horizon: false,
+    };
+    let answer = std::thread::Builder::new()
+        .stack_size(mr_codec::par::STACK_BYTES)
+        .spawn(move || api::current(req, NET))
+        .expect("a thread")
+        .join()
+        .expect("no panic")
+        .expect("an answer");
+    let SlotResult::Epoch {
+        migration,
+        migrating,
+        ..
+    } = &answer.slots[0].result
+    else {
+        panic!("{answer:?}");
+    };
+    assert_eq!(migration, &e169_current(&n.digest, &live.digest));
+    assert!(migrating.is_empty());
+}
+
+#[test]
+fn e169_open_row_of_a_retired_card() {
+    let rows = crate::root_fixtures::write_shapes_file("keep open\n");
+    let open = format!(
+        "wsh(or_d(pk(@0),and_v(v:pk(@1),after(1100000))))\nslots {rows}\nepochs\ndelta-blocks 52560"
+    );
+    let n = create(&with_shapes(n_args(&[]), &[SWEPT, &open]));
+    let live = s_(&n);
+    let row = ["--shape", "1", "--slot", "1"];
+    let o = current(&[&n], &row);
+    exit(&o, 0);
+    holds(&out(&o), "slot 1 is an open row at epoch ");
+    let o = current(&[&n, &live], &row);
+    exit(&o, 0);
+    lacks(&out(&o), "is an open row");
+    holds(&out(&o), &e169_current(&n.digest, &live.digest));
+}
+
+#[test]
+fn e169_member_retired_warns() {
+    let n = nx(&[]);
+    let live = s_(&n);
+    let spend = |cards: &[&Made], seeds: &[String], tip: &[&str]| {
+        let mut c = Cmd::new("member").card(cards[0]).net();
+        for x in &cards[1..] {
+            c = c.flag_card(x);
+        }
+        c.with(&["--shape", "1", "--epoch", "0", "--slot", "0"])
+            .with(&["--for-spend", "--as", "descriptor"])
+            .seeds(seeds)
+            .with(tip)
+            .go()
+    };
+    let now = ["--height", "1000000", "--time", "1900000000"];
+    let both = [words('B', 0), words('C', 1)];
+    let o = spend(&[&n, &live], &both, &now);
+    exit(&o, 0);
+    warned(&err(&o), &e169_member(&n.digest, &live.digest), 1);
+    lacks(&err(&o), "migrate on spend");
+    lacks(&all(&o), "take addresses from the successor");
+    let o = spend(&[&n], &both, &now);
+    exit(&o, 0);
+    holds(&err(&o), "migrate on spend");
+    lacks(&err(&o), "is retired");
+}
+
+// ---- errata E170: every shape's refusals at once ---------------------------
+
+/// A first card's output over `blocks` and `extra`.
+fn first(blocks: &[&str], extra: &[&str]) -> Output {
+    create_output(&with_shapes(n_args(extra), blocks))
+}
+
+fn three(h: u32, delta: u32) -> String {
+    format!(
+        "wsh(or_d(multi(2,@0,@1),and_v(v:pk(@2),after({h}))))\nslots none\nepochs\ndelta-blocks {delta}"
+    )
+}
+
+fn two(h: u32, delta: u32) -> String {
+    format!(
+        "wsh(or_d(pk(@0),and_v(v:pk(@1),after({h}))))\nslots none\nepochs\ndelta-blocks {delta}"
+    )
+}
+
+#[test]
+fn e170_late_unlock_of_every_shape() {
+    let b = [three(1_900_000, 52_560), two(2_500_000, 52_560)];
+    let b = [b[0].as_str(), b[1].as_str()];
+    let o = first(&b, &[]);
+    exit(&o, 8);
+    let e = err(&o);
+    let head = "paths that open in 2046 or later, by the earliest estimate:";
+    holds(&e, &format!("mr: shape 0: {head}\nshape 0: "));
+    holds(&e, &format!("\nshape 1: {head}\nshape 1: "));
+    holds(&e, "(block 1,900,000)");
+    holds(&e, "(block 2,500,000)");
+    assert_eq!(e.matches("why: ").count(), 1, "{e}");
+    assert_eq!(e.matches("override: ").count(), 1, "{e}");
+    holds(&e, "override: --accept-late-unlock");
+    lacks(&out(&o), "mr1");
+    exit(&first(&b, &["--accept-late-unlock"]), 0);
+}
+
+#[test]
+fn e170_two_guards_grouped() {
+    let b = [three(1_100_000, 10_000), two(1_900_000, 10_000)];
+    let b = [b[0].as_str(), b[1].as_str()];
+    let o = first(&b, &[]);
+    exit(&o, 8);
+    let e = err(&o);
+    let small = e.find("override: --small-delta").expect("the first guard");
+    let late = e
+        .find("override: --accept-late-unlock")
+        .expect("the second guard");
+    assert!(small < late, "{e}");
+    // Both shapes' lines of the first guardrail stand before its flag.
+    assert!(e.find("\nshape 1: ").expect("shape 1") < small, "{e}");
+    for (one, other) in [
+        ("--small-delta", "--accept-late-unlock"),
+        ("--accept-late-unlock", "--small-delta"),
+    ] {
+        let o = first(&b, &[one]);
+        exit(&o, 8);
+        holds(&err(&o), &format!("override: {other}"));
+        lacks(&err(&o), &format!("override: {one}"));
+    }
+    exit(&first(&b, &["--small-delta", "--accept-late-unlock"]), 0);
+}
+
+#[test]
+fn e170_a_refusal_without_a_flag_comes_after() {
+    // Past 2140: no flag. What a flag overrides is said first.
+    let b = [three(1_900_000, 52_560), two(9_900_000, 52_560)];
+    let b = [b[0].as_str(), b[1].as_str()];
+    let o = first(&b, &[]);
+    exit(&o, 8);
+    holds(&err(&o), "shape 0: ");
+    holds(&err(&o), "override: --accept-late-unlock");
+    let o = first(&b, &["--accept-late-unlock"]);
+    exit(&o, 2);
+    holds(&err(&o), "2140");
+}
+
+#[test]
+fn e170_open_slot_needed_by_one_shape() {
+    let rows = crate::root_fixtures::write_shapes_file("keep open\n");
+    let open = format!(
+        "wsh(or_d(multi(2,@0,@1),and_v(v:pk(@2),after(1100000))))\nslots {rows}\nepochs\ndelta-blocks 52560\nown-wallet 1"
+    );
+    let shut = two(1_100_000, 52_560);
+    let o = first(&[&open, &shut], &["--open-slot"]);
+    exit(&o, 0);
+    lacks(&err(&o), "changes nothing");
+    let text = "`--open-slot`: no row of this card needs it at `create`; the flag changes nothing";
+    let o = first(&[&three(1_100_000, 52_560), &shut], &["--open-slot"]);
+    exit(&o, 0);
+    warned(&err(&o), text, 1);
+    lacks(&err(&o), &format!("shape 0: {text}"));
+}
+
+#[test]
+fn e170_warnings_name_their_shape() {
+    let b = [three(1_100_000, 52_560), two(1_100_000, 105_120)];
+    let o = first(&[&b[0], &b[1]], &[]);
+    exit(&o, 0);
+    for k in [0, 1] {
+        holds(
+            &err(&o),
+            &format!("warning: shape {k}: slot 0 ends at epoch "),
+        );
+    }
+    lacks(&err(&o), "warning: slot 0 ends at epoch ");
+    // What is true of every shape alike is said once, as on one shape.
+    let b = [three(1_100_000, 52_560), two(1_100_000, 52_560)];
+    let o = first(&[&b[0], &b[1]], &[]);
+    exit(&o, 0);
+    assert_eq!(err(&o).matches("slot 0 ends at epoch ").count(), 1);
+    holds(&err(&o), "warning: slot 0 ends at epoch ");
+}
+
+#[test]
+fn e170_one_shape_as_before() {
+    let o = first(&[&three(1_900_000, 10_000)], &[]);
+    exit(&o, 8);
+    lacks(&err(&o), "shape 0");
+    holds(&err(&o), "override: --small-delta");
+    // One guardrail at a time, as before.
+    lacks(&err(&o), "override: --accept-late-unlock");
+    let o = first(&[&three(1_100_000, 52_560)], &["--open-slot"]);
+    exit(&o, 0);
+    holds(&err(&o), "warning: slot 0 ends at epoch ");
+    warned(
+        &err(&o),
+        "`--open-slot`: no row of this card needs it at `create`; the flag changes nothing",
+        1,
+    );
+}
+
 // ---- errata E171: a seat with no key in the run ----------------------------
 
 #[test]
@@ -475,6 +883,397 @@ fn e173_sibling_not_judged_said() {
     let o = los_on(&[&sib], "ms1@0 --held none");
     exit(&o, 0);
     holds(&out(&o), "EMERGENCY");
+}
+
+// ---- errata E174: what a removed seed still spends alone -------------------
+
+fn removed(l: char, wallets: &str, several: bool) -> String {
+    let (its, they) = if several {
+        ("their", "they hold")
+    } else {
+        ("its", "it holds")
+    };
+    format!(
+        "this card does not use seed {l} any more, and whoever has it spends {wallets} with no other key. None of the numbered steps that this run prints moves {its} coins. If seed {l} was stolen, or someone else may know it, move them now, to an address that seed {l} does not sign for. If not, keep a plate that gives seed {l} back (its ms1 plate, or its root's) as long as {they} coins"
+    )
+}
+
+fn gone_note(entry: &str, l: char) -> String {
+    format!(
+        "{entry}: not restorable from this kit: this card does not use seed {l} any more, and seed {l} alone spends this account: if someone else may have seed {l}, its coins must be moved; if not, keep a plate that gives seed {l} back for it"
+    )
+}
+
+#[test]
+fn e174_replaced_seed_account_named() {
+    let n = create(&n_args(&[
+        "--bundle-account",
+        "F:84:0",
+        "--bundle-account",
+        "held:86:1",
+    ]));
+    let live = s_(&n);
+    warned(
+        &live.stderr,
+        &removed(
+            'F',
+            "BIP 84 account 0 of seed F and BIP 86 account 1 of seed F",
+            true,
+        ),
+        1,
+    );
+    holds(&live.stdout, &gone_note("F:84:0", 'F'));
+    lacks(&live.stdout, "add seed F's ms1 plate");
+    let list = |m: &Made| m.card().header.bundle.clone();
+    assert_eq!(list(&live), list(&n), "the list is kept");
+    // The next successor: no seat has F, and its note does not come back.
+    let mut v = s(&["--supersedes", &live.value(), "--card", &n.value()]);
+    v.extend(s(&["--no-other-retired-cards", "--no-other-addenda"]));
+    v.extend(s(&["--replace", "@1", "--word1"]));
+    v.extend([format!("@1={}", word1('J', 1)), "--keys".to_owned()]);
+    v.extend([key('B', 0, 0), key('J', 1, 1), key('H', 2, 1)]);
+    v.extend(roles(&[
+        "alice=creator:B",
+        "bob=heir:J",
+        "carol=cosigner:H",
+    ]));
+    v.push("--hot-cold-seed".to_owned());
+    let next = create(&v);
+    holds(&next.stdout, &gone_note("F:84:0", 'F'));
+    lacks(&next.stdout, "add seed F's ms1 plate");
+    warned(
+        &next.stderr,
+        &removed('C', "BIP 86 account 1 of seed C", false),
+        1,
+    );
+}
+
+#[test]
+fn e174_seed_that_an_addendum_added() {
+    let mut a = with_shapes(n_args(&["--bundle-account", "held:86:1"]), &[SWEPT]);
+    a.retain(|x| x != "--hot-cold-seed");
+    let n = create(&a);
+    let added = create(&a_args(&n, &[]));
+    let mut v = s(&["--supersedes", &n.value(), "--card", &added.value()]);
+    v.extend(s(&["--replace", "@3", "--word1"]));
+    v.extend([format!("@3={}", word1('J', 3)), "--keys".to_owned()]);
+    v.extend([
+        key('B', 0, 0),
+        key('C', 1, 0),
+        key('F', 2, 0),
+        key('J', 3, 1),
+    ]);
+    v.extend(roles(&[
+        "alice=creator:B",
+        "bob=heir:C",
+        "carol=cosigner:F",
+        "dan=cosigner:J",
+    ]));
+    let live = create(&v);
+    warned(
+        &live.stderr,
+        &removed('G', "BIP 86 account 1 of seed G", false),
+        1,
+    );
+    assert_eq!(live.stderr.matches("does not use seed").count(), 1);
+}
+
+#[test]
+fn e174_kept_seed_no_word() {
+    let n = create(&n_args(&["--bundle-account", "B:84:0"]));
+    let live = s_(&n);
+    lacks(&live.stderr, "does not use seed");
+    lacks(&live.stdout, "does not use seed");
+}
+
+#[test]
+fn e174_seed_of_no_seat_as_before() {
+    // A Lightning seed fills no seat of any card: its plate belongs in a kit.
+    let n = create(&n_args(&["--bundle-account", "L:84:0"]));
+    let live = s_(&n);
+    for m in [&n, &live] {
+        holds(&m.stdout, "add seed L's ms1 plate to this kit's role");
+        lacks(&m.stderr, "does not use seed");
+    }
+}
+
+/// The warning on the old hot child; `gone`: the card does not use its
+/// parent's seed any more.
+fn removed_child(m: &Made, gone: bool) -> String {
+    let (p, len, i, _) = hot_entry(m).expect("a hot entry");
+    let child = format!("child {len}/{i} of seed {p}");
+    let steps = "None of the numbered steps that this run prints moves its coins.";
+    if gone {
+        format!(
+            "{child} is not this card's hot child any more, and this card does not use seed {p} any more: whoever has the old device, or seed {p}, spends the hot wallet that is {child} with no other key. {steps} If that device was stolen or lost, or if seed {p} was stolen or someone else may know it, move them now, to an address that neither of them signs for. If not, keep the device, or a plate that gives seed {p} back (its ms1 plate, or its root's), as long as it holds coins"
+        )
+    } else {
+        format!(
+            "{child} is not this card's hot child any more, and whoever has the old device spends the hot wallet that is {child} with no other key. {steps} If that device was stolen or lost, move them now, to an address that it does not sign for. If not, keep it, or a plate that gives seed {p} back, as long as it holds coins"
+        )
+    }
+}
+
+#[test]
+fn e174_old_hot_child() {
+    // E, the parent, fills no seat of the new card, whose child is F's: one
+    // warning names the wallet, with both who spend it.
+    let hs = hs();
+    let live = hs_successor(&hs);
+    warned(&live.stderr, &removed_child(&hs, true), 1);
+    lacks(&live.stderr, "warning: this card does not use seed");
+}
+
+#[test]
+fn e174_old_hot_child_beside_an_account() {
+    // The parent's account has the seed's warning, without the hot wallet.
+    let mut a = hs_args(&["alice=creator:B,D,E", "bob=heir:D"]);
+    a.extend(s(&["--bundle-account", "E:84:0"]));
+    let hs = create(&a);
+    let live = hs_successor(&hs);
+    warned(
+        &live.stderr,
+        &removed('E', "BIP 84 account 0 of seed E", false),
+        1,
+    );
+    warned(&live.stderr, &removed_child(&hs, true), 1);
+    holds(&live.stdout, &gone_note("E:84:0", 'E'));
+}
+
+#[test]
+fn e174_hot_seat_left_out() {
+    // A room successor without the hot seat, after the device was lost: the
+    // parent fills no seat (HS), or stays at @0 (HN).
+    let hs = hs();
+    let live = without_hot_seat(&hs, "B,D");
+    warned(&live.stderr, &removed_child(&hs, true), 1);
+    lacks(&live.stderr, "warning: this card does not use seed");
+    let hn = hn();
+    let live = without_hot_seat(&hn, "B,D");
+    warned(&live.stderr, &removed_child(&hn, false), 1);
+    lacks(&live.stderr, "does not use seed");
+}
+
+#[test]
+fn e174_old_hot_child_of_a_root_made_seed() {
+    use crate::fj2_common::{fxkey, fxwords, rh};
+    use crate::root_fixtures::FX1;
+    // B, the root's child at @0, goes: both holders. It stays: the device.
+    let rh = rh();
+    let keys = [fxkey(&FX1, 'B', 0, 0), fxkey(&FX1, 'D', 1, 0)];
+    let again = |x: &[&str], k: &str, role: &str, w: &str| {
+        let mut v = s(&["--supersedes", &rh.value(), "--no-other-addenda"]);
+        v.extend(s(&["--root-letters", "B,D", "--replace", "@2"]));
+        v.extend(s(x));
+        v.extend(s(&["--seeds", "-", "--keys", k, &keys[1]]));
+        v.extend(roles(&[role, "bob=heir:D"]));
+        create_after(&v, &format!("{w}\n\n"))
+    };
+    let stays = again(
+        &["--hot-child", "B:24"],
+        &keys[0],
+        "alice=creator:B",
+        &fxwords(&FX1, 'B'),
+    );
+    warned(&stays.stderr, &removed_child(&rh, false), 1);
+    lacks(&stays.stderr, "does not use seed");
+    let word = format!("@0={}", word1('H', 0));
+    let gone = again(
+        &[
+            "--replace",
+            "@0",
+            "--word1",
+            &word,
+            "--hot-child",
+            "H:24",
+            "--first-hot-child",
+            "H",
+        ],
+        &key('H', 0, 1),
+        "alice=creator:H",
+        &words('H', 0),
+    );
+    warned(&gone.stderr, &removed_child(&rh, true), 1);
+    lacks(&gone.stderr, "warning: this card does not use seed");
+}
+
+#[test]
+fn e174_kept_hot_child_no_word() {
+    // A room successor that keeps the hot child.
+    let hn = hn();
+    let mut v = s(&["--supersedes", &hn.value(), "--no-other-addenda"]);
+    v.extend(s(&["--room", "8", "--shapes", &hn_shapes()]));
+    v.extend(s(&["--hot-child", "B:24", "--seeds", &words('B', 0)]));
+    v.extend(["--keys".to_owned(), key('B', 0, 1), key('D', 1, 1)]);
+    v.extend(roles(&HN_ROLES));
+    let live = create(&v);
+    let child = |m: &Made| hot_entry(m).map(|e| (e.0, e.1, e.2));
+    assert_eq!(child(&live), child(&hn));
+    lacks(&live.stderr, "hot child any more");
+    lacks(&live.stderr, "does not use seed");
+}
+
+#[test]
+fn e174_carried_hot_wallet_of_a_replaced_seed() {
+    // A hot child at no seat stays on the list; its parent B at @0 goes.
+    let mut a = n_args(&["--hot-child", "B:24", "--first-hot-child", "B"]);
+    a.extend(s(&["--seeds", &words('B', 0)]));
+    let n = create(&a);
+    let mut v = s(&["--supersedes", &n.value(), "--no-other-addenda"]);
+    v.extend(s(&["--replace", "@0", "--word1"]));
+    v.extend([format!("@0={}", word1('H', 0)), "--keys".to_owned()]);
+    v.extend([key('H', 0, 1), key('C', 1, 0), key('F', 2, 0)]);
+    v.extend(roles(&[
+        "alice=creator:H",
+        "bob=heir:C",
+        "carol=cosigner:F",
+    ]));
+    v.push("--hot-cold-seed".to_owned());
+    let live = create(&v);
+    let child = |m: &Made| hot_entry(m).expect("a hot entry");
+    assert_eq!(child(&live), child(&n));
+    let (p, len, i, _) = child(&n);
+    warned(
+        &live.stderr,
+        &removed(
+            'B',
+            &format!("the hot wallet that is child {len}/{i} of seed {p}"),
+            false,
+        ),
+        1,
+    );
+    lacks(&live.stderr, "hot child any more");
+    holds(
+        &live.stdout,
+        &format!(
+            "B/{len}/{i}:86:0: not restorable from this kit: this card does not use seed B any more, and seed B alone, or the hot device alone, spends this account: if someone else may have either, its coins must be moved; if not, keep a plate that gives seed B back for it"
+        ),
+    );
+}
+
+/// A first card whose hot seat @0 is a child of B, which stays at @2.
+fn hot_beside_its_parent() -> Made {
+    let mut a = s(&[
+        "--shapes",
+        &shapes(&[
+            "wsh(or_d(pk(@0),and_v(v:pkh(@1),older(52560))))",
+            "wsh(or_d(pk(@2),and_v(v:pkh(@1),older(52560))))",
+        ]),
+        "--seat-map",
+        "hot,C,B",
+        "--hot-child",
+        "B:24",
+        "--hot",
+        "@0",
+        "--first-hot-child",
+        "B",
+        "--seeds",
+        &words('B', 0),
+        "--keys",
+    ]);
+    a.extend([
+        key('C', 1, 0),
+        format!("@2={}", record_at(&seed('B', 0), 2, 0)),
+    ]);
+    a.extend(roles(&["alice=creator:B", "bob=heir:C"]));
+    a.push("--hot-cold-seed".to_owned());
+    create(&a)
+}
+
+#[test]
+fn e174_old_hot_child_of_a_seed_that_stays() {
+    let n = hot_beside_its_parent();
+    assert_eq!(hot_entry(&n).expect("a hot entry").0, 'B');
+    let mut v = s(&["--supersedes", &n.value(), "--no-other-addenda"]);
+    v.extend(s(&["--replace", "@0", "--hot-child", "B:24"]));
+    v.extend(s(&["--seeds", &words('B', 0), "--keys"]));
+    v.extend([
+        key('C', 1, 0),
+        format!("@2={}", record_at(&seed('B', 0), 2, 0)),
+    ]);
+    v.extend(roles(&["alice=creator:B", "bob=heir:C"]));
+    v.push("--hot-cold-seed".to_owned());
+    let live = create(&v);
+    warned(&live.stderr, &removed_child(&n, false), 1);
+    lacks(&live.stderr, "does not use seed");
+}
+
+/// The successor of `cards[0]`, the older cards after it: `flags`, then the
+/// keys, the roles of alice's letters `alice` and `rest`, and the seed `w`.
+fn next_of(cards: &[&Made], flags: &[&str], keys: &[String], alice: &str, w: &str) -> Made {
+    let mut v = s(&[
+        "--supersedes",
+        &cards[0].value(),
+        "--no-other-retired-cards",
+    ]);
+    // A third key is that of an addendum given.
+    if keys.len() == 2 {
+        v.push("--no-other-addenda".to_owned());
+    }
+    for c in &cards[1..] {
+        v.extend(s(&["--card", &c.value()]));
+    }
+    v.extend(s(flags));
+    if !w.is_empty() {
+        v.extend(s(&["--seeds", w]));
+    }
+    v.push("--keys".to_owned());
+    v.extend(keys.iter().cloned());
+    v.extend(roles(&[&format!("alice=creator:{alice}"), "bob=heir:D"]));
+    if keys.len() > 2 {
+        v.extend(roles(&["dan=cosigner:G"]));
+        v.push("--hot-cold-seed".to_owned());
+    }
+    create(&v)
+}
+
+/// Seat @0's seed B goes and H comes, with a child of H at the hot seat.
+fn h_for_b(cards: &[&Made], round: u32, more: &[String]) -> Made {
+    let word = format!("@0={}", word1('H', 0));
+    let mut keys = vec![key('H', 0, round), key('D', 1, round - 1)];
+    keys.extend(more.iter().cloned());
+    let mut flags = vec!["--replace", "@0", "--word1", &word];
+    let hot = hot_entry(cards[0]).is_some();
+    if hot {
+        flags.extend(["--replace", "@2", "--hot-child", "H:24"]);
+        flags.extend(["--first-hot-child", "H"]);
+    }
+    let w = if hot { words('H', 0) } else { String::new() };
+    next_of(cards, &flags, &keys, "H,D", &w)
+}
+
+#[test]
+fn e174_hot_child_of_an_older_card() {
+    // HN's hot wallet is child 24/0 of B, its successor's child 24/1. Then B
+    // goes: whoever has it spends both, and the run has both cards.
+    let hn = hn();
+    let s1 = hn1(&hn);
+    let live = h_for_b(&[&s1, &hn], 1, &[]);
+    for c in [&s1, &hn] {
+        warned(&live.stderr, &removed_child(c, true), 1);
+    }
+    // B stays, and the hot seat gets child 24/2: child 24/0 had its word when
+    // it left. Then B goes, on the fourth card: all three.
+    let keep = [key('B', 0, 0), key('D', 1, 0)];
+    let next = ["--replace", "@2", "--hot-child", "B:24"];
+    let s2 = next_of(&[&s1, &hn], &next, &keep, "B,D", &words('B', 0));
+    warned(&s2.stderr, &removed_child(&s1, false), 1);
+    lacks(&s2.stderr, "child 24/0 of seed B is not");
+    let live = h_for_b(&[&s2, &hn, &s1], 1, &[]);
+    for c in [&s2, &s1, &hn] {
+        warned(&live.stderr, &removed_child(c, true), 1);
+    }
+    // An addendum of the second card in between.
+    let more = ["--card", &hn.value(), "--no-other-retired-cards"];
+    let a = create(&ah_args(&s1, &more));
+    let live = h_for_b(&[&s1, &a, &hn], 1, &[key('G', 3, 0)]);
+    for c in [&s1, &hn] {
+        warned(&live.stderr, &removed_child(c, true), 1);
+    }
+    // After a successor without a hot seat, no list but HN's has the child.
+    let room = without_hot_seat(&hn, "B,D");
+    let live = h_for_b(&[&room, &hn], 2, &[]);
+    warned(&live.stderr, &removed_child(&hn, true), 1);
 }
 
 // ---- errata E175: right plates of the seats that stay ----------------------
@@ -1585,6 +2384,160 @@ fn e175_printed_command_with_the_new_letter() {
     exit(&ran, 0);
 }
 
+// ---- errata E176: slot 0 that ends early -----------------------------------
+
+const TWO_TIMES: &str =
+    "wsh(or_d(pk(@0),or_i(and_v(v:pkh(@1),after(1900000000)),and_v(v:pkh(@2),after(2140000000)))))";
+
+fn e176(template: &str, rest: &[&str]) -> Output {
+    let mut a = s(&[
+        "create",
+        template,
+        "--preset",
+        "none",
+        "--seat-map",
+        "B,C,F",
+    ]);
+    a.push("--keys".to_owned());
+    a.extend([key('B', 0, 0), key('C', 1, 0), key('F', 2, 0)]);
+    a.extend(roles(&["alice=creator:B", "bob=heir:C", "carl=heir:F"]));
+    a.extend(s(&["--network", "testnet", "--height", "900000"]));
+    a.extend(s(&[
+        "--time",
+        "1750000000",
+        "--no-other-cards-on-these-paths",
+    ]));
+    a.extend(s(rest));
+    crate::m13a_common::run_with_stdin(&a, DEVICE)
+}
+
+#[test]
+fn e176_slot0_short_refused() {
+    let o = e176(TWO_TIMES, &["--delta-seconds", "31536000"]);
+    exit(&o, 8);
+    holds(
+        &err(&o),
+        "slot 0 ends at epoch 0 (time 1,900,000,000, ≈ 2030-03-17), before the tip plus the horizon (10 years)",
+    );
+    holds(&err(&o), "override: --accept-set-end");
+    let o = e176(
+        TWO_TIMES,
+        &["--delta-seconds", "31536000", "--accept-set-end"],
+    );
+    exit(&o, 0);
+    holds(
+        &all(&o),
+        "slot 0 ends at epoch 0 (≈ 2030-03-17): funds at this slot then leave by a new set, §7a",
+    );
+    // A delta that the owner mistyped.
+    let heights = TWO_TIMES
+        .replace("1900000000", "1000000")
+        .replace("2140000000", "1100000");
+    let o = e176(&heights, &["--delta-blocks", "499500000"]);
+    exit(&o, 8);
+    holds(&err(&o), "override: --accept-set-end");
+    let o = e176(&heights, &["--delta-blocks", "52560"]);
+    exit(&o, 0);
+}
+
+// ---- errata E177: a partly keyed md1 and room ------------------------------
+
+/// `uk()` with only the seats `keyed` in the md1's Pubkeys TLV and `room`.
+fn uk_some(keyed: &[u8], room: &str) -> Made {
+    use mr_codec::corpus_m6 as c6;
+    let letters = ['B', 'C', 'F'];
+    let md1 = |keys: &[u8]| {
+        let decl = mr_codec::card::convention_path_decl(3, None, NET).expect("the convention");
+        let mut d = c6::with_decl(&c6::raw_keyless("wsh(multi(2,@0,@1,@2))"), decl);
+        d.tlv.fingerprints = Some(
+            (0..3u8)
+                .map(|i| {
+                    let x = seed(letters[usize::from(i)], usize::from(i));
+                    (i, x.master_fingerprint().to_bytes())
+                })
+                .collect(),
+        );
+        d.tlv.pubkeys = (!keys.is_empty()).then(|| {
+            keys.iter()
+                .map(|&i| (i, xpub_bytes(&rec(letters[usize::from(i)], i, 0))))
+                .collect()
+        });
+        mr_codec::card::md1_card(&d).expect("md1 card").strings
+    };
+    let mut a = vec!["upgrade".to_owned()];
+    a.extend(md1(keyed));
+    a.extend(s(&["--network", "testnet", "--room", room]));
+    a.extend(s(&["--preset", "none", "--no-other-cards-on-these-paths"]));
+    a.extend(s(&["--seat-map", "B,C,F"]));
+    for i in ["@0", "@1", "@2"] {
+        a.extend(s(&["--accept-typed-letter", i]));
+    }
+    if keyed.len() < 3 {
+        a.push("--keys".to_owned());
+        a.extend(
+            (0..3u8)
+                .filter(|i| !keyed.contains(i))
+                .map(|i| key(letters[usize::from(i)], i, 0)),
+        );
+        a.extend(["--witness-md1".to_owned(), md1(&[0, 1, 2]).join(" ")]);
+    }
+    a.extend(roles(&N_ROLES));
+    a.extend(tip());
+    let o = crate::m13a_common::run_with_stdin(&a, DEVICE);
+    made_from(&a, &o)
+}
+
+const ROOM_PARTLY: &str = "`--room`: the md1 card has the key of seat @0 but not of seat @1 and seat @2, so no later addendum of this set can use seat @1 and seat @2: `create --addendum-to` refuses it. It can use seat @0 and new seats. To use those seats later too, make the md1 card again with each of those seats' keys (`md encode` with one more `--key @i=XPUB` for each) and run `upgrade` with that one, before you engrave this card";
+
+#[test]
+fn e177_upgrade_room_partly_keyed_warns() {
+    warned(&uk_some(&[0], "4").stderr, ROOM_PARTLY, 1);
+    for (keyed, room) in [(&[0, 1, 2][..], "4"), (&[][..], "4"), (&[0][..], "0")] {
+        lacks(&uk_some(keyed, room).stderr, "`--room`: the md1 card has");
+    }
+}
+
+/// The addendum of `parent` over seat `i` and the new seat @3 (letter G).
+fn add_on(parent: &Made, i: u8, round: u32) -> Vec<String> {
+    let l = ['B', 'C', 'F'][usize::from(i)];
+    let v = with_shapes(a_args(parent, &[]), &[&format!("wsh(multi(2,@{i},@3))")]);
+    swap(v, &key('B', 0, 0), &key(l, i, round))
+}
+
+#[test]
+fn e177_addendum_on_unkeyed_seat_refused() {
+    let u = uk_some(&[0], "4");
+    let o = create_output(&add_on(&u, 1, 0));
+    exit(&o, 2);
+    has_line(
+        &err(&o),
+        &format!(
+            "mr: seat @1: card {} carries the keys of some of its seats only, and none for seat @1, so no addendum of this set can use seat @1. Use only seat @0 and new seats, or make a room successor (`mr create --supersedes` with `--room`): an addendum of that card can use every seat",
+            u.digest
+        ),
+    );
+    lacks(&err(&o), "malformed");
+    exit(&create_output(&add_on(&u, 0, 0)), 0);
+}
+
+#[test]
+fn e177_the_ways_it_names_run() {
+    // A room successor, then an addendum on each old seat.
+    let u = uk_some(&[0], "4");
+    let mut v = with_shapes(r_args(&u, &[]), &[SWEPT]);
+    v.retain(|x| x != "--hot-cold-seed");
+    let r = create(&v);
+    for i in 0..3 {
+        let mut v = add_on(&r, i, 1);
+        v.extend(["--card".to_owned(), u.value()]);
+        v.push("--no-other-retired-cards".to_owned());
+        exit(&create_output(&v), 0);
+    }
+    // The md1 with every key.
+    let full = uk_some(&[0, 1, 2], "4");
+    exit(&create_output(&add_on(&full, 1, 0)), 0);
+}
+
 // ---- errata E178: the card behind a `--sibling` card -----------------------
 
 /// A first card of its own with seeds P and `l`'s record `k` at @1.
@@ -1729,4 +2682,152 @@ fn e179_start_above_zero_names_the_range_that_runs() {
         &err(&o),
         "this card has no epoch axis: its only epoch is 0; use --epochs 0..0",
     );
+}
+
+// ---- errata E180: five small ones ------------------------------------------
+
+#[test]
+fn e180_set_id_line() {
+    let n = n();
+    let id = |c: &Made, rest: &[&str]| Cmd::new("verify").card(c).net().with(rest).go();
+    let long = "set id: matches (a set id does not cover the seat letters, the horizon, the own-wallet marks or the bundle list: `--digest` compares the whole card)";
+    let o = id(&n, &["--set-id", &n.set_id]);
+    exit(&o, 0);
+    has_line(&out(&o), long);
+    let o = id(&n, &["--set-id", &n.set_id, "--digest", &n.digest]);
+    exit(&o, 0);
+    has_line(&out(&o), "set id: matches");
+    lacks(&out(&o), long);
+    // Another letter at @2: the same set id, another card.
+    let mut v = swap(n_args(&[]), "B,C,F", "B,C,G");
+    v = swap(v, "carol=cosigner:F", "carol=cosigner:G");
+    let g = create(&v);
+    assert_eq!(g.set_id, n.set_id);
+    let o = id(&g, &["--set-id", &n.set_id]);
+    exit(&o, 0);
+    has_line(&out(&o), long);
+    exit(&id(&g, &["--digest", &n.digest]), 1);
+}
+
+#[test]
+fn e180_shapes_commas() {
+    let run = |v: &str| {
+        first(
+            &[&format!(
+                "wsh(or_d(multi(2,@0,@1),and_v(v:pk(@2),after(1100000))))\nslots none\nepochs\ndelta-blocks {v}"
+            )],
+            &[],
+        )
+    };
+    for v in [
+        "5,25,60",
+        "52560,",
+        ",52560",
+        "0,052,560",
+        "52,5600",
+        "+52560",
+    ] {
+        let o = run(v);
+        exit(&o, 2);
+        holds(
+            &err(&o),
+            "`delta-blocks` takes a whole number, with commas only between groups of three digits (`52560` or `52,560`)",
+        );
+    }
+    let ids: Vec<String> = ["52560", "52,560"]
+        .iter()
+        .map(|v| {
+            let o = run(v);
+            exit(&o, 0);
+            out(&o)
+                .lines()
+                .find(|l| l.starts_with("set id: "))
+                .expect("a set id")
+                .to_owned()
+        })
+        .collect();
+    assert_eq!(ids[0], ids[1]);
+}
+
+#[test]
+fn e180_renumbered_command_runs() {
+    let blocks = |a: u8, b: u8| {
+        [
+            format!("wsh(or_d(pk(@{a}),and_v(v:pkh(@{b}),older(52560))))"),
+            format!("wsh(or_d(pk(@{a}),and_v(v:pkh(@{b}),older(60000))))"),
+        ]
+    };
+    let run = |b: [String; 2], map: &str, keys: [String; 2]| {
+        let mut v = s(&["--shapes", &shapes(&[&b[0], &b[1]]), "--seat-map", map]);
+        v.push("--keys".to_owned());
+        v.extend(keys);
+        v.extend(roles(&["alice=creator:B", "bob=heir:C"]));
+        create_output(&v)
+    };
+    let at = |i: u8, l: char, home: usize| format!("@{i}={}", record_at(&seed(l, home), i, 0));
+    // Creator B typed as @1, heir C as @0.
+    let o = run(blocks(1, 0), "C,B", [at(0, 'C', 1), at(1, 'B', 0)]);
+    exit(&o, 2);
+    holds(
+        &err(&o),
+        "(`--keys`, `--round`, `--word1`, `--hot`, `--accept-typed-letter`) the same number for the same seat; if you gave `--seat-map`, put its letters in the new order, seat @0's first",
+    );
+    let o = run(blocks(0, 1), "B,C", [at(0, 'B', 0), at(1, 'C', 1)]);
+    exit(&o, 0);
+}
+
+#[test]
+fn e180_letter_a_last_beside_a_root() {
+    let rn = crate::fj2_common::rn();
+    let o = los_on(&[&rn], "@0 --root-letters B,D --held @0");
+    exit(&o, 0);
+    holds(&out(&o), "seat @0: fresh letter C: ");
+    lacks(&out(&o), "fresh letter A");
+    // Without `--root-letters` `mr` knows of no root.
+    let o = los_on(&[&rn], "@0 --held @0");
+    exit(&o, 0);
+    holds(&out(&o), "seat @0: fresh letter A: ");
+}
+
+#[test]
+fn e180_no_letter_left() {
+    // Fourteen seats with letters B … O; three new seeds: P, A and, at @2,
+    // the used letter E.
+    let ls: Vec<char> = ('B'..='O').collect();
+    let list = |f: &dyn Fn(usize) -> String| (0..13).map(f).collect::<Vec<_>>().join(",");
+    let block = format!(
+        "wsh(or_d(multi(13,{}),and_v(v:pk(@13),after(1200000))))\ndelta-blocks 52560",
+        list(&|i| format!("@{i}"))
+    );
+    let letters: Vec<String> = ls.iter().map(char::to_string).collect();
+    let mut v = s(&["--shapes", &shapes(&[&block]), "--seat-map"]);
+    v.extend([letters.join(","), "--keys".to_owned()]);
+    v.extend(ls.iter().enumerate().map(|(i, l)| key(*l, i as u8, 0)));
+    v.extend(roles(&[
+        &format!("alice=creator:{}", letters[..13].join(",")),
+        "bob=heir:O",
+    ]));
+    let n = create(&v);
+    let mut v = s(&["--supersedes", &n.value(), "--no-other-addenda"]);
+    for (i, l) in [(0, 'P'), (1, 'A'), (2, 'E')] {
+        v.extend(s(&["--replace", &format!("@{i}"), "--word1"]));
+        v.push(format!("@{i}={}", word1(l, i)));
+    }
+    v.push("--keys".to_owned());
+    v.extend([key('P', 0, 1), key('A', 1, 1), key('E', 2, 1)]);
+    v.extend((3..14).map(|i| key(ls[i], i as u8, 0)));
+    v.extend(roles(&["alice=creator:B", "bob=heir:O"]));
+    let o = create_output(&v);
+    exit(&o, 2);
+    let e = err(&o);
+    holds(
+        &e,
+        &format!(
+            "mr: seed letter E at seat @2 is already used by card {} given to this run: a letter is never reused within a chain while its plates are kept. No letter is left for seat @2: the other new seeds of this run take the last free ones. ",
+            n.digest
+        ),
+    );
+    holds(&e, "`mr procedure a-new-set-when-letters-run-out`");
+    lacks(&e, "free letters: .");
+    lacks(&e, "Make a new seed at a free letter");
 }

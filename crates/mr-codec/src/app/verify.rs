@@ -698,7 +698,11 @@ pub fn run(
                 "the set id is {set_id}, not {want}: {why}"
             )));
         }
-        r.line("set id: matches");
+        r.line(if a.digest.is_some() {
+            "set id: matches"
+        } else {
+            "set id: matches (a set id does not cover the seat letters, the horizon, the own-wallet marks or the bundle list: `--digest` compares the whole card)"
+        });
     }
     if let Some(want) = &a.digest {
         if *want != digest {

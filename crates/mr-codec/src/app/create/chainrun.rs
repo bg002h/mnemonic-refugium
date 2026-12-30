@@ -1001,6 +1001,35 @@ fn addendum(
             }
         })
         .collect();
+    let rounds: BTreeMap<u8, u32> = (0..m)
+        .map(|i| {
+            let r = if i < next_seat {
+                live.iter()
+                    .find(|&&c| all[c].seat_letters.len() > usize::from(i))
+                    .map_or(0, |&c| round_in(&all[c], i))
+            } else {
+                0
+            };
+            (i, r)
+        })
+        .collect();
+    let keyed = keyed_seats(&all, &live, &rounds, next_seat.min(m), network)?;
+    let pubkeys = base.card_seats().xpubs.iter().any(Option::is_some);
+    // A card given that keys some of its seats only (an `upgrade` of a partly
+    // keyed md1): chain-wide check 6 would refuse every addendum on the others
+    // (spec §5d), so it is said here, before a key or a seed is read.
+    let bare: Vec<u8> = used
+        .iter()
+        .copied()
+        .filter(|i| pubkeys && *i < next_seat && !keyed.contains_key(i))
+        .collect();
+    if !bare.is_empty() {
+        return Err(Failure::invalid(chain_text::addendum_seat_not_keyed(
+            &bare,
+            &keyed.keys().copied().collect::<Vec<u8>>(),
+            &base.digest().to_hex(),
+        )));
+    }
     // An addendum has no hot seat of its own: `hot` is today's refusal.
     let by_map = later_seat_map(a, m, None, &kept_letters)?;
     let keys = if fingerprints {
@@ -1035,7 +1064,12 @@ fn addendum(
                     .copied()
                     .filter(|x| !run_letters.contains(x))
                     .collect();
-                return Err(Failure::invalid(chain_text::at15_seat(l, i, d, &free)));
+                return Err(Failure::invalid(chain_text::at15_seat(
+                    l,
+                    i,
+                    d,
+                    &offered(&free, root_letters.is_some()),
+                )));
             }
         }
     }
@@ -1045,20 +1079,6 @@ fn addendum(
         .collect();
     // Step 9 (hot): none on an addendum.
     // Fill `ChainRun` (A-3).
-    let rounds: BTreeMap<u8, u32> = (0..m)
-        .map(|i| {
-            let r = if i < next_seat {
-                live.iter()
-                    .find(|&&c| all[c].seat_letters.len() > usize::from(i))
-                    .map_or(0, |&c| round_in(&all[c], i))
-            } else {
-                0
-            };
-            (i, r)
-        })
-        .collect();
-    let keyed = keyed_seats(&all, &live, &rounds, next_seat.min(m), network)?;
-    let pubkeys = base.card_seats().xpubs.iter().any(Option::is_some);
     let s_total = base.header.s_total();
     let link = CardLink::Addendum {
         parent_set_id: *base.set_id().as_bytes(),
@@ -1509,6 +1529,7 @@ fn successor(
         .copied()
         .filter(|x| !letters.all.contains(x))
         .collect();
+    let offer = offered(&free, root_letters.is_some());
     // The seats that need a fresh letter: the seed replacements of either
     // kind (a privacy replacement keeps its letter), a room successor's
     // added seats.
@@ -1531,7 +1552,7 @@ fn successor(
     for &i in &needs {
         if let Some(l) = seat_letter(i) {
             if let Some((_, d)) = named.iter().find(|(x, _)| *x == l) {
-                return Err(Failure::invalid(chain_text::at15_seat(l, i, d, &free)));
+                return Err(Failure::invalid(chain_text::at15_seat(l, i, d, &offer)));
             }
         }
     }
@@ -1608,7 +1629,7 @@ fn successor(
         let free_list = if free.is_empty() {
             String::new()
         } else {
-            chain_text::at16_list(&free)
+            chain_text::at16_list(&offer)
         };
         // The round `@<h>` has on the successor if it changes: the texts
         // print the new round's path (AT80, AT83) and the warning its round.
@@ -1705,7 +1726,7 @@ fn successor(
         let old = old_letter(i).expect("a replaced seat is on a live card");
         if l == old {
             if let Some((_, d)) = named.iter().find(|(x, _)| *x == l) {
-                privacy.insert(i, chain_text::at15_seat(l, i, d, &free));
+                privacy.insert(i, chain_text::at15_seat(l, i, d, &offer));
             }
             seat_lines.push((i, chain_text::at77_privacy(i, l, rounds[&i])));
         } else {
@@ -1835,6 +1856,39 @@ fn hot_of(c: &Card) -> Option<(u8, u8, mr_codec::header::ChildLength, u32)> {
         e.child.length,
         u32::from(e.child.index),
     ))
+}
+
+/// The letters of the seeds of `cards`: each seat's but a hot seat's, and
+/// the hot child's parent's. An addendum's hot seat is its set's.
+pub(crate) fn seed_letters(cards: &[&Card]) -> BTreeSet<u8> {
+    let mut out = BTreeSet::new();
+    for c in cards {
+        let hot = cards
+            .iter()
+            .filter(|b| mr_codec::chain::set_key(b) == mr_codec::chain::set_key(c))
+            .find_map(|b| hot_of(b));
+        out.extend(
+            c.seat_letters
+                .iter()
+                .enumerate()
+                .filter(|(i, _)| hot.is_none_or(|h| usize::from(h.0) != *i))
+                .map(|(_, l)| *l),
+        );
+        out.extend(hot.map(|h| h.1));
+    }
+    out
+}
+
+/// The free letters as a text offers them: in a set whose run names a root
+/// (`--root-letters`), A only when no other letter is free, since the root
+/// has letter A.
+fn offered(free: &[u8], root: bool) -> Vec<u8> {
+    let other: Vec<u8> = free.iter().copied().filter(|&l| l != 0).collect();
+    if root && !other.is_empty() {
+        other
+    } else {
+        free.to_vec()
+    }
 }
 
 /// Whether `card` declares the fingerprint `f` for its seat `i`, at `path`.

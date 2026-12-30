@@ -986,6 +986,9 @@ pub struct KitCard<'a> {
     /// and for a run with no `--shapes` file: no refuge then has a name. A
     /// name is on no card and in no hash.
     pub refuge_names: Vec<Option<String>>,
+    /// Letters of seeds of older cards given that this card, a successor,
+    /// does not use any more.
+    pub gone_letters: BTreeSet<u8>,
 }
 
 /// What a later card's kit sheets add to a first card's (spec §5d *Kit sheets
@@ -1396,6 +1399,7 @@ impl<'a> KitCard<'a> {
             later_card_roots: Vec::new(),
             shape_ids: Vec::new(),
             refuge_names: Vec::new(),
+            gone_letters: BTreeSet::new(),
         }
     }
 
@@ -5770,6 +5774,28 @@ fn cannot_restore(
             continue;
         };
         let text = entry_text(e);
+        // Spec §5c: a seed that this successor does not use any more. No
+        // advice to put its plate into a kit. A hot wallet's own device
+        // spends it too.
+        if let AccountSeed::Letter { letter, child } = seed {
+            if card.gone_letters.contains(letter) && !r.lists_letter(*letter) {
+                let l = letter_char(*letter);
+                let (spends, may_have) = match child {
+                    None => (
+                        format!("seed {l} alone spends this account"),
+                        format!("seed {l}"),
+                    ),
+                    Some(_) => (
+                        format!("seed {l} alone, or the hot device alone, spends this account"),
+                        "either".to_owned(),
+                    ),
+                };
+                out.push(format!(
+                    "{text}: not restorable from this kit: this card does not use seed {l} any more, and {spends}: if someone else may have {may_have}, its coins must be moved; if not, keep a plate that gives seed {l} back for it"
+                ));
+                continue;
+            }
+        }
         match seed {
             AccountSeed::Held => {
                 if r.seeds().next().is_none() {

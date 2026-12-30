@@ -744,8 +744,14 @@ pub fn run(
                 ));
             }
         } else {
-            if ev.axis().has_axis() {
-                r.note(handout::MIGRATE_ON_SPEND);
+            match mr_codec::chain_text::retired_pair(&ch, &cards) {
+                // An heir's step (3) names a wallet of their own already.
+                Some(_) if matches!(shape, handout::HeirShape::Heir) => {}
+                Some((d, live)) => {
+                    r.warn(mr_codec::chain_text::for_spend_retired(&d, &live));
+                }
+                None if ev.axis().has_axis() => r.note(handout::MIGRATE_ON_SPEND),
+                None => {}
             }
             match shape {
                 handout::HeirShape::Heir => r.note(handout::HEIR_SWEEP),

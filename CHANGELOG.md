@@ -110,6 +110,8 @@ What guards money:
 - The warning about a passphrase outside 1 to 100 printable ASCII characters gives the place of the character, and names a
   byte order mark, a line end and a tab.
 - `mr member --for-spend` refuses one key at two seats; `mr export` leaves such a seating out.
+- `mr create` and `mr upgrade` refuse a slot 0 that ends before the planned years, as they do for the other slots;
+  `--accept-set-end` accepts it.
 
 What is new or has another name:
 

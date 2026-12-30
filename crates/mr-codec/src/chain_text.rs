@@ -419,9 +419,17 @@ pub fn at16_one(letter: u8) -> String {
 /// AT15's first form (spec §5d L21393-21396), followed by AT16's list
 /// form: a seat's letter that a card given to the run names.
 pub fn at15_seat(letter: u8, seat: u8, d: &str, fresh: &[u8]) -> String {
+    let head = format!(
+        "seed letter {} at seat @{seat} is already used by card {d} given to this run: a letter is never reused within a chain while its plates are kept.",
+        letter_char(letter)
+    );
+    if fresh.is_empty() {
+        return format!(
+            "{head} No letter is left for seat @{seat}: the other new seeds of this run take the last free ones.{AT17_WAY_OUT}"
+        );
+    }
     format!(
-        "seed letter {} at seat @{seat} is already used by card {d} given to this run: a letter is never reused within a chain while its plates are kept. Make a new seed at a free letter. {}",
-        letter_char(letter),
+        "{head} Make a new seed at a free letter. {}",
         at16_list(fresh)
     )
 }
@@ -1366,6 +1374,81 @@ pub fn at6_handout(d: &str, live: &str) -> String {
     format!(
         "card {d} is retired: successor {live} replaces it; take addresses from the successor (`--kits-updated {live}`)"
     )
+}
+
+/// `current` on a replaced card, in place of the migration line (spec §7a
+/// *Migrate on spend*).
+pub fn current_retired(d: &str, live: &str) -> String {
+    format!(
+        "card {d} is retired: successor {live} replaces it. When you move funds from here, send them to an address that `mr address` gives on card {live} (with `--kits-updated {live}`). A shape that card {live} carries over has the same addresses there, and its funds may stay. Only while some kit does not have card {live} yet does a routine migration stay inside this card's set (step 5 of that card's order): for that one run this without card {live}"
+    )
+}
+
+/// `member --for-spend` on a replaced card, in place of "migrate on spend"
+/// (spec §7a), except for an heir who spends after the owner.
+pub fn for_spend_retired(d: &str, live: &str) -> String {
+    format!(
+        "card {d} is retired: successor {live} replaces it. In step (3), \"the address `mr address` gave\" is one that it gave on card {live}, never one of this card (only while some kit does not have card {live} yet does a routine migration stay inside this card's set, as step 5 of that card's order says); an heir who spends after the owner sends to a wallet of their own. If a seed of this card may be in other hands, follow `mr procedure a-seed-plate-or-signer-is-stolen` step 3 instead"
+    )
+}
+
+/// The digests of a replaced positional card and of the live base card that
+/// replaces it; `None` when the first card is live.
+pub fn retired_pair(
+    ch: &crate::chain::Chain,
+    cards: &[crate::card::Card],
+) -> Option<(String, String)> {
+    ch.is_retired(0)
+        .then(|| ch.live_base_of(0))
+        .flatten()
+        .map(|l| (cards[0].digest().to_hex(), cards[l].digest().to_hex()))
+}
+
+/// A carried shape that the cards given let the owner use at later epochs
+/// than the new card's default scan reaches (spec §5d *Reports*).
+pub fn carried_epochs(k: usize, id: &str, old: u64, new: u64) -> String {
+    let (o, n) = (
+        crate::tip::fmt_int(i128::from(old)),
+        crate::tip::fmt_int(i128::from(new)),
+    );
+    format!(
+        "shape {k} (id {id}): with the old cards an address could be taken up to epoch {o}, but today `mr export` with this card alone scans only epochs 0 … {n} of it. If an address past epoch {n} was ever used, write into every kit, beside this card's lines: run `mr export` as those lines say, and then once more with `--epochs 0..{old}` in place of `--height` and `--time`; the coins of both runs count"
+    )
+}
+
+/// `upgrade --room` on an md1 that keys some of its seats only (spec §7
+/// `upgrade`).
+pub fn room_partly_keyed(keyed: &[u8], unkeyed: &[u8]) -> String {
+    let k = seats_and(keyed);
+    let u = seats_and(unkeyed);
+    let (it, its) = if unkeyed.len() == 1 {
+        ("that seat", "that seat's key")
+    } else {
+        ("those seats", "each of those seats' keys")
+    };
+    format!(
+        "`--room`: the md1 card has the key of {k} but not of {u}, so no later addendum of this set can use {u}: `create --addendum-to` refuses it. It can use {k} and new seats. To use {it} later too, make the md1 card again with {its} (`md encode` with one more `--key @i=XPUB` for each) and run `upgrade` with that one, before you engrave this card"
+    )
+}
+
+/// An addendum's shape uses a seat of the chain that a partly keyed card has
+/// no key for (spec §5d, chain-wide check 6 would fail).
+pub fn addendum_seat_not_keyed(seats: &[u8], keyed: &[u8], d: &str) -> String {
+    let u = seats_and(seats);
+    let have = if keyed.is_empty() {
+        String::new()
+    } else {
+        format!("{} and ", seats_and(keyed))
+    };
+    format!(
+        "{u}: card {d} carries the keys of some of its seats only, and none for {u}, so no addendum of this set can use {u}. Use only {have}new seats, or make a room successor (`mr create --supersedes` with `--room`): an addendum of that card can use every seat"
+    )
+}
+
+/// "seat @1", "seat @1 and seat @2".
+fn seats_and(v: &[u8]) -> String {
+    let v: Vec<String> = v.iter().map(|i| format!("seat @{i}")).collect();
+    crate::seeds::and_list(&v)
 }
 
 /// `current`'s later-card line (spec §5d, L21380-21383), on stderr after

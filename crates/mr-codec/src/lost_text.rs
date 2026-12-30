@@ -477,6 +477,38 @@ pub fn listed_wallet(w: &crate::lost::ListedWallet) -> String {
     }
 }
 
+/// §5d *The order of a successor*: a seed that the new card does not use any
+/// more, and the wallets of the replaced set's bundle list that it spends
+/// alone, joined as a list (a hot wallet that [`removed_child`] names is not
+/// among them).
+pub fn removed_seed(l: char, wallets: &str, several: bool) -> String {
+    let (its, they) = if several {
+        ("their", "they hold")
+    } else {
+        ("its", "it holds")
+    };
+    format!(
+        "this card does not use seed {l} any more, and whoever has it spends {wallets} with no other key. None of the numbered steps that this run prints moves {its} coins. If seed {l} was stolen, or someone else may know it, move them now, to an address that seed {l} does not sign for. If not, keep a plate that gives seed {l} back (its ms1 plate, or its root's) as long as {they} coins"
+    )
+}
+
+/// The same for a hot child of the replaced card, or of an older one, that is
+/// not on the new card: `wallet` from [`listed_wallet`]; `parent_gone`: the new card does
+/// not use the child's parent seed any more, whose holder spends it too.
+pub fn removed_child(h: &crate::seating::HotEntry, wallet: &str, parent_gone: bool) -> String {
+    let (child, p) = (child_of(h), crate::header::letter_char(h.parent));
+    let steps = "None of the numbered steps that this run prints moves its coins.";
+    if parent_gone {
+        format!(
+            "{child} is not this card's hot child any more, and this card does not use seed {p} any more: whoever has the old device, or seed {p}, spends {wallet} with no other key. {steps} If that device was stolen or lost, or if seed {p} was stolen or someone else may know it, move them now, to an address that neither of them signs for. If not, keep the device, or a plate that gives seed {p} back (its ms1 plate, or its root's), as long as it holds coins"
+        )
+    } else {
+        format!(
+            "{child} is not this card's hot child any more, and whoever has the old device spends {wallet} with no other key. {steps} If that device was stolen or lost, move them now, to an address that it does not sign for. If not, keep it, or a plate that gives seed {p} back, as long as it holds coins"
+        )
+    }
+}
+
 /// "child \<len\>/\<i\> of seed \<P\>".
 fn child_of(h: &crate::seating::HotEntry) -> String {
     format!(

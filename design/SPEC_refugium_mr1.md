@@ -11182,7 +11182,9 @@ their own seed and those plates.
   follow (§3 *Shapes*); this block reads <seats>: number the seats
   again so that block 0 reads @0 … @<n₀−1> in that order, and give
   every later block and every `@j` of the command (`--keys`, `--round`, `--word1`,
-  `--hot`, `--accept-typed-letter`) the same number for the same seat";
+  `--hot`, `--accept-typed-letter`) the same number for the same seat;
+  if you gave `--seat-map`, put its letters in the new order, seat @0's
+  first";
   a one-block file is renumbered by first occurrence, as before (xhigh
   review s14 OQ-4).
   Members: shape k, epoch e,
@@ -12703,7 +12705,11 @@ with shapes, the card seat, §3 *Shapes*); and **r**
   bundle-list kind 0 names a set, and distinctness of members is
   unaffected. What the set id does not prove is these fields, so
   `verify --set-id` passing does not show the engraved horizon or marks
-  are the intended ones: `verify --digest` does. `verify` and `decode`
+  are the intended ones: `verify --digest` does. So the line of a set id
+  that matches says it (errata E180): "set id: matches (a set id does
+  not cover the seat letters, the horizon, the own-wallet marks or the
+  bundle list: `--digest` compares the whole card)"; with `--digest` in
+  the same run, "set id: matches". `verify` and `decode`
   print both, `create` prints them beside the set id and the digest, and
   `export`'s "nothing found" causes include "a card whose horizon field
   is shorter than the one the owner funded under" (§7). In this version
@@ -13724,12 +13730,14 @@ epochs 0 … 9,495). A row with a positive j (shift, to-deadline,
 add-deadline) or one that produces a time lock in a height set ends only
 its own slot early; an anchor-only time delta on a height set ends only
 the members whose locks it drives. `create` prints each slot's last
-valid epoch and its date, and refuses (P) a row whose slot, or a time
-delta whose deadline function, **cannot cover the horizon**: its last
+valid epoch and its date, and refuses (P) a slot, slot 0 included
+(errata E176), or a time delta whose deadline function, **cannot cover
+the horizon**: its last
 in-range deadline lies before the tip plus the horizon (the card's, §3,
 or 10 years), in that kind's units. The override is `--accept-set-end`,
 which prints the date and "funds at this row then leave by a new set,
-§7a" (r31 M-2). A time delta covers a 10-year horizon only while
+§7a" (for slot 0 "at this slot") (r31 M-2). A time delta covers a
+10-year horizon only while
 the tip is before 2028-01-19 (2³¹ − 1 less 10 years of 365.25 days);
 after that every time delta is refused without the override, and
 `create` says to use heights.
@@ -22287,6 +22295,16 @@ I-3).
   (id <id>) of card <d>: dropped by this card: sweep its funds into a
   shape of this card"; and AT9's new form, for a room successor's shape
   that replaces no chain shape, "shape <k> (id <id>): new on this card".
+  On a carry-over successor (errata E168), when the last epoch that a
+  carried shape's e_hi (§7 *Recovery*) reaches on some other card given
+  is above the one it reaches on the new card alone, `create` warns,
+  once per shape: "shape <k> (id <id>): with the old cards an address
+  could be taken up to epoch <old>, but today `mr export` with this card
+  alone scans only epochs 0 … <new> of it. If an address past epoch
+  <new> was ever used, write into every kit, beside this card's lines:
+  run `mr export` as those lines say, and then once more with `--epochs
+  0..<old>` in place of `--height` and `--time`; the coins of both runs
+  count", <old> the largest such epoch.
   <k> and <id> are the successor's shape and display id; <j> and <d> are
   the chain shape's number on the card that holds it (the predecessor
   or one of its addenda) and that card's digest (the dropped form's <id>
@@ -22635,7 +22653,16 @@ J-B5, J-C5).
   on stderr, after AT1 or AT2: "this card is a later card: `mr address`
   and `mr member` take addresses from it only with `--kits-updated <d>`,
   once every holder has told you that `mr verify --digest <d>` passed at
-  their kit", <d> the card's digest.
+  their kit", <d> the card's digest. On a card that a successor given to
+  the run replaces (errata E169) `current` prints, in place of each
+  slot's migration line and of an open row's lines (§7a), "card <d> is
+  retired: successor <d'> replaces it. When you move funds from here,
+  send them to an address that `mr address` gives on card <d'> (with
+  `--kits-updated <d'>`). A shape that card <d'> carries over has the
+  same addresses there, and its funds may stay. Only while some kit does
+  not have card <d'> yet does a routine migration stay inside this
+  card's set (step 5 of that card's order): for that one run this
+  without card <d'>", <d'> the live base card's digest.
 
 **Fresh letters** (owner 2026-10-12, O11, O21; review r1 M1; review r5
 M-4, S-2; review r6 M-1).
@@ -22657,13 +22684,19 @@ M-4, S-2; review r6 M-1).
   this run: a letter is never reused within a chain while its plates are
   kept. Make a new seed at a free letter. " followed by AT16's list
   form. <d> is the first card, in the order given, that names <L>.
-  (Two given seeds of one letter stay refused as today, §5c.)
+  (Two given seeds of one letter stay refused as today, §5c.) When no
+  fresh letter is left for the list, because the run's other new seeds
+  take the last ones (errata E180), the first form goes on after "are
+  kept.": " No letter is left for seat @<i>: the other new seeds of this
+  run take the last free ones." and AT17's way out, with no list.
 - **AT16**, the free letters, each with its BIP-39 word range (a letter
   L is BIP-39 English words 128·L … 128·L + 127, so word 1's block of
   128, §5c; <first> and <last> those two words): list form "free
   letters: <L> = words <first> … <last>; <L> = words <first> … <last>.
   Choose word 1 from a free letter's words, and dice or pills for the
-  rest" (every fresh letter, ascending, joined by "; "); one-letter form
+  rest" (every fresh letter, ascending, joined by "; "; in a run given
+  `--root-letters`, A only when no other is fresh, errata E180);
+  one-letter form
   "fresh letter <L>: choose word 1 from <L>'s words (<first> …
   <last>), and dice or pills for the rest". In a `create` run the list
   also leaves out each letter the run's `--seeds` or `--word1` gives: a
@@ -22851,6 +22884,45 @@ network, a usage error, exit 2, as printed):
   the date in your journal."
   "3. Only then take addresses from this addendum, with `--kits-updated
   <d>`. The parent's funds are not touched."
+- **What a removed seed still spends** (errata E174). Before the order
+  of a successor, on a `--supersedes` run, the wallets of the replaced
+  card's bundle list (§5f *Listed wallets*) that a seed or a device
+  which the new card leaves out still spends alone, each wallet in one
+  warning only. First, one warning for each letter that the replaced
+  card, or an addendum of its set given, has at a seat other than the
+  hot seat or as its hot child's parent, and that the new card has at
+  none of these, when that list names a wallet that this seed spends
+  alone (a hot child that the new card's list does not have is left to
+  the second warning): "this card does not use seed <L> any more, and
+  whoever has it spends <wallets> with no other key. None of the
+  numbered steps that this run prints moves its coins. If seed <L> was
+  stolen, or someone else may know it, move them now, to an address that
+  seed <L> does not sign for. If not, keep a plate that gives seed <L>
+  back (its ms1 plate, or its root's) as long as it holds coins" ("their
+  coins", "they hold" for several). Letters only are compared: a seed
+  whose letter another seat keeps gets no warning.
+  Second, one warning for the listed hot child when the new card's list
+  does not have it (another child is in its place, or a room successor
+  has no hot seat). Where its parent <P> is a letter that the first
+  warning's rule takes: "child <len>/<i> of seed <P> is not this card's
+  hot child any more, and this card does not use seed <P> any more:
+  whoever has the old device, or seed <P>, spends the hot wallet that is
+  child <len>/<i> of seed <P> with no other key. None of the numbered
+  steps that this run prints moves its coins. If that device was stolen
+  or lost, or if seed <P> was stolen or someone else may know it, move
+  them now, to an address that neither of them signs for. If not, keep
+  the device, or a plate that gives seed <P> back (its ms1 plate, or its
+  root's), as long as it holds coins". Where the new card still has <P>
+  at such a place: "child <len>/<i> of seed <P> is not this card's hot
+  child any more, and whoever has the old device spends the hot wallet
+  that is child <len>/<i> of seed <P> with no other key. None of the
+  numbered steps that this run prints moves its coins. If that device
+  was stolen or lost, move them now, to an address that it does not sign
+  for. If not, keep it, or a plate that gives seed <P> back, as long as
+  it holds coins". The first of these two also prints for each hot child
+  that only an older card given lists, when its parent is a letter that
+  the first warning's rule takes: the run that replaced that child said
+  that a plate of its parent may stay.
 - **Order of a successor**:
   "1. Engrave this successor. Mint plates only for its changed seats,
   and the plates a kit new to this set needs, as the kit sheets above
@@ -23353,7 +23425,22 @@ unless given `--no-fingerprints`, as a first card does. When the card a later ca
 card writes, in each shape, the Pubkeys entry of every seat that shape
 uses: a kept seat's as the chain has it, a changed or new seat's from
 its key in the run; it writes none otherwise (review r1 I-7: chain-wide
-check 6). A seat whose path on the new card is its path on a card given
+check 6). A card that keys some of its seats only (an `upgrade` of a
+partly keyed md1) can have no addendum that uses one of its other seats
+(errata E177): refused, exit 2, before a key or a seed is read: "seat
+@<i>: card <d> carries the keys of some of its seats only, and none for
+seat @<i>, so no addendum of this set can use seat @<i>. Use only seat
+@<k> and new seats, or make a room successor (`mr create --supersedes`
+with `--room`): an addendum of that card can use every seat". `upgrade`
+with `--room` above 0 warns before such a card is made: "`--room`: the
+md1 card has the key of seat @<k> but not of seat @<i>, so no later
+addendum of this set can use seat @<i>: `create --addendum-to` refuses
+it. It can use seat @<k> and new seats. To use that seat later too, make
+the md1 card again with that seat's key (`md encode` with one more
+`--key @i=XPUB` for each) and run `upgrade` with that one, before you
+engrave this card" (several seats joined as a list, "those seats", "each
+of those seats' keys"). A seat whose path on the new card is its path on
+a card given
 to the run whose Pubkeys TLV keys it (a parent seat on an addendum, a
 kept seat on a carry-over successor) needs no `--keys`: `create` takes
 that entry as its key, the no-key texts of *Keys on a chain run* leave
@@ -25378,8 +25465,10 @@ AT46's destroyed form, AT51) the same words. <ids> are display ids, as
   a bundle-list entry) and that no earlier seat
   of <R> took; with H-N, <P'> takes the next such letter; with H-S, <P'>
   is the letter `@<p>` took. The step skips A when the root line's
-  conditions (i) and (ii) (below) hold, since a root's mask holds only
-  B … P; if B … P then cannot give every letter the step needs, it takes
+  conditions (i) and (ii) (below) hold, since a root's mask holds only B
+  … P; it skips A too when this run was given `--root-letters`, since a
+  root has letter A itself (errata E180); if B … P then cannot give
+  every letter the step needs, it takes
   A as usual and the root line does not print (condition (iii)). When
   fewer letters are free than the step needs, AT17 (§5d, with §5e's way
   out; the letters it lists as in use count the `--sibling` cards' too)
@@ -26090,7 +26179,17 @@ Every refusal below names its override flag and prints why it exists.
   owner, 2026-10-07 23:34 UTC, "Warn per shape"); `create`'s sibling
   check and `history` run over every card seat, the union of the shapes'
   seats (23:56 UTC, "Check every seat"); a one-shape card prints byte
-  for byte as before (build readings of fold I, item (1)). There is no
+  for byte as before (build readings of fold I, item (1)). On a card of
+  two or more shapes (errata E170) `create` checks every shape before it
+  refuses: the refusals that a flag overrides are one refusal, exit 8,
+  grouped by guardrail in the order first met, each line beginning
+  "shape <k>: ", then that guardrail's "why: " and "override: " lines. A
+  refusal that no flag overrides ends the run where it stands; when
+  others were met before it, those are printed, and the next run says
+  it. Each warning of a guardrail begins "shape <k>: ", but one that
+  reads the same for every shape prints once, without a shape; a row
+  consent is said to change nothing, once, only when no shape needs it.
+  There is no
   weaker-shape line (item (4)); `address` prints the neutral shape
   summary instead (§7 `address`; batch 1, item (1)). `--hot-cold-seed`
   stays card-wide, and `create --addendum-to` also tests the new card's
@@ -27601,7 +27700,8 @@ Every refusal below names its override flag and prints why it exists.
     time lock's value printed outside script text, r45 N-4). Indexes
     (word, child, address) and labels never do ("indexes 1024–1151", "child 24/0") (*default*, r44
     M-6).
-  - *Set end.* Each row s ≥ 1 is checked at slot 0's D_k(E_s); equality
+  - *Set end.* Each slot s, slot 0 included (errata E176), is checked at
+    slot 0's D_k(E_s); equality
     with the tip + the horizon passes; a time row is checked only when it
     ends before the time function does. The set-end warning covers every
     slot, slot 0 included; heights are dated only with a reference tip.
@@ -28656,7 +28756,13 @@ Under that ruling, the build's bounds and mechanisms are adopted as
   **Shapes and root mode** (fold I; §3 *Shapes*, §5c *Root mode*).
   Flags: `--shapes <file>` (one block per shape: `template` in card seats
   or `preset`, `slots`, `epochs`, `delta-*`, `anchor-*`, `own-wallet`,
-  and since W-14 stage 2 `name`, *Refuge names* below; exclusive with the positional template), `--room <n>`, per-shape
+  and since W-14 stage 2 `name`, *Refuge names* below; `delta-blocks`,
+  `delta-seconds`, `anchor-height` and `anchor-time` take a whole number
+  whose commas, if any, stand between groups of three digits, and
+  anything else is refused at its line, "`<key>` takes a whole number,
+  with commas only between groups of three digits (`52560` or
+  `52,560`)", errata E180; exclusive with the positional template),
+  `--room <n>`, per-shape
   override flags with a `<k>:` prefix; `--root -` (repeatable; each
   occurrence reads one root, its 24 words or its ms1 string, from stdin,
   a prompt on a terminal, then asks its passphrase twice, by the grammar
@@ -29661,8 +29767,15 @@ register the `-tr` members
   fills no seat, since an heir may not list it (*default*, E29); for an
   entry on a seed that fills no seat of this card (a Lightning seed),
   "not restorable from this kit: add seed <letter>'s ms1 plate to this
-  kit's role if it should be". The seat map is always
-  given, with a letter for every seat from `--seeds` or `--seat-map`.
+  kit's role if it should be"; for an entry on a seed of an older card
+  given that this successor does not use any more (errata E174), "not
+  restorable from this kit: this card does not use seed <L> any more,
+  and seed <L> alone spends this account: if someone else may have seed
+  <L>, its coins must be moved; if not, keep a plate that gives seed <L>
+  back for it" (for a hot child of that seed "and seed <L> alone, or the
+  hot device alone, spends this account: if someone else may have
+  either, its coins must be moved; …"). The seat map is always given,
+  with a letter for every seat from `--seeds` or `--seat-map`.
   `--seeds` (ms1 plates or words, optional, offline) reads each seed's
   letter, checks the seat map against the keys the seeds derive, refuses
   two seeds with one letter and a 12-word seed without its
@@ -34978,8 +35091,10 @@ instead, and the heir decides how hard to look (operator, 2026-09-27):
   advice in v1, no card field). `create` prints it in its closing
   checklist and `member --for-spend` prints it on stderr on every run
   of a card with an epoch axis (an epoch-less card has no older epoch;
-  *default*, E53 N3 nits), except with `--compromised`, which prints
-  the destination rule (above) in its place:
+  *default*, E53 N3 nits), except with `--compromised`, which prints the
+  destination rule (above) in its place, and except on a card that a
+  successor given to the run replaces (errata E169, at the end of this
+  item):
   "migrate on spend: when you spend from an older epoch anyway, send the
   change and this member's other UTXOs to the current epoch at the same
   slot (slot 0 when `mr address` refuses that slot as open, §7a) in the same
@@ -34989,7 +35104,19 @@ instead, and the heir decides how hard to look (operator, 2026-09-27):
   **no per-slot epoch stride**: the card keeps one Δ per lock kind,
   shared by every slot (r23 N1), and
   an owner who wants finer timing picks a smaller Δ, down to the 16,384
-  block minimum (§4).
+  block minimum (§4). On a card that a successor given to the run
+  replaces (errata E169), with or without an epoch axis, `member
+  --for-spend` prints on stderr in place of that text, for everyone but
+  an heir who spends after the owner: "warning: card <d> is retired:
+  successor <d'> replaces it. In step (3), "the address `mr address`
+  gave" is one that it gave on card <d'>, never one of this card (only
+  while some kit does not have card <d'> yet does a routine migration
+  stay inside this card's set, as step 5 of that card's order says); an
+  heir who spends after the owner sends to a wallet of their own. If a
+  seed of this card may be in other hands, follow `mr procedure
+  a-seed-plate-or-signer-is-stolen` step 3 instead", <d'> the live base
+  card's digest. An heir who spends after the owner gets neither text
+  there: their step (3) names a wallet of their own.
 - **Rehearse before mainnet.** md's coordinator table lists Liana as refusing
   `after()` policies, Bitcoin Core 24.2–28.4 as refusing the `<0;1>` multipath
   spelling, and 29.4–31.1 as unproven. Of those, Core v31.1.0 and v30.99
