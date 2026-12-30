@@ -1235,21 +1235,10 @@ impl SweepTo {
 /// other networks the coins have no value and addresses start differently.
 pub const DESTINATION_KINDS: &str = "  check DESTINATION before you fill it in: use an address that starts with bc1q or bc1p (capitals are fine), 1 or 3. Do not use any other kind, such as bc1z, unless you know that the Bitcoin upgrade for it is active. Until it is, anyone who mines a block can take the coins, and Core may accept the address without a warning.";
 
-/// The `sendall` command of one path (errata E52 R2-S5, review r1 I-1, M-1):
-/// `locktime` and the inputs' `sequence` carry the path's lock fields, as the
-/// line above it says; `psbt` because the wallet only watches; `fee_rate` as
-/// the capital `FEE_RATE` (sat/vB), since a node with no fee estimates
-/// refuses `sendall` without one (spec §9 Q42, owner). Every path
-/// names `inputs`, the swept member's UTXOs: step (1) imports every member
-/// into one wallet, and `sendall` without `inputs` spends every UTXO the
-/// wallet holds. A relative lock puts the input's `sequence` in each object;
-/// an absolute lock needs `locktime` and a `sequence` below 0xffffffff,
-/// which the wallet's default (replaceable) gives; a path with no lock needs
-/// neither. The line is the command alone (prose after it would reach the
-/// shell); step (3) says one object per UTXO.
-fn recipe_sendall(cli: &str, p: &crate::paths::Path) -> String {
-    // The guard excludes mixed height/time and blocks/seconds on a path.
-    // Multiple locks of the same kind still need the maximum.
+/// A path's `locktime` and its inputs' `sequence`, as Core takes them: the
+/// guard excludes mixed height/time and blocks/seconds on a path, so of
+/// several locks of one kind the largest counts.
+fn recipe_locks(p: &crate::paths::Path) -> (Option<i64>, Option<i64>) {
     let locktime = p
         .locks
         .iter()
@@ -1265,6 +1254,23 @@ fn recipe_sendall(cli: &str, p: &crate::paths::Path) -> String {
             _ => l.value | (1 << 22),
         })
         .max();
+    (locktime, sequence)
+}
+
+/// The `sendall` command of one path (errata E52 R2-S5, review r1 I-1, M-1):
+/// `locktime` and the inputs' `sequence` carry the path's lock fields, as the
+/// line above it says; `psbt` because the wallet only watches; `fee_rate` as
+/// the capital `FEE_RATE` (sat/vB), since a node with no fee estimates
+/// refuses `sendall` without one (spec §9 Q42, owner). Every path
+/// names `inputs`, the swept member's UTXOs: step (1) imports every member
+/// into one wallet, and `sendall` without `inputs` spends every UTXO the
+/// wallet holds. A relative lock puts the input's `sequence` in each object;
+/// an absolute lock needs `locktime` and a `sequence` below 0xffffffff,
+/// which the wallet's default (replaceable) gives; a path with no lock needs
+/// neither. The line is the command alone (prose after it would reach the
+/// shell); step (3) says one object per UTXO.
+fn recipe_sendall(cli: &str, p: &crate::paths::Path) -> String {
+    let (locktime, sequence) = recipe_locks(p);
     let mut options = Vec::new();
     options.push(match sequence {
         Some(seq) => format!("\"inputs\":[{{\"txid\":\"TXID\",\"vout\":VOUT,\"sequence\":{seq}}}]"),
@@ -1282,6 +1288,43 @@ fn recipe_sendall(cli: &str, p: &crate::paths::Path) -> String {
         "    {cli} -rpcwallet=WALLET_NAME -named sendall recipients='[\"DESTINATION\"]' options='{{{}}}'",
         options.join(",")
     )
+}
+
+/// The `walletcreatefundedpsbt` command of a `tr()` script path (errata E167;
+/// owner, 2026-12-28): Core takes every taproot input for a key path's, which
+/// is smaller, and `sendall` takes no weight, so it would pay less than the
+/// typed FEE_RATE. `weight_wu` is the input's weight by this path
+/// ([`crate::cost::tree_max_weights`]). `changeAddress` is DESTINATION too:
+/// when TOTAL is typed too low, the rest goes there.
+fn recipe_funded(cli: &str, p: &crate::paths::Path, weight_wu: u64) -> String {
+    let (locktime, sequence) = recipe_locks(p);
+    let sequence = sequence.map_or_else(String::new, |s| format!(",\"sequence\":{s}"));
+    let locktime = locktime.map_or_else(String::new, |l| format!(" locktime={l}"));
+    format!(
+        "    {cli} -rpcwallet=WALLET_NAME -named walletcreatefundedpsbt inputs='[{{\"txid\":\"TXID\",\"vout\":VOUT{sequence},\"weight\":{weight_wu}}}]' outputs='{{\"DESTINATION\":TOTAL}}'{locktime} options='{{\"add_inputs\":false,\"subtractFeeFromOutputs\":[0],\"changeAddress\":\"DESTINATION\",\"fee_rate\":FEE_RATE}}'"
+    )
+}
+
+/// The input weight of card path `p`, when it is a `tr()` script path: the
+/// largest of the script paths with its keys and locks (two leaves can hold
+/// the same ones); of all script paths, should none match.
+fn script_weight(
+    weights: &[crate::cost::PathCost],
+    p: &crate::paths::Path,
+    map: &CardSeatMap,
+) -> Option<u64> {
+    if p.key_path {
+        return None;
+    }
+    let scripts = || weights.iter().filter(|w| !w.path.key_path);
+    scripts()
+        .filter(|w| {
+            let q = map.path_to_card(&w.path);
+            q.keys == p.keys && q.same_opening(p)
+        })
+        .map(|w| w.weight_wu)
+        .max()
+        .or_else(|| scripts().map(|w| w.weight_wu).max())
 }
 
 /// §7a "Sweep on stock Core" as `member --for-spend` prints it, with each
@@ -1314,6 +1357,15 @@ pub fn spend_recipe(
     map: &CardSeatMap,
 ) -> Result<Vec<String>, Error> {
     let tr = matches!(ev.walk().root.body, crate::tree::EBody::Tr { .. });
+    // Every path of a `tr()` member with its input's weight (errata E167);
+    // empty for any other member.
+    let weights = if tr {
+        crate::cost::tree_max_weights(ev.member(e, s)?.tree()?)?
+    } else {
+        Vec::new()
+    };
+    let scripts = weights.iter().any(|w| !w.path.key_path);
+    let key_path = weights.iter().any(|w| w.path.key_path);
     let cli = crate::export::bitcoin_cli(call.network);
     let mut out = vec!["sweep on stock Core (§7a):".to_owned()];
     if call.network == Network::Testnet {
@@ -1350,6 +1402,24 @@ pub fn spend_recipe(
         format!(
             "(2) list the UTXOs, receive and change chains both, and note the `txid` and `vout` of the member to be swept (the wallet holds every member imported in (1)): `{cli} -rpcwallet=WALLET_NAME listunspent`"
         ),
+        if scripts {
+            format!(
+                "(3) sweep with no change: one command per path below, under that path's lock fields (DESTINATION is {}; the wallet only watches, so each command returns a PSBT to sign; FEE_RATE is the fee rate in sat/vB). Write in `inputs` one object per UTXO of the member (step (2)'s `txid` and `vout`, the rest as printed).{} A path through a script has `walletcreatefundedpsbt`, with each input's `weight`: Core takes every taproot input for a smaller one, a key path's, so with `sendall` you would pay a lower fee rate than you type. In it, TOTAL is the sum of the `amount`s step (2) lists for those UTXOs, in BTC: Core refuses a TOTAL that is too high, and with one that is too low the rest goes to DESTINATION as a second output. To raise the fee of a sweep through a script before it confirms, run the same `walletcreatefundedpsbt` command with a higher FEE_RATE and sign again; do not use `psbtbumpfee` for it, which takes those inputs for smaller ones too.{} The commands:",
+                to.destination(),
+                if key_path {
+                    " The key path has `sendall`: without `inputs`, it sweeps every UTXO of the wallet, other members' too."
+                } else {
+                    ""
+                },
+                if key_path {
+                    format!(
+                        " To raise the fee of a sweep by the key path, `sendall` cannot be run again, since it refuses coins already spent: run `{cli} -rpcwallet=WALLET_NAME -named walletcreatefundedpsbt inputs='[{{\"txid\":\"TXID\",\"vout\":VOUT}}]' outputs='{{\"DESTINATION\":TOTAL}}' options='{{\"add_inputs\":false,\"subtractFeeFromOutputs\":[0],\"changeAddress\":\"DESTINATION\",\"fee_rate\":FEE_RATE}}'` with the same UTXOs, their TOTAL and a higher FEE_RATE, and sign the PSBT it returns. Step (2) no longer lists those UTXOs once the sweep is sent: `{cli} gettxout TXID VOUT false` prints each one's amount as `value`."
+                    )
+                } else {
+                    String::new()
+                },
+            )
+        } else {
         format!(
             "(3) sweep with `sendall`, the simpler no-change sweep: one command per path below, \
              under that path's lock fields (DESTINATION is {}; the wallet only watches, so `psbt` \
@@ -1363,7 +1433,8 @@ pub fn spend_recipe(
              refuses the call without one), passing the chosen path's lock fields explicitly \
              (Core defaults `locktime` to 0, which fails every after() path):",
             to.destination()
-        ),
+        )
+        },
     ]);
     if call.network == Network::Main {
         out.push(DESTINATION_KINDS.to_owned());
@@ -1408,7 +1479,10 @@ pub fn spend_recipe(
     listed.sort_by_key(|(signs, ..)| !*signs);
     for (_, p, keys, note) in &listed {
         out.push(recipe_path_line(p, keys, note.as_deref()));
-        out.push(recipe_sendall(&cli, p));
+        out.push(match script_weight(&weights, p, map) {
+            Some(w) => recipe_funded(&cli, p, w),
+            None => recipe_sendall(&cli, p),
+        });
     }
     // A seed held only as an ms1 plate reaches a signer through its words
     // (errata E54 R4-16; journey J3 M7).

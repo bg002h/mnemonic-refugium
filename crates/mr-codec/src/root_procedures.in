@@ -842,7 +842,7 @@ the root or its passphrase.
    command; fish, `fish --private`): his plate alone now spends the heir
    path. There he checks the card with `mr verify MR1_CARD --network NET --digest
    DIGEST` (the digest his bag sheet gives), then runs `mr export MR1_CARD --network NET --seeds -
-   --keys <the bag's mk1 plates> --height H --time T` (at its seeds prompt, BOB_PLATE; H and T the tip's `blocks` and `mediantime` in a node's `bitcoin-cli getblockchaininfo`, written down that day before he goes to the offline computer). His plate seats by letter and fingerprint; on
+   --keys <the bag's mk1 plates> --height H --time T` (at its seeds prompt, BOB_PLATE; H and T the tip's `blocks` and `mediantime` in a node's `bitcoin-cli getblockchaininfo`, written down that day before he goes to the offline computer). If his kit holds more than one card of this set, he runs the `mr export` line of his newest bag's label instead: it takes each other card with `--card`. His plate seats by letter and fingerprint; on
    a card with several shapes, `--shape` is in every spend line it prints.
 3. To put his seed on a signer, use a new or empty one, and no other
    unless its own seed is backed up: decode his ms1 plate to its words on the

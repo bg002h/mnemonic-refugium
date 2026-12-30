@@ -1120,7 +1120,9 @@ impl Term {
                 .chars()
                 .nth(20)
                 .is_some_and(|c| matches!(c, '│' | '|'));
-            let seed_form = lines.iter().any(|r| r.contains("Seed words or ms1"));
+            let seed_form = lines.iter().any(|r| {
+                r.contains("Seed words or ms1") || r.contains("The steel plate's ms1 string")
+            });
             let first = if compact
                 && !seed_form
                 && lines[2].chars().skip(23).all(char::is_whitespace)

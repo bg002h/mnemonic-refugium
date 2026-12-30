@@ -79,10 +79,12 @@ fn md1_id(d: &Descriptor) -> Result<[u8; 16], Failure> {
 /// review r233 M-4).
 fn against_mixed(
     d: &Descriptor,
+    seats: &[u8],
     md1: &Descriptor,
     seated: &std::collections::BTreeMap<u8, bitcoin::bip32::Xpub>,
     seed_fps: &std::collections::BTreeMap<u8, [u8; 4]>,
 ) -> Result<Compared, Failure> {
+    let at = |i: u8| seats.get(usize::from(i)).copied().unwrap_or(i);
     let e = |e: md_codec::Error| {
         Failure::invalid(format!(
             "md1: {}",
@@ -131,14 +133,16 @@ fn against_mixed(
             (Some(a), Some(b)) => {
                 if a != b {
                     return Err(Failure::no(format!(
-                        "member (0, 0) does not match the md1 card at seat @{i}: their xpubs differ"
+                        "member (0, 0) does not match the md1 card at seat @{}: their xpubs differ",
+                        at(i)
                     )));
                 }
                 // One key declared with two fingerprints is no match.
                 if let (Some(a), Some(b)) = (fp(d, i), fp(md1, i)) {
                     if a != b {
                         return Err(Failure::no(format!(
-                            "member (0, 0) does not match the md1 card at seat @{i}: its fingerprint is {}, the md1 card's {}",
+                            "member (0, 0) does not match the md1 card at seat @{}: its fingerprint is {}, the md1 card's {}",
+                            at(i),
                             hex(&a),
                             hex(&b)
                         )));
@@ -151,22 +155,24 @@ fn against_mixed(
             // seats a key there: compared with that key (journeys r8
             // R8-7). A fingerprint both declare and that differs is
             // refused first, as without a key.
-            (None, Some(theirs_xpub)) if seated.contains_key(&i) => {
+            (None, Some(theirs_xpub)) if seated.contains_key(&at(i)) => {
                 if let (Some(a), Some(b)) = (fp(d, i), fp(md1, i)) {
                     if a != b {
                         return Err(Failure::no(format!(
-                            "member (0, 0) does not match the md1 card at seat @{i}: its fingerprint is {}, the md1 card's {}",
+                            "member (0, 0) does not match the md1 card at seat @{}: its fingerprint is {}, the md1 card's {}",
+                            at(i),
                             hex(&a),
                             hex(&b)
                         )));
                     }
                 }
-                let mine_key = &seated[&i];
+                let mine_key = &seated[&at(i)];
                 if mine_key.chain_code.as_bytes()[..] != theirs_xpub[..32]
                     || mine_key.public_key.serialize()[..] != theirs_xpub[32..]
                 {
                     return Err(Failure::no(format!(
-                        "member (0, 0) does not match the md1 card at seat @{i}: the key this run seats there is not the md1 card's xpub"
+                        "member (0, 0) does not match the md1 card at seat @{}: the key this run seats there is not the md1 card's xpub",
+                        at(i)
                     )));
                 }
                 same_key[usize::from(i)] = true;
@@ -176,15 +182,19 @@ fn against_mixed(
                 (Some(a), Some(b)) if a == b => {
                     compared.by_fp += 1;
                     if theirs_key.is_some() && mine_key.is_none() {
-                        compared.fp_only.push(i);
+                        compared.fp_only.push(at(i));
                     }
-                    if mine_key.is_some() && theirs_key.is_none() && seed_fps.get(&i) != Some(&b) {
-                        compared.mine_only.push(i);
+                    if mine_key.is_some()
+                        && theirs_key.is_none()
+                        && seed_fps.get(&at(i)) != Some(&b)
+                    {
+                        compared.mine_only.push(at(i));
                     }
                 }
                 (Some(a), Some(b)) if a != b => {
                     return Err(Failure::no(format!(
-                        "member (0, 0) does not match the md1 card at seat @{i}: its fingerprint is {}, the md1 card's {}",
+                        "member (0, 0) does not match the md1 card at seat @{}: its fingerprint is {}, the md1 card's {}",
+                        at(i),
                         hex(&a),
                         hex(&b)
                     )));
@@ -208,7 +218,8 @@ fn against_mixed(
                         }
                     };
                     return Err(Failure::invalid(format!(
-                        "member (0, 0) cannot be compared with the md1 card at seat @{i}: {why}"
+                        "member (0, 0) cannot be compared with the md1 card at seat @{}: {why}",
+                        at(i)
                     )));
                 }
                 _ => {}
@@ -218,7 +229,8 @@ fn against_mixed(
     for (i, (a, b)) in my_paths.iter().zip(&their_paths).enumerate() {
         if !same_key.get(i).copied().unwrap_or(false) && a != b {
             return Err(Failure::no(format!(
-                "member (0, 0) does not match the md1 card at seat @{i}: its origin path is {}, the md1 card's {} (the same seed at another path is another wallet)",
+                "member (0, 0) does not match the md1 card at seat @{}: its origin path is {}, the md1 card's {} (the same seed at another path is another wallet)",
+                at(i as u8),
                 show_path(&derivation_path(a)),
                 show_path(&derivation_path(b))
             )));
@@ -315,15 +327,50 @@ fn read_md1(text: &str) -> Result<Descriptor, Failure> {
     })
 }
 
+/// `--against` on `card` ([`check_against`] with its member (0, 0),
+/// [`mr_codec::card::Card::first_member`]). On an addendum (errata E164) an
+/// md1 card that matches its template on chains 0 and 1, as `mr` printed
+/// before, is refused by name, and so is any md1 card where the addendum has
+/// none.
+fn against_card(
+    card: &mr_codec::card::Card,
+    md1: &Descriptor,
+    seated: &std::collections::BTreeMap<u8, bitcoin::bip32::Xpub>,
+    seed_fps: &std::collections::BTreeMap<u8, [u8; 4]>,
+) -> Result<(String, Option<String>), Failure> {
+    let first = card.first_member();
+    let Some((c, c1)) = card.addendum_chains() else {
+        let (d, seats) = first?;
+        return check_against(&d, &seats, md1, seated, seed_fps);
+    };
+    let result = match &first {
+        Ok((d, seats)) => check_against(d, seats, md1, seated, seed_fps),
+        Err(mr_codec::Error::LianaMd1OnlyAtOrigin) => {
+            Err(Failure::no(mr_codec::chain_text::against_no_md1(c, c1)))
+        }
+        Err(e) => return Err(e.clone().into()),
+    };
+    let seats = card.shape(0)?.seats();
+    if result.is_err() && check_against(card.descriptor(), &seats, md1, seated, seed_fps).is_ok() {
+        return Err(Failure::no(mr_codec::chain_text::against_old_addendum_md1(
+            c,
+            c1,
+            first.is_ok(),
+        )));
+    }
+    result
+}
+
 /// `--against`'s member (0, 0) check (spec §7 `verify`): the md1 card
 /// compared, with its line and, when the compare left a wallet
 /// unidentified, the qualification of `verify`'s pass
 /// ([`Compared::qualification`], journeys r7 R7-5): none after two keyed
-/// cards' policy ids. `seated` is the key the run seats at each seat
-/// ([`seated_keys`]), which [`against_mixed`] compares with the md1 card's
+/// cards' policy ids. `seats` is the card seat of each `@j` of `d`; `seated`
+/// is the key the run seats at each card seat ([`seated_keys`]), which [`against_mixed`] compares with the md1 card's
 /// xpub where this card keys none (journeys r8 R8-7).
 fn check_against(
     d: &Descriptor,
+    seats: &[u8],
     md1: &Descriptor,
     seated: &std::collections::BTreeMap<u8, bitcoin::bip32::Xpub>,
     seed_fps: &std::collections::BTreeMap<u8, [u8; 4]>,
@@ -346,7 +393,7 @@ fn check_against(
         }
         return Ok(("(0, 0) matches the md1 card".to_owned(), None));
     }
-    let compared = against_mixed(d, md1, seated, seed_fps)?;
+    let compared = against_mixed(d, seats, md1, seated, seed_fps)?;
     let line = if neither_keyed {
         "(0, 0) matches the md1 card: the same template, and each seat's origin path, and its fingerprint where both declare one"
     } else {
@@ -527,8 +574,8 @@ fn run_parentage(
     let md1 = match &a.against {
         Some(text) => {
             let md1 = read_md1(text)?;
-            let (line, qualified) = check_against(
-                card.descriptor(),
+            let (line, qualified) = against_card(
+                card,
                 &md1,
                 &std::collections::BTreeMap::new(),
                 &std::collections::BTreeMap::new(),
@@ -563,7 +610,6 @@ pub fn run(
     let ch = crate::app::common::chain_checks(&cards, crate::app::common::ChainUse::Refuse, r)?;
     let ev = card.evaluator();
     let h = &card.header;
-    let d = card.descriptor();
     for w in &card.warnings {
         r.warn(w.to_string());
     }
@@ -613,11 +659,7 @@ pub fn run(
             }
         });
     }
-    let policy = md_codec::compute_wallet_policy_id(d);
-    match &policy {
-        Ok(id) => r.line(format!("(0, 0) policy id: {}", hex(id.as_bytes()))),
-        Err(e) => r.line(format!("(0, 0) policy id: none ({e})")),
-    }
+    r.line(card.policy_id_00_line());
     // The fields `--set-id` does not cover (spec §3).
     if let Some(y) = h.horizon {
         r.line(format!("horizon: {y} years"));
@@ -791,7 +833,7 @@ pub fn run(
             // A key that differs from the md1's, or from the one a value was
             // made with, is refused by its seat: that text comes first.
             if let Some(md1) = &md1 {
-                check_against(d, md1, &seated_keys(&seating), &seed_fps(&seating))?;
+                against_card(&card, md1, &seated_keys(&seating), &seed_fps(&seating))?;
             }
             seating
                 .apply_seat_checks(&checks, false)
@@ -807,7 +849,7 @@ pub fn run(
             return Err(wrong);
         }
         if let Some(md1) = &md1 {
-            let (line, q) = check_against(d, md1, &seated_keys(&seating), &seed_fps(&seating))?;
+            let (line, q) = against_card(&card, md1, &seated_keys(&seating), &seed_fps(&seating))?;
             r.out.insert(against_at, line);
             qualified = q;
         }
@@ -966,8 +1008,8 @@ pub fn run(
         }
     } else {
         if let Some(md1) = &md1 {
-            let (line, q) = check_against(
-                d,
+            let (line, q) = against_card(
+                &card,
                 md1,
                 &std::collections::BTreeMap::new(),
                 &std::collections::BTreeMap::new(),

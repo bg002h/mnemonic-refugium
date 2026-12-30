@@ -150,7 +150,9 @@ you type words into: choose word 1 from a free letter's words. If you
 skip this, nothing is lost: `create` refuses a used letter.
 
 Give `--replace @I` for each seat to replace, I the seat's number;
-several at once are allowed. If a root made any seed of this set, give
+several at once are allowed. A seed can fill more than one seat: after
+a loss or theft, or when its holder leaves, replace every seat it fills.
+If a root made any seed of this set, give
 the flags of the line "later cards …" in the kit notes of this set's
 newest card, as printed (`--root-letters …` and `--grown none`):
 `create` then prints each root's move check, which runs before the
@@ -254,13 +256,14 @@ counts from each deposit. For each funded member, `mr member …
 spends alone.
 
 3. Move each UTXO at risk at once, by a path the thief cannot use, in
-the sweep order `mr lost-or-stolen` prints (your hot wallet first when
-its parent seed is compromised: its seed is a child of that seed and
-needs no other key), to (a) a shape of another card already in every
-kit that uses no compromised seed, its address from `mr address` on
-that card, or (c) a waypoint: a plain cold single-sig wallet of yours
-outside every card, its address prepared before anything else. The
-successor of step 4 is (b): it is ready only once it is in every kit.
+the sweep order `mr lost-or-stolen` prints (first each single-sig wallet
+the cards list for a compromised seed, such as your hot wallet when its
+parent seed is compromised: it needs no other key), to (a) a shape of
+another card already in every kit that uses no compromised seed, its
+address from `mr address` on that card, or (c) a waypoint: a plain cold
+single-sig wallet of yours outside every card, its address prepared
+before anything else. The successor of step 4 is (b): it is ready only
+once it is in every kit.
 
 The waypoint seed must be fresh: made from nothing you hold, and never
 on your phone. Speed first; this seed is temporary. Use a signer's own

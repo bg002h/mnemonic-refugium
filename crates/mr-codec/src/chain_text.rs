@@ -304,7 +304,7 @@ pub fn order_of_a_successor(set_id: &str, d: &str, old_set_id: &str, net: &str) 
         format!("2. Put this successor and its new plates in every kit. At each kit, run `mr verify MR1_CARD --network {net} --digest {d}`, MR1_CARD the kit's copy of this successor's strings, and `mr verify` with that kit's seeds and plates (its new seats' plates too, as the kit sheets above list them: the older plates name the older card) and `--card` for every other card of this set, make the kit's lines for set {set_id} its current ones (its set id, card digest and `--seat-check {set_id}:@<i>=…` lines, as the kit sheets above give them), and write the date in your journal."),
         format!("3. Only then take addresses from this successor, with `--kits-updated {d}`, and sweep every funded member of each shape this card reports as swept or dropped into the shape of this card that replaces it (or, for a dropped shape, a shape of this card), taking the destinations from `mr address` on this card. Carried shapes are not swept."),
         format!("4. Keep set {old_set_id}'s card, its addenda and their plates (a replaced seed's plates included) in every kit, labelled as below, until `mr export` with every card of this set finds nothing in their swept or dropped shapes: a carried shape's funds are this card's, and the old card finds them too."),
-        format!("5. Until step 2 holds, a migration (§7a) of a swept shape stays inside set {old_set_id}, never moving into this card."),
+        format!("5. Until step 2 holds, a migration (§7a) of a swept shape stays inside set {old_set_id}, never moving into this card. That is for a routine change only: if a seed of set {old_set_id} may be in other hands, do not wait for step 2 and move nothing inside set {old_set_id}: sweep at once, as `mr procedure a-seed-plate-or-signer-is-stolen` step 3 says."),
     ]
 }
 
@@ -616,6 +616,139 @@ pub fn replace_no_seat(seat: u32) -> String {
 /// A `--replace` seat given twice (spec §5d L20671-20672), usage.
 pub fn replace_twice(seat: u32) -> String {
     format!("`--replace @{seat}` is given twice")
+}
+
+/// Errata E165: `export` given a successor `d` without the card `p` it
+/// replaced (digests).
+pub fn export_replaced_not_given(d: &str, p: &str) -> String {
+    format!(
+        "card {d} replaced card {p}, which was not given: this run does not look for coins still on card {p} or on an addendum of it. If you have card {p}, run this again with it, each addendum of it and each card it replaced, each with `--card`, and their mk1 plates in `--keys`"
+    )
+}
+
+/// Errata E164: under an addendum's (0, 0) md1 card, `c` and `d` its first
+/// wallet's address chains.
+pub fn md1_00_addendum(c: u32, d: u32) -> String {
+    format!(
+        "this md1 card is this addendum's wallet (0, 0) alone, on address chains {c} and {d}. The --tie of this addendum's key plates is not this md1 card's, so `md` refuses those plates beside it unless given `--accept-tie-mismatch`: check the plates first with `mr verify` and the mr1 card"
+    )
+}
+
+/// Errata E164: an addendum whose first wallet no md1 card holds.
+pub fn md1_00_none(c: u32, d: u32) -> String {
+    format!(
+        "(0, 0) md1 card: none. This addendum's wallet (0, 0) is on address chains {c} and {d}, and an md1 card holds an UNSPENDABLE(liana) key only on chains 0 and 1: keep the mr1 card, which no md1 card can stand in for"
+    )
+}
+
+/// Errata E164: `verify --against` on an addendum given an md1 card of its
+/// template on chains 0 and 1: its base card's own, where the two have one
+/// template, or the addendum's as `mr` printed it before. `has_md1`: whether
+/// the addendum has an md1 card at all.
+pub fn against_old_addendum_md1(c: u32, d: u32, has_md1: bool) -> String {
+    let next = if has_md1 {
+        "`mr decode` of this addendum prints its right md1 card"
+    } else {
+        "No md1 card holds this addendum's wallet (0, 0): use the mr1 card"
+    };
+    format!(
+        "member (0, 0) does not match the md1 card: this addendum's wallet (0, 0) is on address chains {c} and {d}, and the md1 card's is on chains 0 and 1. Either it is the (0, 0) md1 card of the card this addendum was added to (`mr decode` of that card then prints it, and it is good), or an earlier `mr` printed it for this addendum. In the second case take no address from that md1 card: `mr export` does not find coins sent there. If any were sent, keep that md1 card: `md descriptor` with its strings and the key plates of its seats in `--from-mk1` (and `--accept-tie-mismatch` if it says they name another wallet) prints the descriptor that finds them, and this set's seeds spend them. {next}"
+    )
+}
+
+/// Errata E164: `verify --against` on an addendum that has no md1 card.
+pub fn against_no_md1(c: u32, d: u32) -> String {
+    format!(
+        "`--against`: this addendum's wallet (0, 0) is on address chains {c} and {d}, and no md1 card holds an UNSPENDABLE(liana) key there, so no md1 card can match it"
+    )
+}
+
+/// Errata E163: a seed that `--replace` takes off the seats `replaced` (its
+/// letter `letter`) still fills `kept` (seats not in `--replace`) and `same`
+/// (seats in `--replace` whose new key is the same seed's) on the new card,
+/// and no `--accept-kept-seed` names them. `kept` and `same` ascending, not
+/// both empty.
+pub fn kept_seed(letter: u8, replaced: &[u8], kept: &[u8], same: &[u8]) -> String {
+    let l = letter_char(letter);
+    let flags = |flag: &str, seats: &[u8]| {
+        let v: Vec<String> = seats.iter().map(|i| format!("{flag} @{i}")).collect();
+        format!("`{}`", v.join(" "))
+    };
+    let mut still: Vec<u8> = kept.iter().chain(same).copied().collect();
+    still.sort_unstable();
+    let mut way: Vec<String> = Vec::new();
+    if !kept.is_empty() {
+        way.push(format!("add {}", flags("--replace", kept)));
+    }
+    way.push(format!(
+        "name a new seed for {} (`--word1 @{}=WORD1` with the new seed's first word, or the new seed in `--seeds`; if you give `--seat-map`, put {} at {} there)",
+        seats_phrase(&still),
+        still[0],
+        if still.len() == 1 {
+            "the new seed's letter"
+        } else {
+            "the new seeds' letters"
+        },
+        seats_phrase(&still)
+    ));
+    format!(
+        "{} takes seed {l} off {}, but seed {l} still fills {} on the new card: whoever has seed {l} can still sign there. If seed {l} was lost, stolen or seen by someone else, or its holder leaves this set, {}. Only if seed {l} is safe and is meant to stay there, add {}",
+        flags("--replace", replaced),
+        seats_phrase(replaced),
+        seats_phrase(&still),
+        way.join(" and "),
+        flags("--accept-kept-seed", &still)
+    )
+}
+
+/// Errata E163: a room successor drops the seats `dropped`, which `--replace`
+/// names and seed `c.parent` filled, and keeps the hot seat `h`, whose child
+/// is that seed's (or gets another child of it). `c` is H-N's with
+/// `new_parent` "LETTER"; `free_list` is AT16's list form.
+pub fn dropped_hot_parent(h: u8, dropped: &[u8], c: &HotClauseIn, free_list: &str) -> String {
+    let p = c.parent;
+    let flags: Vec<String> = dropped.iter().map(|i| format!("--replace @{i}")).collect();
+    let flags = flags.join(" ");
+    let seats = seats_phrase(dropped);
+    format!(
+        "`{flags}` takes seed {p} off {seats}, but seed {p} is the parent of the hot seat's child at seat @{h}: whoever has seed {p} can still sign there. If seed {p} was lost, stolen or seen by someone else, or its holder leaves this set, make a new parent seed at a free letter (below), list it in your creator role, and give `--replace @{h}` and `{}`, LETTER its letter, {}. Only if seed {p} is safe, leave `{flags}` out: this successor drops {seats}, so there is nothing to replace there\n{free_list}",
+        hot_flags(c),
+        source_line(c)
+    )
+}
+
+/// Errata E163: `--accept-kept-seed` let seed `letter` stay at `seats`.
+pub fn kept_seed_accepted(letter: u8, seats: &[u8]) -> String {
+    let l = letter_char(letter);
+    format!(
+        "warning: seed {l} still fills {} on the new card (`--accept-kept-seed`): whoever has seed {l} can still sign there",
+        seats_phrase(seats)
+    )
+}
+
+/// Errata E163: seat `seat` keeps a seed of a replaced seed's letter whose
+/// fingerprint differs.
+pub fn kept_letter_other_seed(letter: u8, seat: u8) -> String {
+    let l = letter_char(letter);
+    format!(
+        "warning: seat @{seat} holds a seed of letter {l} too, another one by its fingerprint. If it is the same words with another passphrase, whoever has the words of the seed you replace needs at most that passphrase to sign there: then replace seat @{seat} with a new seed too (`--replace @{seat}`)"
+    )
+}
+
+/// Errata E163: an `--accept-kept-seed` seat that keeps no replaced seed.
+pub fn kept_seed_unneeded(seat: u32) -> String {
+    format!(
+        "warning: `--accept-kept-seed @{seat}`: seat @{seat} keeps no seed that `--replace` takes off another seat; the flag changes nothing"
+    )
+}
+
+/// "seat @2" or "seats @2 and @3".
+fn seats_phrase(seats: &[u8]) -> String {
+    format!(
+        "seat{} {}",
+        if seats.len() == 1 { "" } else { "s" },
+        seats_list(seats)
+    )
 }
 
 /// One entry of the chain-run no-key list (spec §5d L20707-20713): "@\<i\>
@@ -1033,6 +1166,16 @@ pub enum At82Reason {
 /// \<len\> as given, \<Y\> the letter \<reason\> names, \<len'\> the given length
 /// in the first two forms and the entry's in the third.
 pub fn at82(x: char, given_len: u32, h: u8, reason: &At82Reason) -> String {
+    // Errata E163: the first and third forms send back to the old parent.
+    let instead = match reason {
+        At82Reason::ParentKept { parent, p_seat } => format!(
+            "; if seed {parent} was lost, stolen or seen by someone else, add `--replace @{p_seat}` with a new seed for it instead (if you give `--seat-map`, put the new seed's letter at seat @{p_seat} there), and name that seed in `--hot-child`"
+        ),
+        At82Reason::ParentReplaced { .. } => String::new(),
+        At82Reason::SameChild { parent, .. } => format!(
+            "; to give the hot seat a new child instead (always, when the hot device was lost or stolen), add `--replace @{h}`. If seed {parent} was lost, stolen or seen by someone else, `--hot-child` must also name another seed than {parent}, and every other seat that seed {parent} fills needs `--replace` and a new seed too"
+        ),
+    };
     let (text, y, len2) = match reason {
         At82Reason::ParentKept { parent, p_seat } => (
             format!("a child of {parent}, its parent, which seat @{p_seat} keeps"),
@@ -1057,7 +1200,7 @@ pub fn at82(x: char, given_len: u32, h: u8, reason: &At82Reason) -> String {
         ),
     };
     format!(
-        "`--hot-child {x}:{given_len}`: seat @{h}'s hot child on this card is {text}: give `--hot-child {y}:{len2}`"
+        "`--hot-child {x}:{given_len}`: seat @{h}'s hot child on this card is {text}: give `--hot-child {y}:{len2}`{instead}"
     )
 }
 

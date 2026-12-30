@@ -405,14 +405,14 @@ fn ms_sig_term_end_printed_marked_session_stop() {
         (r, marked)
     };
     // Found by trial on the one-seed practice: 0 stops before the wallet is finalized, 4 after it
-    // (before every backup is checked), 25 after it is delivered (27 and more finish the sitting).
+    // (before every backup is checked), 26 after it is delivered (28 and more finish the sitting).
     for (cut, said) in [
         (
             0usize,
             "the sitting stopped before the wallet was finalized",
         ),
         (4, "the sitting stopped before every backup was checked"),
-        (25, "the sitting stopped after the wallet was delivered"),
+        (26, "the sitting stopped after the wallet was delivered"),
     ] {
         let (r, marked) = run(cut);
         assert_eq!(r.code, 2, "cut {cut}: {:?}", r.lines);

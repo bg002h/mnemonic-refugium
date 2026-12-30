@@ -1665,6 +1665,7 @@ impl<P: Port> Ui for Tui<P> {
             self.push_lines("Roll one die. Type each result (1 to 6) as it lands.");
         }
         self.push_lines("Use a fair die. A biased die produces biased bits.");
+        self.push_lines("Make new rolls: never use rolls you used before, for any seed.");
         self.push_lines(&format!(
             "{n} bits are needed, about {} rolls.",
             crate::draws::pw_dice_about(n)

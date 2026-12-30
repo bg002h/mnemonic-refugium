@@ -3,7 +3,8 @@
 //! slice J3): a stateless triage verb. It reads the cards it is given and
 //! prints what to do; it writes nothing and refuses nothing because of the
 //! urge. Steps 1 to 7 refuse; step 8, the triage, prints (`triage.rs`, each
-//! later item in `verdict.rs`, `gone.rs`, `succ.rs` and `sweep.rs`).
+//! later item in `verdict.rs`, `gone.rs`, `succ.rs` and `sweep.rs`, a shape
+//! read slot by slot in `slots.rs`).
 
 use std::collections::BTreeSet;
 
@@ -11,12 +12,13 @@ use mr_codec::Network;
 use mr_codec::card::Card;
 use mr_codec::chain::{Chain, ChainError};
 use mr_codec::header::{AccountSeed, BundleEntry, CardLink, Child, ChildLength};
-use mr_codec::lost::{Held, Item, SeatRef};
+use mr_codec::lost::{Held, Item, Place, SeatRef};
 use mr_codec::lost_text;
 
 use crate::common::{Failure, Report};
 
 mod gone;
+mod slots;
 mod succ;
 mod sweep;
 mod triage;
@@ -467,10 +469,13 @@ fn step7(
     }
     let hot = positional_hot(cards, chain.live_base_of(0));
     let h = hot.map(|(h, _, _)| h);
+    let child = mr_codec::lost::positional_child(cards, chain);
     for it in &items {
         let text = it.text();
         match it {
-            Item::Hot if h.is_none() => return Some(lost_text::AT79.to_owned()),
+            Item::Hot if h.is_none() && child.is_none() => {
+                return Some(lost_text::AT79.to_owned());
+            }
             Item::Seed(SeatRef::Seat(i))
             | Item::Ms1(SeatRef::Seat(i))
             | Item::Signer(SeatRef::Seat(i)) => {
@@ -493,7 +498,9 @@ fn step7(
                         return Some(lost_text::at86_hot_child(&text, letter(*l), h));
                     }
                     Some((_, p, _)) if p == *l => {}
-                    _ => return Some(lost_text::at86_no_seat(&text, letter(*l))),
+                    _ => {
+                        return Some(at86_other(cards, chain, it, *l));
+                    }
                 }
             }
             // An `mk1@<i>` item naming no card seat (J3-PLAN-OPEN Q2, B).
@@ -527,6 +534,46 @@ fn step7(
         }
     }
     None
+}
+
+/// AT86 for an item `it` whose letter `l` the positional card has nowhere
+/// (spec §5f step 7, errata E160): another card given on which it is a
+/// seat's; else the wallets the cards list of its seed, or the plain form,
+/// each with a note when a replaced card is not given.
+fn at86_other(cards: &[Card], chain: &Chain, it: &Item, l: u8) -> String {
+    let text = it.text();
+    if let Some((c, place)) = mr_codec::lost::elsewhere(cards, chain, l) {
+        let name = match place {
+            Place::Cold(i) => match it {
+                Item::Ms1(_) => Item::Ms1(SeatRef::Seat(i)).text(),
+                Item::Signer(_) => Item::Signer(SeatRef::Seat(i)).text(),
+                _ => Item::Seed(SeatRef::Seat(i)).text(),
+            },
+            Place::Hot(_) => Item::Hot.text(),
+            Place::HotParent(_) => text.clone(),
+        };
+        return lost_text::at86_elsewhere(
+            &text,
+            letter(l),
+            &lost_text::at86_place(place),
+            &cards[c].digest().to_hex(),
+            &name,
+        );
+    }
+    let listed = mr_codec::lost::listed_of(cards, chain, l);
+    let mut out = if listed.is_empty() {
+        lost_text::at86_no_seat(&text, letter(l))
+    } else {
+        lost_text::at86_listed(&text, letter(l), &listed)
+    };
+    if let Some((c, p)) = mr_codec::lost::replaced_not_given(cards, chain) {
+        out.push_str(&lost_text::at86_replaced(
+            letter(l),
+            &cards[c].digest().to_hex(),
+            &bitcoin::hex::DisplayHex::to_lower_hex_string(&p[..]),
+        ));
+    }
+    out
 }
 
 /// Runs `mr lost-or-stolen` (spec §5f): steps 1 (clap) to 7, then the

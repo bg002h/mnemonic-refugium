@@ -1140,13 +1140,16 @@ fn fj3_retired_hot_warning() {
     has_line(
         &out(&o),
         &format!(
-            "EMERGENCY. Whoever holds the hot device can spend shape 1 of card {d} now without anyone else: {x0} alone meets its threshold. Sweep shape 1 of card {d} first.",
+            "EMERGENCY. Whoever holds the hot device can spend shape 1 of card {d} now without anyone else: {x0} alone meets its threshold. Sweep shape 1 of card {d} next.",
             d = hn.digest
         ),
     );
     has_line(
         &out(&o),
-        &format!("sweep order: shape 1 of card {}", hn.digest),
+        &format!(
+            "sweep order: the hot wallet that is child 24/0 of seed B and shape 1 of card {}",
+            hn.digest
+        ),
     );
 }
 
@@ -1306,16 +1309,19 @@ fn fj3_verdict_at40() {
         &out(&o),
         &[
             format!(
-                "EMERGENCY. Whoever holds the hot device can spend shape 1 now without anyone else: {x0} alone meets its threshold. Sweep shape 1 first."
+                "EMERGENCY. Whoever holds the hot device can spend shape 1 now without anyone else: {x0} alone meets its threshold. Sweep shape 1 next."
             ),
             at40.to_owned(),
-            "sweep order: shape 1".to_owned(),
+            "sweep order: the hot wallet that is child 24/0 of seed B and shape 1".to_owned(),
         ],
     );
     let o = los_on(&[&hn], "signer@0 --held @1");
     exit(&o, 0);
     has_line(&out(&o), at40);
-    has_line(&out(&o), "sweep order: shape 0 and shape 1");
+    has_line(
+        &out(&o),
+        "sweep order: the hot wallet that is child 24/0 of seed B, shape 0 and shape 1",
+    );
     let o = los_on(&[&hn], "signer@1 --held @0");
     exit(&o, 0);
     o_none(&o, &["your hot wallet's seed"]);
@@ -1491,13 +1497,16 @@ fn fj3_compute_hot_child_match() {
     has_line(
         &out(&o),
         &format!(
-            "EMERGENCY. Whoever holds the hot device can spend shape 1 of card {} now without anyone else: {x1} alone meets its threshold. Sweep shape 1 of card {} first.",
+            "EMERGENCY. Whoever holds the hot device can spend shape 1 of card {} now without anyone else: {x1} alone meets its threshold. Sweep shape 1 of card {} next.",
             hn1.digest, hn1.digest
         ),
     );
     has_line(
         &out(&o),
-        &format!("sweep order: shape 1 of card {}", hn1.digest),
+        &format!(
+            "sweep order: the hot wallet that is child 24/1 of seed B and shape 1 of card {}",
+            hn1.digest
+        ),
     );
     for k in 0..2 {
         lacks(&out(&o), &format!("shape {k} of card {}", hn.digest));
@@ -1691,7 +1700,7 @@ fn fj3_verdict_sweep_order_ties() {
         &out(&o),
         &[
             format!(
-                "EMERGENCY. {w} can spend shape 0 of card {d1} now without anyone else: B alone meets its threshold. Sweep shape 0 of card {d1} first."
+                "EMERGENCY. {w} can spend shape 0 of card {d1} now without anyone else: B alone meets its threshold. Sweep shape 0 of card {d1} next."
             ),
             format!("{w} can also spend shape 1 of card {d1} now: B alone meets its threshold."),
             format!("{w} can also spend shape 0 of card {d0} now: B alone meets its threshold."),
@@ -1701,7 +1710,7 @@ fn fj3_verdict_sweep_order_ties() {
     has_line(
         &out(&o),
         &format!(
-            "sweep order: shape 0 of card {d1}, shape 1 of card {d1}, shape 0 of card {d0} and shape 1 of card {d0}"
+            "sweep order: the hot wallet that is child 24/1 of seed B, the hot wallet that is child 24/0 of seed B, shape 0 of card {d1}, shape 1 of card {d1}, shape 0 of card {d0} and shape 1 of card {d0}"
         ),
     );
 }
@@ -1729,7 +1738,10 @@ fn fj3_verdict_at40_forms() {
         ),
         at40
     );
-    assert_eq!(o_after(&o, at40), "sweep order: shape 0 and shape 1");
+    assert_eq!(
+        o_after(&o, at40),
+        "sweep order: the hot wallet that is child 24/0 of seed B, shape 0 and shape 1"
+    );
     // AT40 through plain `root` with the hot parent root-made (J3 plan
     // review r1 L I-2, row 1): HN, `root --root-letters B --held @1`.
     let o = los_on(&[&hn], "root --root-letters B --held @1");
@@ -1900,14 +1912,31 @@ fn fj3_out_at42_item_kinds() {
     );
     o_none(&o, &["This is privacy only"]);
     let hs = hs();
+    // Both named: no copy is left to make a new one from (errata E161).
     let o = los_on(&[&hs], "ms1@E signer@E --held @0");
     exit(&o, 0);
+    let no_copy = "no plate or signer of E that `mr` knows of is left to make a new copy from: look for one, and until you have it send nothing more to a shape that uses E; if you find none, make a successor without E";
     in_order(
         &out(&o),
         &[
-            "If you are certain no one has the ms1 plate of E: engrave a new ms1 plate of E from a signer that shows its words, or make a successor when convenient".to_owned(),
-            format!("If you are certain no one has the signer holding E: {}", o_signer_form('E')),
+            format!("If you are certain no one has the ms1 plate of E: {no_copy}"),
+            format!("If you are certain no one has the signer holding E: {no_copy}"),
         ],
+    );
+    let o = los_on(&[&hs], "ms1@E --held @0");
+    exit(&o, 0);
+    has_line(
+        &out(&o),
+        "If you are certain no one has the ms1 plate of E: engrave a new ms1 plate of E from a signer that shows its words, or make a successor when convenient",
+    );
+    let o = los_on(&[&hs], "signer@E --held @0");
+    exit(&o, 0);
+    has_line(
+        &out(&o),
+        &format!(
+            "If you are certain no one has the signer holding E: {}",
+            o_signer_form('E')
+        ),
     );
     // (run what you print) the signer form's procedure page.
     let line = o_line(&o, "If you are certain no one has the signer holding E: ");
@@ -2084,7 +2113,13 @@ fn fj3_destroyed_root() {
         "ms1@0 --destroyed root --destroyed signer@0 --root-letters B,D --held @1",
     );
     exit(&o, 0);
+    // B's plate is stolen and its signer destroyed: every named carrier is out
+    // of reach, so its seat is missing (errata E161).
     has_line(
+        &out(&o),
+        "seat @0 (letter B): counted as missing: every plate of it and a signer holding it are named here as lost, stolen or destroyed; whoever still holds B, on a signer or its own ms1 plate, runs this again adding `--held @0`, and B is not missing",
+    );
+    lacks(
         &out(&o),
         "no seat is left without a plate or signer: every shape spends as before",
     );
@@ -2491,7 +2526,7 @@ fn fj3_at50_forms_order() {
         &["seat @1 (letter C): assumed safe, since you did not name it"],
     );
     g_no_line_starting(&o, "B now exists");
-    g_no_line_starting(&o, "seat @0 (letter B)");
+    g_no_line_starting(&o, "seat @0 (letter B): assumed safe");
     // A root-made seed whose own ms1 plate an `ms1@` item names: the plain
     // form; B, held, the "your signer" form.
     let rn = rn();

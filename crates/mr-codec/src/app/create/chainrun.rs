@@ -3,6 +3,7 @@
 //! hands [`ChainRun`] to `create::run_numbered`, which runs step 10 (today's
 //! checks on the new card) with the chain's inputs.
 
+use bitcoin::bip32::Fingerprint;
 use std::collections::{BTreeMap, BTreeSet};
 
 use mr_codec::Network;
@@ -117,6 +118,9 @@ pub(crate) struct ChainRun {
     /// AT28, the successor's root rehearsal line, G31 and the later-card
     /// line read per root ([`RootMade::letters`] is their union).
     pub root_letters: Option<chain_text::RootLetters>,
+    /// The seats that keep a seed `--replace` takes off another seat, by
+    /// `--accept-kept-seed` (errata E163), ascending; empty on an addendum.
+    pub kept_seed: Vec<u8>,
 }
 
 /// The run's `--root-letters` and the root-made card seats of the live chain
@@ -220,6 +224,107 @@ pub(crate) fn kept_root_seats(
             _ => !seed_replaced.contains(&i),
         })
         .collect()
+}
+
+/// Errata E163: for each seed that a seed replacement takes off a seat
+/// (`seed_replaced`, and the `--replace` seats a room successor drops,
+/// `dropped`), the other seats of the new card (`used`, but `@<h>`,
+/// whose key is the hot child's) that this same seed still fills: kept seats,
+/// and `--replace` seats whose new letter is that seed's. Two seats of one
+/// letter whose old fingerprints (`old_fp`) are both known and differ hold two
+/// seeds (an `upgrade` of a funded wallet): a warning, since the same words
+/// with another passphrase look so too. Each seat the seed fills must be named
+/// in `--accept-kept-seed`. The accepted seats, ascending.
+#[allow(clippy::too_many_arguments)]
+fn kept_seeds(
+    a: &CreateRequest,
+    used: &BTreeSet<u8>,
+    seed_replaced: &BTreeSet<u8>,
+    replace: &BTreeSet<u8>,
+    dropped: &BTreeSet<u8>,
+    hot_h: Option<u8>,
+    old_letter: impl Fn(u8) -> Option<u8>,
+    old_fp: impl Fn(u8) -> Option<Fingerprint>,
+    seat_letter: impl Fn(u8) -> Option<u8>,
+    r: &mut Report,
+) -> Result<Vec<u8>, Failure> {
+    let mut accepted: Vec<u32> = Vec::new();
+    for (k, v) in a.accept_kept_seed.iter().enumerate() {
+        let what = crate::app::common::nth("--accept-kept-seed", k + 1);
+        let i = super::typed_j(v)
+            .ok_or_else(|| Failure::invalid(format!("{what}: expected @j, a placeholder")))?;
+        if !accepted.contains(&i) {
+            accepted.push(i);
+        }
+    }
+    // Each replaced seed's letter and fingerprint, with the seats it is taken
+    // off: in letter order, then in the order of its first such seat.
+    type Taken = Vec<(Option<Fingerprint>, Vec<u8>)>;
+    let mut taken: BTreeMap<u8, Taken> = BTreeMap::new();
+    for &i in seed_replaced.iter().chain(dropped) {
+        if Some(i) == hot_h {
+            continue;
+        }
+        if let Some(l) = old_letter(i) {
+            let fp = old_fp(i);
+            let seeds = taken.entry(l).or_default();
+            match seeds.iter_mut().find(|(f, _)| *f == fp) {
+                Some((_, off)) => off.push(i),
+                None => seeds.push((fp, vec![i])),
+            }
+        }
+    }
+    let mut kept_seed: BTreeSet<u8> = BTreeSet::new();
+    let mut other_seed: BTreeMap<u8, u8> = BTreeMap::new();
+    let each = taken
+        .iter()
+        .flat_map(|(&l, seeds)| seeds.iter().map(move |(fp, off)| (l, *fp, off)));
+    for (l, fp, off) in each {
+        let still: Vec<u8> = used
+            .iter()
+            .copied()
+            .filter(|&k| Some(k) != hot_h && !seed_replaced.contains(&k))
+            .filter(|&k| {
+                let now = if replace.contains(&k) {
+                    seat_letter(k)
+                } else {
+                    old_letter(k)
+                };
+                // A seat that takes its own letter again takes the same seed
+                // (AT15 refuses any other), so its old fingerprint holds.
+                let two_seeds = matches!((fp, old_fp(k)), (Some(a), Some(b)) if a != b);
+                if now == Some(l) && two_seeds {
+                    other_seed.insert(k, l);
+                }
+                now == Some(l) && !two_seeds
+            })
+            .collect();
+        let (named, open): (Vec<u8>, Vec<u8>) = still
+            .iter()
+            .partition(|&&k| accepted.contains(&u32::from(k)));
+        if !open.is_empty() {
+            let (same, kept): (Vec<u8>, Vec<u8>) =
+                open.iter().partition(|&&k| replace.contains(&k));
+            return Err(Failure::invalid(chain_text::kept_seed(
+                l, off, &kept, &same,
+            )));
+        }
+        if !named.is_empty() {
+            r.note(chain_text::kept_seed_accepted(l, &named));
+            kept_seed.extend(named);
+        }
+    }
+    for (k, l) in other_seed {
+        if !kept_seed.contains(&k) {
+            r.note(chain_text::kept_letter_other_seed(l, k));
+        }
+    }
+    for i in accepted {
+        if !u8::try_from(i).is_ok_and(|i| kept_seed.contains(&i)) {
+            r.note(chain_text::kept_seed_unneeded(i));
+        }
+    }
+    Ok(kept_seed.into_iter().collect())
 }
 
 /// AT28's `<kept root letters>` (spec §5e *The move check T21 on a later
@@ -405,6 +510,7 @@ pub(crate) fn remint_chain(
         no_other_retired_cards: a.no_other_retired_cards,
         room: a.room.filter(|_| run.kind == Kind::Room),
         replace: replace.iter().copied().collect(),
+        kept_seed: run.kept_seed.clone(),
         letter_seats,
         unused,
         hot_kept: hot_seat.filter(|h| run.kind == Kind::CarryOver && !replace.contains(h)),
@@ -989,6 +1095,7 @@ fn addendum(
         hot: None,
         root_made,
         root_letters,
+        kept_seed: Vec::new(),
     }))
 }
 
@@ -1171,6 +1278,16 @@ fn successor(
         live.iter()
             .find_map(|&c| all[c].seat_letters.get(usize::from(i)).copied())
     };
+    // Its master fingerprint, where a live card gives one (`00000000` is none).
+    let old_fp = |i: u8| -> Option<Fingerprint> {
+        live.iter().find_map(|&c| {
+            let fps = &all[c].card_seats().fingerprints;
+            fps.get(usize::from(i))
+                .copied()
+                .flatten()
+                .filter(|f| *f != Fingerprint::default())
+        })
+    };
     // `--replace`: card seats, each a seat some card given has (and the
     // chain's live cards keep), once.
     let mut replace: BTreeSet<u8> = BTreeSet::new();
@@ -1242,7 +1359,10 @@ fn successor(
     // it: AT89's dropped line stands) is ignored for the new card: no letter,
     // AT88, AT15 or AT77 (STOP 3, Brian 2026-10-15). Every later use of
     // `replace` is per new-card seat.
-    let replace: BTreeSet<u8> = replace.into_iter().filter(|&i| i < m).collect();
+    // Only errata E163's two checks read the seats it drops: `kept_seeds`
+    // and, in step 9, `hotrun::dropped_hot_parent`.
+    let (replace, dropped): (BTreeSet<u8>, BTreeSet<u8>) =
+        replace.into_iter().partition(|&i| i < m);
     // The changed seats and their rounds (spec §5d *Changed seats and
     // rounds*): 1 + the highest round the seat has on a card given, else 0.
     let changed: BTreeSet<u8> = match kind {
@@ -1302,9 +1422,10 @@ fn successor(
         .filter_map(|x| mr_codec::kits::parse_role(x).ok())
         .collect();
     // H0 (step 9 decides the hot seat on it): `@<p>`, the seat the hot
-    // entry's parent fills, its seed-replaced seat first, and `<P'>`.
+    // entry's parent fills, its seed-replaced seat first, and `<P'>`. A seat
+    // that a room successor drops is none of them (errata E163).
     let h0: Option<(Option<u8>, Option<u8>)> = pred_hot.map(|(h, parent, _, _)| {
-        let p_seats: Vec<u8> = (0..chain_m)
+        let p_seats: Vec<u8> = (0..chain_m.min(m))
             .filter(|&i| i != h && old_letter(i) == Some(parent))
             .collect();
         let seed_replaced = p_seats
@@ -1414,7 +1535,7 @@ fn successor(
             }
         }
     }
-    // Step 8, last (spec §5e *AT22*; *What `create` checks: the J2 steps*):
+    // Step 8, before its last (spec §5e *AT22*; *What `create` checks: the J2 steps*):
     // a `--supersedes` run given `--root -` that keeps a root-made seat.
     if !a.root.is_empty() && !kept_root.is_empty() {
         return Err(Failure::invalid(at22_text(
@@ -1427,6 +1548,20 @@ fn successor(
             &run_roles,
         )));
     }
+    // Step 8, last: a seed taken off one seat and left at another (errata
+    // E163).
+    let kept_seed = kept_seeds(
+        a,
+        &used,
+        &seed_replaced,
+        &replace,
+        &dropped,
+        hot_h,
+        old_letter,
+        old_fp,
+        seat_letter,
+        r,
+    )?;
     // Step 9: the hot seat on a successor whose predecessor has a hot entry.
     let mut hot: Option<ChainHot> = None;
     if let Some((h, parent, length, index)) = pred_hot {
@@ -1532,6 +1667,20 @@ fn successor(
         } else {
             None
         };
+        // The hot parent's seat in `--replace` and dropped: whoever has that
+        // seed still has the hot seat's child, and every other (errata E163).
+        let parent_dropped: Vec<u8> = dropped
+            .iter()
+            .copied()
+            .filter(|&i| i != h && old_letter(i) == Some(parent))
+            .collect();
+        if inp.shapes_use_h
+            && inp.p_seat.is_none()
+            && !parent_dropped.is_empty()
+            && !(replace.contains(&h) && hot_child.is_some_and(|(x, _)| x != parent))
+        {
+            return Err(super::hotrun::dropped_hot_parent(&inp, &parent_dropped));
+        }
         let outcome = super::hotrun::successor_hot(&inp, r)?;
         let chain_taken = match outcome {
             super::hotrun::SuccessorHot::NewChild { .. } => named_digests(&all, &given),
@@ -1628,6 +1777,7 @@ fn successor(
         hot,
         root_made,
         root_letters,
+        kept_seed,
     }))
 }
 
@@ -1712,6 +1862,14 @@ pub(crate) fn later_kits(
         .iter()
         .map(|c| (c.digest().to_hex(), c.set_id().to_hex()))
         .collect();
+    // Whether one of them replaced another (errata E165).
+    let replaced = ch.kind != Kind::Addendum
+        || cards.iter().any(|x| match x.header.link {
+            Some(CardLink::Successor { pred_set_id, .. }) => {
+                cards.iter().any(|c| *c.set_id().as_bytes() == pred_set_id)
+            }
+            _ => false,
+        });
     // Each shape of the later cards given, and which of its keys the card
     // brought: those its own parent does not use.
     let seat_path = |c: &Card, i: u8| {
@@ -1855,6 +2013,7 @@ pub(crate) fn later_kits(
             .filter_map(|&i| letters.get(usize::from(i)).copied())
             .collect(),
         copies,
+        replaced,
         chain_keys: keys,
         hot_child,
     })

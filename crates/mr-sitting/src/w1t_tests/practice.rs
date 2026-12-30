@@ -398,7 +398,7 @@ fn ms_w1t_practice_plates_password() {
     // K14: the case's emulator file opens with PW6 by `blob::open` once the Steel row has written it.
     to(&mut d, "practice writes it to a file");
     d.keys(b"\r"); // the emulator is open: the file is written and read back
-    to(&mut d, "type it from the steel");
+    to(&mut d, "The steel plate's ms1 string");
     let ram = d.plates_file().parent().expect("the RAM folder").to_owned();
     let file =
         std::fs::read(ram.join("refugium-emulator-70000007.bin")).expect("the emulator file");

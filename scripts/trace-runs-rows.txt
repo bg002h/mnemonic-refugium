@@ -12,6 +12,18 @@
 # from the 750 rows the old word lists and test signal selected at
 # cb03855b, 20 of them not printed
 # (design/agent-reports/trace-runs-lint-endstate-decision.md).
+["e160_account_listed_first", "printed"]
+["e160_at86_names_the_listed_wallet", "printed"]
+["e160_hot_child_without_a_hot_seat", "printed"]
+["e162_destination_after_the_sweep_order", "printed"]
+["e162_sweep_now_command_runs", "printed"]
+["e162_with_others_command_runs", "printed"]
+["e162_with_others_command_without_seeds_runs", "printed"]
+["e165_a_successors_bag_label_takes_the_older_cards", "printed"]
+["e165_open_heirs_and_executors_lines_too", "printed"]
+["m14_regtest_sweep_script_path_pays_the_typed_rate", "printed"]
+["e167_script_paths_get_the_weight_and_the_key_path_sendall", "not printed"]
+["e167_the_weight_is_the_paths_own", "not printed"]
 ["fh_2_plates_of_the_seats_key_print_the_kit_notes_value", "printed"]
 ["fh_5a_binding_tail_followed_issues_on_mainnet", "printed"]
 ["fh_5a_binding_tail_followed_issues_on_testnet", "printed"]

@@ -576,7 +576,9 @@ per answer (a multi-line draw ends at an empty line, as base §9's draws do):
    sources need no random source). Sources `1` … `4`: base §9's readers with this N (§T19.6), on an unnamed screen;
    ST-PL-17 is not shown and ST-D-17 is not applied (no published table exists for the password).
    In an approved owner-heir sitting, hand-checkable dice for the plates password use the same lead line as seed dice
-   ("Hand-checkable dice: roll one die and type each result, 1 to 6, as it lands."). The last required roll advances
+   ("Hand-checkable dice: roll one die and type each result, 1 to 6, as it lands."). The live dice screen's lines under it
+   hold "Make new rolls: never use rolls you used before, for any seed." on every route; the other draw prompts have
+   ST-D-18 above them (E-SIT-88). The last required roll advances
    immediately, with no opportunity to take back that roll.
 4. **Show.** A secret screen (§T2's buffers), cleared first: ST-PW-06, then the words in base §11.2 step 1's layout
    (four to a line, each number right-aligned in 2, a space, the word left-aligned in 8, two spaces between, trailing
@@ -1282,15 +1284,15 @@ Each id occurs once in this table; an id also in base §15 is a rewrite ("replac
 | ST-T-24 | T | the rail's title (row 4, column 2): `SITTING`, or `PLATE CHECK` in `verify` (§T19.9 item L) |
 | ST-T-25 | T | the task title (§T19.9 item L), by the current step: `Prepare for the sitting` (Start); `Collect randomness` (random bits); `Set the passphrase` (a passphrase sub-step); `Create the root seed` (Root); `Prepare the wallet seed` (a key seed); `Enter a seed` (a brought seed or its words); `Prepare the phone wallet`; `Check the backup plate` (a plate); `Check the seed words` (the words of a key seed or the phone wallet seed); `Hand back to the wallet`; `Check the wallet`; `Protect the plate bundle`; `Prepare the steel plates`; `Finish the sitting` (End); in `verify` `Verify a backup plate`; any other `Sitting`; two screens set their own: `Enter dice rolls` (the live dice screen) and `Record the seed backup` (ST-SW-01's screen) |
 | ST-T-26 | T | `Enter: continue  PgUp/PgDn: scroll  Ctrl-C: quit` (`verify`'s key line outside its plate form; §T19.9 item L) |
-| ST-SF-01 | T | `Seed words or ms1`, or `Seed words or ms1 or CompactSeedQR` when the instructions offer CompactSeedQR (the seed form's field label; §T19.9 item S) |
+| ST-SF-01 | T | `Seed words or ms1`, or `Seed words or ms1 or CompactSeedQR` when the instructions offer CompactSeedQR (the seed form's field label; §T19.9 item S; a steel plate's: `SPEC_mr_sitting.md` E-SIT-87) |
 | ST-SF-02 | T | `Finish with an empty line. If the scanner sends Enter, press Enter once more.` (the seed form's help line) |
-| ST-SF-03 | T | `Enter accepts the practice input.` (the help line instead of ST-SF-02 in a practice sitting) |
+| ST-SF-03 | T | `Enter accepts the practice input.` (the help line instead of ST-SF-02 in a practice sitting, but at a steel plate, where nothing is filled in: `SPEC_mr_sitting.md` E-SIT-87) |
 | ST-SF-04 | T | `Esc  All steps      Ctrl-G  Glossary      Ctrl-Q  Quit` (the seed form's key line, six spaces between the pairs; in `verify` `Enter  Submit line      Ctrl-C  Quit`) |
 | ST-SF-05 | T | `Enter the creator’s seed` (a brought seed of the creator; the others `Enter <person>’s seed`, `<person>` as the card's person label; the apostrophe is U+2019) |
 | ST-SF-06 | T | `Scan the ms1 code or CompactSeedQR from the backup (hex scanner, or type raw12/raw24 for binary), or type its 12 or 24 English words.` (the brought seed's instruction) |
 | ST-SF-07 | T | `Letters already used: <letters>. A repeated letter ends the sitting.` (the brought seed's notice once a letter is taken, `<letters>` the letters taken so far, as a list; empty before) |
-| ST-SF-08 | T | `Check root <n> from its backup`; `Check the phone wallet seed`; `Check seed <L> from its backup` (the readback form's title, by the plate) |
-| ST-SF-09 | T | `Use <PLATE>. Scan its ms1 or CompactSeedQR if present (hex scanner, or type raw12/raw24 for binary). Or type its <12 or 24> words from the paper or steel, not from memory.` (the readback form's instruction; `<PLATE>` is ST-PL-03's, its title; the full-screen form's ST-PL-03, §T19.9 item S) |
+| ST-SF-08 | T | `Check root <n> from its backup`; `Check the phone wallet seed`; `Check seed <L> from its backup` (the readback form's title, by the plate; a steel plate's: `SPEC_mr_sitting.md` E-SIT-87) |
+| ST-SF-09 | T | `Use <PLATE>. Scan its ms1 or CompactSeedQR if present (hex scanner, or type raw12/raw24 for binary). Or type its <12 or 24> words from the paper or steel, not from memory.` (the readback form's instruction for a paper copy; a steel plate's is `SPEC_mr_sitting.md` E-SIT-87's; `<PLATE>` is ST-PL-03's, its title; the full-screen form's ST-PL-03, §T19.9 item S) |
 | ST-SF-10 | T | `Then mr-sitting asks the passphrase of <who>` with `, then of <who>` for each further seed asked, or `No passphrase is asked for this plate` (the readback form's notice; ST-PL-03's `<next>`) |
 | ST-SW-01 | T | `Q: view backup (QR, words or text). Enter: continue.` (the screen after a seed's words, ST-PL-17 and the base's words screens, that opens the backup viewer; §T19.9 item V) |
 | ST-SW-01b | T | `Q: view backup (QR, words or text) · P: print this backup · Enter: continue with your copy.` (ST-SW-01 on an approval -2 paper copy's record screen with the RAM-only folder, and no `S`: `P` prints this seed's own page; §T19.9 item V, FIX_walk_qr3_backups_1212 §W5) |
@@ -1411,7 +1413,7 @@ from the plates file holds only with W6 firmware, provisional, Titles Q1, §T19.
 | ST-PF-10 | T | `Filled in: <answer>, from the practice file and seed <L>'s BIP-85 child <i>. A real holder answers for their own seed and types the phone wallet's words from its backup. Case: <case tags>` (`hot ?`; `<answer>`: `n` at ST-HOT-09, `the phone wallet seed's 24 words` at ST-HOT-06) |
 | ST-PF-11 | T | `Shown: practice words, which are published: engrave or keep none of them; this practice's steel plates step cuts them only in the SeedHammer emulator. A real holder writes or engraves them now, seen by no one. Case: <case tags>` (every words screen; K7.8) |
 | ST-PF-12 | T | `Filled in: y. Compare the plate with the words shown earlier. Type n to show them again. Case: <case tags>` (ST-PL-02) |
-| ST-PF-13 | T | `Filled in: this plate's words, as if typed from it. A real holder types them from the steel or the paper, not from memory or the screen. Case: <case tags>` (ST-PL-03, ST-PL-14) |
+| ST-PF-13 | T | `Filled in: this plate's words, as if typed from it. A real holder types them from the steel or the paper, not from memory or the screen. Case: <case tags>` (ST-PL-03, ST-PL-14; on paper only: a steel plate's screen has ST-PF-28, `SPEC_mr_sitting.md` E-SIT-87) |
 | ST-PF-14 | T | `Filled in: <pp>, from the practice file. A real holder types it again, as they would to sign. Case: <case tags>` (ST-PL-15, ST-PL-16, right) |
 | ST-PF-15 | T | `Filled in: <value>, a wrong passphrase on purpose: the keys then differ, and mr-sitting says so. A real holder types it again (a). Case: <case tags>` (ST-PL-15, ST-PL-16, `check wrong-passphrase`, first time) |
 | ST-PF-16 | T | `Filled in: a, to type the plate and its passphrase again. Case: <case tags>` (ST-PL-09 after the scripted ST-PL-08) |
@@ -2283,7 +2285,7 @@ list and Ctrl-G the glossary as on any screen.
   `ms_w1t_seed_form_echoes_brought_words`, `ms_walk_tui_plate_words_echo`, `ms_walk_tui_plate_lines_echo`,
   `ms_walk_tui_plate_full_entry_fits` and `ms_walk_tui_plate_pass_hidden` (a passphrase is still hidden).
 - **Not from memory (the one place the spec does not follow the build, Brian's ruling 2026-12-04).** The readback
-  instruction ST-SF-09 tells the holder to scan the ms1 code or the CompactSeedQR, or type the words, from the paper or steel, not from memory (on the approval -2 route too, SI-7d):
+  instruction ST-SF-09 tells the holder to scan the ms1 code or the CompactSeedQR, or type the words, from the paper or steel, not from memory (on the approval -2 route too, SI-7d; a steel plate of the approval route is read by its ms1 string alone, E-SIT-87):
   the readback is a check of the copy, and ST-PL-03's meaning holds (line mode says it as ST-PL-03). Row
   `ms_walk_tui_plate_form_not_from_memory`. ST-PL-03's "(one of the two, not both)" is not repeated by the form: the
   instruction offers "Scan its ms1 or CompactSeedQR ... Or type its words", and a form that mixes both is read as the plate's refusal reads it.

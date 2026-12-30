@@ -245,18 +245,19 @@ impl Bot {
             return a;
         }
         let last = said.last().map_or("", String::as_str);
-        if let Some(rest) = last.strip_prefix("steel plate ") {
-            if last.contains("type its ms1 string from the steel") {
-                let k: usize = rest
-                    .split(' ')
-                    .next()
-                    .and_then(|n| n.parse().ok())
-                    .expect("the plate number");
-                let ms1 = ms1_of(ctx, k - 1);
-                self.typed.push(ms1.clone());
-                self.q.push_back(String::new());
-                return ms1;
-            }
+        // The read-back of a steel plate (E-SIT-87): the plate the last ST-SH-08 names.
+        if last.contains("type it from the steel itself, not from your paper copy or from memory") {
+            let k: usize = said
+                .iter()
+                .rev()
+                .find_map(|l| l.strip_prefix("steel plate "))
+                .and_then(|rest| rest.split(' ').next())
+                .and_then(|n| n.parse().ok())
+                .expect("the plate number");
+            let ms1 = ms1_of(ctx, k - 1);
+            self.typed.push(ms1.clone());
+            self.q.push_back(String::new());
+            return ms1;
         }
         String::new()
     }
@@ -269,37 +270,14 @@ pub fn ms1_of(ctx: &Ctx, k: usize) -> String {
     o.secret[k].clone()
 }
 
-/// The keys the practice walk of a TUI session sends at the frame now showing: Enter, but at an
-/// ST-SH-08 prompt the ms1 string of the plate it names (from the emulator file in `ram`, opened
+/// The keys the practice walk of a TUI session sends at the frame now showing: Enter, but at a
+/// steel plate's form the ms1 string of the plate it names (from the emulator file in `ram`, opened
 /// with PW6), then Enter twice (the multi-line input's empty line).
 pub fn tui_keys(d: &super::Driver, ram: &Path) -> Vec<u8> {
-    let flat = d
-        .rows()
-        .join(" ")
-        .split_whitespace()
-        .collect::<Vec<_>>()
-        .join(" ");
-    let Some(at) = flat.rfind("steel plate ") else {
-        return b"\r".to_vec();
-    };
-    let tail = &flat[at..];
-    let active = tail.contains("type its ms1 string from the steel")
-        && ![
-            "is checked: it matches",
-            "does not match",
-            "those are words",
-            "this is ",
-        ]
-        .iter()
-        .any(|s| tail.contains(s));
-    if !active {
+    let flat = super::kit::body(d);
+    if !flat.contains("The steel plate's ms1 string") {
         return b"\r".to_vec();
     }
-    let k: usize = tail["steel plate ".len()..]
-        .split(' ')
-        .next()
-        .and_then(|n| n.parse().ok())
-        .expect("the plate number");
     let id = std::fs::read_dir(ram)
         .expect("the RAM folder")
         .filter_map(Result::ok)
@@ -315,5 +293,14 @@ pub fn tui_keys(d: &super::Driver, ram: &Path) -> Vec<u8> {
         dir: PathBuf::new(),
         id,
     };
-    format!("{}\r\r", ms1_of(&ctx, k - 1)).into_bytes()
+    let bytes = std::fs::read(ctx.emu()).expect("the emulator file");
+    let o = mr_codec::sitting::blob::open(&bytes, PW6).expect("opens with PW6");
+    let k = o
+        .titles
+        .as_deref()
+        .expect("titles")
+        .iter()
+        .position(|t| flat.contains(&format!("Use {t}.")))
+        .unwrap_or_else(|| panic!("no plate of the payload named: {flat}"));
+    format!("{}\r\r", ms1_of(&ctx, k)).into_bytes()
 }

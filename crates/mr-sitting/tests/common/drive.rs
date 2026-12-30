@@ -239,7 +239,10 @@ const RULES: [(&str, Kind); 53] = [
         Kind::Enter,
     ),
     ("Press Enter for paper, or type steel or both:", Kind::Form),
-    ("type it from the steel, not from memory", Kind::Steel),
+    (
+        "type it from the steel itself, not from your paper copy or from memory",
+        Kind::Steel,
+    ),
     // The steel step's connect prompts (ST-SH-02, ST-SH-15) and SI-SF, each named for `Drive::over`.
     (
         "or type none to cut no steel plate in this sitting",
@@ -263,6 +266,12 @@ fn plate_readback(body: &str) -> bool {
     let text = body.split_whitespace().collect::<Vec<_>>().join(" ");
     text.contains("Scan its ms1 or CompactSeedQR")
         && text.contains("words from the paper or steel, not from memory.")
+}
+
+/// The steel plate read-back's seed form (E-SIT-87).
+fn steel_readback(body: &str) -> bool {
+    let text = body.split_whitespace().collect::<Vec<_>>().join(" ");
+    text.contains("The steel holds no words: type none here.")
 }
 
 #[test]
@@ -382,13 +391,20 @@ fn keys(
         }
         Kind::Form => one("\r"),
         Kind::Steel => {
-            let w = match seed_letter(before) {
+            // The form names the plate alone ("Use SEED C: DEVICE."): the letter in its label.
+            let letter = before
+                .rsplit_once("SEED ")
+                .and_then(|(_, r)| r.chars().next())
+                .unwrap_or_else(|| seed_letter(before));
+            let w = match letter {
                 'K' => super::k_words(),
                 'B' => super::b_words(),
                 'C' => super::c_words(),
-                l => panic!("no steel words for seed {l}"),
+                l => panic!("no steel plate for seed {l}"),
             };
-            vec![format!("{w}\r"), "\r".into()]
+            // The steel plate holds the seed's ms1 string alone (E-SIT-87).
+            let ms1 = mr_codec::root::entropy_plate_string(&super::entropy_of(&w)).expect("ms1");
+            vec![format!("{ms1}\r"), "\r".into()]
         }
         Kind::Strings => {
             let flat: String = b.split_whitespace().collect();
@@ -495,6 +511,11 @@ pub fn drive(p: &mut Pty, d: &Drive) -> Vec<Vec<String>> {
                 .iter()
                 .position(|r| r.0 == "type it from the paper")
                 .expect("the plate read-back rule")
+        } else if RULES[i].1 == Kind::Brought && steel_readback(&b[..end]) {
+            RULES
+                .iter()
+                .position(|r| r.1 == Kind::Steel)
+                .expect("the steel plate read-back rule")
         } else {
             i
         };

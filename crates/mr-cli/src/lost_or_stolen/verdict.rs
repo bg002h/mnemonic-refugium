@@ -5,7 +5,7 @@
 use std::collections::BTreeSet;
 
 use super::{Out, Run};
-use mr_codec::lost::{Form, Item, Opening, SeatRef};
+use mr_codec::lost::{Form, Item, ListedWallet, Opening, SeatRef};
 use mr_codec::lost_text;
 use mr_codec::seeds::and_list;
 
@@ -120,6 +120,10 @@ pub(crate) fn verdict(run: &Run, out: &mut Out) {
         Form::Relative(r) => lost_text::spend_old(&shape(run, c, k), r),
         _ => shape(run, c, k),
     };
+    let listed = !a.listed.is_empty();
+    if listed {
+        listed_verdict(run, &what, out);
+    }
     let mut zero = open.iter().filter(|(_, _, o)| o.wait_zero());
     if let Some(&(c, k, o)) = zero.next() {
         let t = lost_text::threshold(&letters(run, c, o));
@@ -128,17 +132,23 @@ pub(crate) fn verdict(run: &Run, out: &mut Out) {
             &spend(c, k, o),
             &t,
             &shape(run, c, k),
+            listed,
         ));
-        out.push(lost_text::at38_journal());
+        if !listed {
+            out.push(lost_text::at38_journal());
+        }
+        also_opens(run, c, k, out);
         for &(c, k, o) in zero {
             let t = lost_text::threshold(&letters(run, c, o));
             out.push(lost_text::at38_also(&what, &spend(c, k, o), &t));
+            also_opens(run, c, k, out);
         }
         for &(c, k, o) in open.iter().filter(|(_, _, o)| !o.wait_zero()) {
             out.push(lost_text::at38_opens(
                 &shape_cap(run, c, k),
                 &lost_text::opening_text(&o.form),
             ));
+            also_opens(run, c, k, out);
         }
     } else if let Some(&(c, k, o)) = open.first() {
         let t = lost_text::threshold(&letters(run, c, o));
@@ -151,16 +161,62 @@ pub(crate) fn verdict(run: &Run, out: &mut Out) {
                 "EMERGENCY. Whoever holds {what} can spend {name} {opening} without anyone else: {t}. You cannot sweep all of {name} now with the seeds you hold: follow the sweep instructions for {name} below and move it as soon as they allow, before it opens to them if possible."
             ));
         }
-        out.push(lost_text::at38_journal());
+        if !listed {
+            out.push(lost_text::at38_journal());
+        }
+        also_opens(run, c, k, out);
         for &(c, k, o) in &open[1..] {
             out.push(lost_text::at38_opens(
                 &shape_cap(run, c, k),
                 &lost_text::opening_text(&o.form),
             ));
+            also_opens(run, c, k, out);
         }
+    } else if listed {
+        out.push(lost_text::at39_listed(&what));
     } else {
         out.push(lost_text::at39(&what));
     }
+}
+
+/// The thief's other openings on shape `k` of card `c` (errata E158), one
+/// line each, after the line of its first.
+fn also_opens(run: &Run, c: usize, k: usize, out: &mut Out) {
+    for o in &run.analysis.cards[c].thief_later[k] {
+        out.push(lost_text::at38_also_opens(
+            &shape_cap(run, c, k),
+            &lost_text::opening_text(&o.form),
+        ));
+    }
+}
+
+/// AT91, the journal line, and AT92 for the hot child among them (spec §5f
+/// *Listed wallets*, errata E160): the wallets the cards list that whoever
+/// holds \<what\> spends with no other key, before every shape's line.
+fn listed_verdict(run: &Run, what: &str, out: &mut Out) {
+    let v: Vec<String> = listed_words(run);
+    out.push(lost_text::at91(what, &and_list(&v), v.len() > 1));
+    out.push(lost_text::at38_journal());
+    for &(c, w) in &run.analysis.listed {
+        let ListedWallet::Child(h) = w else { continue };
+        let card = &run.cards[c];
+        out.push(lost_text::at92(
+            &lost_text::listed_wallet(&w),
+            &mr_codec::handout::cheap_hot_wallet_scan_command(&h, run.network, run.tip, card),
+            &mr_codec::handout::cheap_hot_wallet_glosses(&card.set_id().to_string(), &h),
+            &h,
+        ));
+    }
+}
+
+/// The listed wallets' words, in [`mr_codec::lost::Analysis::listed`]'s
+/// order.
+fn listed_words(run: &Run) -> Vec<String> {
+    run.analysis
+        .listed
+        .iter()
+        .map(|(_, w)| lost_text::listed_wallet(w))
+        .collect()
 }
 
 /// Step O: AT40 (spec §5f *The triage*, item 6): the live chain's hot seat
@@ -186,18 +242,17 @@ pub(crate) fn at40(run: &Run, out: &mut Out) {
 }
 
 /// Step O: the sweep order (spec §5f *The triage*, item 7), when a
-/// compromised shape exists.
+/// compromised shape or a listed wallet of a compromised seed exists: the
+/// listed wallets first; then AT93, where a sweep may go.
 pub(crate) fn sweep_order(run: &Run, out: &mut Out) {
     let a = &run.analysis;
-    if a.sweep_order.is_empty() {
+    let mut v = listed_words(run);
+    v.extend(a.sweep_order.iter().map(|&(c, k)| shape(run, c, k)));
+    if v.is_empty() {
         return;
     }
-    let v: Vec<String> = a
-        .sweep_order
-        .iter()
-        .map(|&(c, k)| shape(run, c, k))
-        .collect();
     out.push(lost_text::sweep_order(&and_list(&v)));
+    out.push(lost_text::AT93);
 }
 
 /// The privacy form (spec §5f *The triage*, item 8), when every plain item
@@ -232,12 +287,32 @@ fn privacy(run: &Run) -> String {
 /// AT42's form for one plain item (spec §5f *The triage*, item 8).
 fn at42_form(run: &Run, it: &Item) -> String {
     let a = &run.analysis;
+    let input = run.input();
+    if let Some(r) = it.seat_ref() {
+        if a.seed_of(&input, r)
+            .is_some_and(|s| s.missing || s.no_carrier_left)
+        {
+            return lost_text::at42_no_copy(ref_letter(run, r));
+        }
+    }
     match it {
         Item::Seed(r) | Item::Ms1(r) => lost_text::at42_plate(ref_letter(run, *r)),
         Item::Signer(r) => lost_text::at42_signer(ref_letter(run, *r)),
         Item::Hot => {
             let ca = &a.cards[0];
-            let p = ca.hot.map_or('A', |h| cap(h.entry.parent));
+            let parent = a.child.map(|h| h.parent);
+            let p = parent.map_or('A', cap);
+            if ca.hot.is_none() {
+                let lost = a
+                    .seeds
+                    .iter()
+                    .any(|s| Some(s.key.letter) == parent && (s.compromised || s.no_carrier_left));
+                return if lost {
+                    lost_text::at42_hot_new_seed(p)
+                } else {
+                    lost_text::at42_hot_same_child(p)
+                };
+            }
             if !ca.hot_parent_no_carrier && !ca.hot_parent_compromised {
                 lost_text::at42_hot_same_child(p)
             } else {

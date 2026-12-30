@@ -133,7 +133,7 @@ fn fj3_at47_runs_carry_over() {
 #[test]
 fn fj3_at47_hk_text() {
     // TRACE: HN, `hot --held @0,@1`: no line 3 to 6; the H-K hot line; the
-    // command with `--retire-child B/24/I`; no AT48.
+    // command with `--retire-child B/24/I`; AT48's now form.
     let hn = hn();
     let o = los_on(&[&hn], "hot --held @0,@1");
     exit(&o, 0);
@@ -148,13 +148,18 @@ fn fj3_at47_hk_text() {
             S_LINE10_LIT.to_owned(),
         ],
     );
-    // No AT48 (@0 signs shape 1's B path now; step H).
+    // AT48's now form (errata E162): @0 signs shape 1's B path now.
+    let at48: Vec<String> = out_lines(&o)
+        .into_iter()
+        .filter(|l| l.starts_with("you can sweep ") || l.starts_with("you cannot sweep "))
+        .collect();
+    assert_eq!(at48.len(), 1, "one AT48 line:\n{}", out(&o));
     assert!(
-        !out_lines(&o)
-            .iter()
-            .any(|l| l.starts_with("you can sweep ") || l.starts_with("you cannot sweep ")),
-        "no AT48:\n{}",
-        out(&o)
+        at48[0].starts_with(
+            "you can sweep shape 1 now with the seeds you hold, by its B path: sweep with `mr member "
+        ),
+        "{}",
+        at48[0]
     );
 }
 
@@ -1801,11 +1806,17 @@ fn fj3_compute_renumbered_shape() {
     );
     assert_eq!(also, e + 2, "{}", out(&o));
     h_at(&o, "sweep order: shape 0 and shape 1");
+    // Shape 0 by its own now form (errata E162), then shape 1.
+    let at48 = h_at48_lines(&o);
+    assert_eq!(at48.len(), 2, "one AT48 line a shape:\n{}", out(&o));
+    assert!(
+        at48[0].starts_with("you can sweep shape 0 now with the seeds you hold, by its "),
+        "{}",
+        at48[0]
+    );
     assert_eq!(
-        h_at48_lines(&o),
-        vec!["you cannot sweep shape 1 now with the seeds you hold. With F as well (from their holders or the estate), you can sweep it now by its 2 of {B, F} path.".to_owned()],
-        "no AT48 line for shape 0:\n{}",
-        out(&o)
+        at48[1],
+        "you cannot sweep shape 1 now with the seeds you hold. With F as well (from their holders or the estate), you can sweep it now by its 2 of {B, F} path."
     );
     lacks(&out(&o), "With C");
     // Codec leg: shape 1's own `@2` is card seat @1 (C), which alone spends

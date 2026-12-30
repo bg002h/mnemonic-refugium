@@ -9,6 +9,9 @@ pub const NONE_WARNING: &str = "warning: `--letters none`: this plate will name 
 /// The draw rule `--from pills` prints first (spec §7 `mr root`).
 pub const TOSS_RULE: &str = "ONE DRAW = ONE PILL TOSSED: shake the bag, take one pill, toss it in your hand, type only the word facing up (never the other side), put the pill back; 22 draws";
 
+/// The line before every prompt for draws (spec §7 `mr root`; errata E166).
+pub const NEW_DRAWS: &str = "use new rolls, flips or pills for every root, seed and password: never any that you used before";
+
 /// The engrave line (spec §7 `mr root`).
 pub const ENGRAVE: &str = "engrave this root only after `create` accepts it, as the ms1 string `create` then prints for it; until then the words live on paper at this sitting";
 
