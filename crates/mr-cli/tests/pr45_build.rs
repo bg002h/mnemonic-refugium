@@ -1865,6 +1865,25 @@ fn pr47_sitting_zero_fp_seat_seed_l_passes() {
 }
 
 #[test]
+fn pr47_sitting_zero_fp_seat_seed_l_passes_whatever_parent_the_record_states() {
+    let (c, o) = zero_fp_card(&seed_a());
+    let record = c.record(0);
+    let (origin, text) = record.split_once(']').expect("a record");
+    for parent in [[0; 4], [0x0b, 0xad, 0xca, 0xfe]] {
+        let mut x: bitcoin::bip32::Xpub = text.parse().expect("an xpub");
+        assert_ne!(x.parent_fingerprint.to_bytes(), parent);
+        x.parent_fingerprint = parent.into();
+        let key = format!("@0={origin}]{x}");
+        let v = cheap_sitting(
+            &card_strings(&o),
+            &["--first-hot-child", "A", "--keys", &key],
+        );
+        ok(&v);
+        has(&v, "verify: passed for hot child 24/0's parentage");
+    }
+}
+
+#[test]
 fn pr47_sitting_no_fingerprint_give_plate() {
     // Step (1): such a seat whose key nothing here gives.
     let (_, o) = zero_fp_card(&seed_a());

@@ -154,6 +154,28 @@ fn m13a_create_sibling_collision_test() {
 }
 
 #[test]
+fn m13a_create_sibling_collision_whatever_parent_the_records_state() {
+    // As (2) of `m13a_create_sibling_collision_test`, the sibling's records
+    // stating another parent fingerprint: still one key on two cards.
+    let old = no_fp(multi());
+    let s = mint(&old);
+    for parent in [[0; 4], [0x0b, 0xad, 0xca, 0xfe]] {
+        let mut c = sib(multi(), &s);
+        c.sibling.push("--sibling-keys".into());
+        c.sibling.extend(records(&old).iter().map(|r| {
+            let (origin, text) = r.split_once(']').expect("a record");
+            let mut x: bitcoin::bip32::Xpub = text.parse().expect("an xpub");
+            assert_ne!(x.parent_fingerprint.to_bytes(), parent);
+            x.parent_fingerprint = parent.into();
+            format!("{origin}]{x}")
+        }));
+        let o = c.run();
+        code(&o, 2);
+        has(&o, "'s seat @0 (the same xpub)");
+    }
+}
+
+#[test]
 fn m13a_create_sibling_undecidable_refused() {
     // An md1 sibling with no fingerprints and no keys: no seat map, so
     // nothing decides.

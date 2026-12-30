@@ -790,7 +790,7 @@ pub(crate) mod tests {
     /// long one does: both long, both short, and one of each.
     #[test]
     fn sitting_restore_reads_short_plates() {
-        let (m, _) = crate::creator_verify::tests::fixture();
+        let (m, seeds) = crate::creator_verify::tests::fixture();
         let public: Vec<String> = serde_json::from_value(m["public_records"].clone()).unwrap();
         let long = plates_naming(&m, |t, _| t);
         let short: Vec<String> = long
@@ -806,7 +806,35 @@ pub(crate) mod tests {
             })
             .collect();
         let one_of_each = vec![long[0].clone(), short[1].clone()];
-        for plates in [&long, &short, &one_of_each] {
+        // One key is one key, whatever parent its plate states.
+        let parents = |p: [[u8; 4]; 2]| -> Vec<String> {
+            short
+                .iter()
+                .zip(p)
+                .map(|(s, parent)| {
+                    let (binding, strings) = s.split_once('=').unwrap();
+                    let strings: Vec<&str> = strings.split(' ').collect();
+                    let mut card = mk_codec::decode(&strings).unwrap();
+                    card.xpub.parent_fingerprint = parent.into();
+                    let again = mk_codec::encode(&card).unwrap().join(" ");
+                    assert_ne!(again, strings.join(" "));
+                    format!("{binding}={again}")
+                })
+                .collect()
+        };
+        let unknown = parents([[0; 4]; 2]);
+        let other = parents([[0; 4], [0x0b, 0xad, 0xca, 0xfe]]);
+        // The seed at seat @0 beside its own plate: still one key.
+        let seed = Some(&seeds[1]);
+        for (plates, seed) in [
+            (&long, None),
+            (&short, None),
+            (&one_of_each, None),
+            (&unknown, None),
+            (&other, None),
+            (&unknown, seed),
+            (&other, seed),
+        ] {
             let mut lines: Vec<String> = public
                 .iter()
                 .filter(|s| s.starts_with("mr1"))
@@ -816,6 +844,7 @@ pub(crate) mod tests {
                 let (_, strings) = p.split_once('=').unwrap();
                 lines.extend(strings.split(' ').map(str::to_owned));
             }
+            lines.extend(seed.cloned());
             let s = crate::sheet::scanner_batch(&lines.join("\n")).unwrap();
             let got = recover(&s, Network::Signet, |p| match p {
                 Prompt::SeatCheck { seat, set } => Ok(Zeroizing::new(

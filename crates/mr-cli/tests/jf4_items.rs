@@ -1278,6 +1278,30 @@ fn jf4_7a_witness_md1_given_as_separate_strings_is_named() {
     lacks(&o, "several strings that are not one chunk set");
 }
 
+/// One key is one key, whatever parent fingerprint the witness md1 states.
+#[test]
+fn witness_md1_of_unknown_parents_shows_the_same_wallet() {
+    let (mut a, strings) = upgrade_with_split_witness();
+    let strings: Vec<&str> = strings.iter().map(String::as_str).collect();
+    let mut d = md_codec::chunk::reassemble(&strings).unwrap();
+    for (_, key) in d.tlv.pubkeys.as_mut().unwrap() {
+        assert_ne!(key.parent_fingerprint, [0; 4]);
+        key.parent_fingerprint = [0; 4];
+    }
+    let made = mr(&a);
+    code(&made, 0);
+    let k = a.iter().position(|x| x == "--witness-md1").unwrap();
+    a[k + 1] = m13b_common::md1_strings(&d).join(" ");
+    let o = mr(&a);
+    code(&o, 0);
+    let card = |o: &std::process::Output| -> Vec<String> {
+        let mr1 = |l: &&str| l.trim_start().starts_with("mr1");
+        out(o).lines().filter(mr1).map(str::to_owned).collect()
+    };
+    assert!(!card(&made).is_empty());
+    assert_eq!(card(&o), card(&made));
+}
+
 #[test]
 fn jf4_7a_partial_witness_md1_says_how_many_strings() {
     // J5 M2: a lone chunk was "not a witness `upgrade` can read".

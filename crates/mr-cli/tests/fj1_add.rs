@@ -2183,6 +2183,84 @@ fn pp_rv_at5_nofp_no_value_record_route() {
     exit(&crate::m13a_common::run_with_stdin(&filled, "x\n"), 0);
 }
 
+/// One key is one key, whatever parent fingerprint the record of a kept seat
+/// states: a later card takes it.
+#[test]
+fn later_card_takes_a_kept_key_of_another_parent() {
+    let uk = uk();
+    let kept = key('B', 0, 0);
+    let text = xpub_of(&kept);
+    for parent in [[0; 4], [0x0b, 0xad, 0xca, 0xfe]] {
+        let mut x: bitcoin::bip32::Xpub = text.parse().expect("an xpub");
+        assert_ne!(x.parent_fingerprint.to_bytes(), parent);
+        x.parent_fingerprint = parent.into();
+        let args: Vec<String> = a_args(&uk, &[])
+            .into_iter()
+            .map(|a| {
+                if a == kept {
+                    a.replace(&text, &x.to_string())
+                } else {
+                    a
+                }
+            })
+            .collect();
+        assert!(args.iter().any(|a| a.contains(&x.to_string())));
+        create(&args);
+    }
+}
+
+/// `member --as descriptor` names the card's seats, not the shape's, whose
+/// printed xpub has parent fingerprint 0, and says nothing where all are
+/// known.
+#[test]
+fn member_descriptor_names_the_seats_of_unknown_parent() {
+    const NOTE: &str = "no parent fingerprint is known for ";
+    let uk = uk();
+    let new = key('G', 3, 0);
+    let text = xpub_of(&new);
+    let mut x: bitcoin::bip32::Xpub = text.parse().expect("an xpub");
+    x.parent_fingerprint = Default::default();
+    let plate = |xpub: &str, letter: char, seat: usize| {
+        plate_of(&format!(
+            "mk encode --xpub {xpub} --origin-fingerprint {} --origin-path \"m/270028'/1'/{seat}'\" --untied",
+            fp(&seed(letter, seat))
+        ))
+    };
+    for (given, noted) in [(text.clone(), false), (x.to_string(), true)] {
+        let args: Vec<String> = a_args(&uk, &[])
+            .into_iter()
+            .map(|a| {
+                if a == new {
+                    a.replace(&text, &given)
+                } else {
+                    a
+                }
+            })
+            .collect();
+        // Shape 0 is `wsh(multi(2,@0,@3))`.
+        let card = create(&args);
+        let o = Cmd::new("member")
+            .card(&card)
+            .net()
+            .tip()
+            .flag_card(&uk)
+            .with(&["--epoch", "0", "--slot", "0", "--as", "descriptor"])
+            .with(&["--kits-updated", &card.digest])
+            .keys(&[
+                plate(&xpub_of(&rec('B', 0, 0)), 'B', 0),
+                plate(&given, 'G', 3),
+            ])
+            .go();
+        exit(&o, 0);
+        holds(&out(&o), &given);
+        if noted {
+            holds(&all(&o), &format!("{NOTE}@3: "));
+        } else {
+            lacks(&all(&o), NOTE);
+        }
+    }
+}
+
 #[test]
 fn pp_rv_at14_nofp_no_value_record() {
     let np = np_pass();
