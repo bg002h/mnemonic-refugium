@@ -2795,7 +2795,7 @@ fn jf6_s50_12_recipe_step_four_reads_the_plate_on_stdin() {
     code(&o, 0);
     has(
         &o,
-        "restore it on the signer from its words: on the offline computer, in a shell started with history off, `ms decode -`, type the plate's string and end with Ctrl-D, never the string on the command line; never a root plate",
+        "restore it from its words on a new or empty signer, and on no other unless its own seed is backed up: on the offline computer, in a shell started with history off, `ms decode -`, type the plate's string and end with Ctrl-D, never the string on the command line; never a root plate",
     );
     lacks(&o, "MS1_PLATE");
     lacks(&o, "in one pair of quotes");

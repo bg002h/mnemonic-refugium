@@ -955,8 +955,7 @@ pub fn typed_stop<T>() -> Option<T> {
 static QR_SHOWN: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 /// B-STOP's `?` and ST-Q-01 after B10 or B11 (SPEC 3.2).
-pub const EXPOSED_SEED: &str =
-    "A seed already scanned into a device is not part of any wallet: wipe that device.";
+pub const EXPOSED_SEED: &str = "A seed already scanned into a device is not part of any wallet. First make sure that every other seed on that device is written down elsewhere. Only then wipe it.";
 
 pub fn set_qr_shown(on: bool) {
     QR_SHOWN.store(on, std::sync::atomic::Ordering::SeqCst);

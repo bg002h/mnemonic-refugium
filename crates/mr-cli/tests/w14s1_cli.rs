@@ -485,7 +485,7 @@ fn w14s1_has_no_key_root_tail_letters() {
     c_exit(&o, 2);
     let p1 = c_fj1::path(1, 0);
     let tail = format!(
-        "`mr` never generates a seed: on the offline computer, `mr child --network testnet --letters D`, root 1 typed at its prompt, prints root 1's child D's words; load them on this seat's signer with no passphrase and export the key at {p1}; do not wipe the offline computer yet: at this sitting it is wiped once, at its end, after the closing checklist (the wipe line, its last step)"
+        "`mr` never generates a seed: on the offline computer, `mr child --network testnet --letters D`, root 1 typed at its prompt, prints root 1's child D's words; load them on a new or empty signer for this seat, and on no other unless its own seed is backed up, with no passphrase and export the key at {p1}; do not wipe the offline computer yet: at this sitting it is wiped once, at its end, after the closing checklist (the wipe line, its last step)"
     );
     let e = c_m11::err(&o);
     assert!(e.contains(&tail), "{e}");
@@ -566,7 +566,7 @@ fn w14s1_proc_refuses_root_step_2_2() {
     // `mr procedure when-create-refuses-a-root` prints step 2.2 so.
     let page = c_page("when-create-refuses-a-root");
     assert!(
-        c_fj2::squeezed(&page).contains("run `mr child --network NET --letters LETTERS` (LETTERS as in \"The first sitting\" step 3), load its words, export again, and run `create` again."),
+        c_fj2::squeezed(&page).contains("run `mr child --network NET --letters LETTERS` (LETTERS as in \"The first sitting\" step 3). First make sure that every other seed on the signers is written down elsewhere; only then load its words. Export again, and run `create` again."),
         "{page}"
     );
     // Run what you print as step 3's: NET testnet, LETTERS B,D, FX1: exit 0,

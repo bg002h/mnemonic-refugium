@@ -14,8 +14,11 @@ const GIVEN: &str =
     "the passphrase that seed was given when it was made, or with none if it was given none";
 
 /// The spans of ST-C-09 ... ST-C-19 (id, section, old text, new text), as
-/// the spec's rows give them; `fi10_pointer.rs` applies them too.
-pub(crate) const SPANS: [(&str, &str, &str, &str); 12] = [
+/// the spec's rows give them; `fi10_pointer.rs` applies them too. The
+/// SEED-WIPE and SEED-LOAD spans are not the spec's: before a signer is
+/// wiped or takes a seed, its other seeds are written down elsewhere (the
+/// spec owes the errata).
+pub(crate) const SPANS: [(&str, &str, &str, &str); 27] = [
     (
         r#"ST-C-09"#,
         r#"Choosing a root passphrase"#,
@@ -87,6 +90,96 @@ pub(crate) const SPANS: [(&str, &str, &str, &str); 12] = [
         r#"An heir spending"#,
         r#"with the signer's import by words, with no passphrase."#,
         r#"with the signer's import by words, with the passphrase that seed was given when it was made, or with none if it was given none."#,
+    ),
+    (
+        r#"SEED-WIPE-01"#,
+        r#"The first sitting"#,
+        r#"wipe every signer you loaded with the rehearsal root's children (never a signer that holds someone else's seed) and delete any hot wallet it set up;"#,
+        r#"for each signer you loaded with the rehearsal root's children, first make sure that every other seed on it is written down elsewhere; only then wipe it (never a signer that holds someone else's seed). Delete any hot wallet it set up;"#,
+    ),
+    (
+        r#"SEED-WIPE-02"#,
+        r#"The first sitting"#,
+        r#"by mistake, wipe it there before any deposit"#,
+        r#"by mistake, first make sure that every other seed on that signer is written down elsewhere; only then wipe it, before any deposit"#,
+    ),
+    (
+        r#"SEED-WIPE-03"#,
+        r#"The first sitting"#,
+        r#"Seal the bags; wipe the sitting signers of the heirs' children."#,
+        r#"Seal the bags. For each sitting signer of the heirs' children, first make sure that every other seed on it is written down elsewhere; only then wipe it."#,
+    ),
+    (
+        r#"SEED-WIPE-04"#,
+        r#"The first sitting"#,
+        r#"never engraved. Wipe every signer you loaded with its children, then destroy its paper,"#,
+        r#"never engraved. For each signer you loaded with its children, first make sure that every other seed on it is written down elsewhere; only then wipe it. Then destroy its paper,"#,
+    ),
+    (
+        r#"SEED-WIPE-05"#,
+        r#"The first sitting"#,
+        r#"the bag sealed, the sitting signer wiped;"#,
+        r#"the bag sealed; every other seed on the sitting signer written down elsewhere, the sitting signer wiped;"#,
+    ),
+    (
+        r#"SEED-WIPE-06"#,
+        r#"When create refuses a root"#,
+        r#"hold each other's words: wipe each, load on it"#,
+        r#"hold each other's words: first make sure that every other seed on both is written down elsewhere; only then wipe each, load on it"#,
+    ),
+    (
+        r#"SEED-WIPE-07"#,
+        r#"When create refuses a root"#,
+        r#"**Wipe before destroying.** Before anything is destroyed, wipe every signer you loaded with this root's children."#,
+        r#"**Signers before destroying.** Before anything is destroyed, take every signer you loaded with this root's children: first make sure that every other seed on it is written down elsewhere; only then wipe it."#,
+    ),
+    (
+        r#"SEED-WIPE-08"#,
+        r#"When create refuses a root"#,
+        r#"letter's words: wipe it, load the words"#,
+        r#"letter's words: first make sure that every other seed on it is written down elsewhere; only then wipe it, load the words"#,
+    ),
+    (
+        r#"SEED-WIPE-09"#,
+        r#"When a day-0 check fails"#,
+        r#"If the seat is a root child: wipe that signer, load"#,
+        r#"If the seat is a root child: first make sure that every other seed on that signer is written down elsewhere; only then wipe it, load"#,
+    ),
+    (
+        r#"SEED-WIPE-10"#,
+        r#"When a day-0 check fails"#,
+        r#"For a root child: wipe it, load"#,
+        r#"For a root child: first make sure that every other seed on that signer is written down elsewhere; only then wipe it, load"#,
+    ),
+    (
+        r#"SEED-LOAD-01"#,
+        r#"The first sitting"#,
+        r#"4. **Load and export.** Load each child's words on its signer (a sitting signer for an heir's)"#,
+        r#"4. **Load and export.** For each child's words use a new or empty signer, and no other unless its own seed is backed up. Load the words on it (a sitting signer for an heir's)"#,
+    ),
+    (
+        r#"SEED-LOAD-02"#,
+        r#"When create refuses a root"#,
+        r#"you give `create`, load its words on the signers again, export again, destroy the first run's printed words, and run `create` again."#,
+        r#"you give `create`. First make sure that every other seed on the signers is written down elsewhere; only then load its words on them again. Export again, destroy the first run's printed words, and run `create` again."#,
+    ),
+    (
+        r#"SEED-LOAD-03"#,
+        r#"When create refuses a root"#,
+        r#"sitting" step 3), load its words, export again, and run `create` again."#,
+        r#"sitting" step 3). First make sure that every other seed on the signers is written down elsewhere; only then load its words. Export again, and run `create` again."#,
+    ),
+    (
+        r#"SEED-LOAD-04"#,
+        r#"Re-minting a lost card"#,
+        r#"(or load the words on a signer with"#,
+        r#"(or load the words on a new or empty signer, and on no other unless its own seed is backed up, with"#,
+    ),
+    (
+        r#"SEED-LOAD-05"#,
+        r#"An heir spending"#,
+        r#"3. To put his seed on a signer: decode his"#,
+        r#"3. To put his seed on a signer, use a new or empty one, and no other unless its own seed is backed up: decode his"#,
     ),
 ];
 
@@ -170,7 +263,7 @@ fn ms_stop7_at29_text() {
     let o = run_create(&drop_flag(rrm_args(&rn, &[]), "--keys", 2), "");
     code(&o, 2);
     let want = format!(
-        "seat @1 (letter D) is root-made and on no signer of yours: get its key at m/270028'/1'/33' in one of two ways: take the root plate out, run `mr child --network testnet --letters D`, load the words on a signer at this sitting with {GIVEN}, export the key, and wipe that signer; or ask its holder to export it from their own plate"
+        "seat @1 (letter D) is root-made and on no signer of yours: get its key at m/270028'/1'/33' in one of two ways: take the root plate out, run `mr child --network testnet --letters D`, load the words on a new or empty signer, or on one whose every other seed is written down elsewhere, at this sitting with {GIVEN}, export the key, and wipe that signer; or ask its holder to export it from their own plate"
     );
     assert_eq!(
         err(&o).lines().filter(|l| *l == want).count(),
@@ -341,12 +434,13 @@ fn ms_stop7_procedures_text() {
 
 #[test]
 fn ms_stop7_first_card_unchanged() {
-    // REG: the two pages no span touches equal the spec's text; the
-    // `create --root -` golden runs stay `fj1_guard`'s and `fj2_guard`'s
-    // (their goldens are not edited).
+    // REG: the two pages of the first card equal the spec's text, but for
+    // the SEED-WIPE spans; the `create --root -` golden runs stay
+    // `fj1_guard`'s and `fj2_guard`'s (their goldens are not edited).
     let mut seen = 0;
     for (name, body) in spec_sections() {
         if name == "The first sitting" || name == "When create refuses a root" {
+            let body = c8_body(&name, &body);
             assert!(norm(&page(&name)).contains(&norm(&body)), "{name}");
             seen += 1;
         }

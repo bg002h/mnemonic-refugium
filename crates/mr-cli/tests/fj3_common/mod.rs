@@ -1061,7 +1061,7 @@ pub fn s_hs_chain(hs: &Made) -> Vec<Made> {
 
 /// Rows `fj3_at47_*` (section S): AT47's line 5, literal (TRACE
 /// `fj3_at47_text_carry_over`).
-pub const S_LOAD_LIT: &str = "load each new seed's words on a clean signer (never one that was at the scene); `mr` never derives a cold seat's key from words";
+pub const S_LOAD_LIT: &str = "load each new seed's words on a clean signer (never one that was at the scene) that is new or empty, or whose own seed is backed up; `mr` never derives a cold seat's key from words";
 
 /// Rows `fj3_at47_*` (section S): AT47's line 8 prefix with part 4,
 /// literal (TRACE `fj3_at47_text_carry_over`).

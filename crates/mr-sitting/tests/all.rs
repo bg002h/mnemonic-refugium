@@ -15,6 +15,9 @@ mod closing;
 #[path = "consent.rs"]
 mod consent;
 #[cfg(target_os = "linux")]
+#[path = "device_advice.rs"]
+mod device_advice;
+#[cfg(target_os = "linux")]
 #[path = "eos_p5.rs"]
 mod eos_p5;
 #[cfg(target_os = "linux")]

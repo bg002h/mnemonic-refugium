@@ -1519,7 +1519,7 @@ fn moh_b10_d_line() {
     let flat = fold(&all);
     assert!(
         flat.contains(&fold(
-            "The device holds another seed or passphrase. Wipe it, scan this QR again, then press Enter."
+            "The device holds another seed or passphrase. Do not wipe it unless its own seed is backed up. Press l and load seed B later on a new or empty device."
         )),
         "{flat}"
     );
@@ -1713,12 +1713,150 @@ fn moh_b10_b11_passphrase_lines() {
     for want in [
         "Seed B fingerprint: abcd0001.",
         "With a passphrase, type it on the device after the scan. Check it shows fingerprint abcd0001, then press Enter.",
-        "The device holds another seed or passphrase. Type seed B's passphrase on it, or wipe it and scan again.",
+        "The device holds another seed or passphrase. Type seed B's passphrase on it and look again. If the fingerprint is still another one, do not wipe the device unless its own seed is backed up: press l and load seed B later on a new or empty device.",
         "Seed C fingerprint: abcd0002.",
         "With a passphrase, type it on the device after the scan. Check it shows fingerprint abcd0002, then press Enter. Otherwise press l.",
-        "The device holds another seed or passphrase. Type seed C's passphrase on it, or wipe it and scan again.",
+        "The device holds another seed or passphrase. Type seed C's passphrase on it and look again. If the fingerprint is still another one, do not wipe the device unless its own seed is backed up: press l and load seed C later on a new or empty device.",
     ] {
         assert!(all.contains(&fold(want)), "missing {want:?}: {all}");
+    }
+}
+
+/// ST-PL-13, the words screen of a creator's grown key, says to load the words on a signer: the
+/// condition is said before it.
+#[test]
+fn moh_grown_words_screen_says_the_condition_first() {
+    let all = direct(
+        false,
+        vec![Key::Enter],
+        |s| {
+            s.made[1].role = "creator".to_owned();
+            s.build_plates();
+        },
+        |s| {
+            let i = s.plates.iter().position(|p| p.key == 1).expect("seed B");
+            assert!(s.plates[i].show_only, "a creator's grown key has no plate");
+            let _ = s.show_words(i);
+        },
+    );
+    let all = fold(&all);
+    let load = all
+        .find("Its words are shown to load on")
+        .expect("ST-PL-13");
+    assert!(all[..load].contains(CONDITION), "{all}");
+}
+
+/// Puts a passphrase on every made seed (not on the root).
+fn moh_pass_on_seeds(s: &mut Session<'_, '_>) {
+    for m in &mut s.made {
+        if !matches!(m.kind, Kind::Root { .. }) {
+            m.pass = Zeroizing::new("pw".to_owned());
+        }
+    }
+}
+
+/// The condition on every screen of a seed's QR, said before the screen says to scan it.
+const CONDITION: &str = "Use a new or empty device, and no other unless its own seed is backed up.";
+
+/// B10 and B11 say the condition on the screen itself, before the instruction: the owner's and the
+/// heir's, seed B grown or drawn, with and without a passphrase, on the QR, on the words and on the
+/// `d` screen.
+#[test]
+fn moh_every_seed_qr_screen_says_the_condition_first() {
+    for (drawn_b, pass) in [(false, false), (false, true), (true, false), (true, true)] {
+        // For each screen: words, the QR again, `d`, then Enter.
+        let keys: Vec<Key> = [b'w', b'w', b'd']
+            .map(Key::Byte)
+            .into_iter()
+            .chain([Key::Enter])
+            .collect();
+        let (mut tui, frames, _) = win([keys.clone(), keys].concat(), (120, 60), None);
+        let mut s = moh_after_b6(&mut tui, drawn_b, false, None);
+        if pass {
+            moh_pass_on_seeds(&mut s);
+        }
+        let (_, owner, heir) = s.moh_plates();
+        let _ = s.moh_device(owner.expect("owner"));
+        let _ = s.moh_device(heir.expect("heir"));
+        drop(s);
+        drop(tui);
+        let screens: Vec<String> = frames
+            .borrow()
+            .iter()
+            .map(|f| fold(&strip(f)))
+            .filter(|f| f.contains(" fingerprint: "))
+            .collect();
+        assert_eq!(screens.len(), 8, "{drawn_b} {pass}: {screens:#?}");
+        for f in &screens {
+            let cond = at(f, CONDITION);
+            for later in [
+                "Scan this QR",
+                "With a passphrase",
+                "The device holds another",
+            ] {
+                if let Some(p) = f.find(later) {
+                    assert!(cond < p, "{drawn_b} {pass}: {f}");
+                }
+            }
+        }
+    }
+}
+
+/// The same on the line protocol, where the words stand in for the QR.
+#[test]
+fn moh_line_mode_seed_screens_say_the_condition_first() {
+    for heir in [false, true] {
+        let mut ui = Mh::new(&["d", "w", ""]);
+        let mut s = moh_after_b6(&mut ui, false, false, None);
+        let (_, owner, heir_plate) = s.moh_plates();
+        let plate = if heir { heir_plate } else { owner };
+        let _ = s.moh_device(plate.expect("a plate"));
+        drop(s);
+        let all = ui.said.join("\n");
+        assert_eq!(ui.count(CONDITION), 2, "heir={heir}: {all}");
+        assert!(
+            at(&all, CONDITION) < at(&all, "Scan this QR with"),
+            "heir={heir}: {all}"
+        );
+        assert!(
+            all.rfind(CONDITION) < all.find("The device holds another"),
+            "heir={heir}: {all}"
+        );
+    }
+}
+
+/// At 80 columns and 24 rows every state of B10 and B11 is drawn whole: the condition, the
+/// instruction and the footer, with and without a passphrase.
+#[test]
+fn moh_seed_qr_screens_whole_at_80_by_24() {
+    for pass in [false, true] {
+        let keys: Vec<Key> = [b'w', b'w', b'd']
+            .map(Key::Byte)
+            .into_iter()
+            .chain([Key::Enter])
+            .collect();
+        let (mut tui, frames, _) = win([keys.clone(), keys].concat(), (80, 24), None);
+        let mut s = moh_after_b6(&mut tui, false, false, None);
+        if pass {
+            moh_pass_on_seeds(&mut s);
+        }
+        let (_, owner, heir) = s.moh_plates();
+        let _ = s.moh_device(owner.expect("owner"));
+        let _ = s.moh_device(heir.expect("heir"));
+        drop(s);
+        drop(tui);
+        let screens: Vec<String> = frames.borrow().iter().map(|f| strip(f)).collect();
+        assert!(screens.len() >= 8, "{screens:#?}");
+        for f in screens {
+            let flat = fold(&f);
+            if flat.contains("Make this window larger") {
+                panic!("pass={pass}: a screen is not shown at 80x24: {flat}");
+            }
+            if flat.contains(" fingerprint: ") {
+                assert!(flat.contains(CONDITION), "pass={pass}: {flat}");
+                assert!(flat.contains("l: load later."), "pass={pass}: {flat}");
+            }
+        }
     }
 }
 
@@ -1792,8 +1930,7 @@ fn moh_esc_keeps_step_list() {
 /// and the quit question carries it; before any QR it gives none.
 #[test]
 fn moh_stop_questions_warn_exposed_seed() {
-    const SENTENCE: &str =
-        "A seed already scanned into a device is not part of any wallet: wipe that device.";
+    const SENTENCE: &str = "A seed already scanned into a device is not part of any wallet. First make sure that every other seed on that device is written down elsewhere. Only then wipe it.";
     let mut ui = Mh::new(&["?", ""]);
     let mut s = moh_session(&mut ui, false);
     s.moh_stop().map_err(|_| ()).expect("Enter returns");

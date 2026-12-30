@@ -1722,7 +1722,7 @@ pub(crate) fn at29_for_roots(
     let plate = plate.as_deref().unwrap_or("root plate");
     let l = letter_char(letter);
     format!(
-        "seat @{seat} (letter {l}) is root-made and on no signer of yours: get its key at {path} in one of two ways: take the {plate} out, run `mr child --network {network} --letters {l}`, load the words on a signer at this sitting with the passphrase that seed was given when it was made, or with none if it was given none, export the key, and wipe that signer; or ask its holder to export it from their own plate"
+        "seat @{seat} (letter {l}) is root-made and on no signer of yours: get its key at {path} in one of two ways: take the {plate} out, run `mr child --network {network} --letters {l}`, load the words on a new or empty signer, or on one whose every other seed is written down elsewhere, at this sitting with the passphrase that seed was given when it was made, or with none if it was given none, export the key, and wipe that signer; or ask its holder to export it from their own plate"
     )
 }
 

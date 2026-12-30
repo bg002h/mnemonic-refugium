@@ -2443,7 +2443,7 @@ impl Session<'_, '_> {
                 "  seat @{j}: not proved here: only its holder's public key was given to mr-gui, so this sitting cannot check the seed behind it. Before any deposit, its holder checks it on their signer:"
             ));
             v.push(
-                "    1. load the seed's words on your Coldcard, with its passphrase if it has one"
+                "    1. if your Coldcard does not hold the seed yet, load the seed's words on a new or empty one, and on no other unless its own seed is backed up, with its passphrase if it has one"
                     .to_owned(),
             );
             v.push(format!(
@@ -4712,6 +4712,7 @@ impl Session<'_, '_> {
             .words_text();
         let name = m.name.clone();
         let person = self.person_name(&m.person).to_owned();
+        let grown = matches!(m.kind, Kind::Grown { .. });
         let tail = match m.kind {
             Kind::Grown { root, .. } => {
                 let Kind::Root { number, .. } = self.made[root].kind else {
@@ -4731,6 +4732,10 @@ impl Session<'_, '_> {
         self.hint(crate::practice_ui::Hint::Words { label: &pl });
         self.plates[i].shown = true;
         self.say_words(&words);
+        // The tail says to load the words on a signer (the phone wallet seed goes to a phone).
+        if grown {
+            self.say(crate::moh_page::DEVICE_CONDITION);
+        }
         self.say(&tail);
         if !self.ui.is_tui() {
             self.say(ST_UI_01);

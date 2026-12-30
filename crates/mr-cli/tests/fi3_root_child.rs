@@ -66,7 +66,7 @@ const NO_SEAT_MATCHED: &str = "the root words or passphrase given differ from th
 const NOTHING_TO_CHECK: &str = "nothing to check: this card carries no fingerprints";
 
 /// Spec §7 `mr child`: a words print's end.
-const WORDS_END: &str = "load these words with the passphrase this seed was given when it was made, or with none if it was given none, and export their keys with the same";
+const WORDS_END: &str = "load these words on a new or empty signer, and on no other unless its own seed is backed up, with the passphrase this seed was given when it was made, or with none if it was given none, and export their keys with the same";
 
 /// Spec §5c: the passphrase given as an argument.
 const PASSPHRASE_ARG: &str =

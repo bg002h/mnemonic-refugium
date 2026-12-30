@@ -584,7 +584,7 @@ dependencies = [
 [[package]]
 name = "md-codec"
 version = "0.55.0"
-source = "git+https://github.com/bg002h/descriptor-mnemonic?rev=cac1b41d7e904607e70e4c236f6bc24d9f83c30c#cac1b41d7e904607e70e4c236f6bc24d9f83c30c"
+source = "git+https://github.com/bg002h/descriptor-mnemonic?rev=088d015c0e2633fff903f32b157bf95632e5e924#088d015c0e2633fff903f32b157bf95632e5e924"
 dependencies = [
  "bip39",
  "bitcoin",

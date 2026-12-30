@@ -623,6 +623,7 @@ impl Judged {
                     && s.plates.contains(&p.position)
             });
             if beside_right {
+                out.strays.push(p.position);
                 push(
                     &mut out.warnings,
                     format!(
@@ -649,6 +650,9 @@ pub struct TieReport {
     pub lines: Vec<String>,
     /// The warnings.
     pub warnings: Vec<String>,
+    /// The positions of the plates that [`TieReport::warnings`] says name
+    /// another wallet, beside plates that name this one.
+    pub strays: Vec<usize>,
     /// The notes, each with its "note: ".
     pub notes: Vec<String>,
     /// Why the run is refused: said after the notes, in place of the rest.

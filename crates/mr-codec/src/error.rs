@@ -366,7 +366,7 @@ pub const T23: &str = "if this root was made with a passphrase, run again and ty
 /// The end of every root child's words print (ST-C-01, E79): in the place
 /// of K13's "these words carry no passphrase", for a child may have been
 /// given a passphrase of its own (spec `design/SPEC_mr_sitting.md` §14.9).
-pub const CHILD_WORDS_END: &str = "load these words with the passphrase this seed was given when it was made, or with none if it was given none, and export their keys with the same";
+pub const CHILD_WORDS_END: &str = "load these words on a new or empty signer, and on no other unless its own seed is backed up, with the passphrase this seed was given when it was made, or with none if it was given none, and export their keys with the same";
 
 /// ST-C-03: `mr child` asks a failing letter's own passphrase (§14.9 item 3).
 pub fn child_pass_prompt(letter: char) -> String {
@@ -436,7 +436,7 @@ pub const T23_SENTENCE: &str = "If this root was made with a passphrase, run aga
 /// `path`: its `mr child` names `--letters <L>` (W-14 stage 1).
 pub fn has_no_key_root_tail(network: &str, root: usize, letter: char, path: &str) -> String {
     format!(
-        "`mr` never generates a seed: on the offline computer, `mr child --network {network} --letters {letter}`, root {root} typed at its prompt, prints root {root}'s child {letter}'s words; load them on this seat's signer with no passphrase and export the key at {path}; do not wipe the offline computer yet: at this sitting it is wiped once, at its end, after the closing checklist (the wipe line, its last step)"
+        "`mr` never generates a seed: on the offline computer, `mr child --network {network} --letters {letter}`, root {root} typed at its prompt, prints root {root}'s child {letter}'s words; load them on a new or empty signer for this seat, and on no other unless its own seed is backed up, with no passphrase and export the key at {path}; do not wipe the offline computer yet: at this sitting it is wiped once, at its end, after the closing checklist (the wipe line, its last step)"
     )
 }
 
@@ -628,7 +628,9 @@ pub fn zero_replaced_root_child(seat: &str, root: usize, letter: char, fp: &str)
 
 /// "root \<n> is on no signer: …" (spec §5c *Root mode*).
 pub fn root_on_no_signer(root: usize) -> String {
-    format!("root {root} is on no signer: if you made it on one, wipe it there before you deposit")
+    format!(
+        "root {root} is on no signer: if you made it on one, first make sure that every other seed on that signer is written down elsewhere; only then wipe it there, before you deposit"
+    )
 }
 
 /// **G10a** (W-14 stage 3, section 3.2): root `root`'s plate has letter
@@ -1147,7 +1149,7 @@ pub fn rr_t20_line(net: &str, set_id: &str) -> String {
 /// ST-RR-10: in K46's place.
 pub fn rr_kit_letter_line(name: &str, letter: char) -> String {
     format!(
-        "for {name}'s kit: letter {letter}; load it with the passphrase it was given when it was made, or with none if it was given none"
+        "for {name}'s kit: letter {letter}; load it on a new or empty signer, and on no other unless its own seed is backed up, with the passphrase it was given when it was made, or with none if it was given none"
     )
 }
 

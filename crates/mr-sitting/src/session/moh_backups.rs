@@ -25,8 +25,7 @@ const PRINTED: &str = "When the page is printed, press Enter to check it.";
 const NO_JOB_ID: &str = wipe::UNTRACKED_PRINT;
 const B12_Q: &str = "Also show one recovery sheet with every seed, to photograph or print? Press Enter for no, or type sheet.";
 const B12_SHOWS: &str = "This sheet holds every seed, so one photo or print of it is every backup at once. Keep it safe, or destroy it.";
-const B8_LATER: &str =
-    "Load later: seed B gets its own backup page now. Load seed B from it later.";
+const B8_LATER: &str = "Load later: seed B gets its own backup page now. Load seed B from it later. Use a new or empty device, and no other unless its own seed is backed up.";
 
 /// How paper copies are made.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -305,9 +304,13 @@ impl Session<'_, '_> {
         }
         match self.moh_b.heir_here {
             Some(true) => out.push(format!(
-                "Make seed {l}'s backup, then load seed {l} on {who}'s signing device."
+                "Make seed {l}'s backup, then load seed {l} on {who}'s signing device. {}",
+                crate::moh_page::DEVICE_CONDITION
             )),
-            Some(false) => out.push(format!("{who} loads seed {l} later from this page.")),
+            Some(false) => out.push(format!(
+                "{who} loads seed {l} later from this page. {}",
+                crate::moh_page::DEVICE_CONDITION
+            )),
             None => {}
         }
         out
@@ -661,12 +664,15 @@ impl Session<'_, '_> {
                 },
             )
         };
+        // Another fingerprint: the device holds another seed, which may have no other copy.
         let d_line = if pass {
             format!(
-                "The device holds another seed or passphrase. Type seed {letter}'s passphrase on it, or wipe it and scan again."
+                "The device holds another seed or passphrase. Type seed {letter}'s passphrase on it and look again. If the fingerprint is still another one, do not wipe the device unless its own seed is backed up: press l and load seed {letter} later on a new or empty device."
             )
         } else {
-            "The device holds another seed or passphrase. Wipe it, scan this QR again, then press Enter.".to_owned()
+            format!(
+                "The device holds another seed or passphrase. Do not wipe it unless its own seed is backed up. Press l and load seed {letter} later on a new or empty device."
+            )
         };
         let mut screen = crate::moh_page::QrScreen {
             shows: format!("Seed {letter} fingerprint: {fp}."),
@@ -733,6 +739,7 @@ impl Session<'_, '_> {
     fn moh_device_line(&mut self, screen: &crate::moh_page::QrScreen) -> Option<MohKey> {
         self.say(&screen.shows);
         self.say(&screen.words);
+        self.say(crate::moh_page::DEVICE_CONDITION);
         self.say(&screen.instruction);
         loop {
             match trim_eol(&self.ask().ok()?).to_ascii_lowercase().as_str() {

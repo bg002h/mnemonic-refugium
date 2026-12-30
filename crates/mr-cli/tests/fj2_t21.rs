@@ -85,7 +85,7 @@ fn fj2_kit_later_card_line_and_at31() {
 /// `fj2_t21_at29_privacy_replacement`).
 fn at29_d(path: &str) -> String {
     format!(
-        "seat @1 (letter D) is root-made and on no signer of yours: get its key at {path} in one of two ways: take the root plate out, run `mr child --network testnet --letters D`, load the words on a signer at this sitting with the passphrase that seed was given when it was made, or with none if it was given none, export the key, and wipe that signer; or ask its holder to export it from their own plate"
+        "seat @1 (letter D) is root-made and on no signer of yours: get its key at {path} in one of two ways: take the root plate out, run `mr child --network testnet --letters D`, load the words on a new or empty signer, or on one whose every other seed is written down elsewhere, at this sitting with the passphrase that seed was given when it was made, or with none if it was given none, export the key, and wipe that signer; or ask its holder to export it from their own plate"
     )
 }
 

@@ -3,6 +3,7 @@
 //! numbered columns and one instruction line. [`show`] draws one page and waits for Enter.
 //! Phase M4 (the B8 page) reuses [`modules`] and [`frame_rows`] when it lands.
 
+use crate::moh_page::DEVICE_CONDITION;
 use crate::tui::keys::Key;
 use crate::tui::{Event, Look, Port};
 use qrcodegen_no_heap::{QrCode, QrCodeEcc, Version};
@@ -97,7 +98,7 @@ pub(crate) fn frame_rows(size: usize, dark: &[bool]) -> Vec<Zeroizing<String>> {
 /// The columns and rows a page of a QR of `size` modules needs.
 fn needed(size: usize) -> (usize, usize) {
     let side = size + 2 * QUIET;
-    // title, blank, the QR, blank, the words, blank, the instruction line
+    // title, blank, the QR, blank, the words, the condition, the instruction line
     (
         (side + 2).max(4 * COL_W + 2).max(LOAD_LINE.len() + 2),
         side.div_ceil(2) + 3 + PER_COL + 2,
@@ -157,6 +158,10 @@ pub(crate) fn frame(
         }
     }
     let line_x = (w - LOAD_LINE.len()) / 2 + 1;
+    // The condition takes the blank row above the line that says to load the seed.
+    let cond_x = (w - DEVICE_CONDITION.len()) / 2 + 1;
+    let cond_y = words_y + PER_COL;
+    let _ = write!(out, "\x1b[{cond_y};{cond_x}H{DEVICE_CONDITION}");
     let _ = write!(out, "\x1b[{};{line_x}H{LOAD_LINE}", words_y + PER_COL + 1);
     out
 }
@@ -213,6 +218,9 @@ mod tests {
         let (nw, nh): (usize, usize) = (nw.parse().expect("w"), nh.parse().expect("h"));
         let whole = frame(look, 'B', &words, &e, nw, nh);
         assert!(whole.contains("SEED B: SIGNING DEVICE ONLY") && whole.contains(LOAD_LINE));
+        // The condition stands on the page, above the line that says to scan.
+        let cond = "Use a new or empty device, and no other unless its own seed is backed up.";
+        assert!(whole.find(cond).expect("the condition") < whole.find(LOAD_LINE).expect("line"));
         let one_less = frame(look, 'B', &words, &e, nw, nh - 1);
         assert!(one_less.contains("Resize to "));
     }

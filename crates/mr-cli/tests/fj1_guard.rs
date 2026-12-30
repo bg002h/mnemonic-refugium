@@ -1091,12 +1091,30 @@ fn fj1_first_card_bytes_unchanged() {
 
 /// What later releases add inside a line of a frozen output, taken out: the
 /// import and scan calls wait for their answer (the frozen calls had
-/// bitcoin-cli's 15-minute limit), the re-mint sheet names the network, and the
-/// record item says when a re-mint may be recorded.
+/// bitcoin-cli's 15-minute limit), the re-mint sheet names the network, the
+/// record item says when a re-mint may be recorded, the root made on a
+/// signer is wiped there only once that signer's other seeds are safe, and a
+/// seed goes on no signer whose own seed is not backed up.
 pub fn g_unstage_later(text: &str) -> String {
     let mut t = text
+        .replace(
+            "and, on a new or empty signer and on no other unless its own seed is backed up, use the signer's import",
+            "and use the signer's import",
+        )
+        .replace(
+            "restore it from its words on a new or empty signer, and on no other unless its own seed is backed up:",
+            "restore it on the signer from its words:",
+        )
+        .replace(
+            "on a new or empty device, and on no other unless its own seed is backed up and it holds no other `mr` hot child",
+            "on a device that holds no other `mr` hot child",
+        )
         .replace("-rpcclienttimeout=0 ", "")
-        .replace(mr_codec::guard::RECORD_REMINT, "");
+        .replace(mr_codec::guard::RECORD_REMINT, "")
+        .replace(
+            "first make sure that every other seed on that signer is written down elsewhere; only then wipe it there, before",
+            "wipe it there before",
+        );
     // The cost lines give the count of a path's keys.
     t = t
         .split_inclusive('\n')

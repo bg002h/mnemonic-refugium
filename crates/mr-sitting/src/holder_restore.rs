@@ -432,7 +432,8 @@ fn public_subset(
         }
     }
     let mut out = Vec::new();
-    let mut plates_by_seat: BTreeMap<u8, Vec<&str>> = BTreeMap::new();
+    // In the order of the packet's plates: that order numbers them.
+    let mut plates_by_seat: Vec<(u8, Vec<&str>)> = Vec::new();
     let mut checks = Vec::new();
     let mut digest_seen = false;
     let mut checked = BTreeSet::new();
@@ -474,7 +475,10 @@ fn public_subset(
         } else if let Some((n, body)) = line.strip_prefix('@').and_then(|s| s.split_once('=')) {
             let j = seat(n)?;
             if safe_code(body, "mk1") {
-                plates_by_seat.entry(j).or_default().push(body);
+                match plates_by_seat.iter_mut().find(|(seat, _)| *seat == j) {
+                    Some((_, parts)) => parts.push(body),
+                    None => plates_by_seat.push((j, vec![body])),
+                }
                 out.push(line.to_owned());
             } else {
                 let key = plates::parse_record(1, body).map_err(|_| BAD)?;
@@ -501,6 +505,7 @@ fn public_subset(
     }
     // The key plates as they were read, for the verdict on the wallet they name.
     let mut read = Vec::new();
+    let mut ends = Vec::new();
     for (j, parts) in plates_by_seat {
         let key =
             plates::read_key(1, &parts).map_err(|e| mr_codec::error::version_text_or(&e, BAD))?;
@@ -508,6 +513,7 @@ fn public_subset(
             position: read.len() + 1,
             ..key.clone()
         });
+        ends.push(crate::native_restore::string_end(&parts).to_owned());
         add_key(keys, j, key, None, network)?;
     }
     if let Some(c) = &card {
@@ -542,8 +548,9 @@ fn public_subset(
                 xpub: key.xpub,
             })
             .collect();
+        let ends: Vec<&str> = ends.iter().map(String::as_str).collect();
         recovered.plates_warning =
-            crate::native_restore::plates_say(c, network, &held, &read, CONFLICT)?;
+            crate::native_restore::plates_say(c, network, &held, &read, &ends, CONFLICT)?;
     }
     if out.is_empty() {
         Ok(String::new())

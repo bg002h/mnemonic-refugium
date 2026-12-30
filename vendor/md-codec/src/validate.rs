@@ -412,63 +412,30 @@ pub fn validate_xpub_bytes(d: &Descriptor) -> Result<(), Error> {
     Ok(())
 }
 
-/// Validate that no two `@N` slots carry the same key at the same use-site
-/// (F-218).
+/// Validate that no two `@N` slots give one public key at the same address
+/// (F-218; the rule is [`crate::same_key`]).
 ///
 /// Such a policy reads as k-of-n and is satisfiable by fewer parties than it
-/// names: one key seated twice lets its holder produce two of the required
-/// signatures. The script is legal; the wallet is not what it looks like.
+/// names: the holder of that key can make two of the required signatures. The
+/// script is legal; the wallet is not what it looks like.
 ///
-/// THE COMPARISON IS `(xpub, use_site_path)`, and each half is load-bearing:
+/// ONE PERSON WITH SEVERAL KEYS PASSES. Accounts of one seed share a
+/// fingerprint and are different keys, and one xpub at `<0;1>` and at `<2;3>`
+/// gives a different child at every index. `md-cli` refuses that last spelling
+/// one layer up, for a reason of BIP 388 (R-N1d, `design/SPEC_mdcli_mini.md`).
 ///
-/// - The 65-byte `chain code ‖ compressed pubkey` rather than the fingerprint
-///   (which identifies a MASTER, so it would refuse the legitimate cosigner
-///   contributing two accounts) or the base58 string (which carries
-///   depth/parent metadata differing between two sources of one key, so it
-///   would MISS a real duplicate that arrived by two routes).
-/// - The use-site, because the same xpub at two different multipath branches
-///   derives a different child at every index — `<0;1>` and `<2;3>` over one
-///   key are two different wallets, not a duplicate. Measured, not assumed.
-///
-/// **WHAT THIS DOES NOT SAY (corrected, mdcli-mini P2).** That a disjoint-use-
-/// site pair is not a DUPLICATE is a statement about this check's comparison,
-/// and it was read as a statement that the shape is fine to mint. It is not:
-/// spelled with two placeholders, the policy repeats the key in BIP 388's key
-/// information vector, which its pairwise-distinctness rule forbids. `md-cli` refuses that
-/// spelling one layer up (its N1 taxonomy's R-N1d,
-/// `design/SPEC_mdcli_mini.md`).
-///
-/// This validator deliberately keeps its own, narrower boundary. It is the
-/// WIRE-level floor and md-cli is not its only consumer, so widening it here
-/// would impose a host-side admission policy on every caller of this crate —
-/// and, because it runs inside `encode_payload`, it would make already-engraved
-/// plates of the disjoint shape unreadable through `inspect` and `verify`,
-/// which re-enter that path on a DECODED card.
+/// It is asked when a card is made, never when one is read: a card that exists
+/// must stay readable.
 ///
 /// DISTINCT FROM [`validate_origin_key_consistency`], and the pair is easy to
 /// conflate: one origin bound to two DIFFERENT keys is IMPOSSIBLE and refused
 /// as malformed; one key in two slots is merely UNSAFE. Separate errors,
 /// because one message explaining both would explain neither.
 pub fn validate_no_duplicate_key_slots(d: &Descriptor) -> Result<(), Error> {
-    // As in the sibling check: an expansion failure belongs to whichever
-    // validator owns it, not to this one.
-    let Ok(expanded) = crate::canonicalize::expand_per_at_n(d) else {
-        return Ok(());
-    };
-    for (i, a) in expanded.iter().enumerate() {
-        let Some(xa) = a.xpub else { continue };
-        for b in &expanded[i + 1..] {
-            let Some(xb) = b.xpub else { continue };
-            if xa == xb && a.use_site_path == b.use_site_path {
-                return Err(Error::DuplicateKeySlots {
-                    a: a.idx,
-                    b: b.idx,
-                    n: d.n,
-                });
-            }
-        }
+    match crate::same_key::same_key_slots(d) {
+        Some((a, b)) => Err(Error::DuplicateKeySlots { a, b, n: d.n }),
+        None => Ok(()),
     }
-    Ok(())
 }
 
 /// Validate that no two `@N` slots claim the SAME key origin while carrying

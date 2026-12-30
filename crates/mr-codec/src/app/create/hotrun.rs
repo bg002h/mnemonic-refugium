@@ -1245,7 +1245,7 @@ impl HotRun {
         // one child", spec PR 63 (10)(b)).
         out.push(if self.plan.hot_on.is_empty() {
             format!(
-                "load child {c} of seed {l} on a device that holds no other `mr` hot child; to serve several sets from one device, use `--hot-on`"
+                "load child {c} of seed {l} on a new or empty device, and on no other unless its own seed is backed up and it holds no other `mr` hot child; to serve several sets from one device, use `--hot-on`"
             )
         } else {
             self.plan.hot_on_note(set_id)

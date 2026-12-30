@@ -30,6 +30,8 @@ impl Plates {
         }
         let mut cards = BTreeSet::new();
         let mut groups = BTreeMap::new();
+        // One entry a key plate, in the order the plates were read: that
+        // order numbers them.
         let mut keys = Vec::new();
         let mut seen = BTreeSet::new();
         for bytes in &sheet.public {
@@ -73,9 +75,12 @@ impl Plates {
                     chunk_index,
                     ..
                 } => {
-                    let (label, total, chunks) = groups
-                        .entry(chunk_set_id)
-                        .or_insert_with(|| (None, total_chunks, BTreeMap::new()));
+                    let (at, total, chunks) = groups.entry(chunk_set_id).or_insert_with(|| {
+                        // Filled below, once every piece is read.
+                        keys.push((None, Vec::new()));
+                        (keys.len() - 1, total_chunks, BTreeMap::new())
+                    });
+                    let label: &mut Option<u8> = &mut keys[*at].0;
                     if label.is_some() && bound.is_some() && *label != bound
                         || *total != total_chunks
                         || chunk_index >= *total
@@ -93,14 +98,14 @@ impl Plates {
                 _ => return Err("Unsupported MK1 encoding.".into()),
             }
         }
-        for (id, (bound, total, chunks)) in groups {
+        for (id, (at, total, chunks)) in groups {
             if let Some(i) = (0..total).find(|i| !chunks.contains_key(i)) {
                 return Err(format!(
                     "Still needed: MK1 piece {} of {total} for set {id:x}.",
                     i + 1
                 ));
             }
-            keys.push((bound, chunks.into_values().map(str::to_owned).collect()));
+            keys[at].1 = chunks.into_values().map(str::to_owned).collect();
         }
         let mut cards: Vec<_> = cards.into_iter().collect();
         if cards.is_empty() {
@@ -244,7 +249,8 @@ pub(crate) fn recover(
     }
     // The plates as they were read, against the wallet that all keys make.
     let held = mr_codec::app::ties::held(&sc, &seats.seats).map_err(|_| "Invalid wallet paths.")?;
-    let warning = plates_say(&card, network, &held, &keys, NOT_ONE_REFUGIUM)?;
+    let ends: Vec<&str> = plates.keys.iter().map(|(_, s)| string_end(s)).collect();
+    let warning = plates_say(&card, network, &held, &keys, &ends, NOT_ONE_REFUGIUM)?;
     let records = crate::session::wallet_sheet::wallet_records(network, &plates.cards, &records)?;
     for seat in required {
         let value = prompt(Prompt::SeatCheck {
@@ -285,15 +291,38 @@ const NOT_ONE_REFUGIUM: &str =
 const NAME_NO_WALLET: &str =
     "These key plates name no wallet. Compare the first two addresses with ones you know.";
 
+/// Where `mr verify` wants the parent card of an addendum and no shape is
+/// wrong: its first words, and what a packet without that card can tell.
+const NO_PLATE_NAMES_ADDENDUM: &str = "No key plate was found to name a wallet of this addendum. The plates may have been made for its parent card, or for another wallet. Compare the first two addresses with ones you know.";
+
+/// How a holder finds a key plate: the last characters of a string on it. Its
+/// place in the reading is no name: a photo is read in no order that the holder
+/// sees, and a plate read in parts comes after the whole ones.
+pub(crate) fn string_end<S: AsRef<str>>(strings: &[S]) -> &str {
+    let last = strings.last().map_or("", AsRef::as_ref);
+    last.get(last.len().saturating_sub(8)..).unwrap_or(last)
+}
+
+/// The key plate with a string that ends in `end` names only another wallet,
+/// beside plates that name this one.
+fn stray_plate(end: &str) -> String {
+    format!(
+        "The key plate with a string that ends in {end} was made for another wallet. Its key may be in both wallets, or the plate may have been put in by mistake. Compare the first two addresses with ones you know."
+    )
+}
+
 /// The verdict on the key plates `keys` of `card`, whose seats have the keys
 /// `held`: refused with `wrong` when some shape's keys make a wallet that no
 /// plate names, though one names another; the warning when they name none, or
-/// when the wallet they name could not be worked out.
+/// when the wallet they name could not be worked out, and then one for each
+/// plate that `mr verify` says was made for another wallet. `ends` holds the
+/// [`string_end`] of each key plate, in the order of `keys`.
 pub(crate) fn plates_say(
     card: &mr_codec::card::Card,
     network: Network,
     held: &[mr_codec::app::ties::Held],
     keys: &[KeyInput],
+    ends: &[&str],
     wrong: &str,
 ) -> Result<Option<String>, String> {
     use mr_codec::ties::Said;
@@ -304,12 +333,37 @@ pub(crate) fn plates_say(
     };
     let judged = mr_codec::app::ties::judged(std::slice::from_ref(card), 0, network, held, given)
         .map_err(|_| "The key plates cannot be compared with the wallet card.")?;
-    match judged.map(|j| j.said()) {
-        Some(Said::Wrong) => Err(wrong.to_owned()),
-        Some(Said::Untied) => Ok(Some(NAME_NO_WALLET.to_owned())),
-        Some(Said::NotCompared { note }) => Ok(note),
-        Some(Said::Fine) | None => Ok(None),
-    }
+    let Some(judged) = judged else {
+        return Ok(None);
+    };
+    // A wrong shape refuses, for an addendum too.
+    let (untied, note) = match judged.said() {
+        Said::Wrong => return Err(wrong.to_owned()),
+        Said::Untied => (Some(NAME_NO_WALLET.to_owned()), None),
+        Said::NotCompared { note } => (None, note),
+        Said::Fine => (None, None),
+    };
+    let report = judged.report(SeatVerb::Verify, &|_| true, false, false);
+    let words: Vec<String> = match report.refusal {
+        // An addendum read without its parent card recovers no wallet, and a
+        // holder may rightly hold only the addendum: say it and read on. It
+        // stands for "name no wallet", which a parent's plate makes untrue.
+        Some(mr_codec::Error::AddendumParentWanted { .. }) => {
+            vec![NO_PLATE_NAMES_ADDENDUM.to_owned()]
+        }
+        // Every other refusal refuses.
+        Some(_) => return Err(wrong.to_owned()),
+        None => untied
+            .into_iter()
+            .chain(report.strays.into_iter().map(|k| {
+                // Positions count from 1.
+                stray_plate(ends.get(k - 1).copied().unwrap_or_default())
+            }))
+            .collect(),
+    };
+    // The note last: it ends with no full stop.
+    let words: Vec<String> = words.into_iter().chain(note).collect();
+    Ok((!words.is_empty()).then(|| words.join(" ")))
 }
 
 /// The codec retains the seed-to-seat assignments from before applying explicit
@@ -776,11 +830,68 @@ pub(crate) mod tests {
         let odd = plates_naming(&m, |_, _| vec![ODD]);
         let wrong = "These key plates are not of one Refugium. A plate of another wallet may be among them.";
         assert_eq!(read(&odd, None), Err(wrong.to_owned()));
-        // One plate that names the wallet is enough; one beside plates that
-        // name nothing too.
-        for other in [vec![ODD], Vec::new()] {
-            let one = plates_naming(&m, |t, i| if i == 0 { t } else { other.clone() });
-            assert_eq!(read(&one, None), Ok(None));
+        // One plate that names the wallet is enough. One that names nothing
+        // beside it is silent; one that names another wallet is said, by the
+        // end of a string on it, and nothing stops.
+        let one = plates_naming(&m, |t, i| if i == 0 { t } else { Vec::new() });
+        assert_eq!(read(&one, None), Ok(None));
+        let stray = |plate: &String| {
+            format!(
+                "The key plate with a string that ends in {} was made for another wallet. Its key may be in both wallets, or the plate may have been put in by mistake. Compare the first two addresses with ones you know.",
+                &plate[plate.len() - 8..]
+            )
+        };
+        let one = plates_naming(&m, |t, i| if i == 0 { t } else { vec![ODD] });
+        assert_eq!(read(&one, None), Ok(Some(stray(&one[1]))));
+        let turned: Vec<String> = one.iter().rev().cloned().collect();
+        assert_eq!(read(&turned, None), Ok(Some(stray(&one[1]))));
+        // A plate shown in a small window is read in parts (`rs1/`), after the
+        // whole ones, and a photo is read in the order the codes are found in:
+        // neither may change which plate is named.
+        let mut lines: Vec<String> = public
+            .iter()
+            .filter(|s| s.starts_with("mr1"))
+            .cloned()
+            .collect();
+        let strings = |p: &String| -> Vec<String> {
+            let (_, strings) = p.split_once('=').unwrap();
+            strings.split(' ').map(str::to_owned).collect()
+        };
+        let judge = |sheet: &Sheet| {
+            recover(sheet, Network::Signet, |p| match p {
+                Prompt::SeatCheck { seat, set } => Ok(Zeroizing::new(
+                    public
+                        .iter()
+                        .find(|s| s.starts_with(&format!("--seat-check {set}:@{seat}=")))
+                        .unwrap()
+                        .clone(),
+                )),
+                other => pass(other),
+            })
+            .map(|r| r.warning)
+        };
+        let whole: Vec<String> = [lines.clone(), strings(&one[0]), strings(&one[1])].concat();
+        for string in strings(&one[1]) {
+            let id = crate::session::sha256_hex(string.as_bytes());
+            for (i, part) in string.as_bytes().chunks(40).enumerate() {
+                let part = crate::sheet::fragments::slice(&id[..16], string.len(), i * 40, part);
+                lines.push(part.to_string());
+            }
+        }
+        lines.extend(strings(&one[0]));
+        let parts = crate::sheet::scanner_batch(&lines.join("\n")).unwrap();
+        assert_eq!(judge(&parts), Ok(Some(stray(&one[1]))));
+        let tiles: Vec<_> = whole
+            .iter()
+            .map(|s| crate::tui::recovery_sheet::Tile {
+                label: "Fixture".to_owned(),
+                text: s,
+            })
+            .collect();
+        let frame = crate::tui::recovery_sheet::fixture_frame(&tiles);
+        for photo in [image::imageops::rotate180(&frame), frame] {
+            let sheet = crate::sheet::decode(photo).unwrap();
+            assert_eq!(judge(&sheet), Ok(Some(stray(&one[1]))));
         }
         // The seed at seat @0 fills its key: the plate at seat @1 is judged by
         // the wallet that both make.
@@ -824,7 +935,7 @@ pub(crate) mod tests {
                 })
                 .take(with)
                 .collect();
-            plates_say(&card, Network::Signet, &held, &keys[..with], "wrong")
+            plates_say(&card, Network::Signet, &held, &keys[..with], &[], "wrong")
         };
         let own = plates_naming(&m, |t, _| t);
         assert_eq!(say(&own, 2), Ok(None));

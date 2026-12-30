@@ -848,7 +848,7 @@ pub fn at47_new_parent(letter: u8) -> String {
 }
 
 /// §5f *AT47*, line 5: when line 3 or 4 printed.
-pub const AT47_LOAD: &str = "load each new seed's words on a clean signer (never one that was at the scene); `mr` never derives a cold seat's key from words";
+pub const AT47_LOAD: &str = "load each new seed's words on a clean signer (never one that was at the scene) that is new or empty, or whose own seed is backed up; `mr` never derives a cold seat's key from words";
 
 /// §5f *AT47*, line 10: when the run was not given `--root-letters`
 /// (FOLLOWUPS `mr-fold-j2-spec-r3-deferred-minors`, its design concern).

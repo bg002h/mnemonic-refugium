@@ -6,7 +6,7 @@ an engravable backup format for [BIP 388 wallet policies][bip388].
 MD is to *wallet structure* what BIP 39 is to *seed entropy*: a canonical
 engravable backup format. A 24-word BIP 39 phrase restores a wallet's keys; an
 MD string restores a wallet's spending policy — the miniscript template, the
-shared derivation path, and (in future versions) cosigner xpubs.
+derivation paths and, on a card made with keys, the cosigner xpubs.
 
 > **Scope note (v0.6+):** MD is *neutral* on hardware-signer compatibility.
 > An MD-encoded backup is structurally well-formed if and only if the policy

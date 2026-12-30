@@ -267,6 +267,10 @@ name = "rendered_xpub_header"
 path = "tests/rendered_xpub_header.rs"
 
 [[test]]
+name = "same_key"
+path = "tests/same_key.rs"
+
+[[test]]
 name = "sh_wpkh_canonical"
 path = "tests/sh_wpkh_canonical.rs"
 

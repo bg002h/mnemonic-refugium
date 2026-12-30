@@ -20,11 +20,12 @@ all = "warn"
 [workspace.dependencies]
 # md-codec from git (plan D2): md-codec >= 0.48 patches miniscript to a git rev,
 # so it cannot be published to crates.io. The rev is descriptor-mnemonic
-# cac1b41 (release descriptor-mnemonic-md-cli-v0.28.0, md-codec 0.55.0:
-# `compute_wallet_tie`; `authoring` and `chunk::split_unadmitted` as before).
+# 088d015 (master, not a release; md-codec 0.55.0: one rule for two keys that
+# give one public key; `compute_wallet_tie`, `authoring` and
+# `chunk::split_unadmitted` as before).
 # It is pinned in full and checked by the `m1_scaffold_md_codec_pin` test and
 # by ci/repro/vendor-freshness.sh.
-md-codec = { git = "https://github.com/bg002h/descriptor-mnemonic", rev = "cac1b41d7e904607e70e4c236f6bc24d9f83c30c" }
+md-codec = { git = "https://github.com/bg002h/descriptor-mnemonic", rev = "088d015c0e2633fff903f32b157bf95632e5e924" }
 bitcoin = "0.32"
 # Pinned exactly (plan §1): the facts the word matcher relies on were checked on
 # 2.2.2; `all-languages` carries the ten BIP-39 wordlists (plan D8). M10a:

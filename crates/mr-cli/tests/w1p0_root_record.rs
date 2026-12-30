@@ -25,7 +25,7 @@ const OWN_B: &str = "own-pass-B";
 
 fn st_rr_10(name: &str, l: char) -> String {
     format!(
-        "for {name}'s kit: letter {l}; load it with the passphrase it was given when it was made, or with none if it was given none"
+        "for {name}'s kit: letter {l}; load it on a new or empty signer, and on no other unless its own seed is backed up, with the passphrase it was given when it was made, or with none if it was given none"
     )
 }
 
@@ -351,7 +351,7 @@ fn record_stdout(root_out: &str, j: &Journey, verified: &[bool], must: bool) -> 
             let body = l.strip_suffix(", no passphrase").expect("K46");
             let (head, letter) = body.rsplit_once("letter ").expect("K46's letter");
             format!(
-                "{head}letter {letter}; load it with the passphrase it was given when it was made, or with none if it was given none"
+                "{head}letter {letter}; load it on a new or empty signer, and on no other unless its own seed is backed up, with the passphrase it was given when it was made, or with none if it was given none"
             )
         },
     );

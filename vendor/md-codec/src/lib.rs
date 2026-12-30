@@ -49,6 +49,7 @@ pub mod policy_shape;
 // dependency); it sources the NUMS H-point from the ungated `nums` module, so
 // it is unconditional — available with or without the `derive` feature.
 pub mod render;
+pub mod same_key;
 pub mod skeleton;
 pub mod tag;
 pub mod test_vectors;

@@ -1293,8 +1293,7 @@ fn fi_root_plate_note_pointers() {
 
 /// Spec §5c *Root mode*: root 1's "on no signer" line, the line after the
 /// seats lines' block.
-const ROOT_1_ON_NO_SIGNER: &str =
-    "root 1 is on no signer: if you made it on one, wipe it there before you deposit";
+const ROOT_1_ON_NO_SIGNER: &str = "root 1 is on no signer: if you made it on one, first make sure that every other seed on that signer is written down elsewhere; only then wipe it there, before you deposit";
 
 /// Spec §7 `create` *Root mode: report*: stdout holds `want`, in order, as
 /// one block whose next line is root 1's "on no signer" line, and no other

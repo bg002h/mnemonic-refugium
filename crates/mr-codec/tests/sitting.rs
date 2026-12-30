@@ -677,7 +677,7 @@ fn rr_text_legs() {
     // ST-RR-10, ST-RR-11 (both forms), ST-RR-13, ST-RR-19.
     assert_eq!(
         e::rr_kit_letter_line("bob", 'D'),
-        "for bob's kit: letter D; load it with the passphrase it was given when it was made, or with none if it was given none"
+        "for bob's kit: letter D; load it on a new or empty signer, and on no other unless its own seed is backed up, with the passphrase it was given when it was made, or with none if it was given none"
     );
     assert_eq!(
         e::rr_has_no_key_tail(p, 1, 'D', true),
@@ -764,7 +764,7 @@ fn rr_text_legs() {
     let net = mr_codec::Network::Signet;
     assert_eq!(
         ct::at29(1, 3, "m/270028'/1'/1'", net),
-        "seat @1 (letter D) is root-made and on no signer of yours: get its key at m/270028'/1'/1' in one of two ways: take the root plate out, run `mr child --network signet --letters D`, load the words on a signer at this sitting with the passphrase that seed was given when it was made, or with none if it was given none, export the key, and wipe that signer; or ask its holder to export it from their own plate"
+        "seat @1 (letter D) is root-made and on no signer of yours: get its key at m/270028'/1'/1' in one of two ways: take the root plate out, run `mr child --network signet --letters D`, load the words on a new or empty signer, or on one whose every other seed is written down elsewhere, at this sitting with the passphrase that seed was given when it was made, or with none if it was given none, export the key, and wipe that signer; or ask its holder to export it from their own plate"
     );
     let tail = "each run must pass. If a run fails, a key was exported with the wrong passphrase or from another seed: export it again with the passphrase that seed was given when it was made, or with none if it was given none, and run `create` again. Then put each root plate back";
     let ask = "typing that plate at its prompt and, if `mr child` asks, each grown seed's own passphrase (empty for none)";
