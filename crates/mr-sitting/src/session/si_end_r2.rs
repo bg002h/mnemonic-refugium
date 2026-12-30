@@ -6,6 +6,8 @@ use crate::receipt::{self, Facts, ItemFact, RecoveryRow, SeedFact};
 use backups::Inventory;
 use std::collections::BTreeMap;
 
+/// SI-10, while a photo that ran past its limit is still being read.
+const LATE_PHOTO: &str = "One photo of this sitting is still being read in the background, so a copy of it stays in memory until that ends: do not let this computer sleep or hibernate until then. End mr-sitting with Enter, not by closing the window. If it then says that a photo was still being read, turn this computer off before you use it for anything else.";
 const SI8_TEXT: &str =
     "Each line is one way to spend, and the kits that restore it if this computer is gone.";
 
@@ -366,7 +368,8 @@ impl Session<'_, '_> {
         } else {
             "the print system (CUPS) keeps each printed page as a file on this computer's disk for a day, which clearing the queue does not remove and this program cannot check, and whose data can stay on the disk after it is deleted: run lpstat -W all -o, then cancel -x <job> (the first word of each line) for each of your jobs it lists"
         };
-        let left = self.ram.as_ref().and_then(|ram| {
+        let folder = self.inp.runtime.as_ref().map(|r| r.join(wipe::Ram::NAME));
+        let left = folder.and_then(|dir| {
             [
                 (print_r2::SEED_PAGE, "seed backup page"),
                 (print_r2::SEED_PAGE_TMP, "seed backup page"),
@@ -374,7 +377,7 @@ impl Session<'_, '_> {
                 ("creator-recovery.html.tmp", "recovery sheet"),
             ]
             .iter()
-            .map(|(name, noun)| (ram.file_path(name), *noun))
+            .map(|(name, noun)| (dir.join(name), *noun))
             .find(|(p, _)| std::fs::symlink_metadata(p).is_ok())
         });
         Some(match left {
@@ -403,7 +406,7 @@ impl Session<'_, '_> {
         const REST: &str = "In Refugium Wallet, open the wallet. At your leisure, load each signing device and register it; Refugium Wallet says which backup each device is loaded from. Each kit's notes are printed from Refugium Wallet (Print kit notes): add them to the kits (beside a sealed bag, never inside it) before handing them over.";
         let unread = self.r2_unread();
         if skip {
-            "Backups were skipped on this test network. A seed with no backup is gone when this screen closes. Send this wallet test coins only.".to_owned()
+            "Backups were skipped on this test network. The seeds are wiped before the wallet is delivered: a seed whose words you did not write down is gone. Send this wallet test coins only.".to_owned()
         } else if unread.is_empty() {
             format!("Every backup was read back. {REST}")
         } else {
@@ -425,11 +428,11 @@ impl Session<'_, '_> {
         if self.moh() && !skip {
             // B14: the result check line and one instruction.
             self.say(&format!("Result check for the desktop: {check}."));
+            self.si10_still_kept();
             self.say("Keep this screen open until the desktop shows the wallet, then press Enter.");
             self.ask()?;
             wipe::stop_deadline();
-            self.wipe_ram(0);
-            return Ok(());
+            return self.si10_end();
         }
         self.say(&format!(
             "Result check for the desktop: {check}. Keep this screen open until the desktop shows the wallet."
@@ -438,12 +441,36 @@ impl Session<'_, '_> {
         if let Some(line) = self.seed_page_printer_line() {
             self.say(&line);
         }
+        self.si10_still_kept();
         let line = self.si10_backups_line(skip);
         self.say(&line);
         self.ask()?;
         wipe::stop_deadline();
-        self.wipe_ram(0);
+        self.si10_end()
+    }
+
+    /// The end of a sitting that delivered: exit 32 when a wipe failed.
+    fn si10_end(&mut self) -> R<()> {
+        let code = self.wipe_ram(0);
+        if code != 0 {
+            self.ended = Some(code);
+            return Err(Stop);
+        }
         Ok(())
+    }
+
+    /// What is still in memory while this screen waits: what a failed wipe left (in the full
+    /// screen its warning would else show at the end only), and the pixels of a photo that ran past
+    /// its limit, until its thread ends.
+    fn si10_still_kept(&mut self) {
+        if self.ui.is_tui() {
+            for t in self.wipe_warned.clone() {
+                self.say(&t);
+            }
+        }
+        if crate::sheet::reading() {
+            self.say(LATE_PHOTO);
+        }
     }
 
     /// SI-8 to SI-10 after the backups (or the skip's words).
@@ -462,6 +489,7 @@ impl Session<'_, '_> {
                 return Err(Stop);
             }
         };
+        self.wipe_before_delivery();
         self.si9(&receipt)?;
         self.si10(skip)
     }

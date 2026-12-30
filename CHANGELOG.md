@@ -106,6 +106,12 @@ What guards money:
 - **`mr-sitting sit` tries the approval before the first question.** A wallet that `mr-finalize-sitting` cannot make, or a
   Refugium Wallet whose kits hold key plates that this release does not read, is refused before any seed is made. Before,
   it was refused after all of them. The review also says in words who can spend the wallet, and when.
+- **`mr-sitting` wipes the seeds before it delivers the wallet.** Before, they stayed in memory until you pressed Enter at
+  the last screen. A wipe that fails now ends the run with exit status 32 also after a delivery, the review says not to let
+  the computer sleep during a sitting, and every sitting and practice ends with the line that says to close the terminal
+  window.
+- **`mr-sitting` asks before a changed answer ends the sitting.** Once the wallet is made it cannot take another answer.
+  Before, a changed one ended the sitting with a file error; now the program says what it costs and you can keep the answer.
 - **No crash can write a seed to the disk.** `mr` turns core files off and, on Linux, closes its memory to other programs
   of the same user, before it reads an argument. `mr-sitting` did so already.
 - **`mr child` says which key its words are for**: "letter D, index 274131:" or "letter B, seat @0, index 0:" stands

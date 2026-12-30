@@ -29,6 +29,8 @@ const ST_T_07: &str = "that step comes later: finish the ones before it first";
 const ST_Q_01: &str = "quit the sitting? Nothing is kept: mr-sitting wipes every seed it made or read from its memory and deletes any temporary plates file and print sheet; the seeds it made are never used (a brought seed stays as it was). Destroy any plate or paper copy made in this sitting";
 /// ST-T-13.
 const ST_T_13: &str = "locked: the hand-back is written for mr-gui. You can go back once the wallet check has a result, passed or failed.";
+/// ST-T-27.
+const ST_T_27: &str = "locked: this sitting's seeds are no longer kept, so nothing can be shown or changed any more. Esc goes back to this sitting's last screens.";
 /// ST-SH-21 (S3 K11): the going back's erase-first question for row `row`.
 fn st_sh_21(row: &str, practice: bool) -> String {
     let (device, how) = if practice {
@@ -814,7 +816,9 @@ impl<P: Port> Tui<P> {
                 Key::Down => at = (at + 1).min(n.saturating_sub(1)),
                 Key::Enter if self.model.steps[at].locked => {
                     t13 = true;
-                    self.model.overlay = Some(vec![ST_T_13.to_owned()]);
+                    let shut = self.model.steps[at].shut;
+                    let text = if shut { ST_T_27 } else { ST_T_13 };
+                    self.model.overlay = Some(vec![text.to_owned()]);
                     self.model.overlay_scroll = 0;
                     "Locked".clone_into(&mut self.model.overlay_title);
                     "any key: close".clone_into(&mut self.model.overlay_keys);

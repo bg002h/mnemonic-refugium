@@ -313,7 +313,7 @@ fn ms_walk_closing_and_end_texts() {
             "Restored from: not checked (backups skipped on a test network).",
             "Public wallet result and verification receipts delivered.",
             "Result check for the desktop:",
-            "Backups were skipped on this test network. A seed with no backup is gone when this screen closes. Send this wallet test coins only.",
+            "Backups were skipped on this test network. The seeds are wiped before the wallet is delivered: a seed whose words you did not write down is gone. Send this wallet test coins only.",
         ],
     );
     assert!(s.hb.exists(), "the hand-back was written");

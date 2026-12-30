@@ -1467,7 +1467,7 @@ fn ms_eos_thread_refused_signal_stack_sitting_goes_on() {
     std::fs::write(&arm, "").expect("arm the shim");
     bodies.extend(common::drive::drive(
         &mut p,
-        &to("Keep this screen open until the desktop shows the wallet"),
+        &to("Press Enter to deliver the wallet"),
     ));
     let noted = std::fs::read_to_string(&log).unwrap_or_default();
     assert!(noted.contains("armed"), "no thread was started: {noted:?}");
@@ -1476,6 +1476,7 @@ fn ms_eos_thread_refused_signal_stack_sitting_goes_on() {
         "the sitting did not go on ({noted:?}): {:?}",
         String::from_utf8_lossy(p.bytes())
     );
+    // Before the delivery: the seeds are wiped right after it is started (E-SIT-90).
     let folder = rt.0.join("refugium-sitting");
     assert!(folder.exists());
     // SAFETY: a signal to the child this test started.
@@ -1489,7 +1490,7 @@ fn ms_eos_thread_refused_signal_stack_sitting_goes_on() {
     assert!(
         run.err_lines()
             .iter()
-            .any(|l| l.contains(common::SI_STOP_C)),
+            .any(|l| l.contains(common::SI_STOP_B)),
         "{run:?}"
     );
 }

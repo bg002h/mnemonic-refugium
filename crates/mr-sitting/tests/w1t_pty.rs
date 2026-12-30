@@ -508,6 +508,18 @@ fn ms_finalize_screen_text_and_single_pause() {
         "{}",
         text(&p)
     );
+    // E-SIT-92: then what to do next, the stop text and the window line, in this order.
+    let t = text(&p);
+    let mut at = t.find("Wallet finalization stopped. ").unwrap_or(0);
+    for next in [
+        "If the reason above names a file or a disk, mend that and run a new sitting of this approval. If a new sitting stops here again for another reason, the approval cannot be made into a wallet: change the wallet in Refugium Wallet, approve it again, and use the new approval.",
+        common::SI_STOP_A,
+        common::ST_END_19,
+    ] {
+        at += t[at..]
+            .find(next)
+            .unwrap_or_else(|| panic!("no {next}: {t}"));
+    }
 }
 
 /// The workspace's `handback.txt` under the run's state folder (SI-5 writes it there).
@@ -640,7 +652,7 @@ const SI_STOP_A: &str = "mr-sitting: the sitting stopped before the wallet was f
 const SI_STOP_C: &str = "mr-sitting: the sitting stopped after the wallet was delivered: keep every backup made in it. The seeds and passphrases are wiped from mr-sitting's memory";
 const SI8_LINE: &str = "Refuge 0: seed K (Dave) and seed B (Erin) together, any time.";
 const END_FULL: &str = "Every backup was read back. In Refugium Wallet, open the wallet. At your leisure, load each signing device and register it; Refugium Wallet says which backup each device is loaded from. Each kit's notes are printed from Refugium Wallet (Print kit notes): add them to the kits (beside a sealed bag, never inside it) before handing them over.";
-const END_SKIP: &str = "Backups were skipped on this test network. A seed with no backup is gone when this screen closes. Send this wallet test coins only.";
+const END_SKIP: &str = "Backups were skipped on this test network. The seeds are wiped before the wallet is delivered: a seed whose words you did not write down is gone. Send this wallet test coins only.";
 const PHOTO_FAILED: &str = "The sheet did not read back. Type a to try again, or drop to keep no sheet (delete it as above):";
 
 /// Flat text of the body (wrapped lines joined with single spaces).
@@ -1933,4 +1945,74 @@ fn sitting_inventory_refuses_a_plate_of_both_cards() {
         assert_eq!(code, 2, "{t}");
         assert!(!rt.0.join("hb").exists());
     }
+}
+
+/// ST-BK-08.
+const WALLET_MADE: &str = "the wallet of this sitting is already made from the answer kept, and it cannot be changed. y ends this sitting: its wallet is not delivered, and every plate and paper of the seeds made in it must be destroyed. n keeps the answer and the wallet";
+
+/// From the finalized wallet (plan-k.txt) back to the brought seed: its words kept, `n` at its
+/// fingerprint, the words kept again, another passphrase; the question is on the screen.
+fn other_brought_passphrase(p: &mut common::Pty) {
+    to_finalize(p, false);
+    p.wait_body("SI-5", |r| has(r, "Press Enter to check the wallet."));
+    p.send("\x1b");
+    p.wait_screen("the step list", |r| has(r, "Up/Down: choose a step"));
+    p.send(&"\x1b[A".repeat(30));
+    p.send(&"\x1b[B".repeat(2));
+    p.send("\r");
+    for n in ["", "n\r"] {
+        p.send(n);
+        p.wait_body("the kept words", |r| {
+            has(r, "kept from before: the words typed")
+        });
+        p.send("\r");
+        p.wait_body("the kept passphrase", |r| {
+            has(r, "kept from before: the passphrase")
+        });
+        if n.is_empty() {
+            p.send("\r");
+            p.wait_body("SI-FP", |r| has(r, "Is this the right seed?"));
+        }
+    }
+    p.send("c");
+    p.wait_body("the choice", |r| has(r, "Does this seed already use"));
+    p.send("y");
+    p.wait_body("the passphrase", |r| {
+        has(r, "Type your seed passphrase now")
+    });
+    p.send("another\r");
+    p.wait_body("its repeat", |r| has(r, "again"));
+    p.send("another\r");
+    p.wait_body("ST-BK-08", |r| has(r, WALLET_MADE));
+}
+
+/// E-SIT-92: `n` at a brought seed's fingerprint, after the wallet is made, forgets no kept
+/// passphrase: another one is asked about like every changed answer.
+#[test]
+fn ms_change_of_a_brought_passphrase_after_the_wallet() {
+    let (_rt, _seam, mut p) = common::approval_pty("plan-k.txt");
+    other_brought_passphrase(&mut p);
+    p.send("y");
+    assert_eq!(p.finish(), 130, "{}", text(&p));
+    let (b, end) = (
+        text(&p).find(common::SI_STOP_B),
+        text(&p).find(common::ST_END_19),
+    );
+    assert!(b.is_some() && b < end, "{}", text(&p));
+    assert!(!text(&p).contains("os error"), "{}", text(&p));
+    // `n` keeps the passphrase and the wallet, and the sitting goes on.
+    let (_rt, _seam, mut p) = common::approval_pty("plan-k.txt");
+    other_brought_passphrase(&mut p);
+    p.send("n");
+    p.wait_body("the kept passphrase again", |r| {
+        has(r, "kept from before: the passphrase")
+    });
+    p.send("\r");
+    p.wait_body("SI-FP", |r| has(r, "Is this the right seed?"));
+    p.send("y\r");
+    p.wait_body("the hold", |r| has(r, "press Enter to go on"));
+    p.send("\r");
+    p.wait_body("SI-5", |r| has(r, "Press Enter to check the wallet."));
+    p.send("\r");
+    p.wait_body("SI-6", |r| has(r, "Wallet check passed"));
 }

@@ -464,3 +464,63 @@ fn ms_end_while_a_photo_is_read() {
     assert_eq!(r.code, 0, "{}", r.text());
     assert!(!r.lines.iter().any(|l| l.contains(PHOTO)), "{}", r.text());
 }
+
+/// E-SIT-90: from the last Enter before the delivery on, every row but the current one is locked.
+#[test]
+fn ms_locked_after_the_end() {
+    const ST_T_27: &str = "locked: this sitting's seeds are no longer kept, so nothing can be shown or changed any more. Esc goes back to this sitting's last screens.";
+    crate::emulator::set_seam(Some((emu_folder("locked"), free_port())));
+    let mut d = Driver::practice("one-seed");
+    let ram = d.plates_file().parent().expect("the RAM folder").to_owned();
+    for _ in 0..200 {
+        if text(&d).contains("Press Enter to deliver the wallet") {
+            break;
+        }
+        let k = super::pline::tui_keys(&d, &ram);
+        d.keys(&k);
+    }
+    assert!(text(&d).contains("Press Enter to deliver the wallet"));
+    // Before it, the rows can be opened.
+    d.esc();
+    let bits = row_of(&d, "  random bits", 0);
+    let l = list(&d);
+    assert!(!l[bits].starts_with('='), "{l:?}");
+    d.esc();
+    d.keys(b"\r");
+    let l = list(&d);
+    assert!(l[bits].starts_with('='), "{l:?}");
+    d.esc();
+    let up = d.chosen().expect("the list").0 - bits;
+    for _ in 0..up {
+        d.keys(b"\x1b[A");
+    }
+    assert_eq!(d.chosen().expect("the list").0, bits);
+    d.keys(b"\r");
+    assert!(text(&d).contains(ST_T_27), "{}", d.rows_text());
+    // Any key, then Esc: the last screens, and the sitting ends as before.
+    d.keys(b" ");
+    d.esc();
+    d.enter_until(
+        "Keep this screen open until the desktop shows the wallet",
+        20,
+    );
+    crate::emulator::set_seam(None);
+}
+
+/// E-SIT-90: a run that succeeded ends with the window line too.
+#[test]
+fn ms_close_window_line_after_practice() {
+    let mut bot = Bot::new();
+    let r = practice_line(
+        "one-seed",
+        Some((emu_folder("endline"), free_port())),
+        &mut |ctx, said| Some(bot.answer(ctx, said)),
+    );
+    assert_eq!(r.code, 0, "{}", r.text());
+    assert_eq!(
+        r.lines.last().map(String::as_str),
+        Some(crate::wipe::ST_END_19),
+        "{}",
+        r.text()
+    );
+}

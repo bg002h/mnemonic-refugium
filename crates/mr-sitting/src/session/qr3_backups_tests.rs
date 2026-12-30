@@ -1526,3 +1526,49 @@ fn skipped_paper_is_distinct_from_checked_steel() {
         assert_eq!(x.r2_items[0].copies, copies);
     }
 }
+
+/// E-SIT-90: a RAM folder that could not be removed gives exit 32, also after a delivery, and at
+/// the last screen when the wipe before the delivery failed. In the full screen, which prints its
+/// last texts when it is left, SI-10 then says the warning too.
+#[test]
+fn ms_failed_wipe_ends_with_32() {
+    for (before, tui) in [(false, false), (true, false), (false, true), (true, true)] {
+        let d = PathBuf::from(format!("/dev/shm/mr-qr3-wipe32-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).expect("runtime");
+        let mut ui = t(tui, &[String::new()], &[], None);
+        let mut x = r2(&mut ui, Some(&d));
+        // The wipe removes files only, so the folder stays.
+        std::fs::create_dir(d.join(Ram::NAME).join("planted")).expect("planted");
+        if before {
+            x.wipe_before_delivery();
+            assert!(x.ram.is_none());
+        }
+        assert!(x.si10(false).is_err());
+        assert_eq!(x.ended, Some(32), "{before}");
+        // The end of the run keeps the code, and says the warning once.
+        assert_eq!(x.wipe_ram(32), 32);
+        drop(x);
+        let _ = std::fs::remove_dir_all(&d);
+        let at = |what: &str| -> Vec<usize> {
+            (0..ui.said.len())
+                .filter(|&n| ui.said[n].contains(what))
+                .collect()
+        };
+        let warned = at("could not be wiped");
+        assert_eq!(
+            warned.len(),
+            1 + usize::from(before && tui),
+            "{:?}",
+            ui.said
+        );
+        if before && tui {
+            let screen = at("Result check for the desktop:");
+            assert!(
+                warned[0] < screen[0] && screen[0] < warned[1],
+                "{:?}",
+                ui.said
+            );
+        }
+    }
+}

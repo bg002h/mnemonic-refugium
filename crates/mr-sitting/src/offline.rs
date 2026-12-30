@@ -24,6 +24,8 @@ pub(crate) const NOT_RUN: [&str; 3] = [
     "Finalizer input unavailable.",
     "The offline finalizer did not run to its end",
 ];
+/// After the approval's hash in the review (the approval route).
+const NO_SLEEP: &str = "Do not let this computer sleep or hibernate until the sitting has ended: hibernation writes its memory, with the seeds in it, to the disk.";
 /// Before the ways to spend in the review.
 const WHO_CAN_SPEND: &str = "Who can spend this wallet, and when:";
 /// After them (not in a practice, which has no wallet to change).
@@ -306,6 +308,9 @@ impl Offline {
             ui.say(SI_2_BLANKS);
         }
         ui.say(&format!("Approval SHA-256: {}", self.id));
+        if self.route2() {
+            ui.say(NO_SLEEP);
+        }
         let policy = self.value["policy"].as_str().unwrap_or_default();
         if crate::tipcheck::absolute_locks(policy).is_empty() {
             return Ok(());
