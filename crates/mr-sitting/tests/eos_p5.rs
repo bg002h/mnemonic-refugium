@@ -1174,7 +1174,10 @@ fn unlocked_mappings(pid: u32) -> Option<Vec<String>> {
         if let Some(flags) = l.strip_prefix("VmFlags:") {
             seen += 1;
             let name = head.split_whitespace().nth(5).unwrap_or("");
-            if !KERNEL_MAPPINGS.contains(&name) && !flags.split_whitespace().any(|f| f == "lo") {
+            // `dp` (MAP_DROPPABLE) is excepted as in rootchild.rs, `ms_w1b_sit_locked_at_start`.
+            if !KERNEL_MAPPINGS.contains(&name)
+                && !flags.split_whitespace().any(|f| f == "lo" || f == "dp")
+            {
                 out.push(head.clone());
             }
         } else if l.split_whitespace().next().is_some_and(|r| {

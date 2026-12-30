@@ -258,9 +258,9 @@ fn e169_the_api_says_the_same() {
 
 #[test]
 fn e169_open_row_of_a_retired_card() {
-    let rows = crate::root_fixtures::write_shapes_file("keep open\n");
+    let rows = crate::root_fixtures::write_shapes_file("keep off open\n");
     let open = format!(
-        "wsh(or_d(pk(@0),and_v(v:pk(@1),after(1100000))))\nslots {rows}\nepochs\ndelta-blocks 52560"
+        "wsh(or_d(pk(@0),or_d(pk(@2),and_v(v:pk(@1),after(1100000)))))\nslots {rows}\nepochs\ndelta-blocks 52560"
     );
     let n = create(&with_shapes(n_args(&[]), &[SWEPT, &open]));
     let live = s_(&n);
@@ -268,10 +268,50 @@ fn e169_open_row_of_a_retired_card() {
     let o = current(&[&n], &row);
     exit(&o, 0);
     holds(&out(&o), "slot 1 is an open row at epoch ");
+    holds(&out(&o), "if you are migrating: ");
     let o = current(&[&n, &live], &row);
     exit(&o, 0);
     lacks(&out(&o), "is an open row");
+    lacks(&out(&o), "if you are migrating: ");
     holds(&out(&o), &e169_current(&n.digest, &live.digest));
+    // The api, which the wallets read, leaves the same lines out.
+    use mr_codec::api::{self, ChainRequest, CurrentRequest, LeadValue, SlotResult, TipRequest};
+    let migrating = |card: Vec<String>| {
+        let req = CurrentRequest {
+            card: n.strings.clone(),
+            chain: ChainRequest { card },
+            shape: Some(1),
+            tip: TipRequest {
+                height: 1_000_000,
+                time: 1_900_000_000,
+                accept_tip: false,
+            },
+            lead: LeadValue {
+                seconds: 730 * 86_400,
+                text: "2y".to_owned(),
+            },
+            min_lead: LeadValue {
+                seconds: 30 * 86_400,
+                text: "30".to_owned(),
+            },
+            min_lead_given: false,
+            slot: Some(1),
+            beyond_horizon: false,
+        };
+        let answer = std::thread::Builder::new()
+            .stack_size(mr_codec::par::STACK_BYTES)
+            .spawn(move || api::current(req, NET))
+            .expect("a thread")
+            .join()
+            .expect("no panic")
+            .expect("an answer");
+        match &answer.slots[0].result {
+            SlotResult::Epoch { migrating, .. } => migrating.clone(),
+            _ => panic!("{answer:?}"),
+        }
+    };
+    assert_eq!(migrating(vec![]).len(), 1);
+    assert!(migrating(vec![live.value()]).is_empty());
 }
 
 #[test]

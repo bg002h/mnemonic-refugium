@@ -401,7 +401,9 @@ fn ms_w1b_sit_locked_at_start() {
                 .next()
                 .is_some_and(|p| p.starts_with("rw") && p.ends_with('p'));
             head = l.to_owned();
-        } else if first == "VmFlags:" && rw_p && !it.any(|f| f == "lo") {
+        // `dp` (MAP_DROPPABLE): glibc's page for `getrandom`. The kernel refuses to lock such a
+        // page and never writes it to swap; it drops it instead.
+        } else if first == "VmFlags:" && rw_p && !it.any(|f| f == "lo" || f == "dp") {
             bad.push(head.clone());
         }
     }
