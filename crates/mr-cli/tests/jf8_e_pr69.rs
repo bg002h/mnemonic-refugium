@@ -273,7 +273,7 @@ fn jf8_e_pr69_2_zero_seat_line_names_the_record_the_card_declares() {
     code(&o, 0);
     let line = unverified_line(&o, 1);
     assert!(
-        line.contains("the holder of that seed must run `mr verify MR1_CARD --network testnet --seeds - --keys THEIR_KIT_PLATES \"[00000000/270028'/1'/1']XPUB\" THEIR_KIT_SEAT_CHECKS` (at its seeds prompt, THEIR_SEED), XPUB the xpub their signer exports at 270028'/1'/1', the record written with 00000000 in place of its fingerprint, as the card declares, at their kit before the first deposit; on this card a wrong letter cannot be corrected at recovery"),
+        line.contains("the holder of that seed must run `mr verify MR1_CARD --network testnet --seeds - --keys THEIR_KIT_PLATES \"[00000000/270028'/1'/1']XPUB\" THEIR_KIT_SEAT_CHECKS` (at its seeds prompt, THEIR_SEED; a seed with a passphrase adds `--passphrase-stdin N`, N its position among the seeds typed, and its passphrase on the line after the empty line that ends the seeds), XPUB the xpub their signer exports at 270028'/1'/1', the record written with 00000000 in place of its fingerprint, as the card declares, at their kit before the first deposit; on this card a wrong letter cannot be corrected at recovery"),
         "{line}"
     );
     assert!(!line.contains("THEIR_DEVICE_RECORD"), "{line}");
@@ -319,7 +319,7 @@ fn jf8_e_pr69_2_zero_seat_line_followed_at_a_kit_with_no_values_passes() {
     let line = unverified_line(&o, 1);
     assert!(
         line.contains(&format!(
-            "\"[00000000/{}]XPUB\" THEIR_KIT_SEAT_CHECKS` (at its seeds prompt, THEIR_SEED), XPUB the xpub their signer exports at {},",
+            "\"[00000000/{}]XPUB\" THEIR_KIT_SEAT_CHECKS` (at its seeds prompt, THEIR_SEED; a seed with a passphrase adds `--passphrase-stdin N`, N its position among the seeds typed, and its passphrase on the line after the empty line that ends the seeds), XPUB the xpub their signer exports at {},",
             u.path(1),
             u.path(1)
         )),

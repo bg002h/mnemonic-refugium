@@ -446,6 +446,11 @@ fn pdf_of(layout: &Layout) -> Zeroizing<Vec<u8>> {
     pdf
 }
 
+/// Stands on every screen that shows a seed for a signing device, before the sentence that says
+/// to load it: the device taken for it may hold the only copy of another seed.
+pub(crate) const DEVICE_CONDITION: &str =
+    "Use a new or empty device, and no other unless its own seed is backed up.";
+
 /// The B10 and B11 screen: a seed's CompactSeedQR drawn large, or its 24 words (`w`).
 pub(crate) struct QrScreen {
     pub shows: String,
@@ -457,15 +462,17 @@ pub(crate) struct QrScreen {
 }
 
 impl QrScreen {
-    fn layout(&self, w: usize, words: bool, help: bool) -> Option<Layout> {
+    /// `tight` leaves out the two blank rows, for a window that is just too low.
+    fn layout(&self, w: usize, words: bool, help: bool, tight: bool) -> Option<Layout> {
         let mut items = Vec::new();
         let mut row = 1;
         let width = w.saturating_sub(2).max(10);
+        let gap = usize::from(!tight);
         for part in wrap_words(&self.shows, width) {
             text(&mut items, row, 1, &part, false);
             row += 1;
         }
-        row += 1;
+        row += gap;
         if words {
             let list: Vec<&str> = self.words.split_whitespace().collect();
             for r in 0..PER_COL {
@@ -478,7 +485,7 @@ impl QrScreen {
                 }
                 text(&mut items, row + r, 1, line.trim_end(), false);
             }
-            row += PER_COL + 1;
+            row += PER_COL + gap;
         } else {
             let (size, dark) = modules_of(&self.entropy)?;
             let side = size + 2 * QUIET;
@@ -488,11 +495,15 @@ impl QrScreen {
                 size,
                 dark,
             });
-            row += side.div_ceil(2) + 1;
+            row += side.div_ceil(2) + gap;
         }
         let body = if help { &self.help } else { "" };
         for part in wrap_words(body, width) {
             text(&mut items, row, 1, &part, false);
+            row += 1;
+        }
+        for part in wrap_words(DEVICE_CONDITION, width) {
+            text(&mut items, row, 1, &part, true);
             row += 1;
         }
         for part in wrap_words(&self.instruction, width) {
@@ -520,10 +531,11 @@ impl QrScreen {
     ) -> Zeroizing<String> {
         let mut out = Zeroizing::new(String::with_capacity(8 * w * h + 4096));
         out.push_str("\x1b[0m\x1b[2J\x1b[H");
-        match self
-            .layout(w, words, help)
-            .filter(|l| l.rows <= h && w >= 30)
-        {
+        let fits = |tight| {
+            self.layout(w, words, help, tight)
+                .filter(|l| l.rows <= h && w >= 30)
+        };
+        match fits(false).or_else(|| fits(true)) {
             Some(l) => draw(&mut out, look, &l),
             None => {
                 let _ = write!(

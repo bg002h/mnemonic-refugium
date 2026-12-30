@@ -188,9 +188,22 @@ pub fn old_form(text: &str) -> String {
             {
                 return Some((c, name.to_owned(), 0));
             }
+            // "`…` now (at its seeds prompt, …)": the older-epoch line
+            // (errata E194), whose "now" stays.
+            let (kept, tail) = match tail.strip_prefix(" now") {
+                Some(t) => (" now".len(), t),
+                None => (0, tail),
+            };
             tail.strip_prefix(AT).and_then(|r| {
-                r.split_once(')')
-                    .map(|(name, _)| (c, name.to_owned(), AT.len() + name.len() + 1))
+                r.split_once(')').map(|(inside, _)| {
+                    // The unchecked-seat line says in the same parenthesis
+                    // how a seed with a passphrase is given (errata E195):
+                    // the placeholder ends at the ";".
+                    let name = inside
+                        .split_once("; a seed with a passphrase ")
+                        .map_or(inside, |(name, _)| name);
+                    (c + kept, name.to_owned(), AT.len() + inside.len() + 1)
+                })
             })
         });
         match (ends, named) {

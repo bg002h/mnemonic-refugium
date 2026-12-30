@@ -366,7 +366,7 @@ pub const T23: &str = "if this root was made with a passphrase, run again and ty
 /// The end of every root child's words print (ST-C-01, E79): in the place
 /// of K13's "these words carry no passphrase", for a child may have been
 /// given a passphrase of its own (spec `design/SPEC_mr_sitting.md` §14.9).
-pub const CHILD_WORDS_END: &str = "load these words with the passphrase this seed was given when it was made, or with none if it was given none, and export their keys with the same";
+pub const CHILD_WORDS_END: &str = "load these words on a new or empty signer, and on no other unless its own seed is backed up, with the passphrase this seed was given when it was made, or with none if it was given none, and export their keys with the same";
 
 /// ST-C-03: `mr child` asks a failing letter's own passphrase (§14.9 item 3).
 pub fn child_pass_prompt(letter: char) -> String {
@@ -436,7 +436,7 @@ pub const T23_SENTENCE: &str = "If this root was made with a passphrase, run aga
 /// `path`: its `mr child` names `--letters <L>` (W-14 stage 1).
 pub fn has_no_key_root_tail(network: &str, root: usize, letter: char, path: &str) -> String {
     format!(
-        "`mr` never generates a seed: on the offline computer, `mr child --network {network} --letters {letter}`, root {root} typed at its prompt, prints root {root}'s child {letter}'s words; load them on this seat's signer with no passphrase and export the key at {path}; do not wipe the offline computer yet: at this sitting it is wiped once, at its end, after the closing checklist (the wipe line, its last step)"
+        "`mr` never generates a seed: on the offline computer, `mr child --network {network} --letters {letter}`, root {root} typed at its prompt, prints root {root}'s child {letter}'s words; load them on a new or empty signer for this seat, and on no other unless its own seed is backed up, with no passphrase and export the key at {path}; do not wipe the offline computer yet: at this sitting it is wiped once, at its end, after the closing checklist (the wipe line, its last step)"
     )
 }
 
@@ -628,7 +628,9 @@ pub fn zero_replaced_root_child(seat: &str, root: usize, letter: char, fp: &str)
 
 /// "root \<n> is on no signer: …" (spec §5c *Root mode*).
 pub fn root_on_no_signer(root: usize) -> String {
-    format!("root {root} is on no signer: if you made it on one, wipe it there before you deposit")
+    format!(
+        "root {root} is on no signer: if you made it on one, first make sure that every other seed on that signer is written down elsewhere; only then wipe it there, before you deposit"
+    )
 }
 
 /// **G10a** (W-14 stage 3, section 3.2): root `root`'s plate has letter
@@ -1147,7 +1149,7 @@ pub fn rr_t20_line(net: &str, set_id: &str) -> String {
 /// ST-RR-10: in K46's place.
 pub fn rr_kit_letter_line(name: &str, letter: char) -> String {
     format!(
-        "for {name}'s kit: letter {letter}; load it with the passphrase it was given when it was made, or with none if it was given none"
+        "for {name}'s kit: letter {letter}; load it on a new or empty signer, and on no other unless its own seed is backed up, with the passphrase it was given when it was made, or with none if it was given none"
     )
 }
 
@@ -2313,7 +2315,7 @@ pub enum Error {
     /// An mk1 plate of a version or a type this release does not read, or
     /// with a reserved bit set: the version rule's text (mk-codec's, numbers
     /// only; [`mk_version_text`]).
-    #[error("key {position}: not a valid mk1 plate: {text}")]
+    #[error("key {position}: {}{text}", plate_fault(.text))]
     KeyUnread {
         /// Its position among the keys (from 1).
         position: usize,
@@ -3718,10 +3720,11 @@ pub enum Error {
     #[error("rendering the member: {0}")]
     MemberRender(String),
 
-    /// `member --as md1` for a Liana-key member other than (0, 0) (spec §4:
-    /// "md1 refuses this internal key on any use site but `<0;1>`").
+    /// `member --as md1` for a Liana-key member other than a base card's or
+    /// a successor's (0, 0) (spec §4: "md1 refuses this internal key on any
+    /// use site but `<0;1>`"; an addendum's (0, 0) is on none: errata E164).
     #[error(
-        "md1 carries the UNSPENDABLE(liana) internal key only at <0;1>: only member (0, 0) of this set has an md1 card; use --as descriptor or --as policy"
+        "md1 carries the UNSPENDABLE(liana) internal key only at <0;1>: only member (0, 0) of a card that is no addendum has an md1 card; use --as descriptor or --as policy"
     )]
     LianaMd1OnlyAtOrigin,
 
@@ -6429,6 +6432,18 @@ pub fn version_text(e: &Error) -> Option<String> {
 /// [`version_text`] of `e`, or `other`.
 pub fn version_text_or(e: &Error, other: &str) -> String {
     version_text(e).unwrap_or_else(|| other.to_owned())
+}
+
+/// The words before mk-codec's text on a plate it does not read: a plate that
+/// contradicts itself or the format (the texts "mk1: …") is not a valid one;
+/// one of another version or type (the texts "mk1 version …" and "mk1 type
+/// …") may be, for another release.
+fn plate_fault(text: &str) -> &'static str {
+    if text.starts_with("mk1: ") {
+        "not a valid mk1 plate: "
+    } else {
+        ""
+    }
 }
 
 /// [`version_text`] for mk-codec's own error, and its two refusals of a card

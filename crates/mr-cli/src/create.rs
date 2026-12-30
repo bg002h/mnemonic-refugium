@@ -82,6 +82,16 @@ pub struct CreateArgs {
         conflicts_with = "addendum_to"
     )]
     pub replace: Vec<String>,
+    /// Keep a seat whose seed `--replace` takes off another seat, the seed
+    /// still being safe (`@i`, in card seats; repeatable; only with
+    /// `--supersedes`).
+    #[arg(
+        long,
+        value_name = "@i",
+        requires = "supersedes",
+        conflicts_with = "addendum_to"
+    )]
+    pub accept_kept_seed: Vec<String>,
     /// Another card of the chain: each addendum of the live base card and
     /// any retired card (repeatable; one card per value, a chunked card's
     /// strings in one value separated by spaces).
@@ -360,6 +370,7 @@ impl crate::create::CreateArgs {
             addendum_to,
             supersedes,
             replace,
+            accept_kept_seed,
             card,
             no_other_addenda,
             no_other_retired_cards,
@@ -439,6 +450,7 @@ impl crate::create::CreateArgs {
             addendum_to: take(addendum_to),
             supersedes: take(supersedes),
             replace: take(replace),
+            accept_kept_seed: take(accept_kept_seed),
             card: take(card),
             no_other_addenda: take(no_other_addenda),
             no_other_retired_cards: take(no_other_retired_cards),

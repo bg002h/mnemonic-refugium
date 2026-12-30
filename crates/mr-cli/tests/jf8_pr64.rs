@@ -2151,7 +2151,7 @@ fn jf8_pr64_11_seat_map_unverified_line_with_fingerprints() {
     code(&o, 0);
     let l = typed_line(&o, 0);
     assert!(
-        l.ends_with("the holder of that seed must run `mr verify MR1_CARD --network testnet --seeds - --keys THEIR_KIT_PLATES THEIR_KIT_SEAT_CHECKS` (at its seeds prompt, THEIR_SEED) at their kit before the first deposit"),
+        l.ends_with("the holder of that seed must run `mr verify MR1_CARD --network testnet --seeds - --keys THEIR_KIT_PLATES THEIR_KIT_SEAT_CHECKS` (at its seeds prompt, THEIR_SEED; a seed with a passphrase adds `--passphrase-stdin N`, N its position among the seeds typed, and its passphrase on the line after the empty line that ends the seeds) at their kit before the first deposit"),
         "{l}"
     );
 }
@@ -2177,7 +2177,7 @@ fn jf8_pr64_11_seat_map_unverified_line_without_fingerprints_narrows_the_record(
     for i in 0..2 {
         let l = typed_line(&o, i);
         assert!(
-            l.contains("--keys THEIR_KIT_MK1_PLATES THEIR_KIT_SEAT_CHECKS` (at its seeds prompt, THEIR_SEED) at their kit before the first deposit; on this card a wrong letter cannot be corrected at recovery"),
+            l.contains("--keys THEIR_KIT_MK1_PLATES THEIR_KIT_SEAT_CHECKS` (at its seeds prompt, THEIR_SEED; a seed with a passphrase adds `--passphrase-stdin N`, N its position among the seeds typed, and its passphrase on the line after the empty line that ends the seeds) at their kit before the first deposit; on this card a wrong letter cannot be corrected at recovery"),
             "{l}"
         );
         assert!(!l.contains("THEIR_DEVICE_RECORD"), "{l}");
@@ -2190,7 +2190,7 @@ fn jf8_pr64_11_seat_map_unverified_line_without_fingerprints_narrows_the_record(
     code(&o, 0);
     let l = typed_line(&o, 1);
     assert!(
-        l.contains("--keys THEIR_KIT_MK1_PLATES \"THEIR_DEVICE_RECORD\" THEIR_KIT_SEAT_CHECKS` (at its seeds prompt, THEIR_SEED) at their kit before the first deposit"),
+        l.contains("--keys THEIR_KIT_MK1_PLATES \"THEIR_DEVICE_RECORD\" THEIR_KIT_SEAT_CHECKS` (at its seeds prompt, THEIR_SEED; a seed with a passphrase adds `--passphrase-stdin N`, N its position among the seeds typed, and its passphrase on the line after the empty line that ends the seeds) at their kit before the first deposit"),
         "{l}"
     );
 }

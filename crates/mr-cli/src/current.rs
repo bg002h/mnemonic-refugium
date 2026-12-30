@@ -202,6 +202,8 @@ pub fn run(a: &CurrentArgs, network: Network, r: &mut Report) -> Result<u8, Fail
     ) {
         r.warn(w);
     }
+    // On a card that a successor given replaces, no line says to stay on it.
+    let retired = mr_codec::chain_text::retired_pair(&ch, &cards);
     let mut answered = 0usize;
     let mut refusals = Vec::new();
     for (s, wallet) in slots {
@@ -251,13 +253,16 @@ pub fn run(a: &CurrentArgs, network: Network, r: &mut Report) -> Result<u8, Fail
                     r.warn(shape.in_card_seats(&w));
                 }
                 let consent = matches!(mark(s), OwnMark::Marked { open_consent: true });
-                let line = current::migration_line(ev, ans.epoch, s, tip, consent)?;
+                let line = match &retired {
+                    Some((d, l)) => mr_codec::chain_text::current_retired(d, l),
+                    None => current::migration_line(ev, ans.epoch, s, tip, consent)?,
+                };
                 let open_row = current::is_open_row(ev, ans.epoch, s, tip, consent)?;
                 r.line(line);
                 // An open row's funds go to slot 0, which `address` says to
                 // keep them off when the row locked a path slot 0 spends
                 // (errata E53 M-v; spec §7a): the same lines follow.
-                if open_row {
+                if open_row && retired.is_none() {
                     let strings = crate::common::canonical_card_strings(&a.card);
                     let chain = crate::common::set_peer_strings(&cards, &a.chain.card);
                     let call = mr_codec::handout::CardCall {

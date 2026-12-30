@@ -20,7 +20,7 @@ const B_INDEX: u32 = 274147;
 const D_INDEX: u32 = 274131;
 
 /// ST-C-01 (E79), in K13's place.
-const ST_C_01: &str = "load these words with the passphrase this seed was given when it was made, or with none if it was given none, and export their keys with the same";
+const ST_C_01: &str = "load these words on a new or empty signer, and on no other unless its own seed is backed up, with the passphrase this seed was given when it was made, or with none if it was given none, and export their keys with the same";
 /// K13, the shipped words end.
 const K13: &str =
     "these words carry no passphrase: load them with none, and export their keys with none";

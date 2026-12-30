@@ -736,7 +736,8 @@ fn lock_text(kind: LockKind, value: i64) -> String {
 /// (b); fold I final review, WA-I1), so a seat only a later shape uses is on
 /// a path. `shape0` is the card seat of each of shape 0's own `@j` (its
 /// `@0 … @(n₀−1)`, or, on an addendum, its written mapping: J3 Build impact
-/// (14)).
+/// (14)). `no_key`: the seats of an addendum that no shape of it uses; the
+/// run has no key for them, so their rows and the `--keys` line have none.
 #[allow(clippy::too_many_arguments)]
 fn role_table(
     nb: &Numbering,
@@ -747,6 +748,7 @@ fn role_table(
     letters: &[u8],
     fingerprints: &[Option<Fingerprint>],
     typed: bool,
+    no_key: &BTreeSet<u8>,
 ) -> Result<Vec<String>, Failure> {
     // Per shape: its number, the card seat of each own `@j` (shape 0's are
     // the card's) and the paths of its member (0, 0).
@@ -765,7 +767,11 @@ fn role_table(
     for (i, s) in seats.iter().enumerate() {
         let i8 = i as u8;
         let pk = s.xpub.public_key.serialize();
-        let pk: String = crate::app::common::hex(&pk[..6]);
+        let pubkey = if no_key.contains(&i8) {
+            "key left out".to_owned()
+        } else {
+            format!("pubkey {}…", crate::app::common::hex(&pk[..6]))
+        };
         let fp = fingerprints[i].map_or_else(|| "none".to_owned(), |f| f.to_string());
         let mut uses = Vec::new();
         for (k, map, paths) in &shapes_paths {
@@ -815,7 +821,7 @@ fn role_table(
             String::new()
         };
         out.push(format!(
-            "  @{i}{typed_j}: letter {}, fingerprint {fp}, pubkey {pk}…, path {}: {}",
+            "  @{i}{typed_j}: letter {}, fingerprint {fp}, {pubkey}, path {}: {}",
             letter_char(letters[i]),
             plates::show_path(&s.path),
             uses.join("; ")
@@ -824,6 +830,7 @@ fn role_table(
     let keys: Vec<String> = seats
         .iter()
         .enumerate()
+        .filter(|(i, _)| !no_key.contains(&(*i as u8)))
         .map(|(i, s)| {
             let origin = plates::show_path(&s.path);
             let origin = origin.trim_start_matches("m/");
@@ -1923,6 +1930,13 @@ fn run_numbered(
                 "`--room` needs the path convention: this md1 card's origin paths are not the Refugium path convention, so `upgrade` cannot reserve room for later shapes on it",
             ));
         }
+        // Spec §7 `upgrade`: a later addendum cannot use a seat that a partly
+        // keyed md1 has no key for.
+        if a.room.is_some_and(|x| x > 0) && !u.md1.keyed.is_empty() && !u.md1.fully_keyed() {
+            let (keyed, unkeyed): (Vec<u8>, Vec<u8>) =
+                (0..u.md1.n()).partition(|i| u.md1.keyed.iter().any(|(j, _)| j == i));
+            r.warn(mr_codec::chain_text::room_partly_keyed(&keyed, &unkeyed));
+        }
         // An md1 whose explicit paths carry the other network's coin type
         // is upgraded on `--network` all the same, with a warning (review
         // r1-I-2; plan D7, spec §3: explicit paths are kept as written).
@@ -2071,7 +2085,7 @@ fn run_numbered(
         let mut order: Vec<(u8, u32)> = t.typed_to_stored.iter().map(|(j, i)| (*i, *j)).collect();
         order.sort_unstable();
         return Err(Failure::invalid(format!(
-            "`--shapes` block 0 is the card's shape 0, which must use exactly @0 … @{n} in order of first occurrence when later blocks follow (§3 *Shapes*); this block reads {}: number the seats again so that block 0 reads @0 … @{n} in that order, and give every later block and every `@j` of the command (`--keys`, `--round`, `--word1`, `--hot`, `--accept-typed-letter`) the same number for the same seat",
+            "`--shapes` block 0 is the card's shape 0, which must use exactly @0 … @{n} in order of first occurrence when later blocks follow (§3 *Shapes*); this block reads {}: number the seats again so that block 0 reads @0 … @{n} in that order, and give every later block and every `@j` of the command (`--keys`, `--round`, `--word1`, `--hot`, `--accept-typed-letter`) the same number for the same seat; if you gave `--seat-map`, put its letters in the new order, seat @0's first",
             order
                 .iter()
                 .map(|(_, j)| format!("@{j}"))
@@ -2922,6 +2936,16 @@ fn run_numbered(
 
     // The guardrails (spec §4, §5, §6), before anything is minted.
     let marks = policy::own_wallet(spec0.map_or(&a.own_wallet, |x| &x.own_wallet), s_count)?;
+    // On a card of several shapes the refusals that a flag overrides are kept
+    // until every shape is checked, and are one refusal (spec §6 *Per
+    // shape*); another refusal after them ends the run with theirs.
+    let mut held: Vec<policy::Held> = Vec::new();
+    let held_refusal = |held: &[policy::Held]| {
+        Failure::refused(policy::held_text(held, &|k, l| match k.checked_sub(1) {
+            None => mr_codec::card::in_card_seats(&slots_lines(l, &row_lines), &shape0_seats),
+            Some(j) => mr_codec::card::in_card_seats(l, &more[j].mapping),
+        }))
+    };
     // Shape 0's lines name card seats too: its own `@j` are the card seats,
     // but on an addendum, whose shape 0 writes its mapping (J3 Build impact
     // (14)).
@@ -2936,11 +2960,19 @@ fn run_numbered(
         printed(0),
         &chain_peers,
         io,
+        &mut held,
     )
     .map_err(at_line)
     .map_err(|f| Failure {
         message: mr_codec::card::in_card_seats(&f.message, &shape0_seats),
         ..f
+    })
+    .map_err(|f| {
+        if held.is_empty() {
+            f
+        } else {
+            held_refusal(&held)
+        }
     })?;
     for l in pol.lines.iter_mut().chain(pol.warnings.iter_mut()) {
         *l = mr_codec::card::in_card_seats(l, &shape0_seats);
@@ -2949,7 +2981,13 @@ fn run_numbered(
     // *Per shape*); a later shape's lines name card seats.
     let mut more_pols: Vec<policy::Policy> = Vec::with_capacity(more.len());
     for ((x, b), mev) in more.iter().zip(&built).zip(&more_evs) {
-        let marks = policy::own_wallet(&x.spec.own_wallet, b.s_count)?;
+        let marks = policy::own_wallet(&x.spec.own_wallet, b.s_count).map_err(|f| {
+            if held.is_empty() {
+                f
+            } else {
+                held_refusal(&held)
+            }
+        })?;
         let mut p = policy::guards(
             mev,
             &ctx,
@@ -2961,16 +2999,35 @@ fn run_numbered(
             printed(x.k),
             &chain_peers,
             io,
+            &mut held,
         )
         .map_err(|f| Failure {
             message: mr_codec::card::in_card_seats(&f.message, &x.mapping),
             ..f
+        })
+        .map_err(|f| {
+            if held.is_empty() {
+                f
+            } else {
+                held_refusal(&held)
+            }
         })?;
         for l in p.lines.iter_mut().chain(p.warnings.iter_mut()) {
             *l = mr_codec::card::in_card_seats(l, &x.mapping);
         }
         more_pols.push(p);
     }
+    if !held.is_empty() {
+        return Err(held_refusal(&held));
+    }
+    // The row consents that no shape needs (on a card of one shape the
+    // warning is among shape 0's own).
+    let unneeded: Vec<&str> = pol
+        .unneeded
+        .iter()
+        .copied()
+        .filter(|f| more_pols.iter().all(|p| p.unneeded.contains(f)))
+        .collect();
     // Spending cost (spec §7 `create`, "Spending cost"): a path with no
     // non-malleable satisfaction is refused here.
     // `upgrade` prints no minimum deposit (§6, r21 N2).
@@ -3254,6 +3311,7 @@ fn run_numbered(
 
     // Every seat's key: the hot seat's derived from the child.
     let mut inputs: Vec<KeyInput> = Vec::with_capacity(n);
+    let mut no_key: BTreeSet<u8> = BTreeSet::new();
     for (i, k) in cold_inputs.iter().enumerate() {
         if let Some(k) = k {
             inputs.push(k.clone());
@@ -3263,6 +3321,7 @@ fn run_numbered(
         // An unused parent seat of an addendum has no key; a placeholder
         // stands in, never printed (A-4 item 2).
         if let Some(ch) = chain.as_ref().filter(|c| !c.used.contains(&i8)) {
+            no_key.insert(i8);
             inputs.push(chainrun::placeholder_key(
                 ch,
                 i8,
@@ -3759,6 +3818,13 @@ fn run_numbered(
             _ => sibling::RunKind::Successor,
         }),
     )?;
+    let chain_cards: Vec<&Card> = chain
+        .iter()
+        .flat_map(|ch| ch.cards.iter().map(|x| &x.card))
+        .collect();
+    for l in sibling::unseen_cards(&given, &chain_cards, verb) {
+        r.warn(l);
+    }
     let reuse_lines = sibling::letter_reuse(
         &new_seats,
         hot_seat,
@@ -4254,6 +4320,25 @@ fn run_numbered(
     if !c.header.path_convention {
         kc.explicit_paths = Some(seats.iter().map(|s| s.path.clone()).collect());
     }
+    // The seeds of the cards given that a successor does not use any more
+    // (spec §5d *The order of a successor*): `gone` of the set it replaces,
+    // `kc.gone_letters` of every older card.
+    let mut gone: BTreeSet<u8> = BTreeSet::new();
+    if let Some(ch) = chain
+        .as_ref()
+        .filter(|x| x.kind != chainrun::Kind::Addendum)
+    {
+        let all: Vec<&Card> = ch.cards.iter().map(|x| &x.card).collect();
+        let set = mr_codec::chain::set_key(all[0]);
+        let of_set: Vec<&Card> = all
+            .iter()
+            .copied()
+            .filter(|x| mr_codec::chain::set_key(x) == set)
+            .collect();
+        let now = chainrun::seed_letters(&[&c]);
+        gone = &chainrun::seed_letters(&of_set) - &now;
+        kc.gone_letters = &chainrun::seed_letters(&all) - &now;
+    }
     kc.bundle = c.header.bundle.clone().unwrap_or_default();
     kc.set_id = set_id.clone();
     kc.digest = c.digest().to_hex();
@@ -4554,6 +4639,10 @@ fn run_numbered(
             });
         }
     }
+    kc.hot_words_printed = match &hot_run {
+        Some(h) => !h.words()?.is_empty(),
+        None => false,
+    };
     // The tie of every shape, with the run's keys: a seat's `mk encode` line
     // carries those of the shapes that use it.
     let card_ties = mr_codec::ties::CardTies::of_card_with(&c, &|i| {
@@ -4642,6 +4731,7 @@ fn run_numbered(
         &letters.letters,
         &printed_fps,
         up.is_none(),
+        &no_key,
     )?;
     // Spec §5c *The refuges in the kit notes*: every refuge's @i table,
     // alone-spend table and "needs" lines, right after the role table's last
@@ -4657,7 +4747,7 @@ fn run_numbered(
         v.extend(keys_line);
         v
     };
-    let md1 = c.md1_00()?;
+    let (md1_lines, md1_warning) = c.md1_00_lines()?;
     let hot_report = match &hot_run {
         Some(h) => Some((
             h.beside_words(&set_id)?,
@@ -4723,9 +4813,13 @@ fn run_numbered(
         );
         if s_count == 1 {
             // Spec §5 "No epoch axis": the S = 1 suggestion.
-            r.line(
-                "with one slot and no delta this card describes one wallet, member (0, 0): the mr1 card is that wallet, the (0, 0) md1 card below, plus a header; the md1 card alone loses the seat map, and with it the seating by letter that kits by role rely on (§5c)",
-            );
+            // An addendum whose first wallet no md1 card holds has no md1
+            // card below (errata E164).
+            r.line(if c.first_member().is_err() {
+                "with one slot and no delta this card describes one wallet, member (0, 0): the mr1 card is that wallet, plus a header"
+            } else {
+                "with one slot and no delta this card describes one wallet, member (0, 0): the mr1 card is that wallet, the (0, 0) md1 card below, plus a header; the md1 card alone loses the seat map, and with it the seating by letter that kits by role rely on (§5c)"
+            });
         }
     }
     // The preset's Δ line: only when the preset wrote the run's Δ, never beside
@@ -4787,8 +4881,19 @@ fn run_numbered(
             .map(|l| mr_codec::card::in_card_seats(&l, &shape0_seats)),
     );
     r.lines(pol.lines.iter().cloned());
+    for flag in &unneeded {
+        r.warn(policy::unneeded_text(flag, verb));
+    }
+    // A warning that reads the same for every shape prints once, as on a card
+    // of one shape.
+    let of_every_shape =
+        |w: &String| pol.warnings.contains(w) && more_pols.iter().all(|p| p.warnings.contains(w));
     for w in &pol.warnings {
-        r.warn(w.clone());
+        r.warn(if of_every_shape(w) {
+            w.clone()
+        } else {
+            format!("shape 0: {w}")
+        });
     }
     if describe::internal_key_spendable(&t.descriptor) && policy::row_tunes_lock(&ev) {
         // Batch 1, item (2): on a card with two or more shapes the notice names
@@ -4850,8 +4955,8 @@ fn run_numbered(
         );
         r.lines(policy::echo_rows(mev).into_iter().map(to_card));
         r.lines(p.lines.iter().cloned());
-        for w in &p.warnings {
-            r.warn(w.clone());
+        for w in p.warnings.iter().filter(|w| !of_every_shape(w)) {
+            r.warn(format!("shape {}: {w}", x.k));
         }
         // Batch 1, item (2): the taproot key-path notice of a later shape.
         if describe::internal_key_spendable(&x.template.descriptor) && policy::row_tunes_lock(mev) {
@@ -4888,6 +4993,31 @@ fn run_numbered(
         cards.push(c.clone());
         if let Some(rep) = mr_codec::chain::report(&cards, cards.len() - 1) {
             r.lines(rep.lines);
+            // A carried shape that the cards given let the owner use at
+            // later epochs than this card's own default scan reaches.
+            for x in &rep.carried {
+                let mut old = 0;
+                for (i, g) in cards[..cards.len() - 1].iter().enumerate() {
+                    let years = g
+                        .header
+                        .horizon
+                        .map_or(guard::DEFAULT_HORIZON_YEARS, u32::from);
+                    for k in 0..g.shape_count() {
+                        if g.shape(k)?.display_hex() == x.id {
+                            let gev = mr_codec::chain::set_evaluator(&cards, i, k)?;
+                            old = old.max(guard::e_hi(&gev, tip, years));
+                        }
+                    }
+                }
+                let mine = match x.k.checked_sub(1) {
+                    None => &ev,
+                    Some(j) => &more_evs[j],
+                };
+                let new = guard::e_hi(mine, tip, horizon_years);
+                if old > new {
+                    r.warn(mr_codec::chain_text::carried_epochs(x.k, &x.id, old, new));
+                }
+            }
         }
         // AT77's hot line sits at the hot seat's place (plan H6).
         let mut seat_lines = ch.seat_lines.clone();
@@ -4979,11 +5109,8 @@ fn run_numbered(
         ),
     );
     r.lines(tie_lines);
-    r.line("(0, 0) md1 card:");
-    for s in &md1.strings {
-        r.line(format!("  {s}"));
-    }
-    if let Some(w) = md1.warning() {
+    r.lines(md1_lines);
+    if let Some(w) = md1_warning {
         r.warn(w);
     }
     // `upgrade`: the (0, 0) proof, and what to replace (spec §6, §7).
@@ -5027,6 +5154,7 @@ fn run_numbered(
         let causes = match up {
             Some(u) => {
                 let given: Vec<&str> = given_strings.iter().map(String::as_str).collect();
+                let md1 = c.md1_00()?;
                 mr_codec::upgrade::keep_causes(&given, &u.input, &u.md1, &md1.strings, network)?
                     .join("; ")
             }
@@ -5221,7 +5349,12 @@ fn run_numbered(
         } else {
             // The order of a successor, then AT14 (spec §5d *The order of a
             // successor*).
-            let old_set_id = ch.cards[0].card.set_id().to_hex();
+            let base = &ch.cards[0].card;
+            let all: Vec<&Card> = ch.cards.iter().map(|x| &x.card).collect();
+            for l in removed_wallets(&all, &gone, &c) {
+                r.warn(l);
+            }
+            let old_set_id = base.set_id().to_hex();
             r.lines(mr_codec::chain_text::order_of_a_successor(
                 &set_id,
                 &d,
@@ -5619,9 +5752,12 @@ fn seat_check_step(
         // `--seeds`.
         if seedless_creator { "" } else { " --seeds -" },
         if seedless_creator {
-            ""
+            String::new()
         } else {
-            " (at its seeds prompt, SEEDS)"
+            format!(
+                " (at its seeds prompt, SEEDS; {})",
+                mr_codec::kits::PASSPHRASE_CLAUSE
+            )
         },
         chain.map_or_else(String::new, |_| {
             format!(". {}", mr_codec::chain_text::NEW_SEAT_PLATES)
@@ -5775,6 +5911,19 @@ fn judge_plates(
         return Ok(Vec::new());
     }
     let used: BTreeSet<u8> = shapes.iter().flat_map(|(_, s)| s.iter().copied()).collect();
+    // Each shape's seats, and each seat's fingerprint as the card made
+    // declares it.
+    let mapped: Vec<Vec<u8>> = shapes.iter().map(|(_, s)| s.clone()).collect();
+    let made: BTreeMap<u8, Fingerprint> = shapes
+        .iter()
+        .flat_map(|(d, s)| {
+            d.tlv
+                .fingerprints
+                .iter()
+                .flatten()
+                .filter_map(|(j, f)| Some((*s.get(usize::from(*j))?, Fingerprint::from(*f))))
+        })
+        .collect();
     let at = |i: usize| used.contains(&(i as u8));
     let first: Vec<Held> = inputs
         .iter()
@@ -5820,6 +5969,29 @@ fn judge_plates(
         },
         &given,
     )?;
+    // Spec §2 *ties*: the wallets that this run makes, whether every seat of
+    // the card made has a declared fingerprint, and the plates of the seats
+    // that stay, each with whether a card given declares its fingerprint for
+    // its seat and path.
+    if let Some(ch) = chain {
+        for (n, seats) in mapped.iter().enumerate() {
+            if ch.kind == chainrun::Kind::Addendum || seats.iter().any(|i| ch.changed.contains(i)) {
+                judged.renewed.insert(n);
+            }
+        }
+        judged.declared = !chainrun::undeclared(ch, &cards.iter().collect::<Vec<_>>(), &|i| {
+            Some((inputs.get(usize::from(i))?.path.clone(), *made.get(&i)?))
+        });
+        for (i, k) in inputs.iter().enumerate() {
+            if k.position == 0 || !k.is_plate() || !at(i) || ch.changed.contains(&(i as u8)) {
+                continue;
+            }
+            let says = k
+                .fingerprint
+                .is_some_and(|f| cards.iter().any(|c| chainrun::declares(c, i, &k.path, f)));
+            judged.kept.insert(k.position, says);
+        }
+    }
     let all = Given {
         keys: &given,
         seeds,
@@ -5848,6 +6020,52 @@ fn judge_plates(
         r.warn(w);
     }
     Ok(said.lines)
+}
+
+/// The warnings before the order of a successor (spec §5d *The order of a
+/// successor*): the wallets of the replaced card's bundle list that a seed of
+/// `gone` spends alone, one warning per seed; then the hot child of that list
+/// that the new card `c` does not list any more, which its device spends, and
+/// its parent seed; and each hot child that only an older card lists, when
+/// its parent is in `gone`: until this run its parent was in use, and the run
+/// that replaced the child said that its plate may stay. A wallet stands in
+/// one warning only. `cards`: the cards given, the replaced one first.
+fn removed_wallets(cards: &[&Card], gone: &BTreeSet<u8>, c: &Card) -> Vec<String> {
+    use mr_codec::lost::{ListedWallet, listed_wallets};
+    use mr_codec::lost_text::{listed_wallet, removed_child, removed_seed};
+    let entries = |x: &Card| x.header.bundle.clone().unwrap_or_default();
+    let kept = mr_codec::handout::child_entries(&entries(c));
+    let mut old = Vec::new();
+    for (n, x) in cards.iter().enumerate() {
+        for h in mr_codec::handout::child_entries(&entries(x)) {
+            if !kept.contains(&h) && !old.contains(&h) && (n == 0 || gone.contains(&h.parent)) {
+                old.push(h);
+            }
+        }
+    }
+    let mut out = Vec::new();
+    for &l in gone {
+        let v: Vec<String> = listed_wallets(&entries(cards[0]), &BTreeSet::from([l]), None)
+            .iter()
+            .filter(|w| !matches!(w, ListedWallet::Child(h) if old.contains(h)))
+            .map(listed_wallet)
+            .collect();
+        if !v.is_empty() {
+            out.push(removed_seed(
+                letter_char(l),
+                &mr_codec::seeds::and_list(&v),
+                v.len() > 1,
+            ));
+        }
+    }
+    for h in &old {
+        out.push(removed_child(
+            h,
+            &listed_wallet(&ListedWallet::Child(*h)),
+            gone.contains(&h.parent),
+        ));
+    }
+    out
 }
 
 /// The run's inputs the kits' re-mint note names (spec §7 kit notes,
@@ -5977,7 +6195,7 @@ fn remint_inputs(
         horizon: a.horizon,
         hot_history,
         tip: Some(tip),
-        release: env!("CARGO_PKG_VERSION").to_owned(),
+        release: crate::app::common::release(),
         // The `--shapes` file as given, every block verbatim (spec §7
         // re-mint lines), and `--room` when it is not the default.
         // The text the run's one read returned (no second open of the file).

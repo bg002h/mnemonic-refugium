@@ -268,11 +268,12 @@ fn gs_root_child_excluded() {
 }
 
 /// The snapshot, plus the file it is pinned to: the body and one line feed
-/// are the 21,181 bytes of `design/gui-schema-mr-expected.json` (20,799
+/// are the 21,257 bytes of `design/gui-schema-mr-expected.json` (20,799
 /// before errata E113 added `--accept-disproved-card` to `create` and
 /// `upgrade`, 20,961 before errata E120 added `--passphrase-exact` there,
 /// 21,119 before errata E128 added `--next` to `member`, 21,185 before errata
-/// E153 named `--accept-tie-mismatch`).
+/// E153 named `--accept-tie-mismatch`, 21,181 before errata E163 added
+/// `--accept-kept-seed` to `create`).
 #[test]
 fn gs_output_snapshot() {
     let out = raw();
@@ -286,7 +287,7 @@ fn gs_output_snapshot() {
         &file[..],
         "design/gui-schema-mr-expected.json"
     );
-    assert_eq!(file.len(), 21_181);
+    assert_eq!(file.len(), 21_257);
     insta::assert_snapshot!(out.trim_end_matches('\n'));
 }
 
@@ -403,6 +404,7 @@ fn public_flags() -> BTreeSet<(String, String)> {
             "--root-first-card",
             "--root-letters",
             "--same-seed",
+            "--accept-kept-seed",
             "--seed-language",
             "--accept-seed-language",
             "--hot-parent-passphrase",
@@ -434,7 +436,7 @@ fn public_flags() -> BTreeSet<(String, String)> {
             ],
         );
     }
-    add("lost-or-stolen", &["--root-letters"]);
+    add("lost-or-stolen", &["--root-letters", "--held"]);
     s
 }
 
@@ -458,7 +460,7 @@ fn looks_secret(name: &str, help: &str) -> bool {
 
 #[test]
 fn gs_secret_word_guard() {
-    assert_eq!(public_flags().len(), 30);
+    assert_eq!(public_flags().len(), 32);
     let d = doc();
     let root = mr_cli::Cli::command();
     let mut emitted_all = BTreeSet::new();

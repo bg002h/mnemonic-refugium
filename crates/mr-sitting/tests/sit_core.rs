@@ -538,21 +538,19 @@ fn duplicate_signing_seats_stop_before_handback_or_engraving() {
     let mut text = std::fs::read_to_string(common::fixture("plan-c.txt")).unwrap();
     text.push_str("seat @2 m/270028h/1h/1h\n");
     std::fs::write(&plan, text).unwrap();
-    let (handback, run) = common::sit_approval_in(
-        &rt,
-        plan.to_str().unwrap(),
-        "",
-        &common::drive::approval_drive("plan-c.txt"),
-        &common::Opts::wrapped(&rt.0),
-    );
-    assert_eq!(run.code, i32::from(mr_cli::exit_codes::INVALID));
-    let lines = common::flat_err(&run);
+    // The finalizer refuses such a wallet, so it is refused before the first question.
+    let approval = common::approval_fixture(plan.to_str().unwrap(), &rt.0);
+    let seam = common::seam();
+    std::fs::write(
+        seam.dir().join("mr-finalize-sitting"),
+        crate::start::refusing("mr: seat @2: one key fills one seat; give each seat its own key"),
+    )
+    .unwrap();
+    let said = crate::start::trial_stops(&seam, &approval, &rt);
     assert!(
-        lines.contains("seats @1 and @2 have the same signing public key"),
-        "{lines}"
+        said.contains("one key fills one seat; give each seat its own key\nChange the wallet"),
+        "{said}"
     );
-    assert!(!handback.exists());
-    assert!(!lines.contains("make plate"));
 }
 
 /// rv-codex1206-mr-s1 I2 and s2 I5: `restore-sheet` never assumes a network. Without `--network`

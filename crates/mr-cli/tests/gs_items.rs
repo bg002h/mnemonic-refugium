@@ -60,7 +60,7 @@ fn normal(bytes: &[u8], rows: &str) -> String {
     if !rows.is_empty() {
         t = t.replace(rows, "<rows>");
     }
-    t.replace(dir, "<scratch>")
+    crate::m11_common::without_commit(&t.replace(dir, "<scratch>"))
 }
 
 /// Runs `args` with `mr` at `9df167e` to write the snapshots `<name>_out`

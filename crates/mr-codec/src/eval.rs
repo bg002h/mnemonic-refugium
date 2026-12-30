@@ -275,6 +275,9 @@ pub struct MemberLock {
     pub clamped: bool,
     /// Whether the value is within its kind's range.
     pub in_range: bool,
+    /// Whether the slot's row set it by `open`: its value is its kind's
+    /// minimum at every epoch.
+    pub open: bool,
 }
 
 /// One member (e, s).
@@ -1361,6 +1364,7 @@ fn collect_after_locks(n: &ENode, values: &dyn LockValues, out: &mut Vec<MemberL
             value,
             clamped: unclamped < kind.minimum(),
             in_range: kind.in_range(value),
+            open: matches!(val, AfterVal::Open),
         });
     }
     for c in n.children() {

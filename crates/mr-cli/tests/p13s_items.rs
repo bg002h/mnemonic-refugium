@@ -378,7 +378,7 @@ fn s1_typed(o: &std::process::Output, i: u8) -> String {
 /// command as E51 item 9 prints it), before any clause.
 fn s1_typed_text(i: u8, l: char, first: &str, last: &str) -> String {
     format!(
-        "seat {i}: letter {l} typed, not checked against a seed (block `{first}` … `{last}`): the holder of that seed must run `mr verify MR1_CARD --network signet --seeds - --keys THEIR_KIT_PLATES THEIR_KIT_SEAT_CHECKS` (at its seeds prompt, THEIR_SEED) at their kit before the first deposit"
+        "seat {i}: letter {l} typed, not checked against a seed (block `{first}` … `{last}`): the holder of that seed must run `mr verify MR1_CARD --network signet --seeds - --keys THEIR_KIT_PLATES THEIR_KIT_SEAT_CHECKS` (at its seeds prompt, THEIR_SEED; a seed with a passphrase adds `--passphrase-stdin N`, N its position among the seeds typed, and its passphrase on the line after the empty line that ends the seeds) at their kit before the first deposit"
     )
 }
 
@@ -453,7 +453,7 @@ fn p13s_seatmap_closed_heir_text() {
     crate::m11_common::code(&e4, 0);
     assert_eq!(
         s1_typed(&e4, 2),
-        "seat 2: letter H typed, not checked against a seed (block `hybrid` … `lend`): the holder of that seed must run `mr verify --network signet --seeds - --seat-lines \"THEIR_KIT_SEAT_LINES\"` (at its seeds prompt, THEIR_OWN_SEED) at their kit before the first deposit"
+        "seat 2: letter H typed, not checked against a seed (block `hybrid` … `lend`): the holder of that seed must run `mr verify --network signet --seeds - --seat-lines \"THEIR_KIT_SEAT_LINES\"` (at its seeds prompt, THEIR_OWN_SEED; a seed with a passphrase adds `--passphrase-stdin N`, N its position among the seeds typed, and its passphrase on the line after the empty line that ends the seeds) at their kit before the first deposit"
     );
     // Run what you print: Alice's fill of seat 0's command at her E kit.
     let v = s1_alice_seat0(&e);

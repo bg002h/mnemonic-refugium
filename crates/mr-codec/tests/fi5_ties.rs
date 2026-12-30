@@ -20,7 +20,7 @@ use mr_codec::header::{Header, SeatMap, ShapeHeader, SlotTable};
 use mr_codec::plates::{self, KeyInput, KeySource, SeatVerb};
 use mr_codec::rows::Preset;
 use mr_codec::seating::{self, Filler, SeatingCard, SeatingInputs};
-use mr_codec::ties::{CardKeys, CardTies, Judged, ShapeTie, Verdict, tie_hex};
+use mr_codec::ties::{self, CardKeys, CardTies, Judged, ShapeTie, Verdict, tie_hex};
 use mr_codec::{Error, Network};
 
 use bitcoin::bip32::{Fingerprint, Xpub};
@@ -471,6 +471,93 @@ fn fi_card_seating_keyed_seat_only_in_shape_1_pubkeys_tlv() {
             .replace("seat 1:", "seat 2:")
             .replace("plate 2", "plate 3")
     );
+}
+
+/// Spec §2 *ties*, `create` of a later card: the new card's shape, at seats
+/// @0 and @2, is a wallet that this run makes, and the plates name another
+/// one. The older card's shapes are at @0 and @1, and (`two`) at @2 and @1,
+/// with or without the key of @1 in the run.
+#[test]
+fn e175_judge_older_plates() {
+    let ds = payloads(false);
+    let sc = SeatingCard::of(&card_of(&ds), T);
+    let key = |s: u8| Some(seat_key(&sc, s));
+    let known = ties::shape_tie(&ds[0], &[0, 1], &key)
+        .expect("a tie")
+        .known()
+        .expect("every key");
+    let no_card = [9u8, 9, 9, 9];
+    let judged =
+        |name: [u8; 4], key1: bool, two: bool, renewed: Option<bool>, kept: &[(usize, bool)]| {
+            let keys = [plate(1, 0, &sc, vec![name]), plate(2, 2, &sc, vec![name])];
+            let mut j = Judged::new(&keys, &[]);
+            let paths = sc.paths().expect("paths");
+            let mut add = |card: usize, shapes: Vec<(&Descriptor, Vec<u8>)>, with: &[u8]| {
+                let c = CardKeys {
+                    card,
+                    digest: (card > 0).then(|| "0123456789abcdef".to_owned()),
+                    shapes,
+                    paths: paths.clone(),
+                    keys: (0..3)
+                        .map(|s| with.contains(&s).then(|| seat_key(&sc, s)))
+                        .collect(),
+                };
+                j.add_card(&c, &keys).expect("the shape");
+            };
+            add(0, vec![(&ds[1], vec![0, 2])], &[0, 1, 2]);
+            let mut older = vec![(&ds[0], vec![0, 1])];
+            if two {
+                older.push((&ds[0], vec![2, 1]));
+            }
+            add(1, older, if key1 { &[0, 1, 2] } else { &[0, 2] });
+            j.renewed.extend(renewed.map(|_| 0));
+            j.declared = renewed == Some(true);
+            j.kept.extend(kept.iter().copied());
+            let r = j.report(SeatVerb::Create, &|c| c == 0, false, false);
+            (j.judge()[0], r)
+        };
+    let verdict = |name, key1, renewed, kept: &[_]| judged(name, key1, true, renewed, kept);
+    let both = [(1, true), (2, true)];
+    // The older card's wallet, or one that may be: taken.
+    for (name, key1) in [(known, true), (known, false), (no_card, false)] {
+        let (v, r) = verdict(name, key1, Some(true), &both);
+        assert_eq!(v, Verdict::Older);
+        assert!(r.refusal.is_none());
+        assert!(
+            r.notes
+                .iter()
+                .any(|n| n.starts_with("note: no key plate names the wallet of shape 0, "))
+        );
+    }
+    let refused = |v: Verdict, r: ties::TieReport| {
+        assert_eq!(v, Verdict::Wrong);
+        assert!(r.notes.iter().all(|n| !n.contains("taken")));
+        r.refusal.expect("refused").to_string()
+    };
+    let (cannot, no_such) = ("cannot tell the two apart", "no card given makes 09090909");
+    // Every older wallet is known, and it is none of them.
+    let (v, r) = verdict(no_card, true, Some(true), &both);
+    let t = refused(v, r);
+    assert!(t.contains(no_such) && !t.contains(cannot), "{t}");
+    // A wallet of the older card is not known, but it does not use @2, so no
+    // plate of @2 can name it.
+    let (v, r) = judged(no_card, false, false, Some(true), &both);
+    let t = refused(v, r);
+    assert!(t.contains(no_such) && !t.contains(cannot), "{t}");
+    // One plate, or some seat of the new card, without a declared
+    // fingerprint: it says why.
+    for (declared, kept) in [(true, [(1, true), (2, false)]), (false, both)] {
+        let (v, r) = verdict(no_card, false, Some(declared), &kept);
+        let t = refused(v, r);
+        assert!(t.contains(cannot) && !t.contains(no_such), "{t}");
+    }
+    // A plate at a changed seat, or no declared fingerprints and a shape of the
+    // same wallet as before.
+    for (renewed, kept) in [(Some(true), &both[..1]), (None, &both[..]), (None, &[][..])] {
+        let (v, r) = verdict(no_card, false, renewed, kept);
+        let t = refused(v, r);
+        assert!(!t.contains(cannot) && !t.contains(no_such), "{t}");
+    }
 }
 
 // ---- support: seating reads every shape's sorted groups ---------------------

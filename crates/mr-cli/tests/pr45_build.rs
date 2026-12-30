@@ -787,7 +787,7 @@ fn pr45_record_parent_keys_refused() {
     refused(
         &o,
         &format!(
-            "the record's fingerprint {FP_A} is seat @0's (seed A): these keys are seed A's, not child 24/0 of seed A: load the child on the signer before exporting its keys"
+            "the record's fingerprint {FP_A} is seat @0's (seed A): these keys are seed A's, not child 24/0 of seed A: load the child on the signer before exporting its keys, and never in place of a seed that is not backed up"
         ),
     );
 }
@@ -1102,7 +1102,7 @@ fn pr45_sitting_parent_keys_text() {
     );
     no(
         &v,
-        "the record's keys are seed A's own, not its child's: load child 24/0 on the signer before exporting its keys, then mint again and engrave again",
+        "the record's keys are seed A's own, not its child's: load child 24/0 on the signer before exporting its keys, and never in place of a seed that is not backed up, then mint again and engrave again",
     );
 }
 
@@ -2014,7 +2014,7 @@ fn pr47_seed_l_keys_field_text() {
     refused(
         &o,
         &format!(
-            "the record's fingerprint {FP_A} is seed A's own (`--hot-parent-fp`): these keys are seed A's, not child 24/0 of seed A: load the child on the signer before exporting its keys"
+            "the record's fingerprint {FP_A} is seed A's own (`--hot-parent-fp`): these keys are seed A's, not child 24/0 of seed A: load the child on the signer before exporting its keys, and never in place of a seed that is not backed up"
         ),
     );
 }
@@ -2039,7 +2039,7 @@ fn pr47_seed_l_keys_seated_text() {
     refused(
         &o,
         &format!(
-            "the record's fingerprint {FP_A} is seat @0's (seed A): these keys are seed A's, not child 24/0 of seed A: load the child on the signer before exporting its keys"
+            "the record's fingerprint {FP_A} is seat @0's (seed A): these keys are seed A's, not child 24/0 of seed A: load the child on the signer before exporting its keys, and never in place of a seed that is not backed up"
         ),
     );
 }
@@ -2069,7 +2069,7 @@ fn pr47_field_record_fp_sharing_form_refused() {
     refused(
         &o,
         &format!(
-            "the record's fingerprint {FP_A24_0} is seed A's own (`--hot-parent-fp`): these keys are seed A's, not child 24/0 of seed A: load the child on the signer before exporting its keys"
+            "the record's fingerprint {FP_A24_0} is seed A's own (`--hot-parent-fp`): these keys are seed A's, not child 24/0 of seed A: load the child on the signer before exporting its keys, and never in place of a seed that is not backed up"
         ),
     );
 }

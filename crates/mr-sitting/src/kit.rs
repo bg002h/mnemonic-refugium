@@ -951,6 +951,7 @@ pub(crate) fn card_fault(card: &[String]) -> Option<Option<String>> {
         let sentence = [
             "not an md1 card `upgrade` can read: ",
             "key 1: not a valid mk1 plate: ",
+            "key 1: ",
         ]
         .iter()
         .find_map(|own| text.strip_prefix(own));

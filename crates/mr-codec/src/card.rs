@@ -1096,11 +1096,80 @@ impl Card {
         &self.card_seats
     }
 
-    /// The (0, 0) md1 card: P⁺ (or P) as an md1 string through the unadmitted
-    /// encoder, chunked through `chunk::split_unadmitted` when it does not
-    /// fit one string, with the mint policy's refusal as a warning.
+    /// Member (0, 0)'s descriptor and the card seat of each of its `@j`: the
+    /// payload's own on every card but an addendum, whose first wallet is on
+    /// address chains 2·σ_base and 2·σ_base + 1 (its `sigma_base`), never the
+    /// payload's 0 and 1 (errata E164). Refuses
+    /// [`Error::LianaMd1OnlyAtOrigin`] on an addendum whose internal key is
+    /// `UNSPENDABLE(liana)`: no md1 card holds its first wallet.
+    pub fn first_member(&self) -> Result<(Descriptor, Vec<u8>), Error> {
+        let seats = self.shape(0)?.seats();
+        if !matches!(self.header.link, Some(header::CardLink::Addendum { .. })) {
+            return Ok((self.payload.descriptor.clone(), seats));
+        }
+        let member = self.evaluator.member(0, 0)?;
+        let (d, order) = crate::render::member_md1(&self.payload.descriptor, &member)?;
+        let seats = order
+            .iter()
+            .map(|j| seats.get(usize::from(*j)).copied().unwrap_or(*j))
+            .collect();
+        Ok((d, seats))
+    }
+
+    /// The address chains of member (0, 0) on an addendum (receive, change);
+    /// `None` on any other card, where they are 0 and 1.
+    pub fn addendum_chains(&self) -> Option<(u32, u32)> {
+        match self.header.link {
+            Some(header::CardLink::Addendum { sigma_base, .. }) => {
+                let c = 2 * u32::from(sigma_base);
+                Some((c, c + 1))
+            }
+            _ => None,
+        }
+    }
+
+    /// The (0, 0) md1 card: member (0, 0) ([`Card::first_member`]) as an md1
+    /// string through the unadmitted encoder, chunked through
+    /// `chunk::split_unadmitted` when it does not fit one string, with the
+    /// mint policy's refusal as a warning.
     pub fn md1_00(&self) -> Result<Md1Card, Error> {
-        md1_card(&self.payload.descriptor)
+        md1_card(&self.first_member()?.0)
+    }
+
+    /// The "(0, 0) md1 card:" lines of `create`, `upgrade` and `decode`: the
+    /// strings, and on an addendum what its key plates' ties say of it; on an
+    /// addendum that has no md1 card, why. With the mint policy's warning.
+    pub fn md1_00_lines(&self) -> Result<(Vec<String>, Option<String>), Error> {
+        let chains = self.addendum_chains();
+        match (self.md1_00(), chains) {
+            (Err(Error::LianaMd1OnlyAtOrigin), Some((c, d))) => {
+                Ok((vec![crate::chain_text::md1_00_none(c, d)], None))
+            }
+            (md1, chains) => {
+                let md1 = md1?;
+                let mut v = vec!["(0, 0) md1 card:".to_owned()];
+                v.extend(md1.strings.iter().map(|s| format!("  {s}")));
+                if let Some((c, d)) = chains {
+                    v.push(crate::chain_text::md1_00_addendum(c, d));
+                }
+                Ok((v, md1.warning()))
+            }
+        }
+    }
+
+    /// The "(0, 0) policy id:" line of `decode` and `verify`.
+    pub fn policy_id_00_line(&self) -> String {
+        let d = match self.first_member() {
+            Ok((d, _)) => d,
+            Err(_) => return "(0, 0) policy id: none (no md1 card holds this wallet)".to_owned(),
+        };
+        match md_codec::compute_wallet_policy_id(&d) {
+            Ok(id) => format!(
+                "(0, 0) policy id: {}",
+                bitcoin::hex::DisplayHex::to_lower_hex_string(&id.as_bytes()[..])
+            ),
+            Err(e) => format!("(0, 0) policy id: none ({e})"),
+        }
     }
 }
 

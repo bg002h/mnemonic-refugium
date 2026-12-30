@@ -157,7 +157,13 @@ fn ms_logger_detected() {
         "coins",
     ];
     let stdin = format!("\n{}", coins_stdin());
-    for (var, value, what) in [("TMUX", "/x", "tmux"), ("STY", "1.x", "screen")] {
+    for (var, value, what) in [
+        ("TMUX", "/x", "tmux"),
+        ("STY", "1.x", "screen"),
+        ("ZELLIJ", "0", "zellij"),
+        ("ASCIINEMA_SESSION", "x", "asciinema"),
+        ("ASCIINEMA_REC", "1", "asciinema"),
+    ] {
         let mut o = Opts::wrapped(&rt.0);
         o.env.push((var, value.to_owned()));
         let r = common::run(&common::sitting_bin(), &args, &stdin, &o);
@@ -220,6 +226,13 @@ fn ms_root_dice_hand() {
         !r.err_lines()
             .iter()
             .any(|l| l == ST_R_01 || l.starts_with(ST_R_01)),
+        "{r:?}"
+    );
+    // ST-D-18, once.
+    let new_draws = mr_codec::app::root::NEW_DRAWS;
+    assert_eq!(
+        r.err_lines().iter().filter(|l| *l == new_draws).count(),
+        1,
         "{r:?}"
     );
     let words = words_of(&tail);
@@ -388,7 +401,9 @@ fn ms_w1b_sit_locked_at_start() {
                 .next()
                 .is_some_and(|p| p.starts_with("rw") && p.ends_with('p'));
             head = l.to_owned();
-        } else if first == "VmFlags:" && rw_p && !it.any(|f| f == "lo") {
+        // `dp` (MAP_DROPPABLE): glibc's page for `getrandom`. The kernel refuses to lock such a
+        // page and never writes it to swap; it drops it instead.
+        } else if first == "VmFlags:" && rw_p && !it.any(|f| f == "lo" || f == "dp") {
             bad.push(head.clone());
         }
     }

@@ -105,6 +105,22 @@ pub fn has(o: &Output, needle: &str) {
     assert!(a.contains(needle), "missing {needle:?} in:\n{a}");
 }
 
+/// `mr`'s output without the commit it names beside its version, which the
+/// library does not know.
+pub fn without_commit(text: &str) -> String {
+    text.replace(&format!(" ({})", mr_cli::GIT_COMMIT), "")
+}
+
+/// The release as `mr`'s re-mint sheet names it: with the commit, or alone in
+/// a build that does not know its commit.
+pub fn sheet_release() -> String {
+    let v = env!("CARGO_PKG_VERSION");
+    match mr_cli::GIT_COMMIT {
+        "unknown" => v.to_owned(),
+        c => format!("{v} ({c})"),
+    }
+}
+
 /// Asserts that the output does not contain `needle`.
 #[track_caller]
 pub fn lacks(o: &Output, needle: &str) {

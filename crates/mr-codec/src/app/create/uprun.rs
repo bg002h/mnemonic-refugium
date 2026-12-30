@@ -855,9 +855,12 @@ pub fn deadline_lines(
         // confirms, and the `--seat-check` values.
         let seeds = if card.seeds { " --seeds -" } else { "" };
         let at_seeds = if card.seeds {
-            " (at its seeds prompt, SEEDS)"
+            format!(
+                " (at its seeds prompt, SEEDS; {})",
+                mr_codec::kits::PASSPHRASE_CLAUSE
+            )
         } else {
-            ""
+            String::new()
         };
         let mut keys = if card.unkeyed {
             " --keys MK1_PLATES".to_owned()

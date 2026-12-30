@@ -14,7 +14,7 @@
 //! wallet, or by someone who knows its keys. It chooses no seat and confirms
 //! none.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use bitcoin::bip32::{DerivationPath, Fingerprint, Xpub};
 use md_codec::Descriptor;
@@ -26,6 +26,11 @@ use crate::plates::{KeyInput, KeySource, SeatVerb};
 /// The line under `create`'s and `upgrade`'s `mk encode` lines, when at least
 /// one of them has `--tie`.
 pub const SHORTER_PLATE: &str = "For a shorter plate that names no Refugium: in a line that has --tie, leave out every --tie and the value after it, and add --untied once. A line that already has --untied stays as it is.";
+
+/// What shows whether a card made again is the lost one, its keys too: the
+/// digest covers the shapes and the fingerprints, a seat check or a seed the
+/// keys. A kit that holds the seed of every seat used lists no seat check.
+const REMADE: &str = "If this run makes a lost card again, use the new card only when `mr verify` passes on it with the `--keys` line that this run prints, and with the `--digest` and each `--seat-check` value in the lost card's kit notes; where these notes give no `--seat-check` value, also with `--seeds -` and the seed of every seat that the card uses, each with its passphrase if it has one (`--passphrase-stdin N`, N its position among the seeds typed).";
 
 /// A tie as `mk encode --tie` takes it: 8 lower-case hex digits.
 pub fn tie_hex(tie: &[u8; 4]) -> String {
@@ -269,6 +274,14 @@ pub enum Verdict {
     /// No plate names it, and the card itself holds every key: the comparison
     /// of a plate's key with the card's has decided, not a tie.
     Keyed,
+    /// No plate names it, in a run that makes a later card. Three things hold:
+    /// each of its plates that names a wallet is of a seat that stays and
+    /// carries the fingerprint that a card given declares there (a card older
+    /// than the shape can have made that plate); every seat that the new
+    /// card uses has a declared fingerprint ([`Judged::declared`]); and each
+    /// wallet that these plates name is one of a card given, or can be one of
+    /// a card that uses the plate's seat, because a key of it is missing.
+    Older,
     /// No plate names it, and at least one names another wallet.
     Wrong,
     /// Its plates name no wallet.
@@ -289,6 +302,18 @@ pub struct Judged {
     pub plates: Vec<JudgedPlate>,
     /// The cards that are an addendum whose parent card is not given.
     pub parentless: BTreeSet<usize>,
+    /// `create` of a later card: the shapes of the new card (places in
+    /// `shapes`) whose wallet no older plate can name: every shape of an
+    /// addendum, and each shape of a successor that uses a changed seat.
+    pub renewed: BTreeSet<usize>,
+    /// `create` of a later card: whether every seat that a shape of the new
+    /// card uses has a declared fingerprint: the new card declares it, and at
+    /// a seat that stays a card given declares the same.
+    pub declared: bool,
+    /// `create` of a later card: the plates at seats that stay, by position,
+    /// each with whether a card given declares the plate's own fingerprint
+    /// for its seat.
+    pub kept: BTreeMap<usize, bool>,
 }
 
 /// One card of a run for [`Judged::add_card`].
@@ -398,7 +423,8 @@ impl Judged {
         }
         self.shapes
             .iter()
-            .map(|s| {
+            .enumerate()
+            .map(|(n, s)| {
                 let k = named(s);
                 if k > 0 {
                     return Verdict::Right(k);
@@ -416,13 +442,72 @@ impl Judged {
                 if s.plates.iter().all(|p| self.ties_of(*p).is_empty()) {
                     return Verdict::Untied;
                 }
-                if known {
+                if known && self.older(n, s, true) && self.unexplained(s).is_empty() {
+                    Verdict::Older
+                } else if known {
                     Verdict::Wrong
                 } else {
                     Verdict::NotKnown
                 }
             })
             .collect()
+    }
+
+    /// The plates of `s` that name a wallet, by position.
+    fn naming<'a>(&'a self, s: &'a JudgedShape) -> impl Iterator<Item = usize> + 'a {
+        s.plates
+            .iter()
+            .copied()
+            .filter(|p| !self.ties_of(*p).is_empty())
+    }
+
+    /// These plates as a text names them, and whether there is one only.
+    fn naming_text(&self, s: &JudgedShape) -> (String, bool) {
+        let p: Vec<usize> = self.naming(s).collect();
+        match p.as_slice() {
+            [one] => (format!("plate {one}"), true),
+            _ => (format!("plates {}", crate::seeds::and_list(&p)), false),
+        }
+    }
+
+    /// Whether each plate of `s`, shape `n`, that names a wallet is of a seat
+    /// that stays. With `declared`, in any shape: and carries the fingerprint
+    /// that a card given declares there, and every seat of the new card has a
+    /// declared one. Without it, in a shape whose wallet this run makes.
+    fn older(&self, n: usize, s: &JudgedShape, declared: bool) -> bool {
+        (if declared {
+            self.declared
+        } else {
+            self.renewed.contains(&n)
+        }) && self
+            .naming(s)
+            .all(|p| self.kept.get(&p).is_some_and(|d| *d || !declared))
+    }
+
+    /// The wallets that the plates of `s` name and that no other card of this
+    /// run makes or can make, each once. A card can make them where it uses
+    /// the plate's seat in a shape whose wallet is not known, because a key
+    /// of it is missing.
+    fn unexplained(&self, s: &JudgedShape) -> Vec<[u8; 4]> {
+        let known: BTreeSet<[u8; 4]> = self.shapes.iter().filter_map(|x| x.tie.known()).collect();
+        let can = |p: usize| {
+            self.shapes.iter().any(|x| {
+                x.card != s.card
+                    && matches!(x.tie, ShapeTie::KeyMissing(_))
+                    && x.plates.contains(&p)
+            })
+        };
+        let mut out: Vec<[u8; 4]> = Vec::new();
+        for t in self
+            .naming(s)
+            .filter(|p| !can(*p))
+            .flat_map(|p| self.ties_of(p))
+        {
+            if !known.contains(t) && !out.contains(t) {
+                out.push(*t);
+            }
+        }
+        out
     }
 
     /// The shapes whose own wallet no plate names, though one of their plates
@@ -565,10 +650,30 @@ impl Judged {
             out.refusal = Some(Error::AddendumParentWanted { card });
             return out;
         }
-        for (s, _) in judged().filter(|(s, v)| focus(s.card) && **v == Verdict::Wrong) {
-            let Some(text) = self.wrong_text(s) else {
+        for (n, (s, _)) in judged()
+            .enumerate()
+            .filter(|(_, (s, v))| focus(s.card) && **v == Verdict::Wrong)
+        {
+            let Some(mut text) = self.wrong_text(s) else {
                 continue;
             };
+            if self.older(n, s, true) {
+                let (plates, one) = self.naming_text(s);
+                let names: Vec<String> = self.unexplained(s).iter().map(tie_hex).collect();
+                text.push_str(&format!(
+                    " Of these, {plates} {}, but with the keys of this run no card given makes {}. Either a card of this set that is not given does: give it with `--card`, unless this run makes a card again that is older than it. Or another key or a shape of this run is wrong, and such a name is right for a card given, or for the card that this run makes again. {REMADE}",
+                    if one {
+                        "holds the right key of a seat that stays"
+                    } else {
+                        "hold the right keys of seats that stay"
+                    },
+                    crate::seeds::and_list(&names)
+                ));
+            } else if self.older(n, s, false) {
+                text.push_str(&format!(
+                    " This run makes that wallet, so a right plate of a seat that stays names an older card's wallet too: `mr` cannot tell the two apart, because a master fingerprint is missing for at least one seat of the new card, on a card or on a plate. {REMADE}"
+                ));
+            }
             let refuses = verb != SeatVerb::Export;
             let consent = verb != SeatVerb::Verify && (accept || witness);
             if refuses && !consent {
@@ -587,6 +692,39 @@ impl Judged {
                 " Accepted by --accept-tie-mismatch. Compare the first two addresses with ones you know before you trust it."
             };
             push(&mut out.warnings, format!("{text}{why}"));
+        }
+        let mut told = BTreeSet::new();
+        for (n, (s, _)) in judged()
+            .enumerate()
+            .filter(|(_, (s, v))| focus(s.card) && **v == Verdict::Older)
+        {
+            // A shape that the new card carries on is one wallet with the
+            // older card's: one note, the new card's.
+            if !told.insert(s.tie.known()) {
+                continue;
+            }
+            let (plates, one) = self.naming_text(s);
+            let (are, taken) = if one {
+                (
+                    "is of a seat that stays, and it carries",
+                    "it is taken. It shows",
+                )
+            } else {
+                (
+                    "are of seats that stay, and each carries",
+                    "they are taken. They show",
+                )
+            };
+            let note = format!(
+                "note: no key plate names the wallet of {}{}: {plates} {are} the fingerprint that a card given here declares for its seat, so {taken} nothing about the rest of this run. {REMADE}",
+                s.name,
+                if self.renewed.contains(&n) {
+                    ", which this run makes"
+                } else {
+                    ""
+                }
+            );
+            push(&mut out.notes, note);
         }
         for (s, v) in judged().filter(|(s, _)| focus(s.card)) {
             let (Verdict::Right(k), Some(t)) = (v, s.tie.known()) else {
@@ -622,7 +760,12 @@ impl Judged {
                     && matches!(v, Verdict::Right(_) | Verdict::Group | Verdict::Keyed)
                     && s.plates.contains(&p.position)
             });
-            if beside_right {
+            // The note on older plates has spoken of this one.
+            let noted = judged().any(|(s, v)| {
+                focus(s.card) && *v == Verdict::Older && s.plates.contains(&p.position)
+            });
+            if beside_right && !noted {
+                out.strays.push(p.position);
                 push(
                     &mut out.warnings,
                     format!(
@@ -649,6 +792,9 @@ pub struct TieReport {
     pub lines: Vec<String>,
     /// The warnings.
     pub warnings: Vec<String>,
+    /// The positions of the plates that [`TieReport::warnings`] says name
+    /// another wallet, beside plates that name this one.
+    pub strays: Vec<usize>,
     /// The notes, each with its "note: ".
     pub notes: Vec<String>,
     /// Why the run is refused: said after the notes, in place of the rest.

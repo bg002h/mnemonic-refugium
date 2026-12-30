@@ -10,6 +10,8 @@ use mr_codec::sitting::plan::{Make, Plan};
 use zeroize::Zeroizing;
 
 const ST_V_01: &str = "type the plate as recorded, from the steel or the paper, not from memory: its 12 or 24 words or its ms1 string, then an empty line:";
+/// ST-V-12 (E-SIT-96): the hand-back is a practice's.
+const ST_V_12: &str = "warning: this hand-back is of a practice: its seeds are published, so anyone can have them. A plate that matches here is no backup of a real wallet";
 pub(crate) const ST_V_09: &str = "mr-sitting: stopped: the plate was not checked";
 
 /// The block a plate may be.
@@ -272,9 +274,13 @@ pub(crate) fn read_typed(
 }
 
 /// §12.1: the typed plate (ST-V-01 until it reads); `None` at the end of
-/// input.
-fn read_plate(ui: &mut dyn Ui) -> Option<Zeroizing<Vec<u8>>> {
+/// input. With a `practice` hand-back ST-V-12 stands before the question.
+fn read_plate(ui: &mut dyn Ui, practice: bool) -> Option<Zeroizing<Vec<u8>>> {
     let mut notice = String::new();
+    if practice {
+        notice = ST_V_12.to_owned();
+        ui.say(&notice);
+    }
     loop {
         let instruction = format!(
             "{ST_V_01} CompactSeedQR, if present: use hex scanner output, or type raw12/raw24 for binary."
@@ -307,6 +313,9 @@ fn plate_letters_text(h: &HandBack, n: u32) -> String {
     }
 }
 
+/// Every form of ST-V-04 (E-SIT-89): the plate read, so it is a whole seed.
+const KEEP: &str = "keep this plate: it reads as a whole seed, which can be another card's";
+
 /// ST-V-04's text for a mismatch of `b`.
 fn mismatch(p: &Plan, h: &HandBack, b: &Block, letter: char) -> String {
     let tail = "A forgotten passphrase cannot be rebuilt: the seat is lost and needs a new card";
@@ -315,10 +324,10 @@ fn mismatch(p: &Plan, h: &HandBack, b: &Block, letter: char) -> String {
             let name = block_name(p, h, b);
             let regrow = match grown_of(p, *l) {
                 Some((n, _)) => format!(
-                    "if it still fails, the plate may be mis-engraved: the creator regrows seed {l} from root {n}'s plate with mr-sitting child (with seed {l}'s own passphrase, if it has one), engraves and checks a fresh plate, and destroys this one"
+                    "if it still fails, {KEEP}. The creator regrows seed {l} from root {n}'s plate with mr-sitting child (with seed {l}'s own passphrase, if it has one), and engraves and checks a fresh plate for it"
                 ),
                 None => format!(
-                    "if it still fails, this plate does not restore seed {l}, and no other plate rebuilds it"
+                    "if it still fails, this plate does not restore seed {l}, and no other plate rebuilds it; {KEEP}"
                 ),
             };
             format!(
@@ -326,11 +335,11 @@ fn mismatch(p: &Plan, h: &HandBack, b: &Block, letter: char) -> String {
             )
         }
         Block::Root(n) => format!(
-            "this plate has letter A and {}; root {n} does not match it: a wrong passphrase (the root's, or a grown seed's own), or another set's root. Next: (1) type the plate again from the steel; (2) check the passphrases; (3) if it still fails, this plate does not restore root {n}'s seeds",
+            "this plate has letter A and {}; root {n} does not match it: a wrong passphrase (the root's, or a grown seed's own), or another set's root. Next: (1) type the plate again from the steel; (2) check the passphrases; (3) if it still fails, this plate does not restore root {n}'s seeds; {KEEP}",
             plate_letters_text(h, *n)
         ),
         Block::Hot => format!(
-            "this plate has letter {letter}; the phone wallet seed does not match it: a wrong passphrase, or another set's seed. Next: (1) type the plate again from the steel; (2) check the passphrase"
+            "this plate has letter {letter}; the phone wallet seed does not match it: a wrong passphrase, or another set's seed. Next: (1) type the plate again from the steel; (2) check the passphrase; (3) if it still fails, {KEEP}"
         ),
     }
 }
@@ -344,7 +353,7 @@ pub fn run(
     ui: &mut dyn Ui,
 ) -> Result<(u8, String), Stop> {
     let network: Network = p.network.parse().expect("the plan's network is valid");
-    let Some(typed) = read_plate(ui) else {
+    let Some(typed) = read_plate(ui, h.practice) else {
         return Err(Stop(ST_V_09.into(), crate::wipe::stop_code()));
     };
     let letter = mr_codec::seeds::letter_of(&typed);
@@ -796,16 +805,18 @@ fn refused_plate_explains_the_retry_on_the_next_form() {
             self.notices.push(form.notice);
         }
     }
-    let mut ui = Forms {
-        answers: ["abandon".into(), String::new()].into(),
-        ..Default::default()
-    };
-    assert!(read_plate(&mut ui).is_none());
-    assert_eq!(
-        ui.notices,
-        [
-            "",
-            "a seed has 12 or 24 words; this has 1: type the seed again"
-        ]
-    );
+    for (practice, first) in [(false, ""), (true, ST_V_12)] {
+        let mut ui = Forms {
+            answers: ["abandon".into(), String::new()].into(),
+            ..Default::default()
+        };
+        assert!(read_plate(&mut ui, practice).is_none());
+        assert_eq!(
+            ui.notices,
+            [
+                first,
+                "a seed has 12 or 24 words; this has 1: type the seed again"
+            ]
+        );
+    }
 }

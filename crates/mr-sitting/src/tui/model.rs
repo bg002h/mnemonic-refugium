@@ -106,6 +106,8 @@ pub struct StepRow {
     pub cur: bool,
     /// Locked while the hand-back waits for a result (§T5.3): Enter shows ST-T-13.
     pub locked: bool,
+    /// Locked because the seeds are wiped: Enter shows ST-T-27.
+    pub shut: bool,
     /// K7.6: Enter on this row first asks to erase the device (ST-SH-21).
     pub erase: bool,
     /// K7.6: Enter on this (current) row drops a pending going back instead of returning.

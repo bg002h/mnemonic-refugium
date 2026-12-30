@@ -845,6 +845,14 @@ fn w14s1_hdr_cards_unchanged_at_31_or_less() {
         "m9_cost_vec_thresh.json",
         "m9_cost_vec_tiers.json",
     ];
+    // The two vectors whose md1 refusal errata E164 words again: hashed with
+    // the words it had before, so every other byte of them stays pinned.
+    const E164: [&str; 2] = [
+        "m3_eval_vec_liana_00_64_65.json",
+        "m3_render_vec_liana_c_ge2.json",
+    ];
+    const E164_NOW: &str = "only member (0, 0) of a card that is no addendum has an md1 card";
+    const E164_BEFORE: &str = "only member (0, 0) of this set has an md1 card";
     // Measured at the base with `git show 96fcc847:<path>` over every file
     // `git ls-tree --name-only 96fcc847 crates/mr-codec/tests/vectors/`
     // lists but EXCEPT and STAGE2 (414 files), sorted by name, each hashed as
@@ -900,7 +908,13 @@ fn w14s1_hdr_cards_unchanged_at_31_or_less() {
     for n in &names {
         h.update(n.as_bytes());
         h.update(b"\n");
-        h.update(std::fs::read(dir.join(n)).unwrap());
+        let mut bytes = std::fs::read(dir.join(n)).unwrap();
+        if E164.contains(&n.as_str()) {
+            let text = String::from_utf8(bytes).unwrap();
+            assert!(text.contains(E164_NOW), "{n}");
+            bytes = text.replace(E164_NOW, E164_BEFORE).into_bytes();
+        }
+        h.update(bytes);
     }
     let got = h.finalize().iter().fold(String::new(), |mut t, b| {
         let _ = write!(t, "{b:02x}");

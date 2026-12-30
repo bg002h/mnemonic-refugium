@@ -118,7 +118,7 @@ fn jf8_c_r2_m2_a_seat_check_placeholder_after_seeds_or_as_the_card_names_the_sea
     let card = c13::card_strings(&o);
     let l = typed_line(&o, 0);
     assert!(
-        l.contains("--seeds - THEIR_KIT_SEAT_CHECKS` (at its seeds prompt, THEIR_SEED)"),
+        l.contains("--seeds - THEIR_KIT_SEAT_CHECKS` (at its seeds prompt, THEIR_SEED; a seed with a passphrase adds `--passphrase-stdin N`, N its position among the seeds typed, and its passphrase on the line after the empty line that ends the seeds)"),
         "{l}"
     );
     let seeds = seeds_arg(&[&c.owners[0], &c.owners[1], &c.owners[2]]);

@@ -88,6 +88,7 @@
               "    person | spending path 1 | spending path 2",
               "    alice | alone, any time | alone, from 2026-08-17 (time lock), and 2,400 blocks (15 to 19 days) after each deposit",
               "    bob | never | alone, from 2026-08-17 (time lock), and 2,400 blocks (15 to 19 days) after each deposit",
+              "Yearly: move your coins before an heir or a co-signer can spend them without you; `mr` does not remind you. Run `mr current MR1_CARD --network testnet --height H --time T --lead 2y` with this card, until a successor card replaces it (an addendum does not: its own kit notes have this line where it needs one); H and T are the tip's `blocks` and `mediantime` from `bitcoin-cli getblockchaininfo`. Send every coin of this card at an older epoch than the one it names to a new address of that epoch (`mr address`). Where it says that a path opens so many blocks or days after each deposit, send each coin to a new address before half of that time has passed",
               "alice's journal is kept with alice's kit notes and a card copy. If something is lost or stolen, read its first page"
             ],
             "role": "creator"

@@ -2101,7 +2101,7 @@ fn jf6_s50_1_kit_notes_no_value_for_a_held_hot_seat() {
 }
 
 /// Spec §5c L10165: the closing checklist's seat-check step.
-const SEAT_CHECK_STEP: &str = "  - before the first deposit, compare the seat check of every seat a plate fills with that seat's holder's (`mr verify MR1_CARD --network testnet --seeds - --keys \"KEY_1\" \"KEY_2\"` (at its seeds prompt, SEEDS), given a key for every seat, prints each plate's; a holder reads their own on their seed's line of the `mr verify` run with their own seed that their kit names, or, for a seed with a passphrase left out of that run, on their device record's line (\"record K → seat @I, sc:X\"); never keep your own seat's value beside your seed: with the seed it tests the passphrase)";
+const SEAT_CHECK_STEP: &str = "  - before the first deposit, compare the seat check of every seat a plate fills with that seat's holder's (`mr verify MR1_CARD --network testnet --seeds - --keys \"KEY_1\" \"KEY_2\"` (at its seeds prompt, SEEDS; a seed with a passphrase adds `--passphrase-stdin N`, N its position among the seeds typed, and its passphrase on the line after the empty line that ends the seeds), given a key for every seat, prints each plate's; a holder reads their own on their seed's line of the `mr verify` run with their own seed that their kit names, or, for a seed with a passphrase left out of that run, on their device record's line (\"record K → seat @I, sc:X\"); never keep your own seat's value beside your seed: with the seed it tests the passphrase)";
 
 /// Spec §6, fold I FI-8 (§7 `create` *Root mode: day-0 checks*): the
 /// signer-screen line, once per shape (one shape here), last in a run
@@ -2368,7 +2368,7 @@ fn jf6_s50_2_remint_note_gives_the_tip_and_release() {
     let n = remint(&o);
     let want = format!(
         "`--height 1000000 --time 1900000000`, this run's tip, with `mr` {}: re-mint at that tip with that release, kept with this kit; a later release may refuse that tip, a mainnet tip below its anchor with no override",
-        env!("CARGO_PKG_VERSION")
+        crate::m11_common::sheet_release()
     );
     assert!(n.contains(&want), "{n}");
 }
@@ -2795,7 +2795,7 @@ fn jf6_s50_12_recipe_step_four_reads_the_plate_on_stdin() {
     code(&o, 0);
     has(
         &o,
-        "restore it on the signer from its words: on the offline computer, in a shell started with history off, `ms decode -`, type the plate's string and end with Ctrl-D, never the string on the command line; never a root plate",
+        "restore it from its words on a new or empty signer, and on no other unless its own seed is backed up: on the offline computer, in a shell started with history off, `ms decode -`, type the plate's string and end with Ctrl-D, never the string on the command line; never a root plate",
     );
     lacks(&o, "MS1_PLATE");
     lacks(&o, "in one pair of quotes");

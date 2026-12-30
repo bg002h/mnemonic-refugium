@@ -14,52 +14,60 @@ fn note(m: &f::Made, name: &str) -> String {
         .unwrap_or_else(|| panic!("no re-mint line for {name}:\n{}", m.stdout))
 }
 
-/// An addendum's sheet names the network and the flag that the first card's
-/// plates need, and the run it describes makes the same card. A new seat's
-/// own plate names the addendum's wallet, so the run passes without the flag
-/// too; an addendum with no new seat has no such plate.
+/// An addendum's sheet names the network, and the run it describes makes the
+/// same card with the first card's plates, whether the addendum has a new
+/// seat or not. Where the cards declare the fingerprints of their seats, it
+/// needs no flag for these plates, and the sheet names none (E175); where they
+/// declare none, the sheet names the flag, and the run asks for it only when
+/// no plate names the addendum's wallet.
 #[test]
 fn sealed_paper_addendum_sheet_takes_the_first_cards_plates() {
     const FLAG: &str = "--accept-tie-mismatch";
-    let base = f::n();
-    let mut no_new_seat = f::s(&[
-        "--addendum-to",
-        &base.value(),
-        "--no-other-addenda",
-        "--shapes",
-        &f::shapes(&["wsh(multi(2,@0,@2))"]),
-        "--keys",
-    ]);
-    no_new_seat.extend([f::key('B', 0, 0), f::key('F', 2, 0)]);
-    no_new_seat.extend(f::roles(&f::N_ROLES));
-    for (args, second, needed) in [(f::a_args(&base, &[]), 3, false), (no_new_seat, 2, true)] {
-        let m = f::create(&args);
-        for name in ["alice", "bob", "carol"] {
-            let l = note(&m, name);
-            assert!(l.contains("`--network testnet`, "), "{name}: {l}");
-            assert!(
-                l.contains(&format!(
-                    "`{FLAG}` (for the mk1 plates minted for a card before this one)"
-                )),
-                "{name}: {l}"
-            );
-            assert!(!l.contains("--accept-stub"), "{name}: {l}");
+    for declared in [true, false] {
+        let base = if declared { f::n() } else { f::np() };
+        let mut no_new_seat = f::s(&[
+            "--addendum-to",
+            &base.value(),
+            "--no-other-addenda",
+            "--shapes",
+            &f::shapes(&["wsh(multi(2,@0,@2))"]),
+            "--keys",
+        ]);
+        no_new_seat.extend([f::key('B', 0, 0), f::key('F', 2, 0)]);
+        no_new_seat.extend(f::roles(&f::N_ROLES));
+        for (args, second, new_seat) in [(f::a_args(&base, &[]), 3, true), (no_new_seat, 2, false)]
+        {
+            let m = f::create(&args);
+            for name in ["alice", "bob", "carol"] {
+                let l = note(&m, name);
+                assert!(l.contains("`--network testnet`, "), "{name}: {l}");
+                assert_eq!(
+                    l.contains(&format!(
+                        "`{FLAG}` (only if the run refuses the mk1 plates minted for a card before this one)"
+                    )),
+                    !declared,
+                    "{name}: {l}"
+                );
+                assert_eq!(l.contains(FLAG), !declared, "{name}: {l}");
+                assert!(!l.contains("--accept-stub"), "{name}: {l}");
+            }
+            // Each seat by the plate minted for the first card that uses it.
+            let plate = if new_seat {
+                m.plate(second)
+            } else {
+                base.plate(second)
+            };
+            let at = args.iter().position(|x| x == "--keys").expect("--keys");
+            let mut again = args.clone();
+            again[at + 1] = format!("@0={}", base.plate(0));
+            again[at + 2] = format!("@{second}={plate}");
+            let o = f::create_output(&again);
+            let refused = !declared && !new_seat;
+            code(&o, i32::from(refused));
+            assert_eq!(err(&o).contains(FLAG), refused, "{}", err(&o));
+            again.push(FLAG.to_owned());
+            assert_eq!(f::create(&again).strings, m.strings);
         }
-        // Each seat by the plate minted for the first card that uses it.
-        let plate = if needed {
-            base.plate(second)
-        } else {
-            m.plate(second)
-        };
-        let at = args.iter().position(|x| x == "--keys").expect("--keys");
-        let mut again = args.clone();
-        again[at + 1] = format!("@0={}", base.plate(0));
-        again[at + 2] = format!("@{second}={plate}");
-        let o = f::create_output(&again);
-        code(&o, i32::from(needed));
-        assert_eq!(err(&o).contains(FLAG), needed, "{}", err(&o));
-        again.push(FLAG.to_owned());
-        assert_eq!(f::create(&again).strings, m.strings);
     }
 }
 

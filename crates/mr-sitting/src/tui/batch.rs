@@ -220,7 +220,7 @@ impl<P: Port> Tui<P> {
                     use crate::net::Ui;
                     self.named(
                         "Add another recovery photo",
-                        "JPEG or PNG path (Enter to add, blank to keep scanning).",
+                        "JPEG or PNG path (Enter to add, blank to keep scanning). Reading a photo can take up to a minute.",
                     );
                     let path = self.ask()?;
                     if !path.trim().is_empty() {

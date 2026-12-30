@@ -457,7 +457,7 @@ fn fj3_zero_fp_lost_gone_line_letter_form() {
         &t,
         "whoever still holds B, on a signer or its own ms1 plate, runs this again with `--held @3` in place of `--held none`, and B is not gone\n",
     );
-    lacks(&t, "own seed");
+    lacks(&t, "'s own seed");
 }
 
 /// One-shape card: a quorum seat @3 of seed B (record real, or `00000000`)

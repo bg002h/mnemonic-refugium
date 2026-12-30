@@ -135,6 +135,7 @@ pub fn root(
         From::Pills => drawn(RootFrom::Pills, r),
         From::DiceHand => {
             mr_cli::root::preamble(letters)?;
+            eprintln!("{}", mr_codec::app::root::NEW_DRAWS);
             let rolls = ask_until_empty(ST_R_01)?.unwrap_or_else(|| Zeroizing::new(String::new()));
             let coins = dice_hand_coins(&rolls)?;
             mr_cli::root::run_with_input(letters, Source::Coins, coins, exact, outside, r)

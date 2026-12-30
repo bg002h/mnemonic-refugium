@@ -529,7 +529,7 @@ route.
 | 7 Check and mint | the card; a refusal's kind | `TypedOutcome::outcome` (`MintedCard`); `TypedOutcome::failure_kind` |
 | 8 Kits and the Refugium page | each kit's contents, notes and plate lines; the handover checklist; the page's people, seeds, refuges and alone-spend union | `KitView` (plates, `card_mode`, `lines`, `plate_lines`, `notes`, `refuges`); `TypedOutcome::closing_checklist`, `TypedOutcome::other_plate_lines` |
 
-**Request.** `CreateRequest` (§3.6) gains the field `accept_late_unlock: bool` (the twin of `--accept-late-unlock`, mr spec §6 *Late unlocks are refused*, errata E62 item 12), and the `--shapes` file's
+**Request.** `CreateRequest` (§3.6) gains the field `accept_late_unlock: bool` (the twin of `--accept-late-unlock`, mr spec §6 *Late unlocks are refused*, errata E62 item 12) and the field `accept_kept_seed: Vec<String>` (the twin of `--accept-kept-seed`, mr spec §5d *A replaced seed at another seat*, errata E163), and the `--shapes` file's
 `name` line reaches the run through its `shapes` path as
 today's keys do (the `accept_creator_cannot_spend` field and the `fixed`
 line are removed, mr spec §15, errata E67); §3.6's field count is a record of PR 104's build and is

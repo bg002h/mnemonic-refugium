@@ -77,7 +77,7 @@ fn e105_secret_flag_only_for_the_parsers_error() {
 }
 
 /// One character of `s` at `i` changed (`q` and `p` swap).
-fn flip(s: &str, i: usize) -> String {
+pub(crate) fn flip(s: &str, i: usize) -> String {
     let mut c: Vec<char> = s.chars().collect();
     c[i] = if c[i] == 'q' { 'p' } else { 'q' };
     c.into_iter().collect()
@@ -116,7 +116,7 @@ fn e105_repair_sums() {
 }
 
 /// A corpus vector's chunks.
-fn vector_chunks(name: &str) -> Vec<String> {
+pub(crate) fn vector_chunks(name: &str) -> Vec<String> {
     let p = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../mr-codec/tests/vectors")
         .join(format!("{name}.json"));

@@ -517,8 +517,10 @@ pub struct Finalizer {
 }
 
 impl Finalizer {
-    /// Serves the FIFOs in `dir` (made here with `mkfifo`) until [`Finalizer::stop`].
-    pub fn serve(dir: &Path, mutate: Option<Mutate>) -> Finalizer {
+    /// Serves the FIFOs in `dir` (made here with `mkfifo`) until [`Finalizer::stop`]. `mutate`
+    /// changes the answers from the `from`th hand-back on (1: the first): a sitting sends the
+    /// trial's first, then its own.
+    pub fn serve(dir: &Path, mutate: Option<Mutate>, from: u32) -> Finalizer {
         let (req, resp) = (dir.join("req"), dir.join("resp"));
         for p in [&req, &resp] {
             let c = std::ffi::CString::new(p.to_str().expect("utf-8")).expect("no NUL");
@@ -530,6 +532,7 @@ impl Finalizer {
         let flag = stop.clone();
         let (rq, rs) = (req.clone(), resp);
         let thread = std::thread::spawn(move || {
+            let mut asked = 0;
             loop {
                 if flag.load(Ordering::SeqCst) {
                     return;
@@ -548,8 +551,11 @@ impl Finalizer {
                 let Ok(request) = serde_json::from_slice::<Value>(&bytes) else {
                     continue;
                 };
+                if !request["handback"].is_null() {
+                    asked += 1;
+                }
                 let out = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                    answer(&request, mutate.as_ref())
+                    answer(&request, mutate.as_ref().filter(|_| asked >= from))
                 }));
                 let Ok(mut w) = std::fs::OpenOptions::new().write(true).open(&rs) else {
                     return;

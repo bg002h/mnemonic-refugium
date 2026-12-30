@@ -1245,7 +1245,7 @@ impl HotRun {
         // one child", spec PR 63 (10)(b)).
         out.push(if self.plan.hot_on.is_empty() {
             format!(
-                "load child {c} of seed {l} on a device that holds no other `mr` hot child; to serve several sets from one device, use `--hot-on`"
+                "load child {c} of seed {l} on a new or empty device, and on no other unless its own seed is backed up and it holds no other `mr` hot child; to serve several sets from one device, use `--hot-on`"
             )
         } else {
             self.plan.hot_on_note(set_id)
@@ -1495,7 +1495,7 @@ pub struct SuccessorHotIn<'a> {
     /// `<P>/<len>/<j>`, the predecessor's hot entry.
     pub entry: ChildRef,
     /// `@<p>`: the seat `<P>` fills on the predecessor (H0), `None` when it
-    /// fills none.
+    /// fills none that the successor has.
     pub p_seat: Option<u8>,
     /// `<P'>`: `@<p>`'s new letter when `@<p>` is seed-replaced.
     pub p_new: Option<u8>,
@@ -1547,6 +1547,31 @@ pub enum SuccessorHot {
     NewChild { parent: u8, first: bool },
     /// A room successor keeping `@<h>`: the same child at a new round.
     SameChild,
+}
+
+/// Errata E163: `dropped`, seats that `--replace` names and a room successor
+/// drops, had the hot entry's parent, and the hot seat stays with a child of
+/// it. AT17 where no letter is free for a new parent.
+pub fn dropped_hot_parent(i: &SuccessorHotIn, dropped: &[u8]) -> Failure {
+    use mr_codec::chain_text::{HotClause, HotClauseIn, NoLetterFor, at17, dropped_hot_parent};
+    if i.free.is_empty() {
+        let mut used: Vec<u8> = i.named.iter().map(|(l, _)| *l).collect();
+        used.sort_unstable();
+        used.dedup();
+        return Failure::invalid(at17(NoLetterFor::HotParent, &used));
+    }
+    let hn = HotClauseIn {
+        clause: HotClause::NewParent,
+        parent: letter_char(i.entry.parent),
+        new_parent: "LETTER".to_owned(),
+        len: i
+            .hot_child
+            .map_or(i.entry.length.words(), |(_, l)| l.words()),
+        parent_fills_seat: false,
+        path: i.path.clone(),
+        retire_index: None,
+    };
+    Failure::invalid(dropped_hot_parent(i.h, dropped, &hn, i.free_list))
 }
 
 /// Step 9 (spec §5d *The hot seat on a successor*; J1 plan H4): its

@@ -304,7 +304,7 @@ pub fn order_of_a_successor(set_id: &str, d: &str, old_set_id: &str, net: &str) 
         format!("2. Put this successor and its new plates in every kit. At each kit, run `mr verify MR1_CARD --network {net} --digest {d}`, MR1_CARD the kit's copy of this successor's strings, and `mr verify` with that kit's seeds and plates (its new seats' plates too, as the kit sheets above list them: the older plates name the older card) and `--card` for every other card of this set, make the kit's lines for set {set_id} its current ones (its set id, card digest and `--seat-check {set_id}:@<i>=…` lines, as the kit sheets above give them), and write the date in your journal."),
         format!("3. Only then take addresses from this successor, with `--kits-updated {d}`, and sweep every funded member of each shape this card reports as swept or dropped into the shape of this card that replaces it (or, for a dropped shape, a shape of this card), taking the destinations from `mr address` on this card. Carried shapes are not swept."),
         format!("4. Keep set {old_set_id}'s card, its addenda and their plates (a replaced seed's plates included) in every kit, labelled as below, until `mr export` with every card of this set finds nothing in their swept or dropped shapes: a carried shape's funds are this card's, and the old card finds them too."),
-        format!("5. Until step 2 holds, a migration (§7a) of a swept shape stays inside set {old_set_id}, never moving into this card."),
+        format!("5. Until step 2 holds, a migration (§7a) of a swept shape stays inside set {old_set_id}, never moving into this card. That is for a routine change only: if a seed of set {old_set_id} may be in other hands, do not wait for step 2 and move nothing inside set {old_set_id}: sweep at once, as `mr procedure a-seed-plate-or-signer-is-stolen` step 3 says."),
     ]
 }
 
@@ -419,9 +419,17 @@ pub fn at16_one(letter: u8) -> String {
 /// AT15's first form (spec §5d L21393-21396), followed by AT16's list
 /// form: a seat's letter that a card given to the run names.
 pub fn at15_seat(letter: u8, seat: u8, d: &str, fresh: &[u8]) -> String {
+    let head = format!(
+        "seed letter {} at seat @{seat} is already used by card {d} given to this run: a letter is never reused within a chain while its plates are kept.",
+        letter_char(letter)
+    );
+    if fresh.is_empty() {
+        return format!(
+            "{head} No letter is left for seat @{seat}: the other new seeds of this run take the last free ones.{AT17_WAY_OUT}"
+        );
+    }
     format!(
-        "seed letter {} at seat @{seat} is already used by card {d} given to this run: a letter is never reused within a chain while its plates are kept. Make a new seed at a free letter. {}",
-        letter_char(letter),
+        "{head} Make a new seed at a free letter. {}",
         at16_list(fresh)
     )
 }
@@ -616,6 +624,139 @@ pub fn replace_no_seat(seat: u32) -> String {
 /// A `--replace` seat given twice (spec §5d L20671-20672), usage.
 pub fn replace_twice(seat: u32) -> String {
     format!("`--replace @{seat}` is given twice")
+}
+
+/// Errata E165: `export` given a successor `d` without the card `p` it
+/// replaced (digests).
+pub fn export_replaced_not_given(d: &str, p: &str) -> String {
+    format!(
+        "card {d} replaced card {p}, which was not given: this run does not look for coins still on card {p} or on an addendum of it. If you have card {p}, run this again with it, each addendum of it and each card it replaced, each with `--card`, and their mk1 plates in `--keys`"
+    )
+}
+
+/// Errata E164: under an addendum's (0, 0) md1 card, `c` and `d` its first
+/// wallet's address chains.
+pub fn md1_00_addendum(c: u32, d: u32) -> String {
+    format!(
+        "this md1 card is this addendum's wallet (0, 0) alone, on address chains {c} and {d}. The --tie of this addendum's key plates is not this md1 card's, so `md` refuses those plates beside it unless given `--accept-tie-mismatch`: check the plates first with `mr verify` and the mr1 card"
+    )
+}
+
+/// Errata E164: an addendum whose first wallet no md1 card holds.
+pub fn md1_00_none(c: u32, d: u32) -> String {
+    format!(
+        "(0, 0) md1 card: none. This addendum's wallet (0, 0) is on address chains {c} and {d}, and an md1 card holds an UNSPENDABLE(liana) key only on chains 0 and 1: keep the mr1 card, which no md1 card can stand in for"
+    )
+}
+
+/// Errata E164: `verify --against` on an addendum given an md1 card of its
+/// template on chains 0 and 1: its base card's own, where the two have one
+/// template, or the addendum's as `mr` printed it before. `has_md1`: whether
+/// the addendum has an md1 card at all.
+pub fn against_old_addendum_md1(c: u32, d: u32, has_md1: bool) -> String {
+    let next = if has_md1 {
+        "`mr decode` of this addendum prints its right md1 card"
+    } else {
+        "No md1 card holds this addendum's wallet (0, 0): use the mr1 card"
+    };
+    format!(
+        "member (0, 0) does not match the md1 card: this addendum's wallet (0, 0) is on address chains {c} and {d}, and the md1 card's is on chains 0 and 1. Either it is the (0, 0) md1 card of the card this addendum was added to (`mr decode` of that card then prints it, and it is good), or an earlier `mr` printed it for this addendum. In the second case take no address from that md1 card: `mr export` does not find coins sent there. If any were sent, keep that md1 card: `md descriptor` with its strings and the key plates of its seats in `--from-mk1` (and `--accept-tie-mismatch` if it says they name another wallet) prints the descriptor that finds them, and this set's seeds spend them. {next}"
+    )
+}
+
+/// Errata E164: `verify --against` on an addendum that has no md1 card.
+pub fn against_no_md1(c: u32, d: u32) -> String {
+    format!(
+        "`--against`: this addendum's wallet (0, 0) is on address chains {c} and {d}, and no md1 card holds an UNSPENDABLE(liana) key there, so no md1 card can match it"
+    )
+}
+
+/// Errata E163: a seed that `--replace` takes off the seats `replaced` (its
+/// letter `letter`) still fills `kept` (seats not in `--replace`) and `same`
+/// (seats in `--replace` whose new key is the same seed's) on the new card,
+/// and no `--accept-kept-seed` names them. `kept` and `same` ascending, not
+/// both empty.
+pub fn kept_seed(letter: u8, replaced: &[u8], kept: &[u8], same: &[u8]) -> String {
+    let l = letter_char(letter);
+    let flags = |flag: &str, seats: &[u8]| {
+        let v: Vec<String> = seats.iter().map(|i| format!("{flag} @{i}")).collect();
+        format!("`{}`", v.join(" "))
+    };
+    let mut still: Vec<u8> = kept.iter().chain(same).copied().collect();
+    still.sort_unstable();
+    let mut way: Vec<String> = Vec::new();
+    if !kept.is_empty() {
+        way.push(format!("add {}", flags("--replace", kept)));
+    }
+    way.push(format!(
+        "name a new seed for {} (`--word1 @{}=WORD1` with the new seed's first word, or the new seed in `--seeds`; if you give `--seat-map`, put {} at {} there)",
+        seats_phrase(&still),
+        still[0],
+        if still.len() == 1 {
+            "the new seed's letter"
+        } else {
+            "the new seeds' letters"
+        },
+        seats_phrase(&still)
+    ));
+    format!(
+        "{} takes seed {l} off {}, but seed {l} still fills {} on the new card: whoever has seed {l} can still sign there. If seed {l} was lost, stolen or seen by someone else, or its holder leaves this set, {}. Only if seed {l} is safe and is meant to stay there, add {}",
+        flags("--replace", replaced),
+        seats_phrase(replaced),
+        seats_phrase(&still),
+        way.join(" and "),
+        flags("--accept-kept-seed", &still)
+    )
+}
+
+/// Errata E163: a room successor drops the seats `dropped`, which `--replace`
+/// names and seed `c.parent` filled, and keeps the hot seat `h`, whose child
+/// is that seed's (or gets another child of it). `c` is H-N's with
+/// `new_parent` "LETTER"; `free_list` is AT16's list form.
+pub fn dropped_hot_parent(h: u8, dropped: &[u8], c: &HotClauseIn, free_list: &str) -> String {
+    let p = c.parent;
+    let flags: Vec<String> = dropped.iter().map(|i| format!("--replace @{i}")).collect();
+    let flags = flags.join(" ");
+    let seats = seats_phrase(dropped);
+    format!(
+        "`{flags}` takes seed {p} off {seats}, but seed {p} is the parent of the hot seat's child at seat @{h}: whoever has seed {p} can still sign there. If seed {p} was lost, stolen or seen by someone else, or its holder leaves this set, make a new parent seed at a free letter (below), list it in your creator role, and give `--replace @{h}` and `{}`, LETTER its letter, {}. Only if seed {p} is safe, leave `{flags}` out: this successor drops {seats}, so there is nothing to replace there\n{free_list}",
+        hot_flags(c),
+        source_line(c)
+    )
+}
+
+/// Errata E163: `--accept-kept-seed` let seed `letter` stay at `seats`.
+pub fn kept_seed_accepted(letter: u8, seats: &[u8]) -> String {
+    let l = letter_char(letter);
+    format!(
+        "warning: seed {l} still fills {} on the new card (`--accept-kept-seed`): whoever has seed {l} can still sign there",
+        seats_phrase(seats)
+    )
+}
+
+/// Errata E163: seat `seat` keeps a seed of a replaced seed's letter whose
+/// fingerprint differs.
+pub fn kept_letter_other_seed(letter: u8, seat: u8) -> String {
+    let l = letter_char(letter);
+    format!(
+        "warning: seat @{seat} holds a seed of letter {l} too, another one by its fingerprint. If it is the same words with another passphrase, whoever has the words of the seed you replace needs at most that passphrase to sign there: then replace seat @{seat} with a new seed too (`--replace @{seat}`)"
+    )
+}
+
+/// Errata E163: an `--accept-kept-seed` seat that keeps no replaced seed.
+pub fn kept_seed_unneeded(seat: u32) -> String {
+    format!(
+        "warning: `--accept-kept-seed @{seat}`: seat @{seat} keeps no seed that `--replace` takes off another seat; the flag changes nothing"
+    )
+}
+
+/// "seat @2" or "seats @2 and @3".
+fn seats_phrase(seats: &[u8]) -> String {
+    format!(
+        "seat{} {}",
+        if seats.len() == 1 { "" } else { "s" },
+        seats_list(seats)
+    )
 }
 
 /// One entry of the chain-run no-key list (spec §5d L20707-20713): "@\<i\>
@@ -1033,6 +1174,16 @@ pub enum At82Reason {
 /// \<len\> as given, \<Y\> the letter \<reason\> names, \<len'\> the given length
 /// in the first two forms and the entry's in the third.
 pub fn at82(x: char, given_len: u32, h: u8, reason: &At82Reason) -> String {
+    // Errata E163: the first and third forms send back to the old parent.
+    let instead = match reason {
+        At82Reason::ParentKept { parent, p_seat } => format!(
+            "; if seed {parent} was lost, stolen or seen by someone else, add `--replace @{p_seat}` with a new seed for it instead (if you give `--seat-map`, put the new seed's letter at seat @{p_seat} there), and name that seed in `--hot-child`"
+        ),
+        At82Reason::ParentReplaced { .. } => String::new(),
+        At82Reason::SameChild { parent, .. } => format!(
+            "; to give the hot seat a new child instead (always, when the hot device was lost or stolen), add `--replace @{h}`. If seed {parent} was lost, stolen or seen by someone else, `--hot-child` must also name another seed than {parent}, and every other seat that seed {parent} fills needs `--replace` and a new seed too"
+        ),
+    };
     let (text, y, len2) = match reason {
         At82Reason::ParentKept { parent, p_seat } => (
             format!("a child of {parent}, its parent, which seat @{p_seat} keeps"),
@@ -1057,7 +1208,7 @@ pub fn at82(x: char, given_len: u32, h: u8, reason: &At82Reason) -> String {
         ),
     };
     format!(
-        "`--hot-child {x}:{given_len}`: seat @{h}'s hot child on this card is {text}: give `--hot-child {y}:{len2}`"
+        "`--hot-child {x}:{given_len}`: seat @{h}'s hot child on this card is {text}: give `--hot-child {y}:{len2}`{instead}"
     )
 }
 
@@ -1223,6 +1374,81 @@ pub fn at6_handout(d: &str, live: &str) -> String {
     format!(
         "card {d} is retired: successor {live} replaces it; take addresses from the successor (`--kits-updated {live}`)"
     )
+}
+
+/// `current` on a replaced card, in place of the migration line (spec §7a
+/// *Migrate on spend*).
+pub fn current_retired(d: &str, live: &str) -> String {
+    format!(
+        "card {d} is retired: successor {live} replaces it. When you move funds from here, send them to an address that `mr address` gives on card {live} (with `--kits-updated {live}`). A shape that card {live} carries over has the same addresses there, and its funds may stay. Only while some kit does not have card {live} yet does a routine migration stay inside this card's set (step 5 of that card's order): for that one run this without card {live}"
+    )
+}
+
+/// `member --for-spend` on a replaced card, in place of "migrate on spend"
+/// (spec §7a), except for an heir who spends after the owner.
+pub fn for_spend_retired(d: &str, live: &str) -> String {
+    format!(
+        "card {d} is retired: successor {live} replaces it. In step (3), \"the address `mr address` gave\" is one that it gave on card {live}, never one of this card (only while some kit does not have card {live} yet does a routine migration stay inside this card's set, as step 5 of that card's order says); an heir who spends after the owner sends to a wallet of their own. If a seed of this card may be in other hands, follow `mr procedure a-seed-plate-or-signer-is-stolen` step 3 instead"
+    )
+}
+
+/// The digests of a replaced positional card and of the live base card that
+/// replaces it; `None` when the first card is live.
+pub fn retired_pair(
+    ch: &crate::chain::Chain,
+    cards: &[crate::card::Card],
+) -> Option<(String, String)> {
+    ch.is_retired(0)
+        .then(|| ch.live_base_of(0))
+        .flatten()
+        .map(|l| (cards[0].digest().to_hex(), cards[l].digest().to_hex()))
+}
+
+/// A carried shape that the cards given let the owner use at later epochs
+/// than the new card's default scan reaches (spec §5d *Reports*).
+pub fn carried_epochs(k: usize, id: &str, old: u64, new: u64) -> String {
+    let (o, n) = (
+        crate::tip::fmt_int(i128::from(old)),
+        crate::tip::fmt_int(i128::from(new)),
+    );
+    format!(
+        "shape {k} (id {id}): with the old cards an address could be taken up to epoch {o}, but today `mr export` with this card alone scans only epochs 0 … {n} of it. If an address past epoch {n} was ever used, write into every kit, beside this card's lines: run `mr export` as those lines say, and then once more with `--epochs 0..{old}` in place of `--height` and `--time`; the coins of both runs count"
+    )
+}
+
+/// `upgrade --room` on an md1 that keys some of its seats only (spec §7
+/// `upgrade`).
+pub fn room_partly_keyed(keyed: &[u8], unkeyed: &[u8]) -> String {
+    let k = seats_and(keyed);
+    let u = seats_and(unkeyed);
+    let (it, its) = if unkeyed.len() == 1 {
+        ("that seat", "that seat's key")
+    } else {
+        ("those seats", "each of those seats' keys")
+    };
+    format!(
+        "`--room`: the md1 card has the key of {k} but not of {u}, so no later addendum of this set can use {u}: `create --addendum-to` refuses it. It can use {k} and new seats. To use {it} later too, make the md1 card again with {its} (`md encode` with one more `--key @i=XPUB` for each) and run `upgrade` with that one, before you engrave this card"
+    )
+}
+
+/// An addendum's shape uses a seat of the chain that a partly keyed card has
+/// no key for (spec §5d, chain-wide check 6 would fail).
+pub fn addendum_seat_not_keyed(seats: &[u8], keyed: &[u8], d: &str) -> String {
+    let u = seats_and(seats);
+    let have = if keyed.is_empty() {
+        String::new()
+    } else {
+        format!("{} and ", seats_and(keyed))
+    };
+    format!(
+        "{u}: card {d} carries the keys of some of its seats only, and none for {u}, so no addendum of this set can use {u}. Use only {have}new seats, or make a room successor (`mr create --supersedes` with `--room`): an addendum of that card can use every seat"
+    )
+}
+
+/// "seat @1", "seat @1 and seat @2".
+fn seats_and(v: &[u8]) -> String {
+    let v: Vec<String> = v.iter().map(|i| format!("seat @{i}")).collect();
+    crate::seeds::and_list(&v)
 }
 
 /// `current`'s later-card line (spec §5d, L21380-21383), on stderr after
@@ -1402,7 +1628,7 @@ pub fn at53(network: Network, helper: bool) -> String {
         (
             " --seeds -",
             " (at its seeds prompt, THEIR_SEEDS)",
-            "THEIR_SEEDS your seeds, each its words or its ms1 plate on one line: those this kit holds and any new seed of yours, or hot child's ms1 plate, that came with the new card, ",
+            "THEIR_SEEDS your seeds, each its words or its ms1 plate on one line: those this kit holds and any new seed of yours, or hot child's ms1 plate, that came with the new card, a seed with a passphrase adds `--passphrase-stdin N`, N its position among the seeds typed, and its passphrase on the line after the empty line that ends the seeds, ",
         )
     };
     format!(
@@ -1429,7 +1655,7 @@ pub fn addendum_check_line(network: Network, record: bool) -> String {
         ("", "")
     };
     format!(
-        "your check: `mr verify MR1_CARD --card CHAIN_CARD --network {network} --seeds - --keys THEIR_KIT_MK1_PLATES {rec_arg}THEIR_KIT_SEAT_CHECKS` (at its seeds prompt, THEIR_OWN_SEED), with every other card of this set in this kit as `--card` (one `--card CHAIN_CARD` each), MR1_CARD being this card's strings, CHAIN_CARD another card's strings (one quoted value each; a chunked card's strings together), THEIR_OWN_SEED your seed's words or its ms1 plate, THEIR_KIT_MK1_PLATES this kit's mk1 plates (one quoted value each){rec_gloss} and THEIR_KIT_SEAT_CHECKS the `--seat-check` arguments this kit's notes give, each with its flag. {NEW_SEAT_PLATES}"
+        "your check: `mr verify MR1_CARD --card CHAIN_CARD --network {network} --seeds - --keys THEIR_KIT_MK1_PLATES {rec_arg}THEIR_KIT_SEAT_CHECKS` (at its seeds prompt, THEIR_OWN_SEED), with every other card of this set in this kit as `--card` (one `--card CHAIN_CARD` each), MR1_CARD being this card's strings, CHAIN_CARD another card's strings (one quoted value each; a chunked card's strings together), THEIR_OWN_SEED your seed's words or its ms1 plate, THEIR_KIT_MK1_PLATES this kit's mk1 plates (one quoted value each){rec_gloss} and THEIR_KIT_SEAT_CHECKS the `--seat-check` arguments this kit's notes give, each with its flag; a seed with a passphrase adds `--passphrase-stdin N`, N its position among the seeds typed, and its passphrase on the line after the empty line that ends the seeds. {NEW_SEAT_PLATES}"
     )
 }
 
@@ -1722,7 +1948,7 @@ pub(crate) fn at29_for_roots(
     let plate = plate.as_deref().unwrap_or("root plate");
     let l = letter_char(letter);
     format!(
-        "seat @{seat} (letter {l}) is root-made and on no signer of yours: get its key at {path} in one of two ways: take the {plate} out, run `mr child --network {network} --letters {l}`, load the words on a signer at this sitting with the passphrase that seed was given when it was made, or with none if it was given none, export the key, and wipe that signer; or ask its holder to export it from their own plate"
+        "seat @{seat} (letter {l}) is root-made and on no signer of yours: get its key at {path} in one of two ways: take the {plate} out, run `mr child --network {network} --letters {l}`, load the words on a new or empty signer, or on one whose every other seed is written down elsewhere, at this sitting with the passphrase that seed was given when it was made, or with none if it was given none, export the key, and wipe that signer; or ask its holder to export it from their own plate"
     )
 }
 
@@ -2711,7 +2937,7 @@ pub const AT47_FILE_CLAUSE: &str = ", <file> holding every shape of this set's c
 /// applied to AT47), with its leading space. It differs from J2's
 /// [`CONSENT_CLAUSE`]: no refused run, and the successor checks its shapes
 /// at its own tip.
-pub const AT47_CONSENT_CLAUSE: &str = " (… stands for what the run needs beside these: `--height H --time T`, the tip; `--keys @i=KEY` for each seat that stays, its mk1 plate or its exported key (with `--room`, only its key exported at the new round's path); one `--role` for each person, as the re-mint sheet of your kit notes lists them; `--no-other-cards-on-these-paths`, or `--sibling CARD` for each other card on these origin paths; and every consent flag, such as `--hot-cold-seed`, that a card of this set was made with, as its kit notes list them. The successor checks its shapes at its own tip, so it may still refuse, naming a flag and why, before anything is made: add the flag if you accept it, and run the command again)";
+pub const AT47_CONSENT_CLAUSE: &str = " (… stands for what the run needs beside these: `--height H --time T`, the tip; `--keys @i=KEY` for each seat that stays, its mk1 plate or its exported key (with `--room`, only its key exported at the new round's path); one `--role` for each person, as the re-mint sheet of your kit notes lists them, with each replaced seat's new letter in place of its old one; `--no-other-cards-on-these-paths`, or `--sibling CARD` for each other card on these origin paths; and every consent flag, such as `--hot-cold-seed`, that a card of this set was made with, as its kit notes list them. The successor checks its shapes at its own tip, so it may still refuse, naming a flag and why, before anything is made: add the flag if you accept it, and run the command again)";
 
 /// AT47's line 8 (spec §5f *AT47*, line 8; *The command's parts in
 /// AT47*): [`AT47_RUN_KEYS`] when part 4 prints (`c.replaced` not empty),

@@ -77,6 +77,57 @@ fn plan_cards(plan: &str) -> Vec<usize> {
     cards
 }
 
+/// The reason for a steel plate's ms1 string that does not read as a seed (E-SIT-87).
+const STEEL_UNREAD: &str = "the ms1 string does not read as a 12- or 24-word seed: a character is mistyped or mis-cut, or this is no plate of this sitting";
+
+/// E-SIT-87: what to do with the plates cut before the one of `label` that was checked.
+pub(super) fn destroy_others(label: &str) -> String {
+    format!(
+        "Keep the plate you just typed: {label} is checked. Now destroy every other steel plate cut for it in this sitting (grind or cut through every character), and no plate of another seed or another sitting."
+    )
+}
+
+/// E-SIT-96: the same where the holder may have cut a second plate before the read-back.
+pub(super) fn destroy_spares(label: &str) -> String {
+    format!(
+        "If more than one steel plate was cut for {label} in this sitting, keep the one you just typed and destroy the others (grind or cut through every character). Destroy no plate of another seed or another sitting."
+    )
+}
+
+/// E-SIT-96: what of a paper the read-back read (`qr`: a CompactSeedQR), and what to trust.
+fn one_form_line(typed: &str, n: usize, qr: bool) -> String {
+    let bare: Zeroizing<String> = Zeroizing::new(typed.split_whitespace().collect());
+    if qr {
+        format!(
+            "This read a CompactSeedQR. The {n} words and the ms1 string on the same paper were not read: if they ever fail, use the code."
+        )
+    } else if mr_codec::seeds::is_ms1(&bare) {
+        format!(
+            "This read its ms1 string. Its {n} words on the same paper, if you wrote them too, were not read: if they ever fail, use the ms1 string."
+        )
+    } else {
+        format!(
+            "This read its {n} words. Its ms1 string on the same paper, if you wrote it too, was not read: if it ever fails, use the words."
+        )
+    }
+}
+
+/// What was typed or scanned from a steel plate, in small letters, its spaces and line ends dropped: the plate's ms1
+/// string (E-SIT-87). `Err`: why it is none; words get ST-SH-09, whatever their number.
+pub(super) fn steel_ms1(typed: &str) -> Result<Zeroizing<String>, String> {
+    let mut ms1 = Zeroizing::new(typed.split_whitespace().collect::<String>());
+    ms1.make_ascii_lowercase();
+    if mr_codec::seeds::is_ms1(&ms1) {
+        return Ok(ms1);
+    }
+    let letters = ms1.bytes().all(|b| b.is_ascii_alphabetic());
+    Err(if letters && typed.split_whitespace().nth(1).is_some() {
+        crate::sealed_io::ST_SH_09.to_owned()
+    } else {
+        "the steel plate's string begins with ms1, and this does not".to_owned()
+    })
+}
+
 impl Session<'_, '_> {
     /// `(name, role)` of each holder the finalizer reported, in kit order.
     fn r2_holders(&self) -> Vec<(String, String)> {
@@ -459,7 +510,8 @@ impl Session<'_, '_> {
         }
     }
 
-    /// SI-7d and SI-MM for the secret item on plate `i`: shown (paper), read back at once.
+    /// SI-7d and SI-MM for the secret item on plate `i`: shown (paper), read back at once. On steel
+    /// (SI-7e, E-SIT-87) only the ms1 string the plate holds is taken, never the seed's words.
     pub(super) fn r2_copy_secret(&mut self, i: usize, steel: bool, other: Option<&str>) -> R<Copy> {
         let (verb, again) = if steel {
             ("engraved", "engrave it again")
@@ -467,6 +519,8 @@ impl Session<'_, '_> {
             ("written", "write it again")
         };
         let show = !steel;
+        // E-SIT-87: whether this plate was cut again, so that one still holding the seed is left.
+        let mut cut_again = false;
         'show: loop {
             if show {
                 self.r2_paper_show = true;
@@ -499,11 +553,21 @@ impl Session<'_, '_> {
                 } else {
                     self.plate_label(i)
                 };
-                self.ui.named(&name, &format!(
-                    "check {label}: type it from the {medium}, not from memory: either its {n} words or its ms1 string (one of the two, not both), then an empty line. {}",
-                    self.next_asked(i)
-                ));
-                {
+                self.ui.named(&name, &if steel {
+                    format!(
+                        "check {label}: type it from the steel itself, not from your paper copy or from memory: its ms1 string (spaces and capitals do not matter), then an empty line. The steel holds no words. {}",
+                        self.next_asked(i)
+                    )
+                } else {
+                    format!(
+                        "check {label}: type it from the {medium}, not from memory: either its {n} words or its ms1 string (one of the two, not both), then an empty line. {}",
+                        self.next_asked(i)
+                    )
+                });
+                if steel {
+                    // Practice fills in nothing here, as on every screen of the steel plates.
+                    self.hint(crate::practice_ui::Hint::Steel);
+                } else {
                     let k = self.plates[i].key;
                     let pl = self.pr_label(k);
                     let w = Seed::from_entropy(SeedLanguage::English, &self.made[k].entropy, "")
@@ -516,11 +580,24 @@ impl Session<'_, '_> {
                 }
                 // W6 (SI-7d "the scan-or-type prompt ... kept", E-SIT-65): the seed form in the TUI.
                 self.plate_seed_form(i, steel);
-                let typed = self.read_block_with(true)?;
+                // The steel holds the ms1 string alone (E-SIT-87): no CompactSeedQR is read there.
+                let typed = self.read_block_with(!steel)?;
+                let qr = self.qr_read;
                 let want = self.made[self.plates[i].key].entropy.len();
-                let outcome = match crate::brought::parse(&typed) {
-                    Err(r) => Outcome::Refused(r.plate_reason(if want == 16 { 12 } else { 24 })),
-                    Ok(e) if e.len() != want && self.other_plate(i, &e).is_none() => {
+                let n_words = if want == 16 { 12 } else { 24 };
+                let read = if steel {
+                    steel_ms1(&typed).and_then(|t| {
+                        crate::brought::parse(&t).map_err(|r| match r {
+                            crate::brought::Refusal::Ms1 => STEEL_UNREAD.to_owned(),
+                            r => r.plate_reason(n_words),
+                        })
+                    })
+                } else {
+                    crate::brought::parse(&typed).map_err(|r| r.plate_reason(n_words))
+                };
+                let outcome = match read {
+                    Err(r) => Outcome::Refused(r),
+                    Ok(e) if !steel && e.len() != want && self.other_plate(i, &e).is_none() => {
                         Outcome::Refused(format!(
                             "it has {} words; this plate has {}",
                             if e.len() == 16 { 12 } else { 24 },
@@ -530,6 +607,7 @@ impl Session<'_, '_> {
                     Ok(e) => {
                         let passes = self.ask_plate_passes(i)?;
                         match self.compare(i, &e, &passes) {
+                            Outcome::NotThisSeed if steel => Outcome::Differs(None),
                             Outcome::NotThisSeed => {
                                 Outcome::Differs(self.first_difference(i, &e, &typed))
                             }
@@ -548,16 +626,24 @@ impl Session<'_, '_> {
                 let scripted = matches!(outcome, Outcome::KeysDiffer(_));
                 match outcome {
                     Outcome::Matches if steel && self.offline.as_ref().is_some_and(|o| o.moh()) => {
-                        // B9c: every steel read-back match names what was checked.
+                        // B9c: every steel read-back match names what was checked, and what to do
+                        // with a plate cut before it.
                         self.plates[i].state = State::Checked;
-                        self.moh_b9c(i, super::moh_backups::Medium::Steel)?;
+                        self.moh_b9c(i, super::moh_backups::Medium::Steel { again: cut_again })?;
                         return Ok(Copy::Made);
                     }
                     Outcome::Matches => {
                         if steel {
                             self.say(&format!("{label} on steel is checked: it matches"));
+                            self.say(&if cut_again {
+                                destroy_others(&label)
+                            } else {
+                                destroy_spares(&label)
+                            });
                         } else {
                             self.say(&format!("{label} is checked: it matches"));
+                            let read = one_form_line(&typed, n, qr);
+                            self.say(&read);
                         }
                         self.plates[i].state = State::Checked;
                         self.hold()?;
@@ -575,6 +661,9 @@ impl Session<'_, '_> {
                     Outcome::Differs(Some(w)) => self.say(&format!(
                         "this is not the seed of {label}: {w}. Type it again from the {medium}; if it fails again, {again}"
                     )),
+                    Outcome::Differs(None) if steel => self.say(&format!(
+                        "this is not the seed of {label}: the ms1 string read is a whole, valid seed, but another one. So the plate you typed is a good backup of another seed, not a mis-cut plate: keep it. Find {label}, the plate cut in this sitting, and type that one"
+                    )),
                     Outcome::Differs(None) => self.say(&format!(
                         "this is not the seed of {label}: the ms1 or CompactSeedQR read is a whole, valid seed, but another one. Check that this backup is {label} and not another seed's; if it is, {again}"
                     )),
@@ -591,7 +680,12 @@ impl Session<'_, '_> {
                     'a' => continue 'check,
                     'e' => {
                         if steel {
-                            self.show_plate(i)?;
+                            // E-SIT-87: the plate is cut again, never written from the screen.
+                            self.say(&format!(
+                                "cut {label} again: on the SeedHammer open Sealed Payload again, type the plates password, skip to this plate and cut it on a new plate. The plate cut for it before in this sitting still holds the seed: once the new plate is checked, destroy that one (grind or cut through every character), and no plate of another seed or another sitting. Press Enter here once the new plate is cut."
+                            ));
+                            self.ask()?;
+                            cut_again = true;
                             continue 'check;
                         }
                         continue 'show;
@@ -870,6 +964,11 @@ impl Session<'_, '_> {
 
     /// SI-7e's read-back of a written payload: each plate typed back from the steel.
     pub(super) fn r2_steel_readback(&mut self, payload: &[usize]) -> R<()> {
+        // E-SIT-87: in the TUI the cutting instructions stay until the plates are cut.
+        if self.ui.is_tui() {
+            self.say("Wait here until every plate listed above is cut; mr-sitting then asks for each one.");
+            self.hold()?;
+        }
         let m = payload.len();
         for (n, &i) in payload.iter().enumerate() {
             let label = self.steel_label(i);
@@ -891,6 +990,11 @@ impl Session<'_, '_> {
                         if let Some(k) = self.r2_item_of(i) {
                             self.r2_mark(k, "paper");
                         }
+                        // E-SIT-87: what was cut before `f` may still hold the seed.
+                        self.say(&format!(
+                            "{label} has no steel copy. Now destroy every steel plate cut for it in this sitting (grind or cut through every character), and no plate of another seed or another sitting."
+                        ));
+                        self.hold()?;
                     }
                 }
             }

@@ -1091,3 +1091,155 @@ fn sit_refusal_has_no_control_characters() {
         )
     );
 }
+
+/// A finalizer that is ready and refuses every wallet with `why`.
+pub fn refusing(why: &str) -> String {
+    format!(
+        "#!/bin/sh\nif /bin/cat | /bin/grep -q '\"handback\":null'; then echo '\"ready\"'; else echo '{why}' >&2; exit 2; fi\n"
+    )
+}
+
+/// `sit` on a pty with `seam`'s finalizer, which stops at the trial: exit 8, no question was
+/// asked and no note or folder was made. What it said.
+pub fn trial_stops(seam: &common::Seam, approval: &std::path::Path, rt: &RuntimeDir) -> String {
+    let hb = rt.0.join("hb");
+    let mut p = common::Pty::start(
+        &seam.bin(),
+        &["sit", "--plan", s(approval), "--hand-back", s(&hb)],
+        &Opts::wrapped(&rt.0),
+    );
+    let code = p.finish();
+    let said = String::from_utf8_lossy(p.bytes()).replace("\r\n", "\n");
+    assert_eq!(code, 8, "{said}");
+    for later in [
+        "Earlier sitting",
+        "this sitting makes or reads",
+        "\u{1b}[?1049h",
+    ] {
+        assert!(!said.contains(later), "{later:?} in {said}");
+    }
+    assert!(!hb.exists());
+    assert!(!common::approval_marker(approval, &rt.0.join("state")).exists());
+    assert!(!rt.0.join("state/refugium/sittings").exists());
+    said
+}
+
+/// E-SIT-91: a wallet that the finalizer refuses is refused before the sitting begins.
+#[test]
+fn ms_trial_refused_wallet_starts_nothing() {
+    let rt = RuntimeDir::new();
+    let approval = common::approval_fixture("plan-c.txt", &rt.0);
+    let seam = common::seam();
+    let finalizer = seam.dir().join("mr-finalize-sitting");
+    let text = |why: &str, option: &str| {
+        format!(
+            "mr-sitting: this approval cannot be made into a wallet, so the sitting does not start. No seed was made and nothing was written. mr-sitting first tries the approval with seeds made up for the test, and mr-finalize-sitting refused:\n{why}\n{option}Change the wallet in Refugium Wallet, approve it again, and run mr-sitting sit with the new approval.\n"
+        )
+    };
+    let why = "mr: this wallet is refused; override: --accept-grown-cosigner";
+    std::fs::write(&finalizer, refusing(why)).unwrap();
+    let said = trial_stops(&seam, &approval, &rt);
+    let option = "An option with -- that this text names cannot be given here. ";
+    assert!(said.contains(&text(why, option)), "{said}");
+    // A reason that names no option.
+    let why = "mr: this wallet is refused";
+    std::fs::write(&finalizer, refusing(why)).unwrap();
+    let said = trial_stops(&seam, &approval, &rt);
+    assert!(said.contains(&text(why, "")), "{said}");
+}
+
+/// E-SIT-91: Ctrl-C while the approval is tried is the stop, not a finalizer that failed.
+#[test]
+fn ms_ctrl_c_in_the_trial_is_the_stop() {
+    let rt = RuntimeDir::new();
+    let approval = common::approval_fixture("plan-c.txt", &rt.0);
+    let seam = common::seam();
+    let tried = rt.0.join("tried");
+    let script = format!(
+        "#!/bin/sh\ntrap 'echo signalled >> {0}' INT\nif /bin/cat | /bin/grep -q '\"handback\":null'; then echo '\"ready\"'; else echo x >> {0}; /bin/sleep 1; echo 'mr: refused' >&2; exit 2; fi\n",
+        s(&tried)
+    );
+    std::fs::write(seam.dir().join("mr-finalize-sitting"), script).unwrap();
+    let hb = rt.0.join("hb");
+    // `setsid -c`: the pty is the controlling terminal, so that its Ctrl-C is a signal to the
+    // programs in its foreground, as in a real one.
+    let mut p = common::Pty::start(
+        std::path::Path::new("setsid"),
+        &[
+            "-c",
+            s(&seam.bin()),
+            "sit",
+            "--plan",
+            s(&approval),
+            "--hand-back",
+            s(&hb),
+        ],
+        &Opts::wrapped(&rt.0),
+    );
+    let start = std::time::Instant::now();
+    while !tried.exists() {
+        assert!(start.elapsed().as_secs() < 30, "no trial");
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    }
+    p.send("\u{3}");
+    let _ = p.finish();
+    let said = String::from_utf8_lossy(p.bytes()).replace("\r\n", "\n");
+    assert_eq!(p.signal(), Some(libc::SIGINT), "{said}");
+    assert!(
+        said.contains("mr-sitting: the sitting stopped before the wallet was finalized: ")
+            && said.contains("close this terminal window now."),
+        "{said}"
+    );
+    for no in ["could not be tried", "cannot be made into a wallet"] {
+        assert!(!said.contains(no), "{said}");
+    }
+    // The finalizer had no signal, and another set of stand-ins is not tried after the stop.
+    assert_eq!(std::fs::read_to_string(&tried).unwrap(), "x\n");
+    assert!(!hb.exists());
+}
+
+fn misfit(why: &str) -> String {
+    format!(
+        "mr-sitting: this mr-sitting and the mr-finalize-sitting beside it do not fit together, so the sitting does not start. No seed was made and nothing was written. {why} mr-finalize-sitting comes with Refugium Wallet: install the releases of the two that are made for each other, then run this command again. If they are already, report this.\n"
+    )
+}
+
+/// E-SIT-91: key plates that this mr-sitting does not make are found before any seed is made.
+#[test]
+fn ms_trial_finds_other_key_plates() {
+    let rt = RuntimeDir::new();
+    let approval = common::approval_fixture("plan-c.txt", &rt.0);
+    let seam = common::seam_with_trial(Box::new(|v| {
+        let core = &mut v["core"]["inventory"];
+        let mut inventory: serde_json::Value =
+            serde_json::from_str(core.as_str().unwrap()).unwrap();
+        let plate = inventory[1]
+            .as_array_mut()
+            .unwrap()
+            .iter_mut()
+            .find(|i| i[2].as_str().unwrap().starts_with("mk1"))
+            .expect("a key plate");
+        let mut value = plate[2].as_str().unwrap().to_owned();
+        let last = if value.ends_with('q') { "p" } else { "q" };
+        value.truncate(value.len() - 1);
+        plate[2] = format!("{value}{last}").into();
+        *core = inventory.to_string().into();
+    }));
+    let said = trial_stops(&seam, &approval, &rt);
+    let why =
+        "The key plates of the wallet made for the test are not plates this mr-sitting makes.";
+    assert!(said.contains(&misfit(why)), "{said}");
+}
+
+/// E-SIT-91: so is an answer about another approval.
+#[test]
+fn ms_trial_finds_other_records() {
+    let rt = RuntimeDir::new();
+    let approval = common::approval_fixture("plan-c.txt", &rt.0);
+    let seam = common::seam_with_trial(Box::new(|v| v["core"]["approval"] = "another".into()));
+    let said = trial_stops(&seam, &approval, &rt);
+    assert!(
+        said.contains(&misfit("Finalized wallet belongs to another approval.")),
+        "{said}"
+    );
+}

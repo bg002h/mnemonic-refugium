@@ -520,7 +520,7 @@ pub(super) fn run(
         if rfp == pfp {
             // A verdict on a well-formed card and record (final review I1): 1.
             return Err(Failure::no(format!(
-                "the record's keys are seed {lc}'s own, not its child's: load child {ct} on the signer before exporting its keys, then mint again and engrave again"
+                "the record's keys are seed {lc}'s own, not its child's: load child {ct} on the signer before exporting its keys, and never in place of a seed that is not backed up, then mint again and engrave again"
             )));
         }
         // A parent given with a passphrase beside a given card whose seat

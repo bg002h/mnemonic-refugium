@@ -232,6 +232,14 @@ pub struct Analysis {
     /// AT47's \<R\>, the replaced seats: `live_compromised` and
     /// `at43_seats`, each once (spec §5f *AT47*, \<R\>).
     pub replaced: BTreeSet<u8>,
+    /// The positional card's hot child: its hot entry, or, on a card with
+    /// no hot seat, the child entry of its bundle list (an addendum's: its
+    /// own base card's, else its live base card's); `None` without one.
+    pub child: Option<HotEntry>,
+    /// The listed wallets of the compromised seeds (spec §5f *Listed
+    /// wallets*, errata E160), each once: of every card given, in the order
+    /// given, each bundle entry in its order, with the card's index.
+    pub listed: Vec<(usize, ListedWallet)>,
 }
 
 /// What step L computes for one card `c` given (spec §5f *What it
@@ -255,6 +263,9 @@ pub struct CardAnalysis {
     /// shape: `None` for a shape that is not compromised, or on which
     /// `T_c` signs no path.
     pub thief_openings: Vec<Option<Opening>>,
+    /// `T_c`'s other openings on each shape at members (0, s), by shape:
+    /// those of [`openings_list_at_most`] after the first (errata E158).
+    pub thief_later: Vec<Vec<Opening>>,
     /// The root-made seats (spec §5f *`--root-letters`*): each cold seat
     /// whose letter is in `--root-letters`, and the hot seat when its
     /// parent's letter is; empty without `--root-letters`.
@@ -271,6 +282,13 @@ pub struct CardAnalysis {
     /// its hot entry names the positional card's hot child and it is not
     /// among the runner's seats on `c`.
     pub gone: BTreeSet<u8>,
+    /// The missing seats (spec §5f *Carriers*, errata E161): each seat but
+    /// the hot seat that a seed whose every named carrier is lost, stolen
+    /// or destroyed fills ([`SeedAnalysis::missing`]), and the hot seat
+    /// when its parent seed is missing or has no carrier left, `hot` is
+    /// named, its hot entry names the positional card's hot child, and it
+    /// is neither gone nor among the runner's seats on `c`.
+    pub missing: BTreeSet<u8>,
     /// Its hot seat and hot entry (spec §3 *Bundle list*); an addendum's
     /// are its live base card's, when that card is given.
     pub hot: Option<Hot>,
@@ -417,6 +435,32 @@ pub struct SeedAnalysis {
     /// **No carrier left**: no plate left, a `signer@` item naming it
     /// given with `--destroyed`, and not `held`.
     pub no_carrier_left: bool,
+    /// **Missing** (spec §5f *Carriers*, errata E161): every plate of it
+    /// and a signer holding it are named, at least one of them plain, and
+    /// it is not `held`: a copy may still turn up, but none is at hand. A
+    /// plain `@` item names no one carrier, so it stands for the plates
+    /// and the signer not named by their own items only when one of them
+    /// is given with `--destroyed`.
+    pub missing: bool,
+}
+
+/// A single-sig wallet a card's bundle list names, of a seed a plain item
+/// names (spec §5f *Listed wallets*, errata E160): whoever holds that seed
+/// spends it with no other key.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ListedWallet {
+    /// A standard account of the seed with this letter: an entry naming the
+    /// letter, or a `held` entry read for it.
+    Account {
+        /// The purpose.
+        purpose: crate::header::Purpose,
+        /// The account number.
+        account: u32,
+        /// The seed's letter.
+        letter: u8,
+    },
+    /// The hot child of a child entry.
+    Child(HotEntry),
 }
 
 /// Computes [`Analysis`] from `input` (spec §5f *What it computes*), once
@@ -554,6 +598,23 @@ pub fn analyse(input: &Input<'_>) -> Analysis {
                         .iter()
                         .any(|j| Some(*j) != hs && runner[c].contains(j))
             });
+            let no_carrier_left = no_plate_left && signer_destroyed && !held;
+            let named_as = |f: &dyn Fn(&Item) -> bool| all_items().any(f);
+            let by_seed = input
+                .plain
+                .iter()
+                .any(|it| matches!(it, Item::Seed(_)) && names(it, &key))
+                && (signer_destroyed
+                    || (root_plate && input.destroyed.contains(&Item::Root))
+                    || input
+                        .destroyed
+                        .iter()
+                        .any(|it| matches!(it, Item::Ms1(_)) && names(it, &key)));
+            let plates_named = by_seed
+                || ((!root_plate || named_as(&|it| *it == Item::Root))
+                    && (!ms1_plate || ms1_named));
+            let signer_named =
+                by_seed || named_as(&|it| matches!(it, Item::Signer(_)) && names(it, &key));
             SeedAnalysis {
                 key,
                 fills,
@@ -565,7 +626,8 @@ pub fn analyse(input: &Input<'_>) -> Analysis {
                 no_plate_left,
                 signer_destroyed,
                 held,
-                no_carrier_left: no_plate_left && signer_destroyed && !held,
+                no_carrier_left,
+                missing: plates_named && signer_named && !held && !no_carrier_left,
             }
         })
         .collect();
@@ -634,21 +696,42 @@ pub fn analyse(input: &Input<'_>) -> Analysis {
                 gone.insert(h.seat);
             }
         }
+        let mut missing = BTreeSet::new();
+        for s in seeds.iter().filter(|s| s.missing) {
+            missing.extend(s.fills[c].iter().copied().filter(|j| {
+                Some(*j) != h.map(|h| h.seat) && !runner[c].contains(j) && !gone.contains(j)
+            }));
+        }
+        if let Some(h) = h {
+            if h.same_child
+                && all_items().any(|it| *it == Item::Hot)
+                && !runner[c].contains(&h.seat)
+                && !gone.contains(&h.seat)
+                && seeds
+                    .iter()
+                    .any(|s| (s.missing || s.no_carrier_left) && s.key.letter == h.entry.parent)
+            {
+                missing.insert(h.seat);
+            }
+        }
         let shape_seats: Vec<BTreeSet<u8>> = (0..card.shape_count())
             .map(|k| shape_seats(card, k))
             .collect();
         let compromised: Vec<usize> = (0..shape_seats.len())
             .filter(|&k| !shape_seats[k].is_disjoint(&thief))
             .collect();
-        let thief_openings: Vec<Option<Opening>> = (0..shape_seats.len())
-            .map(|k| {
-                if compromised.contains(&k) {
-                    openings_at_most(card, k, &thief, At::Zero, input.tip)
-                } else {
-                    None
-                }
-            })
-            .collect();
+        let mut thief_openings: Vec<Option<Opening>> = Vec::new();
+        let mut thief_later: Vec<Vec<Opening>> = Vec::new();
+        for k in 0..shape_seats.len() {
+            let mut list = if compromised.contains(&k) {
+                openings_list_at_most(card, k, &thief, At::Zero, input.tip)
+            } else {
+                Vec::new()
+            }
+            .into_iter();
+            thief_openings.push(list.next());
+            thief_later.push(list.collect());
+        }
         out_cards.push(CardAnalysis {
             copy: false,
             seat_count,
@@ -656,9 +739,11 @@ pub fn analyse(input: &Input<'_>) -> Analysis {
             shape_seats,
             compromised,
             thief_openings,
+            thief_later,
             root_made: root_made[c].clone(),
             runner: runner[c].clone(),
             gone,
+            missing,
             hot: h,
             hot_parent_compromised,
             hot_parent_no_carrier,
@@ -686,9 +771,33 @@ pub fn analyse(input: &Input<'_>) -> Analysis {
         sweep_order.extend(ca.compromised.iter().map(|&k| (c, k)));
     }
     sweep_order.sort_by_key(|&(c, k)| match &out_cards[c].thief_openings[k] {
-        Some(o) => (false, o.wait, o.wait == 0 && o.has_relative(), c, k),
-        None => (true, 0, false, c, k),
+        Some(o) => (false, o.wait, o.relative_seconds(), c, k),
+        None => (true, 0, 0, c, k),
     });
+
+    // The listed wallets of the compromised seeds.
+    let child = positional_child(cards, input.chain);
+    let mut stolen: BTreeSet<u8> = input
+        .plain
+        .iter()
+        .filter_map(|it| seed_key(pos, it.seat_ref()?).map(|k| k.letter))
+        .collect();
+    if input.plain.contains(&Item::Root) {
+        stolen.extend(union.iter().flatten().copied());
+    }
+    let mut listed: Vec<(usize, ListedWallet)> = Vec::new();
+    for (c, card) in cards.iter().enumerate() {
+        if copy[c] {
+            continue;
+        }
+        let entries = card.header.bundle.as_deref().unwrap_or(&[]);
+        let device = child.filter(|_| input.plain.contains(&Item::Hot));
+        for w in listed_wallets(entries, &stolen, device) {
+            if !listed.iter().any(|(_, x)| *x == w) {
+                listed.push((c, w));
+            }
+        }
+    }
 
     // The live chain.
     let live_base = input.chain.live_base_of(0);
@@ -737,6 +846,175 @@ pub fn analyse(input: &Input<'_>) -> Analysis {
         live_gone,
         at43_seats,
         replaced,
+        child,
+        listed,
+    }
+}
+
+/// The wallets the bundle entries `entries` name that whoever holds a seed
+/// of a letter in `stolen`, or the hot device holding the child `device`,
+/// spends with no other key (spec §5f *Listed wallets*), in the list's
+/// order.
+pub fn listed_wallets(
+    entries: &[crate::header::BundleEntry],
+    stolen: &BTreeSet<u8>,
+    device: Option<HotEntry>,
+) -> Vec<ListedWallet> {
+    use crate::header::{AccountSeed, BundleEntry};
+    let same = |a: &HotEntry, b: &HotEntry| {
+        a.parent == b.parent && a.length == b.length && a.index == b.index
+    };
+    let mut out = Vec::new();
+    for e in entries {
+        let BundleEntry::Account {
+            seed,
+            purpose,
+            account,
+        } = e
+        else {
+            continue;
+        };
+        let of = |letter: u8| ListedWallet::Account {
+            purpose: *purpose,
+            account: *account,
+            letter,
+        };
+        match seed {
+            AccountSeed::Held => out.extend(stolen.iter().map(|l| of(*l))),
+            AccountSeed::Letter {
+                letter,
+                child: None,
+            } => out.extend(stolen.contains(letter).then(|| of(*letter))),
+            AccountSeed::Letter { child: Some(_), .. } => {
+                for h in crate::handout::child_entries(std::slice::from_ref(e)) {
+                    if stolen.contains(&h.parent) || device.is_some_and(|d| same(&d, &h)) {
+                        out.push(ListedWallet::Child(h));
+                    }
+                }
+            }
+        }
+    }
+    out
+}
+
+/// The wallets the cards given list by name of the seed of letter `l`: each
+/// account entry with that letter and each child entry with it as the
+/// parent, each once (AT86 on a letter no seat has, errata E160). A `held`
+/// entry names no letter and is left out.
+pub fn listed_of(cards: &[Card], chain: &Chain, l: u8) -> Vec<ListedWallet> {
+    use crate::header::{AccountSeed, BundleEntry};
+    let mut out: Vec<ListedWallet> = Vec::new();
+    for (c, card) in cards.iter().enumerate() {
+        if chain.dup_of(c).is_some() {
+            continue;
+        }
+        let named: Vec<BundleEntry> = card
+            .header
+            .bundle
+            .iter()
+            .flatten()
+            .filter(|e| {
+                matches!(
+                    e,
+                    BundleEntry::Account {
+                        seed: AccountSeed::Letter { .. },
+                        ..
+                    }
+                )
+            })
+            .copied()
+            .collect();
+        for w in listed_wallets(&named, &BTreeSet::from([l]), None) {
+            if !out.contains(&w) {
+                out.push(w);
+            }
+        }
+    }
+    out
+}
+
+/// What a letter is on a card ([`elsewhere`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Place {
+    /// The letter of cold seat `@<i>`.
+    Cold(u8),
+    /// The letter of hot seat `@<h>`'s child.
+    Hot(u8),
+    /// The letter of hot seat `@<h>`'s parent, which fills no cold seat.
+    HotParent(u8),
+}
+
+/// The first card given with `--card`, in the order given, on which seed
+/// letter `l` fills a seat (or is the hot seat's parent), and what it is
+/// there (spec §5f step 7, AT86, errata E160); a second copy of a card is
+/// passed over.
+pub fn elsewhere(cards: &[Card], chain: &Chain, l: u8) -> Option<(usize, Place)> {
+    (1..cards.len())
+        .filter(|&c| chain.dup_of(c).is_none())
+        .find_map(|c| {
+            let hot = hot_card(cards, chain, c).and_then(|j| {
+                let h = crate::chain::hot_seat(&cards[j])?;
+                let list = cards[j].header.bundle.as_deref().unwrap_or(&[]);
+                Some((h, crate::handout::child_entries(list).first()?.parent))
+            });
+            let h = hot.map(|(h, _)| h);
+            let letters = &cards[c].seat_letters;
+            let seat = |cold: bool| {
+                (0..=u8::MAX)
+                    .zip(letters)
+                    .find(|&(i, &x)| x == l && (Some(i) != h) == cold)
+                    .map(|(i, _)| i)
+            };
+            let place = match (seat(true), seat(false), hot) {
+                (Some(i), _, _) => Place::Cold(i),
+                (_, Some(i), _) => Place::Hot(i),
+                (_, _, Some((h, parent))) if parent == l => Place::HotParent(h),
+                _ => return None,
+            };
+            Some((c, place))
+        })
+}
+
+/// The first card given that replaced a card not given, and that card's
+/// digest (spec §5f step 7, AT86, errata E160).
+pub fn replaced_not_given(cards: &[Card], chain: &Chain) -> Option<(usize, [u8; 8])> {
+    all_replaced_not_given(cards, chain).into_iter().next()
+}
+
+/// Every card given that replaced a card not given, with that card's digest
+/// (`export`'s warning, errata E165); a card given twice counts once.
+pub fn all_replaced_not_given(cards: &[Card], chain: &Chain) -> Vec<(usize, [u8; 8])> {
+    use crate::header::CardLink;
+    (0..cards.len())
+        .filter(|&c| chain.dup_of(c).is_none())
+        .filter_map(|c| match cards[c].header.link {
+            Some(CardLink::Successor { pred_digest, .. }) if chain.link_of(c).is_none() => {
+                Some((c, pred_digest))
+            }
+            _ => None,
+        })
+        .collect()
+}
+
+/// The positional card's hot child: the child entry of its bundle list (at
+/// most one, spec §3 *Bundle list*), whether or not the card has a hot
+/// seat; an addendum's is its own base card's, else its live base card's,
+/// when that card is given.
+pub fn positional_child(cards: &[Card], chain: &Chain) -> Option<HotEntry> {
+    let card = cards.get(hot_card(cards, chain, 0)?)?;
+    crate::handout::child_entries(card.header.bundle.as_deref().unwrap_or(&[]))
+        .into_iter()
+        .next()
+}
+
+/// The card whose bundle list names card `c`'s hot child: `c`, or, for an
+/// addendum (which carries no bundle list, spec §5d), its own base card
+/// ([`own_base_of`]), else its live base card, when that card is given.
+fn hot_card(cards: &[Card], chain: &Chain, c: usize) -> Option<usize> {
+    if cards.get(c)?.header.is_addendum() {
+        own_base_of(cards, c).or_else(|| chain.live_base_of(c))
+    } else {
+        Some(c)
     }
 }
 
@@ -771,14 +1049,14 @@ impl Analysis {
         slot_epochs(input.cards.get(c)?, k, s, input.tip)
     }
 
-    /// The surviving seats of card `c` (AT43): its card seats that are not
-    /// gone.
+    /// The surviving seats of card `c` (AT43): its card seats that are
+    /// neither gone nor missing.
     pub fn survivors(&self, c: usize) -> BTreeSet<u8> {
         let Some(ca) = self.cards.get(c) else {
             return BTreeSet::new();
         };
         (0..ca.seat_count)
-            .filter(|j| !ca.gone.contains(j))
+            .filter(|j| !ca.gone.contains(j) && !ca.missing.contains(j))
             .collect()
     }
 
@@ -921,8 +1199,9 @@ pub struct Opening {
 
 /// The opening on shape `k` of `card` of the card seats `seats`, read at
 /// the members `at` (spec §5f *Paths*): the opening of the path the set
-/// signs with the least wait (ties: a path with no relative lock first,
-/// then the lower slot, then the path's order in `member_key_sets`);
+/// signs with the least wait (ties: the path with the shortest relative
+/// lock, none first, then the lower slot, then the path's order in
+/// `member_key_sets`; [`Opening::order`]);
 /// `None` when it signs no path of the shape (or `k` is past the card's
 /// shapes). Each path's keys and signing sets are read from
 /// `Evaluator::member_key_sets` and mapped to card seats by the shape's
@@ -930,7 +1209,7 @@ pub struct Opening {
 /// (review r4 I-1); a member that is not valid, or that
 /// `member_key_sets` refuses, holds no path.
 pub fn openings(card: &Card, k: usize, seats: &BTreeSet<u8>, at: At, tip: Tip) -> Option<Opening> {
-    openings_with(card, k, seats, at, tip, false)
+    openings_list(card, k, seats, at, tip).into_iter().next()
 }
 
 /// [`openings`] for the thief's keys `T_c` (spec §5f *Paths*; E102, Brian's
@@ -943,6 +1222,36 @@ pub fn openings_at_most(
     at: At,
     tip: Tip,
 ) -> Option<Opening> {
+    openings_list_at_most(card, k, seats, at, tip)
+        .into_iter()
+        .next()
+}
+
+/// Every opening on shape `k` of `card` of the card seats `seats`, read at
+/// the members `at`, that is not later than another one for every deposit
+/// (spec §5f *Paths*, errata E158): of two paths with the same opening the
+/// first in [`Opening::order`], and no path that another one precedes for
+/// every deposit ([`Opening::precedes`]). In [`Opening::order`]; the first
+/// is what [`openings`] gives; empty when the set signs no path.
+pub fn openings_list(
+    card: &Card,
+    k: usize,
+    seats: &BTreeSet<u8>,
+    at: At,
+    tip: Tip,
+) -> Vec<Opening> {
+    openings_with(card, k, seats, at, tip, false)
+}
+
+/// [`openings_list`] for the thief's keys `T_c`, a time lock equal to the
+/// tip's time counted as reached ([`openings_at_most`]).
+pub fn openings_list_at_most(
+    card: &Card,
+    k: usize,
+    seats: &BTreeSet<u8>,
+    at: At,
+    tip: Tip,
+) -> Vec<Opening> {
     openings_with(card, k, seats, at, tip, true)
 }
 
@@ -953,8 +1262,10 @@ fn openings_with(
     at: At,
     tip: Tip,
     at_most: bool,
-) -> Option<Opening> {
-    let shape = card.shape(k).ok()?;
+) -> Vec<Opening> {
+    let Ok(shape) = card.shape(k) else {
+        return Vec::new();
+    };
     let ev = shape.evaluator();
     let map = shape.card_seat_map();
     let members: Vec<(u64, usize)> = match at {
@@ -964,7 +1275,8 @@ fn openings_with(
             .collect(),
         At::Member { e, s } => vec![(e, s)],
     };
-    let mut best: Option<Opening> = None;
+    // One opening per form, the first in `Opening::order`.
+    let mut firsts: Vec<Opening> = Vec::new();
     for (e, s) in members {
         if !ev.member_valid(e, s) {
             continue;
@@ -987,12 +1299,21 @@ fn openings_with(
                 quorum,
                 signers,
             };
-            if best.as_ref().is_none_or(|b| o.order() < b.order()) {
-                best = Some(o);
+            match firsts.iter_mut().find(|f| f.form == o.form) {
+                Some(f) if o.order() < f.order() => *f = o,
+                Some(_) => {}
+                None => firsts.push(o),
             }
         }
     }
-    best
+    firsts.sort_by_key(Opening::order);
+    let kept: Vec<bool> = firsts
+        .iter()
+        .map(|o| !firsts.iter().any(|p| p.form != o.form && p.precedes(o)))
+        .collect();
+    let mut kept = kept.into_iter();
+    firsts.retain(|_| kept.next() == Some(true));
+    firsts
 }
 
 impl Opening {
@@ -1001,15 +1322,63 @@ impl Opening {
         self.wait == 0
     }
 
-    /// Whether it has a relative part.
-    pub fn has_relative(&self) -> bool {
-        matches!(self.form, Form::Relative(_) | Form::Both(_, _))
+    /// Its relative part, `None` when it has none.
+    pub fn relative(&self) -> Option<Rel> {
+        match self.form {
+            Form::Relative(r) | Form::Both(_, r) => Some(r),
+            Form::Now | Form::Absolute(_) => None,
+        }
     }
 
-    /// The order of *Paths*' ties: the least wait, then no relative lock
-    /// first, then the lower slot, then the path's order.
-    fn order(&self) -> (i64, bool, usize, usize) {
-        (self.wait, self.has_relative(), self.slot, self.path_index)
+    /// Its absolute part, `None` when it has none.
+    pub fn absolute(&self) -> Option<Abs> {
+        match self.form {
+            Form::Absolute(a) | Form::Both(a, _) => Some(a),
+            Form::Now | Form::Relative(_) => None,
+        }
+    }
+
+    /// The order of *Paths*' ties (errata E158): the least wait, then the
+    /// shortest relative lock (none first; 600 s a block, 512 s a time
+    /// unit), then the lower slot, then the path's order.
+    pub fn order(&self) -> (i64, i64, usize, usize) {
+        (
+            self.wait,
+            self.relative_seconds(),
+            self.slot,
+            self.path_index,
+        )
+    }
+
+    /// Its relative lock in seconds, 0 when it has none: 600 s a block,
+    /// 512 s a time unit.
+    pub fn relative_seconds(&self) -> i64 {
+        match self.relative() {
+            None => 0,
+            Some(Rel::Blocks(n)) => n * 600,
+            Some(Rel::Time { units, .. }) => units * 512,
+        }
+    }
+
+    /// Whether this opening is at least as early as `other` for every
+    /// deposit (errata E158): its absolute part is none, or on `other`'s
+    /// axis and not later; and its relative part is none, or of `other`'s
+    /// kind and not longer. Parts on two axes, or of two kinds, are not
+    /// compared.
+    pub fn precedes(&self, other: &Opening) -> bool {
+        let abs = match (self.absolute(), other.absolute()) {
+            (None, _) => true,
+            (Some(Abs::Height(a)), Some(Abs::Height(b)))
+            | (Some(Abs::Time(a)), Some(Abs::Time(b))) => a <= b,
+            _ => false,
+        };
+        let rel = match (self.relative(), other.relative()) {
+            (None, _) => true,
+            (Some(Rel::Blocks(a)), Some(Rel::Blocks(b))) => a <= b,
+            (Some(Rel::Time { units: a, .. }), Some(Rel::Time { units: b, .. })) => a <= b,
+            _ => false,
+        };
+        abs && rel
     }
 }
 
@@ -1017,8 +1386,8 @@ impl Opening {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct SlotEpochs {
     /// e_s: the lowest epoch e at which every absolute lock of member (e,
-    /// s) is unreached at the tip, e over the slot's valid members; E_s
-    /// when none has every absolute lock unreached.
+    /// s) that moves with the epoch is unreached at the tip, e over the
+    /// slot's valid members; E_s when none has them all unreached.
     pub e_s: u64,
     /// E_s, the slot's last valid epoch: its valid members are (0, s) …
     /// (E_s, s) (spec §5 *Member (e, s) is valid*).
@@ -1029,15 +1398,16 @@ pub struct SlotEpochs {
 /// the slot has no valid member. A lock is reached as spec §6 *Ranges and
 /// bounds* defines it: a height lock at most `--height`, a time lock below
 /// `--time` (BIP 113), as `member --for-spend` reads it (J3-OPEN-R1 Q3,
-/// option D; E102). Every lock value is
-/// non-decreasing in e (spec §5), so the epochs with every lock unreached
-/// are the ones from e_s on, found by bisection.
+/// option D; E102). A lock the slot's row sets by `open` stays at its
+/// kind's minimum at every epoch and is not asked for (errata E159). Every
+/// lock value is non-decreasing in e (spec §5), so the epochs with every
+/// other lock unreached are the ones from e_s on, found by bisection.
 pub fn slot_epochs(card: &Card, k: usize, s: usize, tip: Tip) -> Option<SlotEpochs> {
     let ev = card.shape(k).ok()?.evaluator();
     let last = ev.last_valid_epoch(s)?;
     let unreached = |e: u64| {
         ev.member(e, s).is_ok_and(|m| {
-            m.locks.iter().all(|l| match l.kind {
+            m.locks.iter().filter(|l| !l.open).all(|l| match l.kind {
                 AbsKind::Height => l.value > tip.height,
                 AbsKind::Time => l.value >= tip.time,
             })
@@ -1201,12 +1571,7 @@ pub fn own_base_of(cards: &[Card], c: usize) -> Option<usize> {
 /// own base card's ([`own_base_of`]), else its live base card's, when that
 /// card is given and the seat is one the addendum has.
 fn hot_of(cards: &[Card], chain: &Chain, c: usize) -> Option<(u8, HotEntry)> {
-    let src = if cards.get(c)?.header.is_addendum() {
-        own_base_of(cards, c).or_else(|| chain.live_base_of(c))?
-    } else {
-        c
-    };
-    let card = cards.get(src)?;
+    let card = cards.get(hot_card(cards, chain, c)?)?;
     let seat = crate::chain::hot_seat(card)?;
     let letter = *card.seat_letters.get(usize::from(seat))?;
     let entry = crate::handout::child_entries(card.header.bundle.as_deref().unwrap_or(&[]))

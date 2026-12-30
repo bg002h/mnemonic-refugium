@@ -787,31 +787,33 @@ fn ms_kit_readback() {
     let changed = String::from_utf8(changed).unwrap();
     // A valid ms1 string of another seed that is not in the steel set.
     let other = mr_codec::root::entropy_plate_string(&[0x77u8; 32]).expect("ms1");
-    // §W6 (FIX_walk_qr3_backups_1212): the r2 read-back is the seed form, which the drive reads as
-    // the plate read-back rule; seed K's paper read-back is its 0th, seed C's steel tries 1 to 4.
-    let at_steel = "type it from the paper";
+    // The steel read-back is the seed form, which the drive reads as the steel read-back rule;
+    // seed C's steel tries are its 0th to 4th.
+    let at_steel = "type it from the steel itself, not from your paper copy or from memory";
     let d = steel_drive(true)
-        .over(at_steel, 1, &[&format!("{changed}\r"), "\r"])
-        .over(at_steel, 2, &[&format!("{other}\r"), "\r"])
-        .over(at_steel, 3, &["abc\r", "\r"])
+        .over(at_steel, 0, &[&format!("{changed}\r"), "\r"])
+        .over(at_steel, 1, &[&format!("{other}\r"), "\r"])
+        .over(at_steel, 2, &["abc\r", "\r"])
+        .over(at_steel, 3, &[&format!("{}\r", common::c_words()), "\r"])
         .over(at_steel, 4, &[&format!("{grouped}\r"), "\r"]);
     let (_rt, r) = steel(&[], &d);
     assert_eq!(r.code, 0, "{r:?}");
     // §W6: the seed form's instruction (ST-SF-09) is the first sign of the read-back in the TUI.
-    let ask = "Use SEED C: DEVICE. Scan its ms1 or CompactSeedQR".to_owned();
+    let ask = "Use SEED C: DEVICE. Type its ms1 string from the steel".to_owned();
     let want: Vec<String> = vec![
         ask.clone(),
         "seed C's plate \"SEED C: DEVICE\" was not read:".to_owned(),
         "type it again (a), make it again (e), make it on paper instead (f), or stop the sitting (q)?"
             .to_owned(),
         "this is not the seed of seed C's plate \"SEED C: DEVICE\":".to_owned(),
-        "seed C's plate \"SEED C: DEVICE\" was not read:".to_owned(),
+        "seed C's plate \"SEED C: DEVICE\" was not read: the steel plate's string begins with ms1"
+            .to_owned(),
+        // The seed's own words, right as they are, are refused: the steel holds none.
+        "seed C's plate \"SEED C: DEVICE\" was not read: those are words: the steel plate holds the ms1 string, not the words; type the ms1 string"
+            .to_owned(),
         "seed C's plate \"SEED C: DEVICE\" on steel is checked: it matches".to_owned(),
     ];
     flat_order(&r, &want);
-    // Words are read on steel too (route 2's prompt takes the words or the ms1 string): no
-    // "those are words" refusal.
-    assert!(!r.err.contains("those are words"), "{r:?}");
     // Another plate's ms1 names the other plate (seed K's, typed for seed C's).
     let k_ms1 =
         mr_codec::root::entropy_plate_string(&common::entropy_of(&common::k_words())).expect("ms1");
@@ -821,7 +823,7 @@ fn ms_kit_readback() {
     assert_eq!(r2.code, 0, "{r2:?}");
     let want2: Vec<String> = vec![
         "steel plates: the SeedHammer can cut \"SEED C: DEVICE\", \"SEED K: DEVICE\" on steel".to_owned(),
-        "Use SEED C: DEVICE. Scan its ms1 or CompactSeedQR".to_owned(),
+        "Use SEED C: DEVICE. Type its ms1 string from the steel".to_owned(),
         "this is seed K's plate \"SEED K: DEVICE\", not seed C's plate \"SEED C: DEVICE\": type seed C's plate \"SEED C: DEVICE\""
             .to_owned(),
         "check seed C's plate \"SEED C: DEVICE\": type it from the steel".to_owned(),
@@ -1958,7 +1960,7 @@ fn ms_r2_st_sh_02_offers_no_none() {
     assert!(!r.err.contains("press Enter, or type none"), "{r:?}");
 }
 
-/// The plates password check (drawn from the fixed 66 flips: words 1 and 5 are asked) refuses a
+/// The plates password check (drawn from the fixed 66 flips: words 1 and 6 are asked) refuses a
 /// right first word with a wrong second and shows the words again.
 #[test]
 fn ms_r2_plates_password_check_refuses_wrong_word() {
@@ -1973,14 +1975,14 @@ fn ms_r2_plates_password_check_refuses_wrong_word() {
         .over(
             "of the plates password, from your paper, on one line:",
             0,
-            &["huge cotton\r"],
+            &["mule nasty\r"],
         );
     let (_rt, r) = steel(&[], &d);
     assert_eq!(r.code, 0, "{r:?}");
     let flat = r.err.split_whitespace().collect::<Vec<_>>().join(" ");
     assert!(
         flat.contains(
-            "those are not words 1 and 5 of the plates password: here are the words again"
+            "those are not words 1 and 6 of the plates password: here are the words again"
         ),
         "{r:?}"
     );

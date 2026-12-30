@@ -1726,9 +1726,8 @@ fn minted(cards: &[c::Made], seat: u8, record: &str) -> Option<String> {
 /// records, as the plates of the cards before it, or as untied plates. A key
 /// of a seed that a card of the chain names, at a new seat of another letter,
 /// makes no card, whatever its plate names; with the right keys the run makes
-/// the card that the records make, asks for the consent only over plates that
-/// name another wallet, and warns of exactly the kits whose printed check is
-/// refused.
+/// the card that the records make, without a consent for the older plates, and
+/// warns of exactly the kits whose printed check is refused.
 fn after_retired_seeds(seed: u64) -> Counts {
     use crate::tie_new_seat::{kit_names, printed, refused, stores, warned};
     let r = &mut Rng(seed);
@@ -1856,19 +1855,12 @@ fn after_retired_seeds(seed: u64) -> Counts {
     let said = warned(&made.stderr);
     let flag = "--accept-tie-mismatch".to_owned();
     for (sort, given) in [("records", &records), ("tied", &tied), ("untied", &plain)] {
-        let (mut o, _) = run(given, &consent);
-        if o.status.code() == Some(1) {
-            // Only plates that name a wallet, none of them a shape's own.
+        let (o, _) = run(given, &consent);
+        // The plates of a card before are of seats that stay, and the cards
+        // declare their fingerprints (errata E175): no consent is asked.
+        if err(&o).contains("which this run makes: plate") {
             assert_eq!(sort, "tied", "{what}\n{}", err(&o));
-            assert!(
-                err(&o).contains("key plates of another wallet"),
-                "{what}\n{}",
-                err(&o)
-            );
-            did("refused over plates of a card before", 1);
-            let mut more = consent.clone();
-            more.push(flag.clone());
-            o = run(given, &more).0;
+            did("plates of a card before taken", 1);
         }
         let again = c::made_from(&[], &o);
         assert_eq!(again.strings, made.strings, "{what}, {sort}");
@@ -2003,7 +1995,7 @@ fn addenda_after_retired_seeds() {
     for k in [
         "addenda with a new seat after a retired seed",
         "addenda with no new seat after a retired seed",
-        "refused over plates of a card before",
+        "plates of a card before taken",
         "refused: a retired seed's key",
         "refused: a live seed's key",
         "addenda with a warning",

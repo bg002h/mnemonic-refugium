@@ -2119,7 +2119,7 @@ fn m10a_letter_typed_nofp_refused() {
     assert!(has(&r.prints, "seat map unverified"));
     assert!(has(
         &r.prints,
-        "seat 0: letter A typed, not checked against a seed (block `abandon` … `avocado`): the holder of that seed must run `mr verify MR1_CARD --network testnet --seeds - --keys THEIR_KIT_MK1_PLATES \"THEIR_DEVICE_RECORD\" THEIR_KIT_SEAT_CHECKS` (at its seeds prompt, THEIR_SEED) at their kit before the first deposit; on this card a wrong letter cannot be corrected at recovery"
+        "seat 0: letter A typed, not checked against a seed (block `abandon` … `avocado`): the holder of that seed must run `mr verify MR1_CARD --network testnet --seeds - --keys THEIR_KIT_MK1_PLATES \"THEIR_DEVICE_RECORD\" THEIR_KIT_SEAT_CHECKS` (at its seeds prompt, THEIR_SEED; a seed with a passphrase adds `--passphrase-stdin N`, N its position among the seeds typed, and its passphrase on the line after the empty line that ends the seeds) at their kit before the first deposit; on this card a wrong letter cannot be corrected at recovery"
     ));
     // `--word1` confirms a seat.
     inp.accept_typed = BTreeSet::from([1]);
@@ -2133,7 +2133,7 @@ fn m10a_letter_typed_nofp_refused() {
     assert!(
         has(
             &r.prints,
-            "seat 1: letter B typed, not checked against a seed (block `avoid` … `cable`): the holder of that seed must run `mr verify MR1_CARD --network testnet --seeds - --keys THEIR_KIT_PLATES THEIR_KIT_SEAT_CHECKS` (at its seeds prompt, THEIR_SEED) at their kit before the first deposit"
+            "seat 1: letter B typed, not checked against a seed (block `avoid` … `cable`): the holder of that seed must run `mr verify MR1_CARD --network testnet --seeds - --keys THEIR_KIT_PLATES THEIR_KIT_SEAT_CHECKS` (at its seeds prompt, THEIR_SEED; a seed with a passphrase adds `--passphrase-stdin N`, N its position among the seeds typed, and its passphrase on the line after the empty line that ends the seeds) at their kit before the first deposit"
         ),
         "{:?}",
         r.prints
@@ -3234,7 +3234,7 @@ fn pr41_placeholder_typed_letter_device_record() {
     assert!(
         has(
             &r.prints,
-            "seat 0: letter A typed, not checked against a seed (block `abandon` … `avocado`): the holder of that seed must run `mr verify MR1_CARD --network testnet --seeds - --keys THEIR_KIT_MK1_PLATES \"THEIR_DEVICE_RECORD\" THEIR_KIT_SEAT_CHECKS` (at its seeds prompt, THEIR_SEED) at their kit before the first deposit; on this card a wrong letter cannot be corrected at recovery"
+            "seat 0: letter A typed, not checked against a seed (block `abandon` … `avocado`): the holder of that seed must run `mr verify MR1_CARD --network testnet --seeds - --keys THEIR_KIT_MK1_PLATES \"THEIR_DEVICE_RECORD\" THEIR_KIT_SEAT_CHECKS` (at its seeds prompt, THEIR_SEED; a seed with a passphrase adds `--passphrase-stdin N`, N its position among the seeds typed, and its passphrase on the line after the empty line that ends the seeds) at their kit before the first deposit; on this card a wrong letter cannot be corrected at recovery"
         ),
         "{:?}",
         r.prints
@@ -3254,7 +3254,7 @@ fn pr42_their_kit_plates_bare() {
     assert!(
         has(
             &r.prints,
-            "seat 1: letter B typed, not checked against a seed (block `avoid` … `cable`): the holder of that seed must run `mr verify MR1_CARD --network testnet --seeds - --keys THEIR_KIT_PLATES THEIR_KIT_SEAT_CHECKS` (at its seeds prompt, THEIR_SEED) at their kit before the first deposit"
+            "seat 1: letter B typed, not checked against a seed (block `avoid` … `cable`): the holder of that seed must run `mr verify MR1_CARD --network testnet --seeds - --keys THEIR_KIT_PLATES THEIR_KIT_SEAT_CHECKS` (at its seeds prompt, THEIR_SEED; a seed with a passphrase adds `--passphrase-stdin N`, N its position among the seeds typed, and its passphrase on the line after the empty line that ends the seeds) at their kit before the first deposit"
         ),
         "{:?}",
         r.prints

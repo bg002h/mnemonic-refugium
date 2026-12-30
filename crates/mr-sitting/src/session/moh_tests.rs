@@ -1519,7 +1519,7 @@ fn moh_b10_d_line() {
     let flat = fold(&all);
     assert!(
         flat.contains(&fold(
-            "The device holds another seed or passphrase. Wipe it, scan this QR again, then press Enter."
+            "The device holds another seed or passphrase. Do not wipe it unless its own seed is backed up. Press l and load seed B later on a new or empty device."
         )),
         "{flat}"
     );
@@ -1713,12 +1713,150 @@ fn moh_b10_b11_passphrase_lines() {
     for want in [
         "Seed B fingerprint: abcd0001.",
         "With a passphrase, type it on the device after the scan. Check it shows fingerprint abcd0001, then press Enter.",
-        "The device holds another seed or passphrase. Type seed B's passphrase on it, or wipe it and scan again.",
+        "The device holds another seed or passphrase. Type seed B's passphrase on it and look again. If the fingerprint is still another one, do not wipe the device unless its own seed is backed up: press l and load seed B later on a new or empty device.",
         "Seed C fingerprint: abcd0002.",
         "With a passphrase, type it on the device after the scan. Check it shows fingerprint abcd0002, then press Enter. Otherwise press l.",
-        "The device holds another seed or passphrase. Type seed C's passphrase on it, or wipe it and scan again.",
+        "The device holds another seed or passphrase. Type seed C's passphrase on it and look again. If the fingerprint is still another one, do not wipe the device unless its own seed is backed up: press l and load seed C later on a new or empty device.",
     ] {
         assert!(all.contains(&fold(want)), "missing {want:?}: {all}");
+    }
+}
+
+/// ST-PL-13, the words screen of a creator's grown key, says to load the words on a signer: the
+/// condition is said before it.
+#[test]
+fn moh_grown_words_screen_says_the_condition_first() {
+    let all = direct(
+        false,
+        vec![Key::Enter],
+        |s| {
+            s.made[1].role = "creator".to_owned();
+            s.build_plates();
+        },
+        |s| {
+            let i = s.plates.iter().position(|p| p.key == 1).expect("seed B");
+            assert!(s.plates[i].show_only, "a creator's grown key has no plate");
+            let _ = s.show_words(i);
+        },
+    );
+    let all = fold(&all);
+    let load = all
+        .find("Its words are shown to load on")
+        .expect("ST-PL-13");
+    assert!(all[..load].contains(CONDITION), "{all}");
+}
+
+/// Puts a passphrase on every made seed (not on the root).
+fn moh_pass_on_seeds(s: &mut Session<'_, '_>) {
+    for m in &mut s.made {
+        if !matches!(m.kind, Kind::Root { .. }) {
+            m.pass = Zeroizing::new("pw".to_owned());
+        }
+    }
+}
+
+/// The condition on every screen of a seed's QR, said before the screen says to scan it.
+const CONDITION: &str = "Use a new or empty device, and no other unless its own seed is backed up.";
+
+/// B10 and B11 say the condition on the screen itself, before the instruction: the owner's and the
+/// heir's, seed B grown or drawn, with and without a passphrase, on the QR, on the words and on the
+/// `d` screen.
+#[test]
+fn moh_every_seed_qr_screen_says_the_condition_first() {
+    for (drawn_b, pass) in [(false, false), (false, true), (true, false), (true, true)] {
+        // For each screen: words, the QR again, `d`, then Enter.
+        let keys: Vec<Key> = [b'w', b'w', b'd']
+            .map(Key::Byte)
+            .into_iter()
+            .chain([Key::Enter])
+            .collect();
+        let (mut tui, frames, _) = win([keys.clone(), keys].concat(), (120, 60), None);
+        let mut s = moh_after_b6(&mut tui, drawn_b, false, None);
+        if pass {
+            moh_pass_on_seeds(&mut s);
+        }
+        let (_, owner, heir) = s.moh_plates();
+        let _ = s.moh_device(owner.expect("owner"));
+        let _ = s.moh_device(heir.expect("heir"));
+        drop(s);
+        drop(tui);
+        let screens: Vec<String> = frames
+            .borrow()
+            .iter()
+            .map(|f| fold(&strip(f)))
+            .filter(|f| f.contains(" fingerprint: "))
+            .collect();
+        assert_eq!(screens.len(), 8, "{drawn_b} {pass}: {screens:#?}");
+        for f in &screens {
+            let cond = at(f, CONDITION);
+            for later in [
+                "Scan this QR",
+                "With a passphrase",
+                "The device holds another",
+            ] {
+                if let Some(p) = f.find(later) {
+                    assert!(cond < p, "{drawn_b} {pass}: {f}");
+                }
+            }
+        }
+    }
+}
+
+/// The same on the line protocol, where the words stand in for the QR.
+#[test]
+fn moh_line_mode_seed_screens_say_the_condition_first() {
+    for heir in [false, true] {
+        let mut ui = Mh::new(&["d", "w", ""]);
+        let mut s = moh_after_b6(&mut ui, false, false, None);
+        let (_, owner, heir_plate) = s.moh_plates();
+        let plate = if heir { heir_plate } else { owner };
+        let _ = s.moh_device(plate.expect("a plate"));
+        drop(s);
+        let all = ui.said.join("\n");
+        assert_eq!(ui.count(CONDITION), 2, "heir={heir}: {all}");
+        assert!(
+            at(&all, CONDITION) < at(&all, "Scan this QR with"),
+            "heir={heir}: {all}"
+        );
+        assert!(
+            all.rfind(CONDITION) < all.find("The device holds another"),
+            "heir={heir}: {all}"
+        );
+    }
+}
+
+/// At 80 columns and 24 rows every state of B10 and B11 is drawn whole: the condition, the
+/// instruction and the footer, with and without a passphrase.
+#[test]
+fn moh_seed_qr_screens_whole_at_80_by_24() {
+    for pass in [false, true] {
+        let keys: Vec<Key> = [b'w', b'w', b'd']
+            .map(Key::Byte)
+            .into_iter()
+            .chain([Key::Enter])
+            .collect();
+        let (mut tui, frames, _) = win([keys.clone(), keys].concat(), (80, 24), None);
+        let mut s = moh_after_b6(&mut tui, false, false, None);
+        if pass {
+            moh_pass_on_seeds(&mut s);
+        }
+        let (_, owner, heir) = s.moh_plates();
+        let _ = s.moh_device(owner.expect("owner"));
+        let _ = s.moh_device(heir.expect("heir"));
+        drop(s);
+        drop(tui);
+        let screens: Vec<String> = frames.borrow().iter().map(|f| strip(f)).collect();
+        assert!(screens.len() >= 8, "{screens:#?}");
+        for f in screens {
+            let flat = fold(&f);
+            if flat.contains("Make this window larger") {
+                panic!("pass={pass}: a screen is not shown at 80x24: {flat}");
+            }
+            if flat.contains(" fingerprint: ") {
+                assert!(flat.contains(CONDITION), "pass={pass}: {flat}");
+                assert!(flat.contains("l: load later."), "pass={pass}: {flat}");
+            }
+        }
     }
 }
 
@@ -1792,8 +1930,7 @@ fn moh_esc_keeps_step_list() {
 /// and the quit question carries it; before any QR it gives none.
 #[test]
 fn moh_stop_questions_warn_exposed_seed() {
-    const SENTENCE: &str =
-        "A seed already scanned into a device is not part of any wallet: wipe that device.";
+    const SENTENCE: &str = "A seed already scanned into a device is not part of any wallet. First make sure that every other seed on that device is written down elsewhere. Only then wipe it.";
     let mut ui = Mh::new(&["?", ""]);
     let mut s = moh_session(&mut ui, false);
     s.moh_stop().map_err(|_| ()).expect("Enter returns");
@@ -2302,11 +2439,15 @@ fn moh_steel_to_paper_makes_b8_b9_b9c() {
     );
     assert!(ok, "{all}");
     // B9m `f` on a steel read-back: the same page, check and B9c.
-    let mut keys = entry(&words_of(0x44)); // the steel read-back: another seed
+    let mut keys = vec![Key::Enter]; // the plates are cut
+    keys.extend(entry(
+        &mr_codec::root::entropy_plate_string(&[0x44; 32]).expect("ms1"),
+    )); // the steel read-back: another seed
     keys.extend(typed("f"));
     keys.push(Key::Enter); // root 1's page
     keys.extend(entry(&words_of(0x11)));
     keys.push(Key::Enter); // B9c
+    keys.push(Key::Enter); // E-SIT-87: destroy the steel plates
     let dir = shm("m40c");
     let (mut tui, frames, _) = win(keys, (120, 60), Some(&dir));
     let mut s = moh_after_b6(&mut tui, false, false, Some(&dir));
@@ -2320,6 +2461,10 @@ fn moh_steel_to_paper_makes_b8_b9_b9c() {
     assert!(!all.contains("written correctly"), "{all}");
     assert!(
         all.contains("Checked: root 1's backup page matches."),
+        "{all}"
+    );
+    assert!(
+        all.contains("Now destroy every steel plate cut for it in this sitting"),
         "{all}"
     );
     assert!(ok && no_copy, "{all}");
@@ -2365,7 +2510,10 @@ fn moh_b9m_keys() {
     let all = fold(&all);
     assert!(queued >= 1, "f queued nothing: {all}");
     // With no `f` offered (a steel copy made on paper), the line has no `f`.
-    let mut keys = entry(&words_of(0x44)); // the steel read-back: another seed
+    let mut keys = vec![Key::Enter]; // the plates are cut
+    keys.extend(entry(
+        &mr_codec::root::entropy_plate_string(&[0x44; 32]).expect("ms1"),
+    )); // the steel read-back: another seed
     keys.extend(typed("f"));
     keys.push(Key::Enter); // root 1's page
     keys.extend(entry(&words_of(0x55))); // wrong again
@@ -2387,6 +2535,51 @@ fn moh_b9m_keys() {
         all.contains("No match. Type a: type again, e: make again, q: stop."),
         "{all}"
     );
+}
+
+/// E-SIT-87: in the TUI the cutting instructions stay until Enter, the steel plate's form asks for
+/// its ms1 string alone, and the seed's own words are refused there.
+#[test]
+fn ms_steel_form_waits_and_names_ms1() {
+    let mut keys = vec![Key::Enter]; // the plates are cut
+    keys.extend(entry(&words_of(0x33)));
+    keys.extend(typed("a"));
+    keys.extend(entry(
+        &mr_codec::root::entropy_plate_string(&[0x33; 32]).expect("ms1"),
+    ));
+    keys.push(Key::Enter);
+    let all = direct(
+        false,
+        keys,
+        |s| {
+            s.moh_b.form = Some(super::moh_backups::MohForm {
+                paper: None,
+                steel: true,
+                ms1: false,
+            });
+        },
+        |s| {
+            let (_, _, heir) = s.moh_plates();
+            assert!(s.r2_steel_readback(&[heir.expect("heir")]).is_ok());
+        },
+    );
+    let all = fold(&all);
+    let place = |needle: &str| {
+        all.find(needle)
+            .unwrap_or_else(|| panic!("no `{needle}`: {all}"))
+    };
+    let wait = place(
+        "Wait here until every plate listed above is cut; mr-sitting then asks for each one.",
+    );
+    let form = place("The steel plate's ms1 string");
+    let refused = place("those are words: the steel plate holds the ms1 string, not the words");
+    let checked = place("Checked: seed C's steel plate matches.");
+    assert!(
+        wait < form && form < refused && refused < checked,
+        "{wait} {form} {refused} {checked}: {all}"
+    );
+    assert!(all.contains("type none here"), "{all}");
+    assert!(!all.contains("Seed words or ms1"), "{all}");
 }
 
 /// M-9 (B9): an entry that is no seed says "COULD NOT READ SEED"; a right seed typed with the
@@ -3113,7 +3306,10 @@ fn checked_steel_is_also_backed_up() {
     let mut ui = Mh::new(&[""]);
     let mut s = moh_after_b6(&mut ui, false, false, None);
     assert!(!s.moh_b.st.get(&2).is_some_and(|st| st.backed_up));
-    assert!(s.moh_b9c(2, super::moh_backups::Medium::Steel).is_ok());
+    assert!(
+        s.moh_b9c(2, super::moh_backups::Medium::Steel { again: false })
+            .is_ok()
+    );
     let st = &s.moh_b.st[&2];
     assert!(st.checked && st.backed_up);
 }
@@ -3188,4 +3384,238 @@ fn moh_b12_local_steel_menu() {
     assert!(ui.said.iter().any(|l| {
         l.contains("No match. Type a: type again, e: make again, f: make on paper, q: stop.")
     }));
+}
+
+/// E-SIT-96: B9c names the plates to destroy before its Enter: with "if" when `e` was not
+/// pressed, else E-SIT-87's line.
+#[test]
+fn ms_steel_spare_plates_owner_heir() {
+    for (again, line) in [
+        (false, "If more than one steel plate was cut for "),
+        (true, "Keep the plate you just typed: "),
+    ] {
+        let mut ui = Mh::new(&[""]);
+        let mut s = moh_after_b6(&mut ui, false, false, None);
+        assert!(
+            s.moh_b9c(2, super::moh_backups::Medium::Steel { again })
+                .is_ok()
+        );
+        drop(s);
+        let at = |n: &str| {
+            ui.said
+                .iter()
+                .position(|l| l.contains(n))
+                .unwrap_or_else(|| panic!("no {n}: {:?}", ui.said))
+        };
+        assert!(at(line) < at("Press Enter to go on."), "{:?}", ui.said);
+        assert_eq!(ui.count("destroy"), 1, "{:?}", ui.said);
+    }
+    // A page or a hand copy has no such line.
+    let mut ui = Mh::new(&[""]);
+    let mut s = moh_after_b6(&mut ui, false, false, None);
+    assert!(s.moh_b9c(2, super::moh_backups::Medium::Page).is_ok());
+    drop(s);
+    assert_eq!(ui.count("destroy"), 0, "{:?}", ui.said);
+}
+
+/// E-SIT-96: what nobody sees in a name the approval carries is written as its number.
+#[test]
+fn ms_review_shows_hidden_characters() {
+    let approval = crate::offline::Offline::for_test(
+        serde_json::json!({"format":"refugium-offline-sitting-1","network":"signet",
+            "height":850_000,"median_time":1_899_979_200_i64,"clock":1_900_100_000_i64,
+            "policy":"template wsh(pk(@0))\nname \u{202e}F\u{e9}\u{200d}","kits":[["Kit\u{200b} 1"]]}),
+        std::path::PathBuf::from("/nonexistent/mr-finalize-sitting"),
+    );
+    let mut ui = Lines(Vec::new());
+    assert_eq!(approval.review(&mut ui), Ok(()));
+    let line = |head: &str| {
+        ui.0.iter()
+            .find(|l| l.starts_with(head))
+            .expect("a line")
+            .clone()
+    };
+    assert_eq!(
+        line("Policy: "),
+        "Policy: \"template wsh(pk(@0))\\nname \\u{202e}F\u{e9}\u{200d}\""
+    );
+    assert_eq!(
+        line("Public kit assignments: "),
+        "Public kit assignments: [[\"Kit\\u{200b} 1\"]]"
+    );
+}
+
+/// E-SIT-92 (owner-heir): once the wallet is made, another passphrase of a seed is asked about;
+/// `n` keeps the one the wallet has, `y` ends the sitting. Before that nothing is asked.
+#[test]
+fn ms_change_of_a_passphrase_after_the_wallet() {
+    use crate::tui::keys::Key;
+    let typed = |then: &str| -> Vec<Key> {
+        "other\rother\r"
+            .chars()
+            .chain(then.chars())
+            .map(|c| {
+                if c == '\r' {
+                    Key::Enter
+                } else {
+                    Key::Byte(c as u8)
+                }
+            })
+            .collect()
+    };
+    for (made, then, want) in [
+        (false, "", Some("other")),
+        (true, "n", Some("mine")),
+        (true, "y", None),
+    ] {
+        let frames = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+        let port = super::backups_r2_tests::KeyPort::new(&frames, typed(then));
+        let mut tui = crate::tui::Tui::with_port(port, false);
+        let mut s = Session::new(inputs(moh_plan(MOH_PLAN)), &mut tui);
+        s.offline = Some(moh_approval(true));
+        s.steps = crate::steps::Steps::new_r2(s.inp.plan, false);
+        let row = crate::steps::Id::KPass(1);
+        s.at(row);
+        s.kept_pass.insert(row, Zeroizing::new("mine".to_owned()));
+        s.finalized = made.then(|| serde_json::json!({}));
+        let got = s.moh_pass('C', PassKind::Own, row).ok();
+        assert_eq!(got.as_ref().map(|p| p.as_str()), want, "{made} {then}");
+        if let Some(w) = want {
+            assert_eq!(s.kept_pass[&row].as_str(), w);
+        }
+        drop(s);
+        drop(tui);
+        let all = frames.borrow().join(" ");
+        let all = all.split_whitespace().collect::<Vec<_>>().join(" ");
+        assert_eq!(all.contains("take the new answer for"), made, "{then}");
+    }
+}
+
+/// E-SIT-90: every secret is wiped before the wallet is delivered, and the step list is closed;
+/// the last screen uses public values only.
+#[test]
+fn ms_seeds_wiped_before_delivery() {
+    let d = PathBuf::from(format!(
+        "/dev/shm/mr-moh-predelivery-{}",
+        std::process::id()
+    ));
+    let mut ui = Mh::new(&["", ""]);
+    let mut s = moh_after_b6(&mut ui, false, false, Some(&d));
+    let folder = d.join(Ram::NAME);
+    assert!(folder.is_dir());
+    s.steps = crate::steps::Steps::new_r2(s.inp.plan, false);
+    s.steps.at(crate::steps::Id::HandBack);
+    let row = crate::steps::Id::KPass(1);
+    let secret = || Zeroizing::new("secret".to_owned());
+    s.brought = vec![Some(s.made[0].clone())];
+    s.last_rolls = Some(secret());
+    s.used_draws = vec![crate::draws::UsedDraws {
+        owner: "Seed C".to_owned(),
+        kind: crate::draws::DrawKind::Dice,
+        symbols: Zeroizing::new(vec![1; 9]),
+    }];
+    s.pw_words = Some(secret());
+    s.pw_key = Some(PlatesKey {
+        key: Zeroizing::new([7; 32]),
+        salt: [0; 16],
+    });
+    s.pw_drawn = Some(secret());
+    s.kept_bits.insert(
+        crate::steps::Id::KBits(1),
+        KeptBits {
+            method: Method::Coins,
+            entropy: Zeroizing::new(vec![7; 32]),
+            rolls: None,
+        },
+    );
+    s.kept_pass.insert(row, secret());
+    s.kept_hot = Some(KeptHot {
+        none: false,
+        words: Some(Zeroizing::new(vec![7; 16])),
+    });
+    assert!(s.steps.marks().iter().all(|r| !r.shut));
+    s.wipe_before_delivery();
+    assert!(!folder.exists(), "the RAM folder");
+    assert!(s.ram.is_none() && s.made.is_empty() && s.brought.is_empty());
+    assert!(s.last_rolls.is_none() && s.used_draws.is_empty());
+    assert!(s.pw_words.is_none() && s.pw_key.is_none() && s.pw_drawn.is_none());
+    assert!(s.kept_bits.is_empty() && s.kept_pass.is_empty() && s.kept_hot.is_none());
+    for r in s.steps.marks() {
+        assert_eq!((r.shut, r.locked), (!r.cur, !r.cur), "{}", r.label);
+        assert_eq!(r.go.is_none(), !r.cur, "{}", r.label);
+    }
+    s.finalized = Some(serde_json::json!({"digest":"abcd"}));
+    s.si10(false)
+        .map_err(|_| "stopped")
+        .expect("the last screen");
+    drop(s);
+    assert_eq!(ui.count("Result check for the desktop: "), 1);
+    assert_eq!(ui.count("still being read"), 0);
+    let _ = std::fs::remove_dir_all(&d);
+}
+
+/// E-SIT-90: a photo that ran past its limit still holds its pixels: the last screen says so.
+#[test]
+fn ms_last_screen_names_a_photo_still_read() {
+    let _one = crate::sheet::one_read();
+    for skip in [false, true] {
+        let mut ui = Mh::new(&[""]);
+        let mut s = moh_session(&mut ui, false);
+        s.finalized = Some(serde_json::json!({"digest":"abcd"}));
+        crate::sheet::hold_a_read();
+        let end = s.si10(skip).is_ok();
+        crate::sheet::let_go();
+        drop(s);
+        assert!(end);
+        assert_eq!(
+            ui.count("One photo of this sitting is still being read in the background, so a copy of it stays in memory until that ends: do not let this computer sleep or hibernate until then. End mr-sitting with Enter, not by closing the window. If it then says that a photo was still being read, turn this computer off before you use it for anything else."),
+            1,
+            "{:?}",
+            ui.said
+        );
+    }
+}
+
+/// E-SIT-90: the review of the approval route says that the computer must stay awake.
+#[test]
+fn ms_review_says_no_sleep() {
+    const LINE: &str = "Do not let this computer sleep or hibernate until the sitting has ended: hibernation writes its memory, with the seeds in it, to the disk.";
+    let mut ui = Lines(Vec::new());
+    let approval = crate::offline::Offline::for_test(
+        serde_json::json!({"format":"refugium-offline-sitting-3","network":"signet",
+            "height":850_000,"median_time":1_899_979_200_i64,"clock":1_900_100_000_i64,
+            "policy":"template wsh(pk(@0))\nname F","kits":[]}),
+        PathBuf::from("/nonexistent/mr-finalize-sitting"),
+    );
+    assert_eq!(approval.review(&mut ui), Ok(()), "{:?}", ui.0);
+    let at: Vec<usize> = (0..ui.0.len()).filter(|&n| ui.0[n] == LINE).collect();
+    assert_eq!(at.len(), 1, "{:?}", ui.0);
+    assert!(
+        ui.0[at[0] - 1].starts_with("Approval SHA-256: "),
+        "{:?}",
+        ui.0
+    );
+}
+
+/// The sitting's own check of its seats, for a finalizer that takes one key at two of them.
+#[test]
+fn ms_one_key_at_two_seats_is_refused() {
+    let mut ui = Mh::new(&[]);
+    let mut s = moh_after_b6(&mut ui, false, false, None);
+    assert_eq!(s.check_sitting_seat_keys(), Ok(()));
+    let m = s
+        .made
+        .iter_mut()
+        .find(|m| !m.records.is_empty())
+        .expect("a seat");
+    let mut again = m.records[0].clone();
+    let first = again.seat;
+    again.seat = 9;
+    m.records.push(again);
+    assert_eq!(
+        s.check_sitting_seat_keys(),
+        Err(format!(
+            "seats @{first} and @9 have the same signing public key"
+        ))
+    );
 }

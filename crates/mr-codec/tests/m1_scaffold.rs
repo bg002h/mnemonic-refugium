@@ -6,10 +6,11 @@
 
 use std::path::PathBuf;
 
-/// descriptor-mnemonic cac1b41 (md-codec 0.55.0: the wallet tie; md1 version 1; the
-/// `authoring` module, the 0.48.6 placeholder-order fix, bug hunt X7, and plan
-/// P0 `chunk::split_unadmitted` from 0.48.4).
-const MD_CODEC_REV: &str = "cac1b41d7e904607e70e4c236f6bc24d9f83c30c";
+/// descriptor-mnemonic 088d015 (md-codec 0.55.0: one rule for two keys that
+/// give one public key; the wallet tie; md1 version 1; the `authoring` module,
+/// the 0.48.6 placeholder-order fix, bug hunt X7, and plan P0
+/// `chunk::split_unadmitted` from 0.48.4).
+const MD_CODEC_REV: &str = "088d015c0e2633fff903f32b157bf95632e5e924";
 /// descriptor-mnemonic's `[patch.crates-io] miniscript` rev.
 const MINISCRIPT_REV: &str = "ff4732e5f75aa555682343cb180fa72ee3e8e9d5";
 

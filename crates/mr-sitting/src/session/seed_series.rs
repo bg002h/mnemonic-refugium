@@ -266,7 +266,7 @@ impl Session<'_, '_> {
         self.retest()?;
         self.valve_gate()?;
         if !camera {
-            self.ui.named("Import a seed sheet", "Photo path · This photo is a copy of every seed on the sheet: anyone who has it can restore those seeds. Copies of it are on the phone or camera that took it, in that phone's cloud photo backup if it is turned on, on this drive and on any computer that copied it. After this check, delete every copy. Enter the JPEG or PNG path on this computer or a mounted USB drive. Spaces are fine. Leave blank to go back.");
+            self.ui.named("Import a seed sheet", "Photo path · This photo is a copy of every seed on the sheet: anyone who has it can restore those seeds. Copies of it are on the phone or camera that took it, in that phone's cloud photo backup if it is turned on, on this drive and on any computer that copied it. After this check, delete every copy. Enter the JPEG or PNG path on this computer or a mounted USB drive. Spaces are fine. Leave blank to go back. Reading a photo can take up to a minute.");
             let path = self.ask()?;
             let path = path.trim();
             if path.is_empty() {

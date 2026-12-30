@@ -3,7 +3,7 @@
 
 use super::Driver;
 
-fn body(d: &Driver) -> String {
+pub fn body(d: &Driver) -> String {
     d.rows()
         .join(" ")
         .split_whitespace()
@@ -107,7 +107,9 @@ mod g6 {
         let (mut at_read, mut at_done): (Option<Vec<u8>>, Option<Vec<u8>>) = (None, None);
         let r = practice_line("one-seed", Some((folder, port)), &mut |ctx, said| {
             let l = last(said);
-            if l.contains("type it from the steel, not from memory") && at_read.is_none() {
+            if l.contains("type it from the steel itself, not from your paper copy or from memory")
+                && at_read.is_none()
+            {
                 at_read = Some(std::fs::read(ctx.emu()).expect("the emulator file"));
             }
             if l == UI_01
@@ -164,7 +166,7 @@ mod g6 {
         let want30 = st_sh_30(port_of(&l[i_30]));
         assert!(l[i_30].starts_with(&want30), "{}", l[i_30]);
         let want32 = format!(
-            "payload 1 of 1 is written to the emulator file {emu} and read back the same. In the SeedHammer emulator, load that file with Load sealed region. If asked to load a systemwide payload after restart, choose SKIP. Open Sealed Payload and type the 6 words of the plates password; it then works for about 80 seconds. Cut the plates it offers, in this order: \"SEED C: DEVICE\"; the emulator draws each plate beside its screen. Type each plate here from that drawing once it is cut."
+            "payload 1 of 1 is written to the emulator file {emu} and read back the same. In the SeedHammer emulator, load that file with Load sealed region. If asked to load a systemwide payload after restart, choose SKIP. Open Sealed Payload and type the 6 words of the plates password; it then works for about 80 seconds. Cut the plates it offers, in this order: \"SEED C: DEVICE\"; the emulator draws each plate beside its screen. Type each plate here from that drawing once all of them are cut."
         );
         let i_32 = pos(l, |x| x == want32, i_30);
         let i_08 = pos(l, |x| x.starts_with("steel plate 1 of 1,"), i_32);
@@ -757,7 +759,9 @@ mod g6 {
                 if is_30(last(said)) && q == 0 {
                     q = port_of(last(said));
                 }
-                if last(said).contains("type it from the steel, not from memory") {
+                if last(said).contains(
+                    "type it from the steel itself, not from your paper copy or from memory",
+                ) {
                     let (h, b) = get(q, "/");
                     assert!(h.starts_with("HTTP/1.1 200 OK\r\n"), "leg {leg}: {h}");
                     assert_eq!(b, b"<p>emu</p>", "leg {leg}");
@@ -944,6 +948,35 @@ mod g6 {
         assert_clean(&r);
     }
 
+    /// E-SIT-87: practice fills in nothing at a steel plate: an empty entry checks nothing, and the
+    /// string typed from the emulator's plate does.
+    #[test]
+    fn ms_steel_practice_fills_in_nothing() {
+        let folder = emu_folder("nofill");
+        let port = free_port();
+        let mut bot = Bot::new();
+        let mut asked = 0;
+        let r = practice_line("one-seed", Some((folder, port)), &mut |ctx, said| {
+            if last(said)
+                .contains("type it from the steel itself, not from your paper copy or from memory")
+            {
+                asked += 1;
+                if asked == 1 {
+                    assert!(!last(said).contains("[practice:"), "{}", last(said));
+                    bot.push("a"); // the menu, after the empty entry
+                    return Some(String::new());
+                }
+            }
+            Some(bot.answer(ctx, said))
+        });
+        let t = r.text();
+        assert_eq!(r.code, 0, "{t}");
+        let refused = "was not read: the steel plate's string begins with ms1, and this does not";
+        assert_eq!(t.matches(refused).count(), 1, "{t}");
+        assert_eq!(t.matches("on steel is checked: it matches").count(), 1);
+        assert_eq!(bot.typed.len(), 1, "{:?}", bot.typed);
+    }
+
     /// ST-SH-30 in practice (route 2) offers no `none`: every steel plate is cut. (Route 2 has no
     /// going back to a finished step, so the legacy second and third fills do not exist.)
     #[test]
@@ -968,7 +1001,24 @@ mod g6 {
         // Enter: the emulator file is written (K7.2 step 4), then the plate check.
         d.keys(b"\r");
         assert!(
-            super::body(&d).contains("Check seed C from its backup"),
+            super::body(&d).contains("Wait here until every plate listed above is cut; mr-sitting then asks for each one."),
+            "{}",
+            d.rows_text()
+        );
+        // The instructions are still there beside the wait.
+        assert!(
+            super::body(&d).contains("Cut the plates it offers, in this order"),
+            "{}",
+            d.rows_text()
+        );
+        d.keys(b"\r");
+        assert!(
+            super::body(&d).contains("Check seed C from its steel plate"),
+            "{}",
+            d.rows_text()
+        );
+        assert!(
+            !super::body(&d).contains("Enter accepts the practice input."),
             "{}",
             d.rows_text()
         );
@@ -984,7 +1034,9 @@ mod g6 {
         let mut bot = Bot::new();
         let mut link = None;
         let r = practice_line("one-seed", Some((folder, port)), &mut |ctx, said| {
-            if last(said).contains("type it from the steel, not from memory") {
+            if last(said)
+                .contains("type it from the steel itself, not from your paper copy or from memory")
+            {
                 let to = ctx.ram.parent().expect("runtime").join("ms-kit-emu-link");
                 std::fs::hard_link(ctx.emu(), &to).expect("hard link");
                 link = Some(to);

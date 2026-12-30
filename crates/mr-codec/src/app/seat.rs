@@ -1182,6 +1182,9 @@ pub fn run_judged(
                 seats_are(&undecided)
             )));
         }
+        if let Some(p) = seating::one_key_at_two_seats(&sc, &seating.seats) {
+            return Err(Failure::invalid(seating::one_key_text(p)));
+        }
     }
     for w in &seating.warnings {
         r.warn(w.clone());

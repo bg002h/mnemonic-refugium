@@ -102,7 +102,9 @@ const T23: &str = "If this root was made with a passphrase, run again and type i
 const DEFAULT_LABEL: &str = "may hold funds at nonstandard derivation paths; keep it; never load it on a signer or online device";
 
 fn on_no_signer(n: usize) -> String {
-    format!("root {n} is on no signer: if you made it on one, wipe it there before you deposit")
+    format!(
+        "root {n} is on no signer: if you made it on one, first make sure that every other seed on that signer is written down elsewhere; only then wipe it there, before you deposit"
+    )
 }
 
 fn fp_line(n: usize, fp: &str, net: &str, base: u32) -> String {
@@ -1394,7 +1396,7 @@ fn fi_create_root_has_no_key_tail() {
     code(&o, 2);
     let p1 = path_of(1, net);
     let want = format!(
-        "@1 has no key: give it as `--keys @1=KEY`, KEY its mk1 plate or the `[fingerprint/path]xpub` record its signer exports at {p1}; `mr` never generates a seed: on the offline computer, `mr child --network {net} --letters D`, root 1 typed at its prompt, prints root 1's child D's words; load them on this seat's signer with no passphrase and export the key at {p1}; do not wipe the offline computer yet: at this sitting it is wiped once, at its end, after the closing checklist (the wipe line, its last step)"
+        "@1 has no key: give it as `--keys @1=KEY`, KEY its mk1 plate or the `[fingerprint/path]xpub` record its signer exports at {p1}; `mr` never generates a seed: on the offline computer, `mr child --network {net} --letters D`, root 1 typed at its prompt, prints root 1's child D's words; load them on a new or empty signer for this seat, and on no other unless its own seed is backed up, with no passphrase and export the key at {p1}; do not wipe the offline computer yet: at this sitting it is wiped once, at its end, after the closing checklist (the wipe line, its last step)"
     );
     contains(&o, "err", &format!("mr: {want}"));
     // Run what you print (no card), the root typed at its prompt: exit 0,

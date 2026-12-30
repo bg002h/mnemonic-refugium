@@ -176,6 +176,48 @@ pub fn retired_hot(
     )
 }
 
+/// §5f *The chain*: the live card is the card, and a retired card given has
+/// another seed at the seat. (It does not hold "is retired": that is
+/// [`retired_seat`]'s, the other direction.)
+pub fn older_seat(item: &str, i: u8, letter: char, old: char, old_d: &str) -> String {
+    format!(
+        "`{item}` names the seed that seat @{i} has now, {letter}.{}",
+        on_older_seat(i, old, old_d)
+    )
+}
+
+/// What [`older_seat`] ends with, and what follows [`no_such_seat`] when the
+/// card, which is not retired, does not have the seat at all.
+pub fn on_older_seat(i: u8, old: char, old_d: &str) -> String {
+    format!(
+        " On the replaced card {old_d} seat @{i} was {old}: if what you name is {old}'s, run this again with card {old_d} as the card and this one with `--card`"
+    )
+}
+
+/// What follows [`no_such_seat`] when an addendum given, not replaced, has
+/// the seat.
+pub fn on_addendum_seat(i: u8, letter: char, d: &str) -> String {
+    format!(
+        " On card {d}, an addendum given here, seat @{i} is {letter}: if what you name is {letter}'s, run this again with card {d} as the card and this one with `--card`"
+    )
+}
+
+/// The same for `hot`; `child` and `old_child` as "`<P>/<len>/<j>`".
+pub fn older_hot(child: &str, x: char, old_child: &str, old_x: char, old_d: &str) -> String {
+    format!(
+        "`hot` names the hot child that this set has now, {child} (letter {x}).{}",
+        on_older_hot("it", old_child, old_x, old_d)
+    )
+}
+
+/// What [`older_hot`] ends with (`what` "it"), and what follows [`AT79`] on
+/// a card that is not retired (`what` "the hot child").
+pub fn on_older_hot(what: &str, old_child: &str, old_x: char, old_d: &str) -> String {
+    format!(
+        " On the replaced card {old_d} {what} was {old_child} (letter {old_x}): if the device held {old_x}, run this again with card {old_d} as the card and this one with `--card`"
+    )
+}
+
 /// §5f step 7, first bullet (J3-OPEN Q6): an item that needs the base
 /// card of an addendum given without it.
 pub fn addendum_alone(item: &str, d: &str, parent_set_id: &str) -> String {
@@ -208,6 +250,48 @@ pub fn at86_no_seat(item: &str, letter: char) -> String {
     )
 }
 
+/// §5f step 7, AT86 (errata E160): a letter that fills no seat of the
+/// positional card but is \<what\> ([`at86_place`]) on card `d`, given with
+/// `--card`; `name` the item's word on that card.
+pub fn at86_elsewhere(item: &str, letter: char, what: &str, d: &str, name: &str) -> String {
+    format!(
+        "`{item}`: letter {letter} fills no seat of this card, but it is {what} on card {d}, so coins there may still need it or be at risk from it: run this again with card {d} first, naming it `{name}`, with each other item and `--held` by that card's seats and every other card with `--card`. If you named anything that card {d} does not have, make a second run with this card first, without `{item}`, and do what both runs say, but send no sweep to a card that is in the sweep order of either run, and make one successor only: it replaces every seat that either run says to replace"
+    )
+}
+
+/// [`at86_elsewhere`]'s \<what\>.
+pub fn at86_place(place: crate::lost::Place) -> String {
+    use crate::lost::Place;
+    match place {
+        Place::Cold(i) => format!("seat @{i}'s"),
+        Place::Hot(h) => format!("the hot seat @{h}'s child's"),
+        Place::HotParent(h) => format!("the hot seat @{h}'s parent's"),
+    }
+}
+
+/// §5f step 7, AT86 (errata E160): what follows [`at86_no_seat`] and
+/// [`at86_listed`] when card `d` replaced card `p`, not given.
+pub fn at86_replaced(letter: char, d: &str, p: &str) -> String {
+    format!(
+        "; card {d} replaced card {p}, which is not given: {letter} may be a seat's letter, or the hot seat's parent's, on it or on an older card of this set. Run this again with card {p} and every older card of this set as well, each with `--card`"
+    )
+}
+
+/// §5f step 7, AT86 (errata E160): a letter no seat has, of a seed the
+/// cards' bundle lists name (`listed`, not empty).
+pub fn at86_listed(item: &str, letter: char, listed: &[crate::lost::ListedWallet]) -> String {
+    let v: Vec<String> = listed.iter().map(listed_wallet).collect();
+    let (them, need) = if v.len() > 1 {
+        ("them", "they need")
+    } else {
+        ("it", "it needs")
+    };
+    format!(
+        "`{item}`: letter {letter} fills no seat of this card, but the cards given list {}: whoever holds seed {letter} can spend {them} now, {need} no other key. Unless you know that nobody else can have it, sweep {them} at once, with a signer or wallet program that was never at the scene, to a destination `mr procedure a-seed-plate-or-signer-is-stolen` step 3 names; no shape of a card given uses seed {letter}: if you named anything else, run this again without `{item}`",
+        crate::seeds::and_list(&v)
+    )
+}
+
 /// §5f step 7, AT86: a letter a cold seat `@<i>` has (the hot parent's
 /// when it fills that seat too).
 pub fn at86_cold_seat(item: &str, letter: char, i: u8) -> String {
@@ -235,6 +319,9 @@ pub fn at87(letter: char, letters: &str) -> String {
 /// §5f *The triage*, item 2, AT36: the chain's room over the cards given
 /// is above 0.
 pub const AT36: &str = "this verdict covers only the cards given; this set may have addenda: give every card with `--card`";
+
+/// §5f *The triage*, item 2, after AT36: a `--sibling` card was given.
+pub const SIBLINGS_NOT_JUDGED: &str = "the `--sibling` cards are not judged: this run takes only their letters out of the free ones. If a seed or device that you name may also be on one of them, run `mr lost-or-stolen` again with that card as the card, and name the same things by that card's seats";
 
 /// §5f *The triage*, item 3, AT37: `seats` each held seat as `@<i>`,
 /// ascending, joined as a list.
@@ -363,10 +450,105 @@ pub fn threshold(letters: &[char]) -> String {
 }
 
 /// §5f *The triage*, item 4, AT38's first line (`threshold` from
-/// [`threshold`]).
-pub fn at38(what: &str, spend: &str, threshold: &str, shape: &str) -> String {
+/// [`threshold`]); `after_listed` when AT91's listed wallets go first.
+pub fn at38(what: &str, spend: &str, threshold: &str, shape: &str, after_listed: bool) -> String {
+    let turn = if after_listed { "next" } else { "first" };
     format!(
-        "EMERGENCY. Whoever holds {what} can spend {spend} now without anyone else: {threshold}. Sweep {shape} first."
+        "EMERGENCY. Whoever holds {what} can spend {spend} now without anyone else: {threshold}. Sweep {shape} {turn}."
+    )
+}
+
+/// §5f *Listed wallets* (errata E160): a wallet a card's bundle list
+/// names, in words: "BIP 84 account 0 of seed C", or "the hot wallet that
+/// is child 24/0 of seed B".
+pub fn listed_wallet(w: &crate::lost::ListedWallet) -> String {
+    use crate::lost::ListedWallet;
+    match w {
+        ListedWallet::Account {
+            purpose,
+            account,
+            letter,
+        } => format!(
+            "BIP {} account {account} of seed {}",
+            purpose.number(),
+            crate::header::letter_char(*letter)
+        ),
+        ListedWallet::Child(h) => format!("the hot wallet that is {}", child_of(h)),
+    }
+}
+
+/// §5d *The order of a successor*: a seed that the new card does not use any
+/// more, and the wallets of the replaced set's bundle list that it spends
+/// alone, joined as a list (a hot wallet that [`removed_child`] names is not
+/// among them).
+pub fn removed_seed(l: char, wallets: &str, several: bool) -> String {
+    let (its, they) = if several {
+        ("their", "they hold")
+    } else {
+        ("its", "it holds")
+    };
+    format!(
+        "this card does not use seed {l} any more, and whoever has it spends {wallets} with no other key. None of the numbered steps that this run prints moves {its} coins. If seed {l} was stolen, or someone else may know it, move them now, to an address that seed {l} does not sign for. If not, keep a plate that gives seed {l} back (its ms1 plate, or its root's) as long as {they} coins"
+    )
+}
+
+/// The same for a hot child of the replaced card, or of an older one, that is
+/// not on the new card: `wallet` from [`listed_wallet`]; `parent_gone`: the new card does
+/// not use the child's parent seed any more, whose holder spends it too.
+pub fn removed_child(h: &crate::seating::HotEntry, wallet: &str, parent_gone: bool) -> String {
+    let (child, p) = (child_of(h), crate::header::letter_char(h.parent));
+    let steps = "None of the numbered steps that this run prints moves its coins.";
+    if parent_gone {
+        format!(
+            "{child} is not this card's hot child any more, and this card does not use seed {p} any more: whoever has the old device, or seed {p}, spends {wallet} with no other key. {steps} If that device was stolen or lost, or if seed {p} was stolen or someone else may know it, move them now, to an address that neither of them signs for. If not, keep the device, or a plate that gives seed {p} back (its ms1 plate, or its root's), as long as it holds coins"
+        )
+    } else {
+        format!(
+            "{child} is not this card's hot child any more, and whoever has the old device spends {wallet} with no other key. {steps} If that device was stolen or lost, move them now, to an address that it does not sign for. If not, keep it, or a plate that gives seed {p} back, as long as it holds coins"
+        )
+    }
+}
+
+/// "child \<len\>/\<i\> of seed \<P\>".
+fn child_of(h: &crate::seating::HotEntry) -> String {
+    format!(
+        "child {}/{} of seed {}",
+        h.length.words(),
+        h.index,
+        crate::header::letter_char(h.parent)
+    )
+}
+
+/// §5f *The triage*, item 4, AT91 (errata E160), before every shape's line:
+/// `wallets` the listed wallets joined as a list, `several` when it holds
+/// more than one.
+pub fn at91(what: &str, wallets: &str, several: bool) -> String {
+    let (need, them, their) = if several {
+        ("they need", "them", "their")
+    } else {
+        ("it needs", "it", "its")
+    };
+    format!(
+        "EMERGENCY. Whoever holds {what} can spend {wallets} now without anyone else: {need} no other key. Sweep {them} first, with a signer or wallet program that holds {their} seed and was never at the scene, to a destination `mr procedure a-seed-plate-or-signer-is-stolen` step 3 names, and take no address of {them} again. If you do not hold {their} seed, tell its holder at once."
+    )
+}
+
+/// §5f *The triage*, item 4, AT92 (errata E160): what a listed hot child
+/// holds; `wallet` from [`listed_wallet`], `command` and `glosses` from
+/// `handout::cheap_hot_wallet_scan_command` and `cheap_hot_wallet_glosses`.
+pub fn at92(wallet: &str, command: &str, glosses: &str, h: &crate::seating::HotEntry) -> String {
+    format!(
+        "see what {wallet} holds with `{command}` (at its seeds prompt, HOT_CHILD_WORDS), {glosses}. For a new hot wallet let the phone make its own new seed for now, and never use {} again.",
+        child_of(h)
+    )
+}
+
+/// §5f *The triage*, item 4 (errata E158): another opening of `T_c` on a
+/// shape, after the line of its first (`shape_cap`, `opening` as
+/// [`at38_opens`]'s).
+pub fn at38_also_opens(shape_cap: &str, opening: &str) -> String {
+    format!(
+        "{shape_cap} also opens to them {opening}, for each deposit for which that comes sooner."
     )
 }
 
@@ -404,6 +586,11 @@ pub fn at39(what: &str) -> String {
     format!("Not an emergency today. Whoever holds {what} cannot spend any shape alone.")
 }
 
+/// §5f *The triage*, item 4, AT39 after AT91 (errata E160).
+pub fn at39_listed(what: &str) -> String {
+    format!("Whoever holds {what} cannot spend any shape alone.")
+}
+
 /// §5f *The triage*, item 6, AT40 (`parent` the hot entry's parent
 /// letter).
 pub fn at40(parent: char) -> String {
@@ -416,18 +603,35 @@ pub fn sweep_order(shapes: &str) -> String {
     format!("sweep order: {shapes}")
 }
 
-/// §5f *The triage*, item 8, AT41 (`ids` and `seats` joined as lists).
+/// §5f *The triage*, item 7, AT93 (errata E162), right after the sweep
+/// order.
+pub const AT93: &str = "send every sweep to a destination `mr procedure a-seed-plate-or-signer-is-stolen` step 3 names, never to an address of a wallet in this sweep order or of a card with a shape in it";
+
+/// §5f *The triage*, item 8, AT41 (`ids` and `seats` joined as lists; the
+/// clause "take no address from shapes \<ids\>, " left out for an empty
+/// \<ids\>).
 pub fn at41(ids: &str, seats: &str) -> String {
+    let stop = if ids.is_empty() {
+        String::new()
+    } else {
+        format!("take no address from shapes {ids}, ")
+    };
     format!(
-        "Treat as stolen (recommended): take no address from shapes {ids}, label every copy of every card of this set (below), sweep in the order above, then make a successor replacing seats {seats}"
+        "Treat as stolen (recommended): {stop}label every copy of every card of this set (below), sweep in the order above, then make a successor replacing seats {seats}"
     )
 }
 
 /// §5f *The triage*, item 8, AT41 when its \<list\> is empty (review r1
-/// I-3).
+/// I-3; the clause "take no address from shapes \<ids\> and " left out for
+/// an empty \<ids\>).
 pub fn at41_no_successor(ids: &str, what: &str) -> String {
+    let stop = if ids.is_empty() {
+        String::new()
+    } else {
+        format!("take no address from shapes {ids} and ")
+    };
     format!(
-        "Treat as stolen (recommended): take no address from shapes {ids} and sweep in the order above; no seat of the live chain uses {what}, so no successor is needed"
+        "Treat as stolen (recommended): {stop}sweep in the order above; no seat of the live chain uses {what}, so no successor is needed"
     )
 }
 
@@ -464,6 +668,22 @@ pub fn at42_hot_successor(parent: char) -> String {
     format!(
         "set up the hot wallet on a new device from the successor's new hot child (below), never {parent}'s same child"
     )
+}
+
+/// §5f item 8, AT42's form for `ms1@<i>`, `@<i>` or `signer@<i>` (and their
+/// letter forms) when the seed is missing or has no carrier left (errata
+/// E161).
+pub fn at42_no_copy(letter: char) -> String {
+    format!(
+        "no plate or signer of {letter} that `mr` knows of is left to make a new copy from: look for one, and until you have it send nothing more to a shape that uses {letter}; if you find none, make a successor without {letter}"
+    )
+}
+
+/// §5f item 8, AT42's form for `hot` on a card with a hot child but no hot
+/// seat, when \<P\>'s seed is compromised or has no carrier left (errata
+/// E160).
+pub fn at42_hot_new_seed(parent: char) -> String {
+    format!("set up a new hot wallet on a new device from a new seed, never {parent}'s same child")
 }
 
 /// §5f item 8, AT42's form for `root`.
@@ -628,6 +848,81 @@ pub fn at43_never(shape: &str) -> String {
     format!("{shape}: never spendable again: its funds are lost")
 }
 
+/// §5f *Paths* (errata E159): some slots of a shape, "\<shape\>, slot
+/// \<s\>" or "\<shape\>, slots \<s\> and \<s\>" (`slots` ascending).
+pub fn shape_slots(shape: &str, slots: &[usize]) -> String {
+    match slots {
+        [one] => format!("{shape}, slot {one}"),
+        _ => format!("{shape}, slots {}", crate::seeds::and_list(slots)),
+    }
+}
+
+/// §5f item 5, AT43 (errata E158): another opening of the surviving seats,
+/// after the line of their first (`opening` from [`opening_text`]).
+pub fn at43_also(shape: &str, opening: &str, letters: &str, path: &str) -> String {
+    format!(
+        "{shape}: also opens {opening}, by {letters} (its {path} path), for each deposit for which that comes sooner"
+    )
+}
+
+/// "a missing copy of B or C is found", "missing copies of B and C are
+/// found", or the two joined by "or" (errata E161): `sets` the smallest
+/// sets of missing seeds, each seed's words, each of which is enough.
+pub fn found_copies(sets: &[Vec<String>]) -> String {
+    let one: Vec<&str> = sets
+        .iter()
+        .filter(|x| x.len() == 1)
+        .map(|x| x[0].as_str())
+        .collect();
+    let several: Vec<String> = sets
+        .iter()
+        .filter(|x| x.len() > 1)
+        .map(|x| crate::seeds::and_list(x))
+        .collect();
+    let mut out: Vec<String> = Vec::new();
+    if let Some(list) = k_or_list(&one) {
+        out.push(format!("a missing copy of {list} is found"));
+    }
+    if !several.is_empty() {
+        out.push(format!(
+            "missing copies of {} are found",
+            several.join(", or of ")
+        ));
+    }
+    out.join(" or ")
+}
+
+/// [`found_copies`] when the sets are too many to list: `all` every missing
+/// seed's words.
+pub fn enough_copies(all: &[String]) -> String {
+    format!(
+        "enough missing copies of {} are found",
+        crate::seeds::and_list(all)
+    )
+}
+
+/// §5f item 5, AT43 (errata E161): `line`, a first form's, on a shape that
+/// missing copies would open otherwise once `found` ([`found_copies`]).
+pub fn at43_unless(found: &str, line: &str) -> String {
+    format!("unless {found}, {line}")
+}
+
+/// §5f item 5, AT43 (errata E161), in [`at43_never`]'s place when missing
+/// copies would open the shape once `found` ([`found_copies`]); `one` when
+/// `found` names one seed.
+pub fn at43_never_unless(shape: &str, found: &str, one: bool) -> String {
+    let them = if one { "it" } else { "them" };
+    format!(
+        "unless {found}, the seeds you have left can never spend {shape} again: look for {them} now, and send nothing more to {shape}"
+    )
+}
+
+/// §5f item 5 (errata E161): how AT43 names the hot child as a missing
+/// seed: `letter` its letter, `parent` its parent's.
+pub fn hot_child_words(letter: char, parent: char) -> String {
+    format!("{letter} ({parent}'s hot child)")
+}
+
 /// §5f item 5, AT43: "sweep \<shape\> now by its \<path\> path", for each
 /// shape that printed the first form.
 pub fn at43_sweep(shape: &str, path: &str) -> String {
@@ -719,7 +1014,57 @@ pub fn hot_counted_as_gone(h: u8, parent: char, rerun: &str) -> String {
     )
 }
 
-/// §5f item 5: a `--destroyed` item is given and no seat is gone.
+/// §5f item 5, the counted-as-missing line's \<why\> (errata E161), before
+/// its `--root-letters` clause ([`gone_why_root_letters`]).
+pub const MISSING_WHY: &str =
+    "every plate of it and a signer holding it are named here as lost, stolen or destroyed";
+
+/// [`MISSING_WHY`] for a root-made seed whose own ms1 plate no `ms1@` item
+/// named.
+pub fn missing_why_root(letter: char) -> String {
+    format!(
+        "its root plate and a signer holding it are named here as lost, stolen or destroyed, and `mr` cannot see whether a kit holds its own ms1 plate (the creator's kit holds none; a kit other than the creator's whose role lists {letter} does)"
+    )
+}
+
+/// §5f item 5 (errata E161): a missing card seat of the positional card,
+/// as [`counted_as_gone`].
+pub fn counted_as_missing(i: u8, letter: char, why: &str, rerun: &str) -> String {
+    format!(
+        "seat @{i} (letter {letter}): counted as missing: {why}; whoever still holds {letter}, on a signer or its own ms1 plate, runs this again {rerun}, and {letter} is not missing"
+    )
+}
+
+/// §5f item 5 (errata E161): [`counted_as_missing`]'s seat form, as
+/// [`counted_as_gone_seat`].
+pub fn counted_as_missing_seat(
+    i: u8,
+    letter: char,
+    why: &str,
+    rerun: &str,
+    others: &str,
+    several: bool,
+) -> String {
+    let (seats, has) = if several {
+        ("seats", "have")
+    } else {
+        ("seat", "has")
+    };
+    format!(
+        "seat @{i} (letter {letter}): counted as missing: {why}; whoever still holds seat @{i}'s own seed, on a signer or its own ms1 plate, runs this again {rerun}, and seat @{i} is not missing ({seats} {others} also {has} letter {letter} but may hold another seed: holding that one does not count)"
+    )
+}
+
+/// §5f item 5 (errata E161): a missing hot seat, as
+/// [`hot_counted_as_gone`].
+pub fn hot_counted_as_missing(h: u8, parent: char, rerun: &str) -> String {
+    format!(
+        "seat @{h} (hot): counted as missing: every plate of its parent {parent}, a signer holding it, and the hot device are named here as lost, stolen or destroyed; whoever still holds the hot child's own ms1 plate runs this again {rerun}, and the hot seat is not missing"
+    )
+}
+
+/// §5f item 5: a `--destroyed` item is given and no seat is gone or
+/// missing.
 pub const NO_SEAT_GONE: &str =
     "no seat is left without a plate or signer: every shape spends as before";
 
@@ -743,6 +1088,14 @@ pub fn hot_gone_same_child(parent: char) -> String {
 pub const HOT_GONE_SUCCESSOR: &str =
     "the hot device is gone: the successor's new hot child replaces it (below)";
 
+/// §5f item 5, `--destroyed hot` on a card with a hot child but no hot seat,
+/// when \<P\>'s seed is compromised or has no carrier left (errata E160).
+pub fn hot_gone_new_seed(parent: char) -> String {
+    format!(
+        "the hot device is gone: set up a new hot wallet on a new device from a new seed, never {parent}'s same child"
+    )
+}
+
 /// §5f item 5, `--destroyed mk1@<i>`.
 pub fn mk1_gone(i: u8) -> String {
     format!("`mk1@{i}`: make a copy from another kit")
@@ -757,14 +1110,20 @@ pub const JOURNAL_GONE: &str = "`journal`: rewrite it from your kit notes and ca
 /// §5f item 9, AT46's destroyed form: "journal: DATE: \<what\> destroyed;
 /// seats \<list\> left only on signers" (`list` the seats, or "none"),
 /// followed, when a seat is gone (`gone` `Some`), by "; seats \<list\> left
-/// with no plate or signer".
-pub fn at46_destroyed(what: &str, list: &str, gone: Option<&str>) -> String {
-    match gone {
-        Some(g) => format!(
-            "journal: DATE: {what} destroyed; seats {list} left only on signers; seats {g} left with no plate or signer"
-        ),
-        None => format!("journal: DATE: {what} destroyed; seats {list} left only on signers"),
+/// with no plate or signer", and, when one is missing (`missing` `Some`,
+/// errata E161), by "; seats \<list\> with every copy lost, stolen or
+/// destroyed".
+pub fn at46_destroyed(what: &str, list: &str, gone: Option<&str>, missing: Option<&str>) -> String {
+    let mut s = format!("journal: DATE: {what} destroyed; seats {list} left only on signers");
+    if let Some(g) = gone {
+        s.push_str(&format!("; seats {g} left with no plate or signer"));
     }
+    if let Some(m) = missing {
+        s.push_str(&format!(
+            "; seats {m} with every copy lost, stolen or destroyed"
+        ));
+    }
+    s
 }
 
 /// §5f item 12, AT50: a cold seat not named.
@@ -848,7 +1207,7 @@ pub fn at47_new_parent(letter: u8) -> String {
 }
 
 /// §5f *AT47*, line 5: when line 3 or 4 printed.
-pub const AT47_LOAD: &str = "load each new seed's words on a clean signer (never one that was at the scene); `mr` never derives a cold seat's key from words";
+pub const AT47_LOAD: &str = "load each new seed's words on a clean signer (never one that was at the scene) that is new or empty, or whose own seed is backed up; `mr` never derives a cold seat's key from words";
 
 /// §5f *AT47*, line 10: when the run was not given `--root-letters`
 /// (FOLLOWUPS `mr-fold-j2-spec-r3-deferred-minors`, its design concern).
@@ -902,26 +1261,6 @@ pub fn h_relative(rel: crate::lost::Rel) -> String {
     }
 }
 
-/// §5f *AT48*, \<opening\> "as AT38's, and here always has an absolute
-/// part" (*Paths*: "at height \<h\>", "at time \<t\> (≈ \<date\>)", each with ",
-/// and \<n\> blocks after each deposit" when the path has a relative lock
-/// too); \<h\> and \<t\> with thousands separators, \<date\> the UTC date of
-/// \<t\> as YYYY-MM-DD.
-pub fn h_opening(abs: crate::lost::Abs, rel: Option<crate::lost::Rel>) -> String {
-    let a = match abs {
-        crate::lost::Abs::Height(h) => format!("at height {}", crate::tip::fmt_int(i128::from(h))),
-        crate::lost::Abs::Time(t) => format!(
-            "at time {} (≈ {})",
-            crate::tip::fmt_int(i128::from(t)),
-            crate::tip::format_date(t)
-        ),
-    };
-    match rel {
-        None => a,
-        Some(r) => format!("{a}, and {} after each deposit", h_relative(r)),
-    }
-}
-
 /// §5f *AT48* and *Paths* (the older-epoch line): the `mr member` command
 /// both print, without its backticks: "mr member \<c's strings\> --network
 /// \<net\> --shape \<k\> --epoch E --slot S --for-spend [--compromised]
@@ -950,12 +1289,53 @@ pub fn h_member_command(
     cmd
 }
 
-/// §5f *AT48*, the first form (\<U\>'s opening on the shape is now to old
-/// deposits): `age` is "\<n\> blocks" or "\<d\> days" ([`h_relative`]),
-/// `command` [`h_member_command`]'s.
-pub fn at48_old_deposits(shape: &str, age: &str, path: &str, command: &str) -> String {
+/// §5f *AT48*: \<how\>, the `mr member` command in full
+/// ([`h_member_command`]'s), on the first line of a shape that has one.
+pub fn at48_command(command: &str) -> String {
+    format!("`{command}` (at its seeds prompt, THEIR_SEEDS)")
+}
+
+/// §5f *AT48* (errata E159): \<how\> on a later line of the same shape.
+pub fn at48_command_above(shape: &str) -> String {
+    format!("the `mr member` command above for {shape}")
+}
+
+/// §5f *AT48* (errata E162): \<U\>'s opening on the shape is now; `how`
+/// [`at48_command`]'s or [`at48_command_above`]'s, as in every form below.
+pub fn at48_now(shape: &str, path: &str, how: &str) -> String {
     format!(
-        "you can sweep every deposit to {shape} older than {age} now with the seeds you hold, by its {path} path, and each younger deposit once it is {age} old: sweep with `{command}` (at its seeds prompt, THEIR_SEEDS)."
+        "you can sweep {shape} now with the seeds you hold, by its {path} path: sweep with {how}."
+    )
+}
+
+/// §5f *AT48* (errata E158): the clause for another opening of \<U\>, with
+/// its leading space (`opening` from [`opening_text`]).
+pub fn at48_also(path: &str, opening: &str) -> String {
+    format!(
+        " Its {path} path also opens to you {opening}, for each deposit for which that comes sooner."
+    )
+}
+
+/// §5f *AT48* (errata E162): the shape's command, when only a "With
+/// \<letters\>" clause needs it.
+pub fn at48_with_command(shape: &str, how: &str) -> String {
+    format!("to sweep {shape} with them: run {how}")
+}
+
+/// [`at48_with_command`] for a runner who holds no seat of the card
+/// (`command` [`h_member_command`]'s): without `--seeds -`.
+pub fn at48_with_command_no_seed(shape: &str, command: &str) -> String {
+    format!(
+        "to sweep {shape} with them: run `{}`",
+        command.replacen("--seeds - ", "", 1)
+    )
+}
+
+/// §5f *AT48*, the first form (\<U\>'s opening on the shape is now to old
+/// deposits): `age` is "\<n\> blocks" or "\<d\> days" ([`h_relative`]).
+pub fn at48_old_deposits(shape: &str, age: &str, path: &str, how: &str) -> String {
+    format!(
+        "you can sweep every deposit to {shape} older than {age} now with the seeds you hold, by its {path} path, and each younger deposit once it is {age} old: sweep with {how}."
     )
 }
 
@@ -965,11 +1345,9 @@ pub fn at48_cannot(shape: &str) -> String {
 }
 
 /// §5f *AT48*, the second form's clause when \<U\> has an opening on the
-/// shape (`opening` [`h_opening`]'s), with its leading space.
-pub fn at48_opens(path: &str, opening: &str, command: &str) -> String {
-    format!(
-        " Its {path} path opens to you {opening}; then sweep it with `{command}` (at its seeds prompt, THEIR_SEEDS)."
-    )
+/// shape (`opening` from [`opening_text`]), with its leading space.
+pub fn at48_opens(path: &str, opening: &str, how: &str) -> String {
+    format!(" Its {path} path opens to you {opening}; then sweep it with {how}.")
 }
 
 /// §5f *AT48*, the "With \<letters\>" clause, with its leading space: "sweep
@@ -991,20 +1369,36 @@ pub const AT48_NO_PATH: &str =
 /// `--compromised` when the shape of the line it follows is compromised.
 pub fn older_epoch_line(command: &str) -> String {
     format!(
-        "a deposit at another epoch may open sooner or later: run `{command}` (at its seeds prompt, THEIR_SEEDS) on its member for its paths"
+        "a deposit at another epoch may open sooner (it may be open now) or later: run `{command}` now (at its seeds prompt, THEIR_SEEDS) on its member for its paths"
     )
 }
 
 /// §5f *AT48*, the "E and S" line, after the first line that printed the
 /// `mr member` command (the older-epoch line included; review r2 I-2;
 /// review r3 I-4).
-pub const E_AND_S: &str = "E and S: the epoch and slot of a member that holds funds (`mr export` with every card of this set finds them); THEIR_SEEDS your seeds, each its words or its ms1 plate on one line (for the hot seat: its parent's, or the hot child's own ms1 plate); KIT_PLATES an mk1 plate (one quoted value each) for every seat whose seed is not in THEIR_SEEDS: your kit holds one for each seat whose seed your role does not list, and for a seat whose seed you no longer hold, any kit whose role does not list its letter holds one; leave `--keys` out when THEIR_SEEDS fill every seat; KIT_SEAT_CHECKS the `--seat-check` arguments this kit's notes give, each with its flag; H and T the tip's `blocks` and `mediantime` from your node's `bitcoin-cli getblockchaininfo` when you run it; sweep what is in a shape of the sweep order only to a destination `mr procedure a-seed-plate-or-signer-is-stolen` step 3 names, never to a card this run names in its sweep order";
+pub const E_AND_S: &str = "E and S: the epoch and slot of a member that holds funds (`mr export` with every card of this set finds them); THEIR_SEEDS your seeds, each its words or its ms1 plate on one line (for the hot seat: its parent's, or the hot child's own ms1 plate); a seed with a passphrase adds `--passphrase-stdin N`, N its position among the seeds typed, and its passphrase on the line after the empty line that ends the seeds; KIT_PLATES an mk1 plate (one quoted value each) for every seat whose seed is not in THEIR_SEEDS: your kit holds one for each seat whose seed your role does not list, and for a seat whose seed you no longer hold, any kit whose role does not list its letter holds one; leave `--keys` out when THEIR_SEEDS fill every seat; KIT_SEAT_CHECKS the `--seat-check` arguments this kit's notes give, each with its flag; H and T the tip's `blocks` and `mediantime` from your node's `bitcoin-cli getblockchaininfo` when you run it; sweep what is in a shape of the sweep order only to a destination `mr procedure a-seed-plate-or-signer-is-stolen` step 3 names, never to a card this run names in its sweep order";
 
 // ---- step K: the kit lines AT72, AT52 and AT73 ----
 
 /// §5f *Kit notes*, AT72: in each kit whose role is `creator`, on a card
 /// whose kit notes print AT53.
 pub const AT72: &str = "Yearly: run `mr export` with every card of this set, retired ones included, run its scans, and move any late deposit to the live card";
+
+/// The creator's yearly move (spec §5f *Kit notes*): a fixed line on paper,
+/// no reminder. `net` is the card's network, `shapes` how many shapes it has.
+pub fn yearly_move(net: crate::Network, shapes: usize) -> String {
+    let (shape, each) = if shapes > 1 {
+        (
+            " --shape K",
+            format!("once for each shape K from 0 to {} ", shapes - 1),
+        )
+    } else {
+        ("", String::new())
+    };
+    format!(
+        "Yearly: move your coins before an heir or a co-signer can spend them without you; `mr` does not remind you. Run `mr current MR1_CARD{shape} --network {net} --height H --time T --lead 2y` {each}with this card, until a successor card replaces it (an addendum does not: its own kit notes have this line where it needs one); H and T are the tip's `blocks` and `mediantime` from `bitcoin-cli getblockchaininfo`. Send every coin of this card at an older epoch than the one it names to a new address of that epoch (`mr address`). Where it says that a path opens so many blocks or days after each deposit, send each coin to a new address before half of that time has passed"
+    )
+}
 
 /// §5f *Kit notes*, AT52: in each kit whose role is `cosigner`; `creator`
 /// the first `creator` role's name, `heirs` each `heir` role's name in

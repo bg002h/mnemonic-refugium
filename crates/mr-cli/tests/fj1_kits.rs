@@ -91,7 +91,9 @@ pub(crate) fn at53(net: &str) -> String {
         MR1_CARD` each, MR1_CARD one quoted value each, a chunked card's strings together; \
         never an md1 card), THEIR_SEEDS your seeds, each its words or its ms1 plate on one line: those \
         this kit holds and any new seed of yours, or hot child's ms1 plate, that came with \
-        the new card, THEIR_KIT_MK1_PLATES this kit's mk1 plates, except those a move marked \
+        the new card, a seed with a passphrase adds `--passphrase-stdin N`, N its position among the \
+        seeds typed, and its passphrase on the line after the empty line that ends the seeds, \
+        THEIR_KIT_MK1_PLATES this kit's mk1 plates, except those a move marked \
         \"old …: keep until …\" and those kept with a card left out above, and those that \
         came with the new card, your own new seat's too (the older plates name the older \
         card), one quoted value each, and, where the kit sheet that came with the \
@@ -152,7 +154,9 @@ const CHECK_LINE_AP: &str = "your check: `mr verify MR1_CARD --card CHAIN_CARD -
         value each; a chunked card's strings together), THEIR_OWN_SEED your seed's words or \
         its ms1 plate, THEIR_KIT_MK1_PLATES this kit's mk1 plates (one quoted value each) \
         and THEIR_KIT_SEAT_CHECKS the `--seat-check` arguments this kit's notes give, each \
-        with its flag. Give the mk1 plate of each new seat that this card's kit sheet lists as \
+        with its flag; a seed with a passphrase adds `--passphrase-stdin N`, N its position among \
+        the seeds typed, and its passphrase on the line after the empty line that ends the \
+        seeds. Give the mk1 plate of each new seat that this card's kit sheet lists as \
         well, your own seat's too, and no record of a seat whose plate you give: the older plates name the older card";
 
 /// The note of `m`'s kit `kit` that begins `prefix`.

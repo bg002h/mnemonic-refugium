@@ -30,6 +30,11 @@ use crate::seeds::{self, Seed, SeedLanguage, SeedSet};
 /// The advice `create` prints with the total (spec §5c L3229).
 pub const NEVER_STORE: &str = "never store an mk1 plate with its own seed's ms1 plate: they burn together, and together they give an offline test of that seed's passphrase";
 
+/// [`NEVER_STORE`] in a set with a root.
+pub const NEVER_STORE_ROOT: &str = "never store an mk1 plate with the root plate that made its seed, or with its own seed's ms1 plate: they burn together, and together they give an offline test of that plate's passphrase";
+/// [`EXTRA_PLATES_NOTE`] in a set with a root.
+pub const EXTRA_PLATES_NOTE_ROOT: &str = "if a root plate or its passphrase is lost, or an ms1 plate, give the extra plate of every seat whose seed it held to `--keys`";
+
 /// The kit note of every kit that holds a seed, on a card with fingerprints
 /// (spec §1a L1171).
 pub const PASSPHRASE_TEST_NOTE: &str = "this kit's card lets a thief of this kit test passphrase guesses offline: use a strong passphrase, never store it with the kit, or keep this kit's card apart from its ms1 plates";
@@ -43,7 +48,7 @@ pub const SEAT_CHECK_PASSPHRASE_NOTE: &str = "this kit's `--seat-check` values, 
 /// *default* wording; facts checked in
 /// `design/agent-reports/FACTCHECK-mr1-codex32-kitnote.md`), printed once
 /// in the notes of every kit that holds an ms1 plate.
-pub const MS1_RESTORE_NOTE: &str = "to put a seed on a signer, enter its words, never its ms1 string: decode the plate to its words offline (on the offline computer, in a shell started with history off, `ms decode -`, then type the plate's string and end with Ctrl-D on a line of its own (end of input); never the string on the command line, which ms-cli has refused since 0.17.0 after the shell has saved it; or by hand, below) and use the signer's import by words (a Coldcard takes 12, 18 or 24 English words; a 15- or 21-word seed, or one in another list, needs another signer). Never use a Coldcard's Import Codex32, or any codex32 import, on an ms1 plate: it reads an ms string as a raw master secret, not as words; Coldcard refuses these plates' lengths, and a string it took would restore another wallet. By hand: ignore spaces and hyphens, read upper and lower case alike, drop the first 9 characters (`ms10entrs`) and the last 13 (the checksum); read each other character as 5 bits by its place in `qpzry9x8gf2tvdw0s3jn54khce6mua7l` (q = 0, l = 31); join them, read bytes of 8 bits and drop the 0 to 4 bits left over (all 0s). A first byte of 00: the rest is the seed's entropy, read in the BIP-39 English list unless this kit's notes give a language for this plate's letter (then decode with `ms decode --language LANGUAGE -`, type the plate's string and end with Ctrl-D, LANGUAGE the language those notes give). A first byte of 02: the second byte names the list (0 English, 1 Japanese, 2 Korean, 3 Spanish, 4 Chinese simplified, 5 Chinese traditional, 6 French, 7 Italian, 8 Czech, 9 Portuguese) and the entropy starts at the third byte. Never write the words in another list. The entropy is 16, 20, 24, 28 or 32 bytes for 12, 15, 18, 21 or 24 words; read its bits 11 at a time, each a word's place in the list, counting from 0. The last word is short: its remaining 7, 6, 5, 4 or 3 bits are the start of its place, and the rest of its place is a checksum that needs a computer (the first 4 to 8 bits of the entropy's SHA-256); without one, use the signer's last-word tool where it has one: from a Coldcard's list of valid last words take the one word whose place starts with those bits, or, for 12 or 24 words, give a SeedSigner's Calc final word those bits. Checking the plate's own checksum also needs a computer. Where a plate carries a Standard SeedQR, a signer that scans one (SeedSigner, Coldcard Q) reads each English word as its place in the list, counting from 0, written as 4 digits ('12' as 0012).";
+pub const MS1_RESTORE_NOTE: &str = "to put a seed on a signer, enter its words, never its ms1 string: decode the plate to its words offline (on the offline computer, in a shell started with history off, `ms decode -`, then type the plate's string and end with Ctrl-D on a line of its own (end of input); never the string on the command line, which ms-cli has refused since 0.17.0 after the shell has saved it; or by hand, below) and, on a new or empty signer and on no other unless its own seed is backed up, use the signer's import by words (a Coldcard takes 12, 18 or 24 English words; a 15- or 21-word seed, or one in another list, needs another signer). Never use a Coldcard's Import Codex32, or any codex32 import, on an ms1 plate: it reads an ms string as a raw master secret, not as words; Coldcard refuses these plates' lengths, and a string it took would restore another wallet. By hand: ignore spaces and hyphens, read upper and lower case alike, drop the first 9 characters (`ms10entrs`) and the last 13 (the checksum); read each other character as 5 bits by its place in `qpzry9x8gf2tvdw0s3jn54khce6mua7l` (q = 0, l = 31); join them, read bytes of 8 bits and drop the 0 to 4 bits left over (all 0s). A first byte of 00: the rest is the seed's entropy, read in the BIP-39 English list unless this kit's notes give a language for this plate's letter (then decode with `ms decode --language LANGUAGE -`, type the plate's string and end with Ctrl-D, LANGUAGE the language those notes give). A first byte of 02: the second byte names the list (0 English, 1 Japanese, 2 Korean, 3 Spanish, 4 Chinese simplified, 5 Chinese traditional, 6 French, 7 Italian, 8 Czech, 9 Portuguese) and the entropy starts at the third byte. Never write the words in another list. The entropy is 16, 20, 24, 28 or 32 bytes for 12, 15, 18, 21 or 24 words; read its bits 11 at a time, each a word's place in the list, counting from 0. The last word is short: its remaining 7, 6, 5, 4 or 3 bits are the start of its place, and the rest of its place is a checksum that needs a computer (the first 4 to 8 bits of the entropy's SHA-256); without one, use the signer's last-word tool where it has one: from a Coldcard's list of valid last words take the one word whose place starts with those bits, or, for 12 or 24 words, give a SeedSigner's Calc final word those bits. Checking the plate's own checksum also needs a computer. Where a plate carries a Standard SeedQR, a signer that scans one (SeedSigner, Coldcard Q) reads each English word as its place in the list, counting from 0, written as 4 digits ('12' as 0012).";
 
 /// The kit note of a sealed heir's kit that holds a seed and whose card
 /// counts (spec §1a, heir card modes; r112 I-1, r113 M-4).
@@ -986,6 +991,11 @@ pub struct KitCard<'a> {
     /// and for a run with no `--shapes` file: no refuge then has a name. A
     /// name is on no card and in no hash.
     pub refuge_names: Vec<Option<String>>,
+    /// Letters of seeds of older cards given that this card, a successor,
+    /// does not use any more.
+    pub gone_letters: BTreeSet<u8>,
+    /// Whether this run prints the hot child's words (§9 Q43, `--hot-on`).
+    pub hot_words_printed: bool,
 }
 
 /// What a later card's kit sheets add to a first card's (spec §5d *Kit sheets
@@ -1006,6 +1016,12 @@ pub struct LaterKits {
     /// The digest and set id of each chain card given to the run, in the
     /// run's order.
     pub copies: Vec<(String, String)>,
+    /// Whether one of those cards was replaced, by the new card or by another
+    /// of them (errata E165).
+    pub replaced: bool,
+    /// Whether some seat that a shape of the new card uses has no declared
+    /// fingerprint (the opposite of [`crate::ties::Judged::declared`]).
+    pub undeclared: bool,
     /// The chain's keys a kit new to the set needs.
     pub chain_keys: Vec<ChainKey>,
     /// The new card's hot entry (parent, length, index).
@@ -1216,6 +1232,9 @@ pub struct RemintChain {
     pub room: Option<u16>,
     /// The `--replace` seats, ascending.
     pub replace: Vec<u8>,
+    /// The `--accept-kept-seed` seats the run needed (errata E163),
+    /// ascending.
+    pub kept_seed: Vec<u8>,
     /// The seats whose letter the run read (`ChainRun::kept_letters[i]` is
     /// `None`), the hot seat left out, ascending.
     pub letter_seats: Vec<u8>,
@@ -1384,10 +1403,17 @@ impl<'a> KitCard<'a> {
             addendum: false,
             at5_lines: Vec::new(),
             successor_rehearsal: Vec::new(),
+            hot_words_printed: true,
             later_card_roots: Vec::new(),
             shape_ids: Vec::new(),
             refuge_names: Vec::new(),
+            gone_letters: BTreeSet::new(),
         }
+    }
+
+    /// Whether a root made seeds of this set, in this run or on an earlier card.
+    fn rooted(&self) -> bool {
+        !self.roots.is_empty() || !self.later_card_roots.is_empty()
     }
 
     /// Every shape of the card, shape 0 first.
@@ -2205,7 +2231,7 @@ pub fn build_kits(card: &KitCard, roles: &[RoleDecl]) -> Result<Kits, Error> {
             let seed = card.seat_seed(j);
             // In a `--root` run every extra plate goes to the extras' place
             // (spec §7 `create` *Root mode: kits*).
-            let place = if card.roots.is_empty() {
+            let place = if !card.rooted() {
                 (1..n)
                     .map(|d| card.seat_seed((j + d) % n))
                     .find(|s| *s != seed)
@@ -2394,19 +2420,33 @@ pub fn build_kits(card: &KitCard, roles: &[RoleDecl]) -> Result<Kits, Error> {
             // the child's, not a seed of the user's (errata E54 "Minors review
             // fold r1" M5).
             prints.push(match p {
-                Ms1Plate::Seed(_) => format!(
-                    "kit {}, ms1 plate of {}: to mint it, run `ms encode --phrase -`, type seed {}'s words on its standard input and end with Ctrl-D on a line of its own (end of input, not an empty line; they are not printed here)",
-                    k.label,
-                    p.name(),
-                    letter_char(p.letter())
-                ),
+                Ms1Plate::Seed(s) => {
+                    // The list of a seed given in this run; one that was not given has
+                    // no known list, and its line stays as it is.
+                    let language = card
+                        .seed(s)
+                        .map(Seed::language)
+                        .filter(|l| *l != SeedLanguage::English)
+                        .map_or_else(String::new, |l| format!(" --language {}", l.token()));
+                    format!(
+                        "kit {}, ms1 plate of {}: to mint it, run `ms encode --phrase -{language}`, type seed {}'s words on its standard input and end with Ctrl-D on a line of its own (end of input, not an empty line; they are not printed here)",
+                        k.label,
+                        p.name(),
+                        letter_char(p.letter())
+                    )
+                }
                 Ms1Plate::HotChild { parent, length, index, .. } => format!(
-                    "kit {}, ms1 plate of {}: to mint it, run `ms encode --phrase -`, type the hot child's words (child {}/{index} of seed {}, letter {}) on its standard input and end with Ctrl-D on a line of its own (end of input, not an empty line; they are printed on stderr with the hot-child line, not here)",
+                    "kit {}, ms1 plate of {}: to mint it, run `ms encode --phrase -`, type the hot child's words (child {}/{index} of seed {}, letter {}) on its standard input and end with Ctrl-D on a line of its own (end of input, not an empty line; {})",
                     k.label,
                     p.name(),
                     length.words(),
                     letter_char(*parent),
-                    letter_char(p.letter())
+                    letter_char(p.letter()),
+                    if card.hot_words_printed {
+                        "they are printed on stderr with the hot-child line, not here"
+                    } else {
+                        "this run does not print them: take them from the hot device, or from another ms1 plate of this child"
+                    }
                 ),
             });
             if let Some(l) = p.label() {
@@ -2485,7 +2525,13 @@ pub fn build_kits(card: &KitCard, roles: &[RoleDecl]) -> Result<Kits, Error> {
             .roots
             .iter()
             .find(|r| r.letters.iter().any(|(l, _)| *l == x.seed.letter))
-            .map(|r| r.n);
+            .map(|r| r.n)
+            .or_else(|| {
+                card.later_card_roots
+                    .iter()
+                    .find(|(_, ls)| ls.contains(&x.seed.letter))
+                    .map(|(n, _)| *n)
+            });
         prints.push(x.label_in_root_run(&card.set_id, sc, root));
         prints.push(x.placement(card.stored_with_covers_every_seat(&extras, x)));
     }
@@ -2497,7 +2543,14 @@ pub fn build_kits(card: &KitCard, roles: &[RoleDecl]) -> Result<Kits, Error> {
         ),
         n_of(extras.len(), "extra plate")
     ));
-    prints.push(NEVER_STORE.to_owned());
+    prints.push(
+        if card.rooted() {
+            NEVER_STORE_ROOT
+        } else {
+            NEVER_STORE
+        }
+        .to_owned(),
+    );
     if kits.len() == 1 {
         prints.push(ONLY_CREATOR_KIT.to_owned());
     }
@@ -3344,7 +3397,7 @@ fn kit_notes(
         } else if !own.is_empty() && !closed {
             let record = !kit_gives_values(card, r);
             notes.push(format!(
-                "your check: `mr verify {} --network {} --seeds - --keys THEIR_KIT_MK1_PLATES {}THEIR_KIT_SEAT_CHECKS` (at its seeds prompt, THEIR_OWN_SEED), {} being this card's strings, THEIR_OWN_SEED your seed's words or its ms1 plate, THEIR_KIT_MK1_PLATES this kit's mk1 plates (one quoted value each){} and THEIR_KIT_SEAT_CHECKS the `--seat-check` arguments this kit's notes give, each with its flag",
+                "your check: `mr verify {} --network {} --seeds - --keys THEIR_KIT_MK1_PLATES {}THEIR_KIT_SEAT_CHECKS` (at its seeds prompt, THEIR_OWN_SEED), {} being this card's strings, THEIR_OWN_SEED your seed's words or its ms1 plate, THEIR_KIT_MK1_PLATES this kit's mk1 plates (one quoted value each){} and THEIR_KIT_SEAT_CHECKS the `--seat-check` arguments this kit's notes give, each with its flag; a seed with a passphrase adds `--passphrase-stdin N`, N its position among the seeds typed, and its passphrase on the line after the empty line that ends the seeds",
                 crate::guard::CARD_PLACEHOLDER,
                 card.network,
                 if record { "\"THEIR_DEVICE_RECORD\" " } else { "" },
@@ -3396,7 +3449,7 @@ fn kit_notes(
         ));
     }
     if root_creator {
-        notes.extend(root_tail_notes(card, r, roles, extras));
+        notes.extend(root_tail_notes(card, r, roles, extras)?);
     }
     if r.role == Role::Creator {
         if let Some(h) = card.hot {
@@ -3490,7 +3543,14 @@ fn kit_notes(
         }
     }
     if r.role == Role::Creator && !extras.is_empty() {
-        notes.push(EXTRA_PLATES_NOTE.to_owned());
+        notes.push(
+            if card.rooted() {
+                EXTRA_PLATES_NOTE_ROOT
+            } else {
+                EXTRA_PLATES_NOTE
+            }
+            .to_owned(),
+        );
         let mut order: Vec<SeedRef> = Vec::new();
         for x in extras {
             if !order.contains(&x.seed) {
@@ -3628,6 +3688,7 @@ fn kit_notes(
         let mut rs: Vec<&crate::chain_text::RootCardLetters> =
             card.later_card_roots.iter().collect();
         rs.sort_by_key(|(n, _)| *n);
+        notes.extend(by_hand_lines(card)?);
         for (n, ls) in rs {
             notes.push(crate::error::root_index_line_later(*n, ls));
         }
@@ -3654,6 +3715,12 @@ fn kit_notes(
     if let Some(c) = roles.iter().find(|x| x.role == Role::Creator) {
         if r.role == Role::Creator && card.newer_card_notes {
             notes.push(crate::lost_text::AT72.to_owned());
+        }
+        if r.role == Role::Creator && refuges::others_open_later(card, roles)? {
+            notes.push(crate::lost_text::yearly_move(
+                card.network,
+                card.views().len(),
+            ));
         }
         if r.kind() == Role::Cosigner {
             let heirs: Vec<&str> = roles
@@ -3756,13 +3823,14 @@ fn root_tail_notes(
     r: &RoleDecl,
     roles: &[RoleDecl],
     extras: &[ExtraPlate],
-) -> Vec<String> {
+) -> Result<Vec<String>, Error> {
     use crate::error;
     let net = card.network.to_string();
     // The no-`mr` sheet follows the root-plate note (spec §5c *Root mode*):
     // section 9 word for word, one note per line, from the constant
     // `mr --help` prints it from.
     let mut out = error::no_mr_sheet();
+    out.extend(by_hand_lines(card)?);
     for x in &card.roots {
         out.push(error::layout_note(x.n));
     }
@@ -3818,7 +3886,120 @@ fn root_tail_notes(
     if !extras.is_empty() {
         out.push(error::SECOND_CARD_COPY.to_owned());
     }
-    out
+    Ok(out)
+}
+
+/// Per shape and distinct script, the wallets of its epochs and slots (spec
+/// §7 `create` *Root mode: kits*): the data of the no-`mr` sheet.
+fn by_hand_lines(card: &KitCard) -> Result<Vec<String>, Error> {
+    use crate::tree::AbsKind;
+    let mut out = Vec::new();
+    for v in card.views() {
+        let in_seats = |t: &str| match v.map {
+            Some(seats) => crate::card::in_card_seats(t, seats),
+            None => t.to_owned(),
+        };
+        let (total, base) = v.ev.chain_layout();
+        let (dh, dt) = (v.ev.delta(AbsKind::Height), v.ev.delta(AbsKind::Time));
+        let epochs = dh.is_some() || dt.is_some();
+        // (the script at epoch 0, whether a lock is `open`, whether `mr` alone
+        // can give it, the slots)
+        let mut groups: Vec<(String, bool, bool, Vec<usize>)> = Vec::new();
+        for s in 0..v.ev.slot_count() {
+            // A slot with no wallets has no line.
+            if v.ev.slot_refusal(s).is_some() {
+                continue;
+            }
+            let m = v.ev.member(0, s)?;
+            if !m.valid {
+                continue;
+            }
+            let open = m.locks.iter().any(|l| l.open);
+            // A clamped lock stands still in its first epochs; beside an
+            // `open` lock, one that is at its kind's minimum by its own
+            // number reads the same as the `open` one.
+            let hard = epochs
+                && m.locks
+                    .iter()
+                    .any(|l| l.clamped || (open && !l.open && l.value == l.kind.minimum()));
+            let text = in_seats(&m.script);
+            match groups
+                .iter_mut()
+                .find(|g| g.0 == text && g.1 == open && g.2 == hard)
+            {
+                Some(g) => g.3.push(s),
+                None => groups.push((text, open, hard, vec![s])),
+            }
+        }
+        for (text, open, hard, slots) in groups {
+            let nums: Vec<String> = slots.iter().map(usize::to_string).collect();
+            let head = format!(
+                "without `mr`, shape {}, slot{} {}: ",
+                v.k,
+                if nums.len() == 1 { "" } else { "s" },
+                nums.join(", ")
+            );
+            if hard {
+                out.push(format!(
+                    "{head}only `mr` gives these wallets: a lock of theirs does not move by the same step in every epoch"
+                ));
+                continue;
+            }
+            // C = 2·(S_total·E + base_k + S), the known terms added up.
+            let one = if let [s] = slots[..] { Some(s) } else { None };
+            let (mut c, mut named) = (Vec::new(), Vec::new());
+            if epochs {
+                c.push(format!("{} × E", 2 * usize::from(total)));
+                named.push("E the epoch: 0, 1, 2 and so on");
+            }
+            if one.is_none() {
+                c.push("2 × S".to_owned());
+                named.push("S the slot");
+            }
+            let known = 2 * (usize::from(base) + one.unwrap_or(0));
+            if known > 0 || c.is_empty() {
+                c.push(known.to_string());
+            }
+            let mut t = format!(
+                "{head}`{text}`, each @i the key of seat @i (by the seat's own number, not the typed one; these notes give its origin path) with `/<C;C+1>/*` after it, C = {}",
+                c.join(" + ")
+            );
+            if !named.is_empty() {
+                t.push_str(&format!(" ({})", named.join("; ")));
+            }
+            for (d, what) in [
+                (dh, "height in an `after()`"),
+                (dt, "time in an `after()` (a number of 500000000 or more)"),
+            ] {
+                if let Some(d) = d {
+                    t.push_str(&format!("; add {d} × E to every {what}"));
+                }
+            }
+            if open && epochs {
+                t.push_str("; but leave `after(1)` and `after(500000000)` as they are");
+            }
+            let marker = md_codec::nums::LIANA_UNSPENDABLE_MARKER;
+            if text.contains(marker) {
+                // The chain code is over the leaf keys of the template as
+                // written, also where a slot leaves some of them out.
+                let whole = in_seats(&crate::describe::template_text(v.ev.walk()));
+                let leaves: Vec<String> = whole
+                    .split('@')
+                    .skip(1)
+                    .map(|x| {
+                        let n: String = x.chars().take_while(char::is_ascii_digit).collect();
+                        format!("@{n}")
+                    })
+                    .collect();
+                t.push_str(&format!(
+                    "; the key `{marker}` is an xpub of depth 0, with the same `/<C;C+1>/*` after it: its public key is 0250929b74c1a04954b78b4b6035e97a5e078a5a0f28ec96d547bfee9ace803ac0, its chain code the SHA-256 of the public keys (33 bytes each) in the xpubs of these seats, one after another in this order: {}",
+                    leaves.join(", ")
+                ));
+            }
+            out.push(t);
+        }
+    }
+    Ok(out)
 }
 
 /// What the kit notes' own `mk encode` commands say of the wallet for seat
@@ -4637,7 +4818,7 @@ fn new_kit_held(card: &KitCard, part: &NewKitPart) -> Option<String> {
     })
 }
 
-/// Where the reader of an addendum's `mr export` line finds the set's other
+/// Where the reader of a later card's `mr export` line finds the set's other
 /// cards ([`set_cards`]).
 #[derive(Clone, Copy)]
 enum SetCardsAt {
@@ -4649,20 +4830,16 @@ enum SetCardsAt {
     Executor,
 }
 
-/// An addendum's `mr export` line takes the set's other cards: a seat plate
-/// minted for an earlier card names none of the addendum's wallets, and is
-/// refused without that card. The ` --card "CHAIN_CARD"` flags and their
-/// gloss; both empty on any other card.
+/// A later card's `mr export` line takes the set's other cards: on an
+/// addendum, a seat plate minted for an earlier card names none of the
+/// addendum's wallets, and is refused without that card; on a successor, the
+/// cards it replaced can still hold funds (errata E165). The
+/// ` --card "CHAIN_CARD"` flags and their gloss; both empty on a first card.
 fn set_cards(card: &KitCard, at: SetCardsAt) -> (String, String) {
-    let Some(copies) = card
-        .later
-        .as_ref()
-        .filter(|_| card.addendum)
-        .map(|l| &l.copies)
-        .filter(|c| !c.is_empty())
-    else {
+    let Some(later) = card.later.as_ref().filter(|l| !l.copies.is_empty()) else {
         return (String::new(), String::new());
     };
+    let copies = &later.copies;
     let flags = " --card \"CHAIN_CARD\"".repeat(copies.len());
     let named: Vec<String> = copies
         .iter()
@@ -4684,10 +4861,15 @@ fn set_cards(card: &KitCard, at: SetCardsAt) -> (String, String) {
             "in the executor's kit too, and EXECUTOR_KIT_PLATES takes in those plates"
         }
     };
+    let emptied = if later.replaced {
+        " (leave out the `--card` of any replaced card no longer kept because it was emptied, and of any for which the run, given every plate kept, stops with \"nothing to export for card\": the run without it finds the rest)"
+    } else {
+        ""
+    };
     (
         flags,
         format!(
-            ", CHAIN_CARD {each}the strings of {} in one quoted value: {them} {place}",
+            ", CHAIN_CARD {each}the strings of {} in one quoted value: {them} {place}{emptied}",
             crate::seeds::and_list(&named)
         ),
     )
@@ -4701,7 +4883,7 @@ fn passphrase_clause() -> String {
 }
 
 /// Spec section 18 item 10's "the clause", as the kit notes and labels print it.
-const PASSPHRASE_CLAUSE: &str = "a seed with a passphrase adds `--passphrase-stdin N`, N its position among the seeds typed, and its passphrase on the line after the empty line that ends the seeds";
+pub(crate) const PASSPHRASE_CLAUSE: &str = "a seed with a passphrase adds `--passphrase-stdin N`, N its position among the seeds typed, and its passphrase on the line after the empty line that ends the seeds";
 
 /// A sealed or executor-mode heir's seat-key lines (spec §5c *Heir card
 /// modes*): one per seat the kit's seeds fill, counted as in the one rule
@@ -4841,6 +5023,14 @@ fn remint_note(
                 .replace
                 .iter()
                 .map(|i| format!("--replace @{i}"))
+                .collect();
+            have.push(format!("`{}`", flags.join(" ")));
+        }
+        if !ch.kept_seed.is_empty() {
+            let flags: Vec<String> = ch
+                .kept_seed
+                .iter()
+                .map(|i| format!("--accept-kept-seed @{i}"))
                 .collect();
             have.push(format!("`{}`", flags.join(" ")));
         }
@@ -5079,19 +5269,18 @@ fn remint_note(
         .iter()
         .filter(|f| hot_path_needed || f.as_str() != "--heir-holds-hot-path")
         // Consents of a hot child's run.
-        .filter(|f| {
-            plain.is_none() || !matches!(f.as_str(), "--heir-holds-hot-path" | "--hot-cold-seed")
-        })
+        .filter(|f| plain.is_none() || !matches!(f.as_str(), "--heir-holds-hot-path"))
         .map(|f| format!("`{f}`"))
         .collect();
     // An addendum's kept seats have the plates of the cards it follows, which
-    // name those cards' wallets. A shape with no new seat has no plate that
-    // names its own.
+    // name those cards' wallets. `create` takes them by the fingerprints that
+    // these cards declare; without one it asks for the flag.
     if later.is_some_and(|ch| ch.flag == "--addendum-to")
+        && card.later.as_ref().is_some_and(|l| l.undeclared)
         && !consents.iter().any(|f| f == "`--accept-tie-mismatch`")
     {
         consents.push(
-            "`--accept-tie-mismatch` (for the mk1 plates minted for a card before this one)"
+            "`--accept-tie-mismatch` (only if the run refuses the mk1 plates minted for a card before this one)"
                 .to_owned(),
         );
     }
@@ -5751,6 +5940,28 @@ fn cannot_restore(
             continue;
         };
         let text = entry_text(e);
+        // Spec §5c: a seed that this successor does not use any more. No
+        // advice to put its plate into a kit. A hot wallet's own device
+        // spends it too.
+        if let AccountSeed::Letter { letter, child } = seed {
+            if card.gone_letters.contains(letter) && !r.lists_letter(*letter) {
+                let l = letter_char(*letter);
+                let (spends, may_have) = match child {
+                    None => (
+                        format!("seed {l} alone spends this account"),
+                        format!("seed {l}"),
+                    ),
+                    Some(_) => (
+                        format!("seed {l} alone, or the hot device alone, spends this account"),
+                        "either".to_owned(),
+                    ),
+                };
+                out.push(format!(
+                    "{text}: not restorable from this kit: this card does not use seed {l} any more, and {spends}: if someone else may have {may_have}, its coins must be moved; if not, keep a plate that gives seed {l} back for it"
+                ));
+                continue;
+            }
+        }
         match seed {
             AccountSeed::Held => {
                 if r.seeds().next().is_none() {
@@ -5983,6 +6194,7 @@ fn no_cold_owner_key(card: &KitCard, roles: &[RoleDecl]) -> Result<Vec<String>, 
     let mut out = Vec::new();
     let mut hot_rows = 0;
     let mut none_rows = 0;
+    let mut hot_shape = 0;
     // Every shape's rows with the hot path on (the hot seat is in one shape
     // only); a line on a card of several shapes names its shape.
     for v in card.views() {
@@ -5996,6 +6208,7 @@ fn no_cold_owner_key(card: &KitCard, roles: &[RoleDecl]) -> Result<Vec<String>, 
                 continue;
             }
             hot_rows += 1;
+            hot_shape = v.k;
             // The owner-cold seats' reading at 600 s (r44 M-4): finite, a
             // cold path; 0, one open at once; else its binding lock (r43 M-10).
             let cold = count.reading(&v.local(&owner_cold));
@@ -6016,7 +6229,11 @@ fn no_cold_owner_key(card: &KitCard, roles: &[RoleDecl]) -> Result<Vec<String>, 
         }
     }
     if hot_rows > 0 && none_rows == hot_rows {
-        out.push(NO_COLD_OWNER_KEY.to_owned());
+        out.push(if card.views().len() > 1 {
+            format!("shape {hot_shape} has no cold owner key")
+        } else {
+            NO_COLD_OWNER_KEY.to_owned()
+        });
     }
     Ok(out)
 }

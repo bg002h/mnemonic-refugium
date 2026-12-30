@@ -431,10 +431,10 @@ fn ms_r2_seed_print_not_offered_on_steel_or_without_ram() {
     }
     let _ = std::fs::remove_dir_all(&d);
     assert_eq!(ui.prints, [false], "line mode: {:#?}", ui.said);
-    // Steel: the record screen shown again by `e` after a steel mismatch.
+    // Steel: `e` after a mismatch shows no record screen, so nothing to print or to copy from
+    // (E-SIT-87).
     let st = steel_mismatch_e();
-    assert!(!st.is_empty(), "the steel copy's record screen was shown");
-    assert!(st.iter().all(|p| !p), "steel: {st:?}");
+    assert!(st.is_empty(), "a record screen for a steel plate: {st:?}");
 }
 
 /// Seed C on steel, a mismatch, `e`: the print flags of every record screen shown.
@@ -451,12 +451,13 @@ fn steel_mismatch_e() -> Vec<bool> {
             .into_os_string(),
         vec![("FAKE_PICOTOOL_DIR".to_owned(), fake.display().to_string())],
     )));
-    let flips = "THHTHHHTHTHTHTHTTTHTTHTTTTTHTHTTTHTHTTHHTTHHTHHTHHTTHHTTTHHTTTTHHT";
-    let mut answers: Vec<String> = s(&["steel", "", "3", flips, "", "", "huge holiday", ""]);
+    let flips = "HTTHTTTHTHTHTHTHHHTHHTHHHHHTHTHHHTHTHHTTHHTTHTTHTTHHTTHHHTTHHHHTTH";
+    let mut answers: Vec<String> = s(&["steel", "", "3", flips, "", "", "mule song", ""]);
     answers.extend([
         ms1(0x99),
         String::new(),
         "e".into(),
+        String::new(), // the new plate is cut
         ms1(0x22),
         String::new(),
     ]);
@@ -468,6 +469,9 @@ fn steel_mismatch_e() -> Vec<bool> {
     }
     let _ = std::fs::remove_dir_all(&dir);
     let _ = std::fs::remove_dir_all(&fake);
+    for said in ["again: on the SeedHammer open", "on steel is checked"] {
+        assert!(ui.said.iter().any(|x| x.contains(said)), "{:#?}", ui.said);
+    }
     ui.prints
 }
 
@@ -1377,7 +1381,7 @@ fn ms_r2_plate_titles_and_public_readback() {
     assert_eq!(ui.forms.len(), 4);
     for ((title, prompt, _), (want, medium)) in ui.forms.iter().zip([
         ("Check root 1 from its backup", "Paper C"),
-        ("Check root 1 from its backup", "ROOT 1: OFFLINE PC"),
+        ("Check root 1 from its steel plate", "ROOT 1: OFFLINE PC"),
         ("Check the phone wallet seed", "Paper C"),
         ("Check the phone wallet seed", "HOT SEED C"),
     ]) {
@@ -1520,5 +1524,51 @@ fn skipped_paper_is_distinct_from_checked_steel() {
         assert!(x.r2_items[0].unread);
         let copies: &[&str] = if planned { &["steel"] } else { &[] };
         assert_eq!(x.r2_items[0].copies, copies);
+    }
+}
+
+/// E-SIT-90: a RAM folder that could not be removed gives exit 32, also after a delivery, and at
+/// the last screen when the wipe before the delivery failed. In the full screen, which prints its
+/// last texts when it is left, SI-10 then says the warning too.
+#[test]
+fn ms_failed_wipe_ends_with_32() {
+    for (before, tui) in [(false, false), (true, false), (false, true), (true, true)] {
+        let d = PathBuf::from(format!("/dev/shm/mr-qr3-wipe32-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).expect("runtime");
+        let mut ui = t(tui, &[String::new()], &[], None);
+        let mut x = r2(&mut ui, Some(&d));
+        // The wipe removes files only, so the folder stays.
+        std::fs::create_dir(d.join(Ram::NAME).join("planted")).expect("planted");
+        if before {
+            x.wipe_before_delivery();
+            assert!(x.ram.is_none());
+        }
+        assert!(x.si10(false).is_err());
+        assert_eq!(x.ended, Some(32), "{before}");
+        // The end of the run keeps the code, and says the warning once.
+        assert_eq!(x.wipe_ram(32), 32);
+        drop(x);
+        let _ = std::fs::remove_dir_all(&d);
+        let at = |what: &str| -> Vec<usize> {
+            (0..ui.said.len())
+                .filter(|&n| ui.said[n].contains(what))
+                .collect()
+        };
+        let warned = at("could not be wiped");
+        assert_eq!(
+            warned.len(),
+            1 + usize::from(before && tui),
+            "{:?}",
+            ui.said
+        );
+        if before && tui {
+            let screen = at("Result check for the desktop:");
+            assert!(
+                warned[0] < screen[0] && screen[0] < warned[1],
+                "{:?}",
+                ui.said
+            );
+        }
     }
 }

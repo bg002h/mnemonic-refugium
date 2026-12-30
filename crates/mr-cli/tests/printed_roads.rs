@@ -38,7 +38,7 @@ fn kit(stdout: &str, name: &str) -> Vec<String> {
         .collect()
 }
 
-fn sheet_note(stdout: &str, name: &str) -> String {
+pub(crate) fn sheet_note(stdout: &str, name: &str) -> String {
     kit(stdout, name)
         .into_iter()
         .find(|l| {
@@ -50,7 +50,7 @@ fn sheet_note(stdout: &str, name: &str) -> String {
 
 /// The flags a re-mint note gives, as printed: every backticked span after
 /// its inputs begin that is a flag with a value, or one of `bare`.
-fn sheet_flags(note: &str) -> Vec<String> {
+pub(crate) fn sheet_flags(note: &str) -> Vec<String> {
     const BARE: [&str; 8] = [
         "--accept-tip",
         "--no-other-cards-on-these-paths",
@@ -127,7 +127,7 @@ fn plate(o: &Output, seat: u8) -> String {
 }
 
 /// `mr create` (testnet) with a sheet's flags and `keys`.
-fn remint(flags: &[String], keys: &[String], seeds: Option<&str>) -> Output {
+pub(crate) fn remint(flags: &[String], keys: &[String], seeds: Option<&str>) -> Output {
     let mut a = vec!["create".to_owned()];
     a.extend(flags.iter().cloned());
     a.push("--keys".to_owned());
@@ -407,7 +407,7 @@ fn pr_remint_sheet_says_which_rows_file_is_missing() {
 
 /// The printed `mr verify` and `mr export` of `line`, run with the things its
 /// reader holds: both exit 0. Returns the export.
-fn follow_recovery(
+pub fn follow_recovery(
     line: &str,
     m: &f::Made,
     chain: &[&f::Made],
@@ -981,12 +981,15 @@ fn pr_remint_without_the_parent_seed_on_shapes_and_later_cards() {
         f::key('K', 1, 1),
         format!("@2={}", hn.plate(2)),
     ];
-    // HN's plates name HN's wallets, and the new card's are made after them.
-    code(&remint(&flags, &keys, None), 1);
-    flags.push("--accept-tie-mismatch".to_owned());
-    let again = remint(&flags, &keys, None);
-    code(&again, 0);
-    assert_eq!(c13::card_strings(&again), kept.strings);
+    // HN's plates name HN's wallets, and the new card's are made after them:
+    // plates of seats that stay, with their declared fingerprints (E175). The
+    // flag that the note lists for a card without fingerprints does no harm.
+    for _ in 0..2 {
+        let again = remint(&flags, &keys, None);
+        code(&again, 0);
+        assert_eq!(c13::card_strings(&again), kept.strings);
+        flags.push("--accept-tie-mismatch".to_owned());
+    }
 }
 
 #[test]

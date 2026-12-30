@@ -2,7 +2,7 @@
 //! keys on coins, their passphrases, the plates (§11.2), I3 (§6), I2 (§5)
 //! and the end.
 
-use crate::draws::{self, Method, Refusal};
+use crate::draws::{self, DrawKind, Method, Refusal, UsedDraws};
 use crate::net::Ui;
 use crate::sealed_io::{self, PlatesKey};
 use crate::wipe::{self, Ram};
@@ -19,6 +19,8 @@ const ST_M_01: &str = "how are this seed's random bits drawn? 1 dice, hand-check
 const ST_M_01_LIST: &str = "1 dice, hand-checkable (selected): more rolls, and each word can be checked by hand from its rolls; 2 dice, hashed: fewer rolls, mixed by SHA-256, so no word can be checked by hand; 3 coin flips; 4 Entropia pills. Press Enter for 1, or type 2, 3 or 4:";
 const ST_M_02: &str = "type 1, 2, 3 or 4, or press Enter for 1";
 const ST_D_01: &str = "dice, hand-checkable: roll one die at a time and type each roll (1 to 6) as it lands, until it says stop. 1 gives 00, 2 gives 01, 3 gives 10, 4 gives 11, 5 gives 0, 6 gives 1; 252 bits are needed, about 151 rolls. A die that favours a number passes that bias straight into the bits. Then an empty line:";
+/// ST-D-19's name for the plates password.
+const PW_OWNER: &str = "the plates password";
 const ST_D_09: &str = "dice, hashed: type your dice rolls (1 to 6; at least 98, 99 recommended), on as many lines as you like, then an empty line to end:";
 const ST_D_13A: &str = "Entropia pills: first, 7 coin flips (H or T), then an empty line:";
 const ST_D_13B: &str = "then the 22 words that landed face up, one draw at a time, on as many lines as you like, then an empty line:";
@@ -49,6 +51,8 @@ mod creator_sheet;
 mod moh_backups;
 #[cfg(test)]
 mod moh_tests;
+#[cfg(test)]
+mod passphrase_tests;
 mod photo_r2;
 mod print_r2;
 #[cfg(test)]
@@ -61,6 +65,9 @@ mod si_end_r2;
 mod steel;
 #[cfg(test)]
 mod steel_tests;
+pub(crate) mod trial;
+#[cfg(test)]
+mod used_draws_tests;
 #[cfg(test)]
 mod valve_gate_tests;
 #[cfg(test)]
@@ -368,6 +375,10 @@ struct Session<'a, 'u> {
     inp: Inputs<'a>,
     ui: &'u mut dyn Ui,
     ram: Option<Ram>,
+    /// A wipe of the RAM folder failed: the run ends with exit 32.
+    wipe_failed: bool,
+    /// Its warnings, for the last screen.
+    wipe_warned: Vec<String>,
     made: Vec<Made>,
     plates: Vec<PlateRec>,
     written: bool,
@@ -397,6 +408,11 @@ struct Session<'a, 'u> {
     cur_name: String,
     /// The rolls of the last dice-hand draw typed in the TUI (ST-PL-17).
     last_rolls: Option<Zeroizing<String>>,
+    /// The last seed entry ([`Session::read_block_with`]) had the scan of a CompactSeedQR.
+    qr_read: bool,
+    /// Every draw typed in this sitting that made a seed, a root or the
+    /// plates password (E-SIT-88), in RAM until the session ends.
+    used_draws: Vec<UsedDraws>,
     /// The step list and where the sitting is in it (§T5.1; the TUI draws it).
     steps: crate::steps::Steps,
     /// The plates password's words, kept only while no key is made (a salt
@@ -481,6 +497,11 @@ struct KeptBits {
 /// A seed's drawn entropy and the rolls that drew it, when typed.
 type Bits<T> = (Zeroizing<T>, Option<Zeroizing<String>>);
 
+/// ST-BK-08: what a changed answer costs once the wallet of the approval route is made.
+const WALLET_MADE: &str = "- the wallet of this sitting is already made from the answer kept, and it cannot be changed. y ends this sitting: its wallet is not delivered, and every plate and paper of the seeds made in it must be destroyed. n keeps the answer and the wallet";
+/// After a finalizing that failed, before the stop text (not in a practice).
+const NOT_MADE_AGAIN: &str = "If the reason above names a file or a disk, mend that and run a new sitting of this approval. If a new sitting stops here again for another reason, the approval cannot be made into a wallet: change the wallet in Refugium Wallet, approve it again, and use the new approval.";
+
 /// Runs the session; the exit code.
 pub(crate) fn run_with_approval(
     inp: Inputs<'_>,
@@ -526,9 +547,17 @@ pub(crate) fn run_with_approval(
     drop(s);
     ui.forget_screen();
     let Some(report) = report else {
+        // The run ended without a stop text (its last screen, or its own refusal): the window
+        // still holds what was shown.
+        let clear = wipe::settle();
+        wipe::mark_end_printed();
+        if !clear {
+            ui.say_final(wipe::ST_END_20);
+        }
+        ui.say_final(wipe::ST_END_19);
         return code;
     };
-    // The wait for live closing-check runs, until the one deadline (item 3a).
+    // The wait for live closing-check runs and a photo's, until the one deadline (item 3a).
     let clear = wipe::settle();
     wipe::mark_end_printed();
     let text = match report {
@@ -584,6 +613,8 @@ impl<'a, 'u> Session<'a, 'u> {
             inp,
             ui,
             ram: None,
+            wipe_failed: false,
+            wipe_warned: Vec::new(),
             made: Vec::new(),
             plates: Vec::new(),
             written: false,
@@ -598,6 +629,8 @@ impl<'a, 'u> Session<'a, 'u> {
             cur_label: String::new(),
             pl_asked: std::collections::BTreeSet::new(),
             last_rolls: None,
+            qr_read: false,
+            used_draws: Vec::new(),
             steps,
             pw_words: None,
             pw_key: None,
@@ -962,6 +995,22 @@ impl Session<'_, '_> {
         if !self.ui.is_tui() {
             return Ok(true);
         }
+        if self.r2() && self.finalized.is_some() {
+            // The wallet of this sitting is made: another answer cannot be put into it.
+            let lines = vec![
+                format!(
+                    "take the new answer for {}, in place of the one kept from before? That costs:",
+                    self.steps.row_label(id)
+                ),
+                WALLET_MADE.to_owned(),
+            ];
+            let r = self.ui.confirm(lines);
+            if self.out(r)? {
+                wipe::typed_stop::<()>();
+                return Err(Stop);
+            }
+            return Ok(false);
+        }
         let (costs, reset) = self.cost_set(id);
         if costs.is_empty() {
             return Ok(true);
@@ -1094,8 +1143,12 @@ impl Session<'_, '_> {
 
     fn ask_seed_scan(&mut self) -> R<Zeroizing<String>> {
         let line = self.ask_z()?;
+        // A CompactSeedQR comes back as the ms1 string of its bytes.
+        let ms1 = mr_codec::seeds::is_ms1(&line);
         let scan = self.ui.seed_scan_line(line);
-        self.out(scan)
+        let line = self.out(scan)?;
+        self.qr_read |= !ms1 && mr_codec::seeds::is_ms1(&line);
+        Ok(line)
     }
 
     /// A passphrase: nothing is shown as it is typed (the TUI).
@@ -1167,11 +1220,16 @@ impl Session<'_, '_> {
             Plate::Key(l) => format!("Check seed {l} from its backup"),
         };
         let count = if m.entropy.len() == 16 { 12 } else { 24 };
-        let plate = if steel {
-            self.plates[i].steel_title()
-        } else {
-            self.plates[i].title.clone()
-        };
+        if steel {
+            let title = title.replace("from its backup", "from its steel plate");
+            let plate = self.plates[i].steel_title();
+            let instruction = format!(
+                "Use {plate}. Type its ms1 string from the steel itself, not from your paper copy or memory, or scan its QR code if it has one. Spaces and capitals do not matter. The steel holds no words: type none here."
+            );
+            self.seed_form(title, instruction, self.next_asked(i));
+            return;
+        }
+        let plate = self.plates[i].title.clone();
         let instruction = format!(
             "Use {plate}. Scan its ms1 or CompactSeedQR if present (hex scanner, or type raw12/raw24 for binary). Or type its {count} words from the paper or steel, not from memory."
         );
@@ -1193,6 +1251,7 @@ impl Session<'_, '_> {
 
     fn read_block_with(&mut self, seed_scan: bool) -> R<Zeroizing<String>> {
         let mut text = Zeroizing::new(String::with_capacity(512));
+        self.qr_read = false;
         self.ui.block(true);
         loop {
             let line = if seed_scan {
@@ -1735,13 +1794,20 @@ impl Session<'_, '_> {
                         let mut status = String::new();
                         loop {
                             let rolls = self.dice_live("", intro, nb, &status)?;
-                            match draws::pw_dice_hand(&rolls, nb) {
+                            let taken = draws::pw_dice_hand(&rolls, nb).and_then(|b| {
+                                self.take_draws(PW_OWNER, DrawKind::Dice, &rolls)
+                                    .map(|()| b)
+                            });
+                            match taken {
                                 Ok(b) => return Ok(b),
                                 Err(r) => status = r.text().unwrap_or_default(),
                             }
                         }
                     }
-                    return self.ask_draw(&st_d_01_n(nb), &|i| draws::pw_dice_hand(i, nb));
+                    self.say(mr_codec::app::root::NEW_DRAWS);
+                    return self.ask_draw(&st_d_01_n(nb), Some((PW_OWNER, DrawKind::Dice)), &|i| {
+                        draws::pw_dice_hand(i, nb)
+                    });
                 }
                 "2" => {
                     self.ui.screen();
@@ -1755,7 +1821,10 @@ impl Session<'_, '_> {
                         "dice, hashed: type your dice rolls (1 to 6; at least {m}, {} recommended), on as many lines as you like, then an empty line to end:",
                         m + 1
                     );
-                    return self.ask_draw(&prompt, &|i| draws::pw_dice_hashed(i, nb));
+                    self.say(mr_codec::app::root::NEW_DRAWS);
+                    return self.ask_draw(&prompt, Some((PW_OWNER, DrawKind::Dice)), &|i| {
+                        draws::pw_dice_hashed(i, nb)
+                    });
                 }
                 "3" => {
                     self.ui.screen();
@@ -1767,7 +1836,10 @@ impl Session<'_, '_> {
                     let prompt = format!(
                         "coin flips: type your {nb} coin flips (H or T), on as many lines as you like, then an empty line to end:"
                     );
-                    return self.ask_draw(&prompt, &|i| draws::pw_coins(i, nb));
+                    self.say(mr_codec::app::root::NEW_DRAWS);
+                    return self.ask_draw(&prompt, Some((PW_OWNER, DrawKind::Coins)), &|i| {
+                        draws::pw_coins(i, nb)
+                    });
                 }
                 "4" => {
                     self.ui.screen();
@@ -1784,7 +1856,10 @@ impl Session<'_, '_> {
                     let prompt = format!(
                         "Entropia pills: type the {n} words that landed face up, one draw at a time, on as many lines as you like, then an empty line:"
                     );
-                    return self.ask_draw(&prompt, &|i| draws::pw_pills(i, n));
+                    self.say(mr_codec::app::root::NEW_DRAWS);
+                    return self.ask_draw(&prompt, Some((PW_OWNER, DrawKind::Pills)), &|i| {
+                        draws::pw_pills(i, n)
+                    });
                 }
                 _ => self.say(ST_PW_04),
             }
@@ -1899,10 +1974,10 @@ impl Session<'_, '_> {
                 .inp
                 .network
                 .parse()
-                .map_err(|_| "The offline finalizer returned invalid public records.")?;
+                .map_err(|_| crate::offline::NO_RECORDS)?;
             let card: Vec<String> = f.core["card"]
                 .as_array()
-                .ok_or("The offline finalizer returned invalid public records.")?
+                .ok_or(crate::offline::NO_RECORDS)?
                 .iter()
                 .filter_map(|c| c.as_str().map(str::to_owned))
                 .collect();
@@ -1935,6 +2010,15 @@ impl Session<'_, '_> {
             Err(e) => {
                 self.ui
                     .say_final(&format!("Wallet finalization stopped. {e}"));
+                if !self.is_practice() {
+                    self.ui.say_final(NOT_MADE_AGAIN);
+                }
+                let stage = if self.finalized.is_some() {
+                    wipe::Stage::B
+                } else {
+                    wipe::Stage::A
+                };
+                self.report = Some(Report::R2Stop(stage, wipe::device_end04()));
                 self.ended = Some(mr_cli::exit_codes::INVALID);
                 return Err(Stop);
             }
@@ -2210,6 +2294,11 @@ impl Session<'_, '_> {
             }
             self.say(ST_PP_04);
         };
+        // Once the wallet is made, another passphrase is asked about as every changed answer is.
+        let pass = match self.kept_pass.get(&row).cloned() {
+            Some(old) if self.finalized.is_some() && *old != *pass && !self.confirm(row)? => old,
+            _ => pass,
+        };
         self.kept_pass.insert(row, pass.clone());
         self.answered();
         Ok(pass)
@@ -2443,7 +2532,7 @@ impl Session<'_, '_> {
                 "  seat @{j}: not proved here: only its holder's public key was given to mr-gui, so this sitting cannot check the seed behind it. Before any deposit, its holder checks it on their signer:"
             ));
             v.push(
-                "    1. load the seed's words on your Coldcard, with its passphrase if it has one"
+                "    1. if your Coldcard does not hold the seed yet, load the seed's words on a new or empty one, and on no other unless its own seed is backed up, with its passphrase if it has one"
                     .to_owned(),
             );
             v.push(format!(
@@ -2868,17 +2957,40 @@ impl Session<'_, '_> {
             );
         }
         let Some(r) = self.ram.take() else {
-            return code;
+            return wipe::wiped_code(code, self.wipe_failed);
         };
         let mut texts: Vec<String> = Vec::new();
-        let code = r.wipe(code, &mut |t| texts.push(t.to_owned()));
+        let end = r.wipe(code, &mut |t| texts.push(t.to_owned()));
+        self.wipe_failed |= end != code;
+        let code = end;
         for t in texts {
             self.ui.say_final(&t);
+            self.wipe_warned.push(t);
         }
         if !self.ui.is_tui() {
             wipe::wipe_texts_shown();
         }
         code
+    }
+
+    /// Wipes every secret of the sitting before the wallet is delivered: from here on only public
+    /// values are used, and no seed can be shown or changed any more.
+    fn wipe_before_delivery(&mut self) {
+        self.wipe_ram(0);
+        self.made.clear();
+        self.brought.clear();
+        self.last_rolls = None;
+        self.used_draws.clear();
+        self.pw_words = None;
+        self.pw_key = None;
+        self.pw_drawn = None;
+        self.kept_bits.clear();
+        self.kept_pass.clear();
+        self.kept_hot = None;
+        self.steps.close();
+        self.sync_steps();
+        self.ui.forget_screen();
+        self.ui.screen();
     }
 
     /// ST-HARD-07 (E-OS-1.8), by mode and whether the hand-back is written.
@@ -3138,7 +3250,7 @@ impl Session<'_, '_> {
                 number: root.number,
                 children: Vec::new(),
             },
-            asks: true,
+            asks: !self.moh(),
             rolls,
         })
     }
@@ -3163,6 +3275,14 @@ impl Session<'_, '_> {
         let live = method == Method::DiceHand && self.ui.is_tui();
         let mut status = String::new();
         let l = format!("root {number}");
+        let kind = match method {
+            Method::Coins => DrawKind::Coins,
+            Method::DiceHashed | Method::DiceHand => DrawKind::Dice,
+            Method::Pills => DrawKind::Pills,
+        };
+        if !live {
+            self.say(mr_codec::app::root::NEW_DRAWS);
+        }
         self.hint(crate::practice_ui::Hint::Draw {
             label: &l,
             n: 237,
@@ -3200,12 +3320,22 @@ impl Session<'_, '_> {
                 _ => input.clone(),
             };
             match mr_codec::root::root_from_draws(source, &draws, mask) {
-                Ok(e) => {
-                    if live {
-                        self.last_rolls = Some(input);
+                Ok(e) => match self.take_draws(&l, kind, &input) {
+                    Ok(()) => {
+                        if live {
+                            self.last_rolls = Some(input);
+                        }
+                        return Ok(e);
                     }
-                    return Ok(e);
-                }
+                    Err(r) => {
+                        let t = r.text().unwrap_or_default();
+                        if live {
+                            status = t;
+                        } else {
+                            self.say(&t);
+                        }
+                    }
+                },
                 Err(e) => {
                     let t = mr_cli::common::public_text(&e.for_root(n));
                     if live {
@@ -3920,7 +4050,10 @@ impl Session<'_, '_> {
                 let blabel = format!("brought {person}");
                 self.hint(crate::practice_ui::Hint::Fp { label: &blabel });
                 if !self.ask_yn(&q)? {
-                    self.kept_pass.remove(&crate::steps::Id::BPass(key_ix));
+                    if self.finalized.is_none() {
+                        // Kept once the wallet is made: another one is then asked about.
+                        self.kept_pass.remove(&crate::steps::Id::BPass(key_ix));
+                    }
                     self.at(crate::steps::Id::BWords(key_ix));
                     (letter, entropy) = self.read_brought(key_ix)?;
                     continue;
@@ -3980,13 +4113,55 @@ impl Session<'_, '_> {
         }
     }
 
+    /// The draws of `kind` typed as `input` for `owner` (`root 1`, `seed C`
+    /// or `the plates password`), kept for the rest of the sitting; refused
+    /// when they repeat another owner's (ST-D-19, E-SIT-88) or a practice's
+    /// (ST-D-20, E-SIT-93).
+    fn take_draws(&mut self, owner: &str, kind: DrawKind, input: &str) -> Result<(), Refusal> {
+        let new = draws::symbols(kind, input);
+        if !self.is_practice() && crate::practice::values::practised(kind, &new) {
+            return Err(Refusal::Practice);
+        }
+        for u in &self.used_draws {
+            if u.owner != owner && u.kind == kind {
+                if let Some(n) = draws::repeats(kind, &u.symbols, &new) {
+                    return Err(Refusal::Used(kind, n, u.owner.clone()));
+                }
+            }
+        }
+        self.used_draws.push(UsedDraws {
+            owner: owner.to_owned(),
+            kind,
+            symbols: new,
+        });
+        Ok(())
+    }
+
+    /// Whose draws the screen takes, as ST-D-19 names it.
+    fn draw_owner(&self) -> String {
+        match self.cur_label.strip_prefix("key ") {
+            Some(l) => format!("seed {l}"),
+            None => self.cur_label.clone(),
+        }
+    }
+
     /// One prompt, one block of lines, and `parse` of it; a refusal is
-    /// said and the prompt comes again.
-    fn ask_draw<T>(&mut self, prompt: &str, parse: &dyn Fn(&str) -> Result<T, Refusal>) -> R<T> {
+    /// said and the prompt comes again. `used`: the draws' owner and kind,
+    /// for [`Session::take_draws`].
+    fn ask_draw<T>(
+        &mut self,
+        prompt: &str,
+        used: Option<(&str, DrawKind)>,
+        parse: &dyn Fn(&str) -> Result<T, Refusal>,
+    ) -> R<T> {
         loop {
             self.say(prompt);
             let input = self.read_block()?;
-            match parse(&input) {
+            let taken = parse(&input).and_then(|v| match used {
+                Some((owner, kind)) => self.take_draws(owner, kind, &input).map(|()| v),
+                None => Ok(v),
+            });
+            match taken {
                 Ok(v) => return Ok(v),
                 Err(r) => {
                     if let Some(t) = r.text() {
@@ -4001,6 +4176,12 @@ impl Session<'_, '_> {
     fn draw(&mut self, method: Method, letter: u8) -> R<Zeroizing<Vec<u8>>> {
         self.ui.task_heading("Enter randomness for the wallet seed");
         let l = self.cur_label.clone();
+        let owner = self.draw_owner();
+        let owner = owner.as_str();
+        let live = method == Method::DiceHand && self.ui.is_tui();
+        if !live {
+            self.say(mr_codec::app::root::NEW_DRAWS);
+        }
         if method != Method::Pills {
             self.hint(crate::practice_ui::Hint::Draw {
                 label: &l,
@@ -4009,8 +4190,10 @@ impl Session<'_, '_> {
             });
         }
         match method {
-            Method::Coins => self.ask_draw(ST_D_11, &|i| draws::drawn_coins(letter, i)),
-            Method::DiceHand if self.ui.is_tui() => {
+            Method::Coins => self.ask_draw(ST_D_11, Some((owner, DrawKind::Coins)), &|i| {
+                draws::drawn_coins(letter, i)
+            }),
+            Method::DiceHand if live => {
                 // §9.2's live dice screen (E-SIT-40).
                 let intro = ST_D_01
                     .strip_suffix(" Then an empty line:")
@@ -4019,7 +4202,9 @@ impl Session<'_, '_> {
                 loop {
                     let name = self.cur_name.clone();
                     let rolls = self.dice_live(&name, intro, 252, &status)?;
-                    match draws::drawn_dice_hand(letter, &rolls) {
+                    let taken = draws::drawn_dice_hand(letter, &rolls)
+                        .and_then(|e| self.take_draws(owner, DrawKind::Dice, &rolls).map(|()| e));
+                    match taken {
                         Ok(e) => {
                             self.last_rolls = Some(rolls);
                             return Ok(e);
@@ -4028,8 +4213,12 @@ impl Session<'_, '_> {
                     }
                 }
             }
-            Method::DiceHand => self.ask_draw(ST_D_01, &|i| draws::drawn_dice_hand(letter, i)),
-            Method::DiceHashed => self.ask_draw(ST_D_09, &|i| draws::drawn_dice_hashed(letter, i)),
+            Method::DiceHand => self.ask_draw(ST_D_01, Some((owner, DrawKind::Dice)), &|i| {
+                draws::drawn_dice_hand(letter, i)
+            }),
+            Method::DiceHashed => self.ask_draw(ST_D_09, Some((owner, DrawKind::Dice)), &|i| {
+                draws::drawn_dice_hashed(letter, i)
+            }),
             Method::Pills => loop {
                 self.hint(crate::practice_ui::Hint::Draw {
                     label: &l,
@@ -4037,7 +4226,7 @@ impl Session<'_, '_> {
                     part: 1,
                 });
                 self.ui.task_heading("Enter the first coin flips");
-                let first = self.ask_draw(ST_D_13A, &|i| draws::pill_flips(i, 7))?;
+                let first = self.ask_draw(ST_D_13A, None, &|i| draws::pill_flips(i, 7))?;
                 self.say(mr_codec::app::root::TOSS_RULE);
                 self.hint(crate::practice_ui::Hint::Draw {
                     label: &l,
@@ -4045,14 +4234,15 @@ impl Session<'_, '_> {
                     part: 2,
                 });
                 self.ui.task_heading("Enter the pill draws");
-                let words = self.ask_draw(ST_D_13B, &draws::pill_words)?;
+                let words =
+                    self.ask_draw(ST_D_13B, Some((owner, DrawKind::Pills)), &draws::pill_words)?;
                 self.hint(crate::practice_ui::Hint::Draw {
                     label: &l,
                     n: 252,
                     part: 3,
                 });
                 self.ui.task_heading("Enter the final coin flips");
-                let last = self.ask_draw(ST_D_13C, &|i| draws::pill_flips(i, 3))?;
+                let last = self.ask_draw(ST_D_13C, None, &|i| draws::pill_flips(i, 3))?;
                 match draws::drawn_pills(letter, &first, &words, &last) {
                     Ok(e) => return Ok(e),
                     Err(r) => {
@@ -4130,8 +4320,11 @@ impl Session<'_, '_> {
                         } else {
                             self.ui.named(name, prompt);
                         }
-                    } else {
+                    } else if self.ui.is_tui() {
+                        // The name stands in the title; `named` would clear ST-PP-04.
                         self.say(prompt);
+                    } else {
+                        self.ui.named(name, prompt);
                     }
                     let l = match kind {
                         PassKind::Root(n) => format!("root {n}"),
@@ -4279,7 +4472,7 @@ impl Session<'_, '_> {
             fingerprint,
             records,
             kind: Kind::Own,
-            asks: true,
+            asks: !self.moh() || self.moh_switch(letter),
             rolls: None,
         }
     }
@@ -4712,6 +4905,7 @@ impl Session<'_, '_> {
             .words_text();
         let name = m.name.clone();
         let person = self.person_name(&m.person).to_owned();
+        let grown = matches!(m.kind, Kind::Grown { .. });
         let tail = match m.kind {
             Kind::Grown { root, .. } => {
                 let Kind::Root { number, .. } = self.made[root].kind else {
@@ -4731,6 +4925,10 @@ impl Session<'_, '_> {
         self.hint(crate::practice_ui::Hint::Words { label: &pl });
         self.plates[i].shown = true;
         self.say_words(&words);
+        // The tail says to load the words on a signer (the phone wallet seed goes to a phone).
+        if grown {
+            self.say(crate::moh_page::DEVICE_CONDITION);
+        }
         self.say(&tail);
         if !self.ui.is_tui() {
             self.say(ST_UI_01);

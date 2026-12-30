@@ -361,7 +361,14 @@ fn fj2_proc_heir_spending_lines_run() {
         .collect();
     assert_eq!(cmds.len(), 3, "{cmds:?}");
     for c in &cmds {
-        let words = shell_words(&c.replace("<the bag's mk1 plates>", "BAG_PLATES"));
+        let c = c
+            .replace("<the bag's mk1 plates>", "BAG_PLATES")
+            .replace(
+                "<the --seat-check arguments on the bag's sheet, each with its flag>",
+                "BAG_CHECKS",
+            )
+            .replace(" > FILE", "");
+        let words = shell_words(&c);
         let mut a: Vec<String> = Vec::new();
         for w in &words[1..] {
             match w.as_str() {
@@ -370,6 +377,7 @@ fn fj2_proc_heir_spending_lines_run() {
                 "ID" => a.push(m.set_id.clone()),
                 "DIGEST" => a.push(m.digest.clone()),
                 "BAG_PLATES" => a.push(m.plate(0)),
+                "BAG_CHECKS" => a.extend(m.seat_check_args("bob")),
                 "H" => a.push(crate::m11_common::TIP.0.to_string()),
                 "T" => a.push(crate::m11_common::TIP.1.to_string()),
                 w => a.push(w.to_owned()),

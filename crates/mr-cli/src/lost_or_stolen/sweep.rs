@@ -1,57 +1,86 @@
-//! A compromised shape the runner cannot sweep in full now (step H): spec
-//! §5f *AT48*, the older-epoch line and AT48's "E and S" line.
+//! How the runner sweeps each compromised shape (step H): spec §5f *AT48*,
+//! the older-epoch line and AT48's "E and S" line.
 
-use mr_codec::lost::{self, At, Form, Opening, Shortfall};
+use mr_codec::lost::{self, At, Form};
 use mr_codec::lost_text;
 
+use super::slots::{self, Reading};
 use super::{Out, Run};
 
-/// Step H: AT48 (spec §5f *AT48, a compromised shape the runner cannot
-/// sweep in full now*; J3-OPEN Q2, option C′): for each compromised shape,
-/// in the sweep order, on which \<U\> (the runner's seats on its card) has
-/// no opening that is now, one line; after it, the older-epoch line when a
-/// valid member (e, s), e ≠ e_s, could change it and the line has not
-/// printed yet, then the "E and S" line once a `mr member` command has
-/// printed.
+/// Step H: AT48 (spec §5f *AT48, how the runner sweeps a compromised
+/// shape*; J3-OPEN Q2, option C′; errata E159, E162): for each compromised
+/// shape, in the sweep order, one line for each group of slots that read
+/// the same for \<U\> (the runner's seats on its card); the `mr member`
+/// command in full in the first of them that has one, or on a line of its
+/// own when only a "With \<letters\>" clause needs it; then the shape's
+/// older-epoch line when a valid member (e, s), e ≠ e_s, could change one of
+/// them (errata E194), then the "E and S" line once a `mr member` command
+/// has printed.
 pub(crate) fn at48(run: &Run, out: &mut Out) {
     for &(c, k) in &run.analysis.sweep_order {
-        let base = es_pieces(run, c, k);
-        let Some(line) = at48_line(run, c, k, &base) else {
-            continue;
-        };
-        out.push(line.text.clone());
-        if line.command {
-            out.member_command_printed = true;
+        let digest = (run.cards.len() > 1).then(|| run.cards[c].digest().to_hex());
+        let shape = lost_text::h_shape(k, digest.as_deref());
+        let full = lost_text::at48_command(&command(run, c, k, true));
+        let above = lost_text::at48_command_above(&shape);
+        let read = |e: u64, s: usize| reading(run, c, k, e, s);
+        let text = |r: &Reading| at48_line(run, c, k, "", r, "").text;
+        let readings = slots::readings(run, c, k, &read);
+        let change = slots::could_change(run, c, k, &readings, &read, &text);
+        let groups = slots::groups(readings, &text);
+        let mut printed = false;
+        let mut with = false;
+        for g in &groups {
+            let place = if groups.len() == 1 {
+                shape.clone()
+            } else {
+                lost_text::shape_slots(&shape, &g.slots)
+            };
+            let how = if printed { &above } else { &full };
+            let line = at48_line(run, c, k, &place, &g.reading, how);
+            out.push(line.text);
+            printed |= line.command;
+            with |= g.reading.short.is_some();
         }
-        if !out.older_epoch_printed && could_change(run, c, k, &base, &line.text) {
+        if with && !printed {
+            let seeds = run
+                .analysis
+                .cards
+                .get(c)
+                .is_some_and(|ca| !ca.runner.is_empty());
+            out.push(if seeds {
+                lost_text::at48_with_command(&shape, &full)
+            } else {
+                lost_text::at48_with_command_no_seed(&shape, &command(run, c, k, true))
+            });
+            printed = true;
+        }
+        out.member_command_printed |= printed;
+        if change {
             older_epoch(run, out, c, k);
         }
         e_and_s(out);
     }
 }
 
-/// Step H: the older-epoch line, once, and AT48's "E and S" line, once
-/// (spec §5f *Paths*), after a line of shape `shape` of card `card` (step
-/// G calls it after an AT43 line that a member at another epoch could
-/// change; [`at48`] after an AT48 line): `--for-spend --compromised` when
-/// that shape is a compromised shape of its card, else `--for-spend`
-/// alone (J3-OPEN-R3 Q1, option B).
+/// Step H: the older-epoch line of shape `shape` of card `card` (errata
+/// E194: one under each shape that a member at another epoch could change),
+/// and AT48's "E and S" line, once (spec §5f *Paths*), after that shape's
+/// lines (step G calls it after its AT43 lines; [`at48`] after its AT48
+/// lines): `--for-spend --compromised` when that shape is a compromised
+/// shape of its card, else `--for-spend` alone (J3-OPEN-R3 Q1, option B).
 pub(crate) fn older_epoch(run: &Run, out: &mut Out, card: usize, shape: usize) {
-    if !out.older_epoch_printed {
-        let compromised = run
-            .analysis
-            .cards
-            .get(card)
-            .is_some_and(|ca| ca.compromised.contains(&shape));
-        out.push(lost_text::older_epoch_line(&command(
-            run,
-            card,
-            shape,
-            compromised,
-        )));
-        out.older_epoch_printed = true;
-        out.member_command_printed = true;
-    }
+    let compromised = run
+        .analysis
+        .cards
+        .get(card)
+        .is_some_and(|ca| ca.compromised.contains(&shape));
+    out.push(lost_text::older_epoch_line(&command(
+        run,
+        card,
+        shape,
+        compromised,
+    )));
+    out.member_command_printed = true;
     e_and_s(out);
 }
 
@@ -87,19 +116,10 @@ fn command(run: &Run, c: usize, k: usize, compromised: bool) -> String {
     )
 }
 
-/// One slot's part of an AT48 line: the slot, its member's epoch, \<U\>'s
-/// opening on the shape at that member, and the "With \<letters\>"
+/// \<U\> read at member (e, s) of shape `k` of card `c` (spec §5f *Paths*:
+/// \<U\> is read at (e_s, s)): its openings, and the "With \<letters\>"
 /// shortfall there.
-#[derive(Clone)]
-struct Piece {
-    slot: usize,
-    epoch: u64,
-    opening: Option<Opening>,
-    short: Option<Shortfall>,
-}
-
-/// Slot `s`'s [`Piece`] at member (e, s).
-fn piece(run: &Run, c: usize, k: usize, e: u64, s: usize) -> Piece {
+fn reading(run: &Run, c: usize, k: usize, e: u64, s: usize) -> Reading {
     let card = &run.cards[c];
     let u = run
         .analysis
@@ -108,127 +128,78 @@ fn piece(run: &Run, c: usize, k: usize, e: u64, s: usize) -> Piece {
         .map(|ca| ca.runner.clone())
         .unwrap_or_default();
     let draw = run.analysis.at48_draw(c);
-    Piece {
+    Reading {
         slot: s,
         epoch: e,
-        opening: lost::openings(card, k, &u, At::Member { e, s }, run.tip),
+        openings: lost::openings_list(card, k, &u, At::Member { e, s }, run.tip),
+        found: Vec::new(),
         short: lost::shortfall_at(card, k, &u, &draw, e, s, run.tip),
     }
 }
 
-/// The pieces at the members (e_s, s), s each slot of shape `k` of card
-/// `c` with a valid member (spec §5f *Paths*: \<U\> is read there).
-fn es_pieces(run: &Run, c: usize, k: usize) -> Vec<Piece> {
-    let card = &run.cards[c];
-    let Ok(shape) = card.shape(k) else {
-        return Vec::new();
-    };
-    (0..shape.evaluator().slot_count())
-        .filter_map(|s| lost::slot_epochs(card, k, s, run.tip).map(|x| piece(run, c, k, x.e_s, s)))
-        .collect()
-}
-
-fn first_opening(pieces: &[Piece]) -> Option<&Opening> {
-    pieces
-        .iter()
-        .filter_map(|p| p.opening.as_ref())
-        .min_by_key(|o| (o.wait, o.has_relative(), o.slot, o.path_index))
-}
-
-/// Use the same opening as the detailed sweep instructions.
+/// Whether \<U\> can sweep every slot of shape `k` of card `c` now, as the
+/// sweep instructions say it: its first opening at each slot is now.
 pub(super) fn can_sweep_now(run: &Run, c: usize, k: usize) -> bool {
-    first_opening(&es_pieces(run, c, k)).is_some_and(|o| o.form == Form::Now)
+    let v = slots::readings(run, c, k, &|e, s| reading(run, c, k, e, s));
+    !v.is_empty()
+        && v.iter()
+            .all(|r| r.openings.first().is_some_and(|o| o.form == Form::Now))
 }
 
-/// An AT48 line and whether it printed the `mr member` command.
+/// An AT48 line and whether it holds the `mr member` command.
 struct Line {
     text: String,
     command: bool,
 }
 
-/// The AT48 line of shape `k` of card `c` from its slots' pieces, `None`
-/// when \<U\>'s opening on the shape is now (spec §5f *AT48*). \<U\>'s
-/// opening is the least of the pieces' (*Paths*' ties: the least wait, no
-/// relative lock first, the lower slot, the path's order); the shortfall
-/// the one needing the fewest seats (ties: the lower slot).
-fn at48_line(run: &Run, c: usize, k: usize, pieces: &[Piece]) -> Option<Line> {
+/// The AT48 line of `place` (a shape, or some slots of it) of shape `k` of
+/// card `c` from the reading `r` of its slots (spec §5f *AT48*), `how` its
+/// "`mr member …` …" words ([`lost_text::at48_command`], or
+/// [`lost_text::at48_command_above`] once the shape's command has printed).
+fn at48_line(run: &Run, c: usize, k: usize, place: &str, r: &Reading, how: &str) -> Line {
     let card = &run.cards[c];
-    let opening = first_opening(pieces);
-    if opening.is_some_and(|o| o.form == Form::Now) {
-        return None;
-    }
-    let short = pieces
-        .iter()
-        .filter_map(|p| p.short.as_ref())
-        .min_by_key(|x| (x.alternatives.first().map_or(0, |a| a.len()), x.slot));
-    let letters = &card.seat_letters;
     let words = |slot: usize, p: &mr_codec::paths::Path| lost::path_key_words(card, k, slot, p);
-    let digest = (run.cards.len() > 1).then(|| card.digest().to_hex());
-    let name = lost_text::h_shape(k, digest.as_deref());
-    let mut command_printed = false;
-    let first = matches!(opening.map(|o| o.form), Some(Form::Relative(_)));
-    let mut text = match opening {
-        Some(o) if first => {
-            let Form::Relative(r) = o.form else {
-                return None;
-            };
-            command_printed = true;
-            lost_text::at48_old_deposits(
-                &name,
-                &lost_text::h_relative(r),
-                &words(o.slot, &o.path),
-                &command(run, c, k, true),
-            )
-        }
-        _ => lost_text::at48_cannot(&name),
-    };
-    if let Some(o) = opening.filter(|_| !first) {
-        let when = match o.form {
-            Form::Absolute(a) => lost_text::h_opening(a, None),
-            Form::Both(a, r) => lost_text::h_opening(a, Some(r)),
-            Form::Now | Form::Relative(_) => return None,
-        };
-        command_printed = true;
-        text.push_str(&lost_text::at48_opens(
-            &words(o.slot, &o.path),
-            &when,
-            &command(run, c, k, true),
-        ));
-    }
-    match short {
-        Some(x) => text.push_str(&lost_text::at48_with(
-            &lost_text::h_letters(&x.alternatives, letters),
-            &words(x.slot, &x.path),
-            first,
-        )),
-        None if opening.is_none() => text.push_str(lost_text::AT48_NO_PATH),
-        None => {}
-    }
-    Some(Line {
-        text,
-        command: command_printed,
-    })
-}
-
-/// Whether a valid member (e, s), e ≠ e_s, could change the AT48 line
-/// `line` of shape `k` of card `c` (spec §5f *Paths*; J3-OPEN-R1 Q4,
-/// option A): the line computed with (e, s) in place of (e_s, s) reads
-/// otherwise or does not print. Each slot's epochs are tried from e_s − 1
-/// down to 0, then from e_s + 1 up to E_s; the first that changes the
-/// line answers.
-fn could_change(run: &Run, c: usize, k: usize, base: &[Piece], line: &str) -> bool {
-    let card = &run.cards[c];
-    for (i, p) in base.iter().enumerate() {
-        let Some(se) = lost::slot_epochs(card, k, p.slot, run.tip) else {
-            continue;
-        };
-        for e in (0..p.epoch).rev().chain(p.epoch + 1..=se.last) {
-            let mut v = base.to_vec();
-            v[i] = piece(run, c, k, e, p.slot);
-            if at48_line(run, c, k, &v).map(|x| x.text).as_deref() != Some(line) {
-                return true;
+    let first = r.openings.first();
+    let mut text = match first {
+        None => lost_text::at48_cannot(place),
+        Some(o) => {
+            let path = words(o.slot, &o.path);
+            match o.form {
+                Form::Now => {
+                    return Line {
+                        text: lost_text::at48_now(place, &path, how),
+                        command: true,
+                    };
+                }
+                Form::Relative(rel) => {
+                    lost_text::at48_old_deposits(place, &lost_text::h_relative(rel), &path, how)
+                }
+                Form::Absolute(_) | Form::Both(_, _) => format!(
+                    "{}{}",
+                    lost_text::at48_cannot(place),
+                    lost_text::at48_opens(&path, &lost_text::opening_text(&o.form), how)
+                ),
             }
         }
+    };
+    for o in r.openings.iter().skip(1) {
+        text.push_str(&lost_text::at48_also(
+            &words(o.slot, &o.path),
+            &lost_text::opening_text(&o.form),
+        ));
     }
-    false
+    let relative = matches!(first.map(|o| o.form), Some(Form::Relative(_)));
+    match &r.short {
+        Some(x) => text.push_str(&lost_text::at48_with(
+            &lost_text::h_letters(&x.alternatives, &card.seat_letters),
+            &words(x.slot, &x.path),
+            relative,
+        )),
+        None if first.is_none() => text.push_str(lost_text::AT48_NO_PATH),
+        None => {}
+    }
+    Line {
+        text,
+        command: first.is_some(),
+    }
 }

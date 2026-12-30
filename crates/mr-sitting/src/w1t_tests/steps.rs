@@ -405,14 +405,14 @@ fn ms_sig_term_end_printed_marked_session_stop() {
         (r, marked)
     };
     // Found by trial on the one-seed practice: 0 stops before the wallet is finalized, 4 after it
-    // (before every backup is checked), 25 after it is delivered (27 and more finish the sitting).
+    // (before every backup is checked), 26 after it is delivered (28 and more finish the sitting).
     for (cut, said) in [
         (
             0usize,
             "the sitting stopped before the wallet was finalized",
         ),
         (4, "the sitting stopped before every backup was checked"),
-        (25, "the sitting stopped after the wallet was delivered"),
+        (26, "the sitting stopped after the wallet was delivered"),
     ] {
         let (r, marked) = run(cut);
         assert_eq!(r.code, 2, "cut {cut}: {:?}", r.lines);
@@ -423,4 +423,104 @@ fn ms_sig_term_end_printed_marked_session_stop() {
         );
         assert!(marked, "cut {cut}: END_PRINTED not set");
     }
+}
+
+/// E-SIT-94: a sitting that ends while a photo is still being read never says that its secrets are
+/// wiped: a stop has E-SIT-62's sentence, any other end ST-END-20.
+#[test]
+fn ms_end_while_a_photo_is_read() {
+    const PHOTO: &str = "mr-sitting: a photo was still being read, so mr-sitting ended before it could wipe that photo from its memory: turn this computer off before you use it for anything else";
+    let run = |cut: usize| {
+        let mut bot = Bot::new();
+        let mut n = 0usize;
+        practice_line(
+            "one-seed",
+            Some((emu_folder("photoend"), free_port())),
+            &mut |ctx, said| {
+                n += 1;
+                (n <= cut).then(|| bot.answer(ctx, said))
+            },
+        )
+    };
+    let _one = crate::sheet::one_read();
+    crate::sheet::hold_a_read();
+    for (cut, code) in [(0, 2), (4, 2), (26, 2), (usize::MAX, 0)] {
+        let r = run(cut);
+        assert_eq!(r.code, code, "{cut}: {}", r.text());
+        let count = |t: &str| r.lines.iter().filter(|l| l.contains(t)).count();
+        assert_eq!(count(PHOTO), usize::from(code == 0), "{cut}: {}", r.text());
+        assert_eq!(
+            count(
+                "mr-sitting ended before it could wipe the seeds in its memory: turn this computer off"
+            ),
+            usize::from(code != 0),
+            "{cut}: {}",
+            r.text()
+        );
+        assert_eq!(count("are wiped from mr-sitting's memory"), 0, "{cut}");
+    }
+    crate::sheet::let_go();
+    let r = run(usize::MAX);
+    assert_eq!(r.code, 0, "{}", r.text());
+    assert!(!r.lines.iter().any(|l| l.contains(PHOTO)), "{}", r.text());
+}
+
+/// E-SIT-90: from the last Enter before the delivery on, every row but the current one is locked.
+#[test]
+fn ms_locked_after_the_end() {
+    const ST_T_27: &str = "locked: this sitting's seeds are no longer kept, so nothing can be shown or changed any more. Esc goes back to this sitting's last screens.";
+    crate::emulator::set_seam(Some((emu_folder("locked"), free_port())));
+    let mut d = Driver::practice("one-seed");
+    let ram = d.plates_file().parent().expect("the RAM folder").to_owned();
+    for _ in 0..200 {
+        if text(&d).contains("Press Enter to deliver the wallet") {
+            break;
+        }
+        let k = super::pline::tui_keys(&d, &ram);
+        d.keys(&k);
+    }
+    assert!(text(&d).contains("Press Enter to deliver the wallet"));
+    // Before it, the rows can be opened.
+    d.esc();
+    let bits = row_of(&d, "  random bits", 0);
+    let l = list(&d);
+    assert!(!l[bits].starts_with('='), "{l:?}");
+    d.esc();
+    d.keys(b"\r");
+    let l = list(&d);
+    assert!(l[bits].starts_with('='), "{l:?}");
+    d.esc();
+    let up = d.chosen().expect("the list").0 - bits;
+    for _ in 0..up {
+        d.keys(b"\x1b[A");
+    }
+    assert_eq!(d.chosen().expect("the list").0, bits);
+    d.keys(b"\r");
+    assert!(text(&d).contains(ST_T_27), "{}", d.rows_text());
+    // Any key, then Esc: the last screens, and the sitting ends as before.
+    d.keys(b" ");
+    d.esc();
+    d.enter_until(
+        "Keep this screen open until the desktop shows the wallet",
+        20,
+    );
+    crate::emulator::set_seam(None);
+}
+
+/// E-SIT-90: a run that succeeded ends with the window line too.
+#[test]
+fn ms_close_window_line_after_practice() {
+    let mut bot = Bot::new();
+    let r = practice_line(
+        "one-seed",
+        Some((emu_folder("endline"), free_port())),
+        &mut |ctx, said| Some(bot.answer(ctx, said)),
+    );
+    assert_eq!(r.code, 0, "{}", r.text());
+    assert_eq!(
+        r.lines.last().map(String::as_str),
+        Some(crate::wipe::ST_END_19),
+        "{}",
+        r.text()
+    );
 }

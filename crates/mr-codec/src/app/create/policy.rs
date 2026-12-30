@@ -39,10 +39,72 @@ pub struct Policy {
     pub warnings: Vec<String>,
     /// The own-wallet marks (rows 1 … S − 1), consent bits set.
     pub marks: Option<Vec<OwnMark>>,
+    /// On a card of several shapes, the row consents given that no row of
+    /// this shape needs.
+    pub unneeded: Vec<&'static str>,
+}
+
+/// A refusal that a flag overrides, kept until every shape of the card is
+/// checked (spec §6 *Per shape*).
+#[derive(Debug)]
+pub struct Held {
+    /// The shape.
+    pub shape: usize,
+    /// Its verdict.
+    pub verdict: Verdict,
+}
+
+/// The one refusal of a card of several shapes: per guardrail, in the order
+/// first met, every shape's lines, then why the guardrail exists and its
+/// flag. `line` turns a line of a shape into card seats.
+pub fn held_text(held: &[Held], line: &dyn Fn(usize, &str) -> String) -> String {
+    let mut order: Vec<guard::Guard> = Vec::new();
+    for h in held {
+        if !order.contains(&h.verdict.guard) {
+            order.push(h.verdict.guard);
+        }
+    }
+    let mut out: Vec<String> = Vec::new();
+    for g in order {
+        for h in held.iter().filter(|h| h.verdict.guard == g) {
+            for l in h.verdict.lines.iter().chain(&h.verdict.refusal_only) {
+                let l = format!("shape {}: {}", h.shape, line(h.shape, l));
+                if !out.contains(&l) {
+                    out.push(l);
+                }
+            }
+        }
+        out.push(format!("why: {}", g.why()));
+        if let Some(f) = g.flag() {
+            out.push(format!("override: {f}"));
+        }
+    }
+    out.join("\n")
+}
+
+/// The warning on a row consent that no row needs.
+pub fn unneeded_text(flag: &str, verb: &str) -> String {
+    format!("`{flag}`: no row of this card needs it at `{verb}`; the flag changes nothing")
 }
 
 impl Policy {
-    fn take(&mut self, nb: &Numbering, v: &Verdict, given: bool) -> Result<(), Failure> {
+    /// `shape`: the shape's number on a card of several shapes, whose
+    /// refusals that a flag overrides are kept in `held`.
+    fn take(
+        &mut self,
+        shape: Option<usize>,
+        held: &mut Vec<Held>,
+        nb: &Numbering,
+        v: &Verdict,
+        given: bool,
+    ) -> Result<(), Failure> {
+        if let (Some(k), true, true, false) = (shape, v.refuses(), v.flag().is_some(), given) {
+            held.push(Held {
+                shape: k,
+                verdict: v.clone(),
+            });
+            return Ok(());
+        }
         let warn = v.outcome == Outcome::Warn;
         // A refusal and a warning are mapped once, in `create::run`; a
         // stdout line here.
@@ -105,6 +167,7 @@ pub fn guards(
     shape: Option<usize>,
     chain: &[Vec<String>],
     io: &mut dyn crate::app::io::Io,
+    held: &mut Vec<Held>,
 ) -> Result<Policy, Failure> {
     let mut p = Policy {
         marks,
@@ -122,22 +185,28 @@ pub fn guards(
         .flatten()
         .and_then(|first| guard::late_paths(ev, first, tip).ok());
     if let Some(text) = late.as_deref().and_then(guard::past_2140_refusal) {
-        io.record_failure(&FailureKind::Past2140 {
-            shape: shape.unwrap_or(0),
-        });
+        if held.is_empty() {
+            io.record_failure(&FailureKind::Past2140 {
+                shape: shape.unwrap_or(0),
+            });
+        }
         return Err(Failure::invalid(text));
     }
     let mut v = guard::min_delta_verdict(ev, tip, horizon_years);
     if v.refuses() {
         v.lines.push(suggested_delta().to_owned());
     }
-    p.take(nb, &v, c.small_delta)?;
+    p.take(shape, held, nb, &v, c.small_delta)?;
     p.take(
+        shape,
+        held,
         nb,
         &guard::anchor_range_verdict(ev, tip, horizon_years),
         c.accept_anchor,
     )?;
     p.take(
+        shape,
+        held,
         nb,
         &guard::set_end_verdict(ev, tip, horizon_years),
         c.accept_set_end,
@@ -163,12 +232,20 @@ pub fn guards(
                     m[s - 1] = OwnMark::Marked { open_consent: true };
                 }
             }
-            p.take(nb, &v, c.open_slot)?;
+            p.take(shape, held, nb, &v, c.open_slot)?;
             let v = guard::reorder_verdict(ev, s, ctx, marked)?;
             need_reorder |= v.refuses();
-            p.take(nb, &v, c.reorder_slot)?;
-            p.take(nb, &guard::lockup_verdict(ev, s, ctx)?, c.lockup_slot)?;
+            p.take(shape, held, nb, &v, c.reorder_slot)?;
             p.take(
+                shape,
+                held,
+                nb,
+                &guard::lockup_verdict(ev, s, ctx)?,
+                c.lockup_slot,
+            )?;
+            p.take(
+                shape,
+                held,
                 nb,
                 &guard::lockup_window_verdict(ev, s, ctx)?,
                 c.lockup_no_window,
@@ -179,7 +256,7 @@ pub fn guards(
         for l in &mut v.lines {
             *l = format!("slot {s}: {l}");
         }
-        p.take(nb, &v, c.far_slot)?;
+        p.take(shape, held, nb, &v, c.far_slot)?;
         // At `create` and `upgrade` a lock `open` set is the open test's to
         // speak for, not the deadline guardrail's (§6 "At `create` and
         // `upgrade`", errata E47; `upgrade` by spec PR 54, build readings of
@@ -193,7 +270,7 @@ pub fn guards(
         for l in &mut v.lines {
             *l = format!("slot {s}, epoch {first}: {l}");
         }
-        p.take(nb, &v, c.accept_deadline)?;
+        p.take(shape, held, nb, &v, c.accept_deadline)?;
     }
     // A path that opens in 2046 or later, by the earliest estimate: the last
     // guardrail of the shape. Given, the flag prints nothing more and is
@@ -203,12 +280,18 @@ pub fn guards(
             Some(l) => l,
             None => guard::late_paths(ev, first, tip)?,
         };
-        p.take(nb, &guard::late_unlock_verdict(&late), false)
-            .inspect_err(|_| {
-                io.record_failure(&FailureKind::LateUnlock {
-                    shape: shape.unwrap_or(0),
-                });
-            })?;
+        let v = guard::late_unlock_verdict(&late);
+        // On a card of several shapes, the lowest shape that opens so late.
+        if v.refuses()
+            && held
+                .iter()
+                .all(|h| h.verdict.guard != guard::Guard::LateUnlock)
+        {
+            io.record_failure(&FailureKind::LateUnlock {
+                shape: shape.unwrap_or(0),
+            });
+        }
+        p.take(shape, held, nb, &v, false)?;
     }
     // A row consent no row needs is warned, never refused (spec PR 49 (7):
     // a refusal would refuse a re-mint note's own flags); `--open-slot`
@@ -224,9 +307,13 @@ pub fn guards(
         (c.open_slot, need_open, "--open-slot"),
     ] {
         if given && !needed {
-            p.warnings.push(format!(
-                "`{flag}`: no row of this card needs it at `{verb}`; the flag changes nothing"
-            ));
+            // On a card of several shapes `create::run` says it, when no
+            // shape needs the flag.
+            if shape.is_some() {
+                p.unneeded.push(flag);
+            } else {
+                p.warnings.push(unneeded_text(flag, verb));
+            }
         }
     }
     // How far the reorder and lock-up window sweeps went (spec §6 "How far
@@ -269,7 +356,7 @@ pub fn guards(
         guard::every_path_dated_warning(ev, first, tip)?,
         guard::set_end_warning(ev, Some(tip)),
     ] {
-        p.take(nb, &v, false)?;
+        p.take(shape, held, nb, &v, false)?;
     }
     Ok(p)
 }

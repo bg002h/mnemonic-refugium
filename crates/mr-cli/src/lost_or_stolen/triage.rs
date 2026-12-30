@@ -11,6 +11,13 @@ pub(crate) fn lines(run: &Run) -> Vec<String> {
     let mut out = Out::default();
     out.push(mr_codec::tip::tip_line(run.tip));
     at36(run, &mut out);
+    if run
+        .siblings
+        .iter()
+        .any(|s| run.cards.iter().all(|c| c.digest() != s.digest()))
+    {
+        out.push(lost_text::SIBLINGS_NOT_JUDGED);
+    }
     at37(run, &mut out);
     verdict::verdict(run, &mut out);
     gone::at43(run, &mut out);

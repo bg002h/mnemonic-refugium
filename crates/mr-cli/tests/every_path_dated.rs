@@ -19,6 +19,8 @@ fn warning(first: &str, second: &str) -> Option<String> {
         .args([&TIP.to_string(), "--time", &TIME.to_string()])
         .args(["--keys", REC0, REC1, "--seat-map", "B,P"])
         .args(["--role", "owner=creator:B", "--role", "heir=heir:P"])
+        // Some of these sets end before the horizon (E176).
+        .args(["--accept-set-end"])
         .args(["--no-other-cards-on-these-paths", "--epochs"])
         .args(delta)
         .args(["--preset", "none", &t])

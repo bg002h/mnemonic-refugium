@@ -1646,8 +1646,46 @@ pub fn spec_page_of(part: &str, title: &str) -> Vec<String> {
         }
     }
     assert!(cur.is_none(), "{title}: a paragraph left open");
+    for (_, old, new) in SEED_LOAD.iter().filter(|s| s.0 == title) {
+        let held = paras.iter().filter(|p| p.contains(old)).count();
+        assert_eq!(held, 1, "page {title:?}: one paragraph holds {old:?}");
+        for p in &mut paras {
+            *p = p.replace(old, new);
+        }
+    }
     paras
 }
+
+/// Texts that the spec's pages do not have yet (it owes the errata): a seed
+/// goes on, or is made on, no signer whose own seed is not backed up (page,
+/// the spec's text, the page's text).
+const SEED_LOAD: [(&str, &str, &str); 5] = [
+    (
+        "Replacing a seat",
+        "A signer that makes its own words: check",
+        "A new seed goes on a signer that is new or empty, or whose own seed is\nbacked up. A signer that makes its own words: check",
+    ),
+    (
+        "A seed plate or signer is stolen",
+        "generator if that signer was never stored with the stolen item;",
+        "generator only if that signer was never stored with the stolen item,\nand only if it is new or empty or its own seed is backed up;",
+    ),
+    (
+        "A seed plate or signer is stolen",
+        "on a signer not at the scene, from new\n",
+        "on a signer not at the scene that is new or\nempty, or whose own seed is backed up, from new\n",
+    ),
+    (
+        "A seed plate or signer is stolen",
+        "Load the words on a clean signer,\n",
+        "Load the words on a clean signer,\nagain new or empty or with its own seed backed up,\n",
+    ),
+    (
+        "A seed plate or signer is stolen",
+        "seed for now. After the successor, load the hot child the\nsuccessor made (`create` prints it as child LEN/I of P (letter X)). If\n",
+        "seed for now. After the successor, and only once that seed is\nbacked up, load the hot child the successor made (`create` prints it as\nchild LEN/I of P (letter X)). If\n",
+    ),
+];
 
 /// Rows `fj2_proc_page_*`: `mr procedure <name>`'s stdout, asserted to
 /// exit 0 with an empty stderr.

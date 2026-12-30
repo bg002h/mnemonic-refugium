@@ -55,10 +55,11 @@ fn tr16() -> String {
 /// replaced, so the snapshot does not depend on where the test ran.
 fn normal(bytes: &[u8], rows: &str) -> String {
     let dir = env!("CARGO_TARGET_TMPDIR");
-    String::from_utf8_lossy(bytes)
+    let t = String::from_utf8_lossy(bytes)
         .replace("\r\n", "\n")
         .replace(rows, "<rows>")
-        .replace(dir, "<scratch>")
+        .replace(dir, "<scratch>");
+    crate::m11_common::without_commit(&t)
 }
 
 #[test]

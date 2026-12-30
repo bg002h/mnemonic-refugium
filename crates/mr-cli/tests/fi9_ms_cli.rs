@@ -28,7 +28,7 @@ use m12_common::*;
 const ROOT_PLATE_CLAUSE: &str = "never a root plate (labelled 'may hold funds at nonstandard derivation paths; keep it; never load it on a signer or online device', or 'root <n>, letter A'): on the offline computer, `mr child`, the plate typed at its prompt, prints the words of the seeds it made";
 
 /// Spec L22180-22183: the ms1 clause of step (4).
-const MS1_CLAUSE: &str = "for a seed held as an ms1 plate, restore it on the signer from its words: on the offline computer, in a shell started with history off, `ms decode -`, type the plate's string and end with Ctrl-D, never the string on the command line; ";
+const MS1_CLAUSE: &str = "for a seed held as an ms1 plate, restore it from its words on a new or empty signer, and on no other unless its own seed is backed up: on the offline computer, in a shell started with history off, `ms decode -`, type the plate's string and end with Ctrl-D, never the string on the command line; ";
 
 /// The heir's `--for-spend` run on the owner-heir card (seed of seat 1, the
 /// plate of seat 0): its stderr.

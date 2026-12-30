@@ -155,11 +155,11 @@ fn ms_eos_root_sigterm_at_read() {
     let rt = RuntimeDir::new();
     let mut l = Live::start(&common::sitting_bin(), &args, &Opts::wrapped(&rt.0));
     // FIX stdio contract D1: off a terminal the coin question is not
-    // printed, so the wait is for the history-off line, the last line printed
-    // before the read. It prints before the read's pre-read hook, so the
+    // printed, so the wait is for the line that asks for new draws (E166), the last
+    // line printed before the read. It prints before the read's pre-read hook, so the
     // signal may land just before the read and this no longer pins "at
     // read" (FOLLOWUPS mr-sitting-sigterm-at-read-settle).
-    l.wait_for(mr_codec::error::HISTORY_OFF_LINE, 1);
+    l.wait_for(mr_codec::app::root::NEW_DRAWS, 1);
     assert_set_caught(l.pid());
     let t = std::time::Instant::now();
     // SAFETY: a signal to the child this test started.
@@ -174,7 +174,7 @@ fn ms_eos_root_sigterm_at_read() {
     assert!(!run.err.lines().any(|x| x.starts_with("mr: ")), "{run:?}");
     assert_eq!(
         run.err.lines().last().map(str::trim_end),
-        Some(mr_codec::error::HISTORY_OFF_LINE),
+        Some(mr_codec::app::root::NEW_DRAWS),
         "{run:?}"
     );
     assert_eq!(run.out, "", "{run:?}");
@@ -402,11 +402,12 @@ fn ms_eos_q7_main_tty_consent_only() {
 
 /// E-OS-1.2/1.3: default mode, the lock held, the heap outgrows the limit:
 /// no unlock; ST-HARD-07, exit 32 (master: the valve unlocks, ST-HARD-01). The approval route's
-/// sitting that outgrows 3 MB mid-run is plan-root-e (as `ms_eos_stop_tui_shows_reason`).
+/// sitting that outgrows 6.3 MB (the lock, its reserve and 0.4 MB) mid-run is plan-root-e (as
+/// `ms_eos_stop_tui_shows_reason`).
 #[test]
 fn ms_eos_valve_default_no_unlock() {
     // SAFETY: nextest runs this test alone in its process.
-    unsafe { std::env::set_var("W1B_MEMLOCK", "3000000") };
+    unsafe { std::env::set_var("W1B_MEMLOCK", "6300000") };
     let (_rt, _seam, mut p) = tty_sit("plan-root-e.txt", &[]);
     assert!(p.wait_tui_or_end(), "the TUI did not start");
     drive_let_go(&mut p, &common::drive::Drive::c().bounded(60));
@@ -424,7 +425,7 @@ fn ms_eos_valve_default_no_unlock() {
 #[test]
 fn ms_eos_valve_best_effort_test_net() {
     // SAFETY: nextest runs this test alone in its process.
-    unsafe { std::env::set_var("W1B_MEMLOCK", "3000000") };
+    unsafe { std::env::set_var("W1B_MEMLOCK", "5300000") };
     let (_rt, _seam, mut p) = tty_sit("plan-root-e.txt", &["--best-effort-memory"]);
     assert!(p.wait_tui_or_end(), "the TUI did not start");
     let bodies = common::drive::drive(&mut p, &common::drive::Drive::c().bounded(300));
@@ -1173,7 +1174,10 @@ fn unlocked_mappings(pid: u32) -> Option<Vec<String>> {
         if let Some(flags) = l.strip_prefix("VmFlags:") {
             seen += 1;
             let name = head.split_whitespace().nth(5).unwrap_or("");
-            if !KERNEL_MAPPINGS.contains(&name) && !flags.split_whitespace().any(|f| f == "lo") {
+            // `dp` (MAP_DROPPABLE) is excepted as in rootchild.rs, `ms_w1b_sit_locked_at_start`.
+            if !KERNEL_MAPPINGS.contains(&name)
+                && !flags.split_whitespace().any(|f| f == "lo" || f == "dp")
+            {
                 out.push(head.clone());
             }
         } else if l.split_whitespace().next().is_some_and(|r| {
@@ -1466,7 +1470,7 @@ fn ms_eos_thread_refused_signal_stack_sitting_goes_on() {
     std::fs::write(&arm, "").expect("arm the shim");
     bodies.extend(common::drive::drive(
         &mut p,
-        &to("Keep this screen open until the desktop shows the wallet"),
+        &to("Press Enter to deliver the wallet"),
     ));
     let noted = std::fs::read_to_string(&log).unwrap_or_default();
     assert!(noted.contains("armed"), "no thread was started: {noted:?}");
@@ -1475,6 +1479,7 @@ fn ms_eos_thread_refused_signal_stack_sitting_goes_on() {
         "the sitting did not go on ({noted:?}): {:?}",
         String::from_utf8_lossy(p.bytes())
     );
+    // Before the delivery: the seeds are wiped right after it is started (E-SIT-90).
     let folder = rt.0.join("refugium-sitting");
     assert!(folder.exists());
     // SAFETY: a signal to the child this test started.
@@ -1488,7 +1493,7 @@ fn ms_eos_thread_refused_signal_stack_sitting_goes_on() {
     assert!(
         run.err_lines()
             .iter()
-            .any(|l| l.contains(common::SI_STOP_C)),
+            .any(|l| l.contains(common::SI_STOP_B)),
         "{run:?}"
     );
 }
@@ -1517,6 +1522,15 @@ fn best_effort_kind(r: &common::Run) -> &'static str {
         {
             "check-not-run"
         }
+        // The offline finalizer could not run under the limit (E-SIT-91): the sitting does not
+        // begin, so there is nothing to wipe.
+        (8, None)
+            if r.err.contains(
+                "mr-sitting: the approval could not be tried, so the sitting does not start. No seed was made and nothing was written. ",
+            ) =>
+        {
+            "trial-not-run"
+        }
         _ => "BAD",
     }
 }
@@ -1534,7 +1548,13 @@ fn check_not_run_requires_the_complete_stop_tail() {
     assert_eq!(best_effort_kind(&r), "check-not-run");
     r.signal = Some(15);
     assert_eq!(best_effort_kind(&r), "BAD");
+    // The trial of the approval (E-SIT-91): its own text and code.
     r.signal = None;
+    r.code = 8;
+    assert_eq!(best_effort_kind(&r), "BAD");
+    r.err = "mr-sitting: the approval could not be tried, so the sitting does not start. No seed was made and nothing was written. Could not".to_owned();
+    assert_eq!(best_effort_kind(&r), "trial-not-run");
+    r.code = 2;
     for bad in [
         format!("{stop}\n{ST_END_19}"),
         format!("{warning}\n{ST_END_19}"),
@@ -1543,4 +1563,38 @@ fn check_not_run_requires_the_complete_stop_tail() {
         r.err = bad;
         assert_eq!(best_effort_kind(&r), "BAD");
     }
+}
+
+/// E-SIT-94: SIGTERM while `restore-sheet` reads a photo that keeps the library busy: the run
+/// waits 5 seconds for the read, says that the photo is not wiped, and ends by the signal.
+#[test]
+fn ms_restore_sheet_stopped_while_a_photo_is_read() {
+    let rt = RuntimeDir::new();
+    let photo = rt.0.join("photo.png");
+    common::noise_photo(&photo);
+    let l = Live::start(
+        &common::sitting_bin(),
+        &[
+            "restore-sheet",
+            "--photo",
+            photo.to_str().unwrap(),
+            "--network",
+            "signet",
+            "--best-effort-memory",
+        ],
+        &Opts::wrapped(&rt.0),
+    );
+    std::thread::sleep(std::time::Duration::from_secs(4));
+    // SAFETY: a signal to the child this test started.
+    let r = unsafe { libc::kill(i32::try_from(l.pid()).expect("pid"), libc::SIGTERM) };
+    assert_eq!(r, 0);
+    let run = l.finish_signalled();
+    assert_eq!(run.signal, Some(libc::SIGTERM), "{run:?}");
+    assert_eq!(
+        run.err_lines().last().map(|l| l.to_string()).as_deref(),
+        Some(
+            "mr-sitting: a photo was still being read, so mr-sitting ended before it could wipe that photo from its memory: turn this computer off before you use it for anything else"
+        ),
+        "{run:?}"
+    );
 }

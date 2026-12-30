@@ -28,7 +28,10 @@ value each, a chunked card's strings together; never an md1 card),
 NET the network your
 kit notes name, THEIR_SEEDS your seeds, each its words or its ms1
 plate on one line: those this kit holds and any new seed of
-yours, or hot child's ms1 plate, that came with the new card,
+yours, or hot child's ms1 plate, that came with the new card, a
+seed with a passphrase adds `--passphrase-stdin N`, N its position
+among the seeds typed, and its passphrase on the line after the
+empty line that ends the seeds,
 THEIR_KIT_MK1_PLATES your kit's mk1 plates, except those a move
 marked "old …: keep until …" and those kept with a card left out
 above, and those that came with
@@ -142,14 +145,17 @@ in `--seeds` or its word 1 as `--word1 @I=WORD1`, the same seed
 (privacy only) by `--word1 @I=` its own word 1; `create` says whether it read a
 privacy or a seed replacement.
 
-A signer that makes its own words: check word 1 against the free
+A new seed goes on a signer that is new or empty, or whose own seed is
+backed up. A signer that makes its own words: check word 1 against the free
 letters `create` lists, and generate again if it falls in a used
 letter's words (about U times in 16, with U letters used). A signer
 you type words into: choose word 1 from a free letter's words. If you
 skip this, nothing is lost: `create` refuses a used letter.
 
 Give `--replace @I` for each seat to replace, I the seat's number;
-several at once are allowed. If a root made any seed of this set, give
+several at once are allowed. A seed can fill more than one seat: after
+a loss or theft, or when its holder leaves, replace every seat it fills.
+If a root made any seed of this set, give
 the flags of the line "later cards …" in the kit notes of this set's
 newest card, as printed (`--root-letters …` and `--grown none`):
 `create` then prints each root's move check, which runs before the
@@ -201,8 +207,8 @@ strings bare: the card no other card in your kit replaces, which `mr
 export` with every card names live; for a seat that only an addendum
 has, that addendum; each other card with `--card OTHER_CARD`, its
 strings in one quoted value),
-ITEM what is missing, SEATS the seats whose seeds you hold now (as
-`@0,@2`, or `none`), NET the network your kit notes name, and H and T
+ITEM what is missing, SEATS the seats whose seeds you hold now, as a plate or on a signer of yours (as
+`@0,@2`, or `none`; the hot seat: its device, its own ms1 plate, or its parent seed; a root's plate that you still have, with its passphrase if it has one, counts as a plate of every seed that root made; a sweep asks for those seeds' own words, not the root's: steps 1 and 2 of `mr procedure restoring-from-the-root-plate` print them, also after a theft), NET the network your kit notes name, and H and T
 the tip's `blocks` and `mediantime` from your node's `bitcoin-cli
 getblockchaininfo`. Its first verdict line says whether this is an
 emergency.
@@ -253,28 +259,32 @@ counts from each deposit. For each funded member, `mr member …
 spends alone.
 
 3. Move each UTXO at risk at once, by a path the thief cannot use, in
-the sweep order `mr lost-or-stolen` prints (your hot wallet first when
-its parent seed is compromised: its seed is a child of that seed and
-needs no other key), to (a) a shape of another card already in every
-kit that uses no compromised seed, its address from `mr address` on
-that card, or (c) a waypoint: a plain cold single-sig wallet of yours
-outside every card, its address prepared before anything else. The
-successor of step 4 is (b): it is ready only once it is in every kit.
+the sweep order `mr lost-or-stolen` prints (first each single-sig wallet
+the cards list for a compromised seed, such as your hot wallet when its
+parent seed is compromised: it needs no other key), to (a) a shape of
+another card already in every kit that uses no compromised seed, its
+address from `mr address` on that card, or (c) a waypoint: a plain cold
+single-sig wallet of yours outside every card, its address prepared
+before anything else. The successor of step 4 is (b): it is ready only
+once it is in every kit.
 
 The waypoint seed must be fresh: made from nothing you hold, and never
 on your phone. Speed first; this seed is temporary. Use a signer's own
-generator if that signer was never stored with the stolen item;
+generator only if that signer was never stored with the stolen item,
+and only if it is new or empty or its own seed is backed up;
 otherwise dice, coins or pills (see the manual's entropy sources). The
 successor's permanent seeds get careful physical entropy later.
 
 4. Make a successor replacing the compromised seats: `mr
 lost-or-stolen` prints, for each, a fresh letter and the path to
 export its new key at, then the whole `mr create --supersedes`
-command. Make each new seed on a signer not at the scene, from new
+command. Make each new seed on a signer not at the scene that is new or
+empty, or whose own seed is backed up, from new
 entropy, never derived from a seed you hold. A signer that makes its
 own words: check word 1 against the fresh letter, and generate again if
 it falls in a used letter's words. A signer you type words into: choose
 word 1 from the fresh letter's words. Load the words on a clean signer,
+again new or empty or with its own seed backed up,
 export the key at the printed path and give it as `--keys @I=KEY`: `mr`
 never derives a cold seat's key from words. Several seats lost together
 are replaced by one successor. Follow the order of a successor that
@@ -291,8 +301,9 @@ made; each sweep; the successor made; each kit updated.
 
 If the hot device is stolen (name it `hot`), or the hot parent's seed
 (name its seat's carrier): your new phone wallet: let the phone make its
-own new seed for now. After the successor, load the hot child the
-successor made (`create` prints it as child LEN/I of P (letter X)). If
+own new seed for now. After the successor, and only once that seed is
+backed up, load the hot child the successor made (`create` prints it as
+child LEN/I of P (letter X)). If
 only the phone was taken, that is the next child of the same parent
 seed. If the parent seed itself may have been taken, it is a first
 child of the parent's replacement seed, and no child of the old parent
@@ -383,7 +394,10 @@ and others retired. 1. Run `mr export MR1_CARD --card OTHER_CARD
 --network NET --seeds - --keys KIT_PLATES --height H --time
 T` (at its seeds prompt, YOUR_SEED), with every card in the kit (one as MR1_CARD, its strings bare,
 each other with `--card OTHER_CARD`, its strings in one quoted value),
-YOUR_SEED your seed's words or its ms1 plate and KIT_PLATES the kit's
+YOUR_SEED your seed's words or its ms1 plate (a seed with a
+passphrase adds `--passphrase-stdin N`, N its position among the seeds
+typed, and its passphrase on the line after the empty line that ends
+the seeds) and KIT_PLATES the kit's
 mk1 plates (one quoted value each). 2. Read which card is live, which
 are retired, and which shapes were carried: `export` names each. 3.
 Run its scans. A late deposit can sit on a retired card: sweep it off

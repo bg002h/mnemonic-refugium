@@ -25,7 +25,8 @@ Never on your everyday computer, and never on a signer.
    `mr`'s prompts, never on the command line (`mr` refuses them there,
    but by then the shell has seen them) and never piped from `printf` or
    `echo`, which puts them in the shell's history. Each input ends with an
-   empty line; the passphrase is asked only after the input is accepted.
+   empty line (`mr child` at a terminal goes on by itself once the root is
+   complete); the passphrase is asked only after the input is accepted.
 3. **Where secrets appear.** `mr` prints every secret (a root's words, a
    child's words, every ms1 string `create` prints for you to engrave) and
    every root fingerprint on the screen's error stream (stderr) only. A
@@ -94,9 +95,10 @@ signet root is never used on mainnet.
 **A rehearsal engraves nothing.** Where a step below engraves (the root
 plate, the card, the heirs' plates, the mk1 plates and extras), write the
 string on paper instead, and type the root check (`mr child --check`) and the checklist's lines from that
-paper. End the rehearsal before the real sitting: wipe every signer you
-loaded with the rehearsal root's children (never a signer that holds
-someone else's seed) and delete any hot wallet it set up; destroy every
+paper. End the rehearsal before the real sitting: for each signer you
+loaded with the rehearsal root's children, first make sure that every other
+seed on it is written down elsewhere; only then wipe it (never a signer that
+holds someone else's seed). Delete any hot wallet it set up; destroy every
 paper and print it made (the throwaway root's words, every child's words,
 its ms1 strings, card strings, kit notes, bag sheets and draw record) and,
 if anything was engraved after all, every such plate (root plate, heir
@@ -143,9 +145,10 @@ heir's exported key, and the chain's tip of that day, written down (`blocks` and
    then the same passphrase. Check that the
    root fingerprint it shows equals `mr root`'s and that the network is
    the one you mean. Copy each letter's words onto paper. Do not wipe.
-4. **Load and export.** Load each child's words on its signer (a sitting
-   signer for an heir's), **with no passphrase**, and export each key at
-   its seat's path.
+4. **Load and export.** For each child's words use a new or empty signer,
+   and no other unless its own seed is backed up. Load the words on it (a
+   sitting signer for an heir's), **with no passphrase**, and export each
+   key at its seat's path.
 5. **Make the card.** On the offline computer, `mr create … --network NET --height H --time T
    --root - --root-first-card --keys @0=… --role … --seat-map … > report.txt`, NET the
    network of step 3 (with no `--network`, `create` makes a mainnet card), H and T the tip's `blocks` and `mediantime`,
@@ -155,8 +158,10 @@ heir's exported key, and the chain's tip of that day, written down (`blocks` and
    `2>&1` or `&>`), where the prompts and every secret print, so they stay
    on the screen only. Steps 7 and 8 read the report from `report.txt`,
    which the wipe at the end of step 9 deletes. `create` checks every key against its child. If it
-   refuses: "When create refuses a root". If you made the root on a signer by mistake, wipe it there
-   before any deposit (`create` reminds you). Keep the command line you
+   refuses: "When create refuses a root". If you made the root on a signer by
+   mistake, first make sure that every other seed on that signer is written
+   down elsewhere; only then wipe it, before any deposit (`create` reminds
+   you). Keep the command line you
    ran: a re-run at this sitting uses the same one ("When a day-0 check fails").
 6. **Engrave the root plate**, only now: the ms1 string `create` printed
    for root N ("root N's plate: engrave this ms1 string: …", on the
@@ -186,8 +191,10 @@ heir's exported key, and the chain's tip of that day, written down (`blocks` and
    signer-screen lines (register each shape's policy on a signer and check
    its first address on the screen). Any failure: "When a day-0 check fails". Deposit nothing
    until every line passes.
-9. **Close.** Seal the bags; wipe the sitting signers of the heirs'
-   children. **Only now**, with the root check (`mr child --check`) passed on each root's kept plate and
+9. **Close.** Seal the bags. For each sitting signer of the heirs' children,
+   first make sure that every other seed on it is written down elsewhere;
+   only then wipe it. **Only now**, with the root check (`mr child --check`)
+   passed on each root's kept plate and
    every `verify` line passed, destroy:
    - the paper root, every paper copy of every child's words (the hot
      child's included) and the record of your flips, rolls or draws;
@@ -206,8 +213,9 @@ heir's exported key, and the chain's tip of that day, written down (`blocks` and
    wrote. Store each item as "Where each item is stored" says.
 
 **An unused root** (one `create` refused for good, or a draw abandoned) is
-never engraved. Wipe every signer you loaded with its children, then
-destroy its paper, the words `mr child` printed from it and its draw
+never engraved. For each signer you loaded with its children, first make
+sure that every other seed on it is written down elsewhere; only then wipe
+it. Then destroy its paper, the words `mr child` printed from it and its draw
 record. No plate of it exists, so no unlabelled letter-A plate is ever
 left.
 
@@ -223,8 +231,9 @@ H and T the tip's `blocks` and `mediantime`; root plate engraved from root 1's p
 card and its second copy engraved and the kit notes printed; Bob's
 plate, the mk1 plates and the two extras engraved; the `verify` line on keys exported
 again exits 0 with `record 1 → seat @0`; the extras lines and Bob's plate
-check pass; the signer-screen line for shape 0; the bag sealed, the
-sitting signer wiped; only then papers and draw record destroyed and the
+check pass; the signer-screen line for shape 0; the bag sealed; every other
+seed on the sitting signer written down elsewhere, the sitting signer wiped;
+only then papers and draw record destroyed and the
 offline computer wiped. Then the first deposit."####),
     ("When create refuses a root", r####"Nothing is minted, and no plate of the root exists yet: the paper root is
 its only copy. Keep it, destroy nothing, and do not wipe the offline
@@ -246,8 +255,9 @@ passphrase (steps 1, 2, 3 and 7), or start again from a new root (step
       crossed. If `--keys @I=` and `@J=` each name the record exported
       from the other seat's signer, correct them and run again: nothing
       to wipe.
-   3. Otherwise the two seats' signers hold each other's words: wipe
-      each, load on it the words `mr child` printed for its own seat's
+   3. Otherwise the two seats' signers hold each other's words: first make
+      sure that every other seed on both is written down elsewhere; only then
+      wipe each, load on it the words `mr child` printed for its own seat's
       letter, with no passphrase, export again, and run again.
    A map typo, two swapped `--keys` arguments and two crosswise-loaded
    signers give `create` the same keys; fixing the wrong one crosses your
@@ -260,15 +270,17 @@ passphrase (steps 1, 2, 3 and 7), or start again from a new root (step
       child L's first words with your paper copy: if they differ, this is
       the cause. If this root was made with a passphrase, type it again: a
       mistyped one gives these same letters with other keys. Then run `mr
-      child` again with the root and passphrase you give `create`, load
-      its words on the signers again, export again, destroy the first
-      run's printed words, and run `create` again.
+      child` again with the root and passphrase you give `create`.
+      First make sure that every other seed on the signers is written down
+      elsewhere; only then load its words on them again. Export again,
+      destroy the first run's printed words, and run `create` again.
    2. If the fingerprints agree, compare the network and base index: if
       they differ, the network you mean decides. If `create`'s is the
       other one, give `create` `--network NET` and run it again; else run
       `mr child --network NET --letters LETTERS` (LETTERS as in "The first
-      sitting" step 3), load its words, export again, and run `create`
-      again.
+      sitting" step 3). First make sure that every other seed on the
+      signers is written down elsewhere; only then load its words. Export
+      again, and run `create` again.
    (The key-check refusal needs neither: its matching seat rules out root, passphrase and
    network.)
 3. **A typo.** If a `--seat-map` or `--role` letter is mistyped against
@@ -282,15 +294,17 @@ passphrase (steps 1, 2, 3 and 7), or start again from a new root (step
    - **One of this root's children, on a signer you loaded,** with
      `--seat-map` right (step 1 or 3 found nothing): skip steps 5 and 6 and
      go to step 7.
-5. **Wipe before destroying.** Before anything is destroyed, wipe every
-   signer you loaded with this root's children.
+5. **Signers before destroying.** Before anything is destroyed, take every
+   signer you loaded with this root's children: first make sure that every
+   other seed on it is written down elsewhere; only then wipe it.
 6. **The root's remedy.** A root is replaced, never edited (its words are fixed by its draws, and the old draws with another letter list would give the same tail):
    - **A new root from new draws**, `mr root --letters …` without the letter at fault (the key-check refusal, the root-key refusal). Then destroy the old root's paper, the words `mr child` printed from it and its draw record (it was never engraved), and start again at sitting step 2.
    - **The no-seat remedy** (the no-seat refusal), when no seat of yours is meant to hold this root's child: every seat has a seed of its own, so run `create` again without this root's `--root -` (and, if no `--root -` is left, without `--root-first-card`, which needs one), and destroy this root's paper and its draw record (it was never engraved).
 7. **Your own signer, with `--seat-map` right** (from step 4). The signer
    you loaded for that seat holds other words, a passphrase, or another
-   letter's words: wipe it, load the words `mr child` printed for its
-   seat's letter with no passphrase, export again, and run `create` again.
+   letter's words: first make sure that every other seed on it is written
+   down elsewhere; only then wipe it, load the words `mr child` printed for
+   its seat's letter with no passphrase, export again, and run `create` again.
    Keep this root's paper; nothing is destroyed.
 
 | Refusal | Steps |
@@ -319,10 +333,11 @@ its key was first exported passes unseen.
 - **(a) It exits 1 naming a record** ("the seating rule fails: record K at
   seat @I's path … carries fingerprint X, but the card declares Y for seat
   @I"): that signer holds other words or a passphrase.
-  - If the seat is a root child: wipe that signer, load the words `mr child`
-    printed with the passphrase that seed was given when it was made, or
-    with none if it was given none, export again and run the `verify` line
-    again. The card stays.
+  - If the seat is a root child: first make sure that every other seed on
+    that signer is written down elsewhere; only then wipe it, load the words
+    `mr child` printed with the passphrase that seed was given when it was
+    made, or with none if it was given none, export again and run the
+    `verify` line again. The card stays.
   - If it is someone's own seed (an heir's, a co-signer's, or yours from
     before): **never wipe it.** Its holder exports again from that seed
     with its own passphrase (or none if it has none), and you run the line
@@ -334,9 +349,10 @@ its key was first exported passes unseen.
 - **(c) It says seed N and record K "have the same master fingerprint …
   but give different keys"**, and you wrote that record's fingerprint in
   by hand: the signer holds other words or a passphrase, not another path.
-  For a root child: wipe it, load the words with the passphrase that seed
-  was given when it was made, or with none if it was given none, export
-  again, run the line again. For any other seed: the seat-key procedure
+  For a root child: first make sure that every other seed on that signer is
+  written down elsewhere; only then wipe it, load the words with the
+  passphrase that seed was given when it was made, or with none if it was
+  given none, export again, run the line again. For any other seed: the seat-key procedure
   above (the holder exports from their own seed with the passphrase the
   wallet uses).
 - **(d) It names a seed of yours that no root made, and that seed's
@@ -627,7 +643,8 @@ extras stay at the extras' place)".
    copy). Do not wipe yet.
 2. Give the words in `--seeds` (with `--passphrase <n>=-` if that seed was
    given its own passphrase), and the seat's key as its extra plate in
-   `--keys` (or load the words on a signer with the passphrase that seed was
+   `--keys` (or load the words on a new or empty signer, and on no other
+   unless its own seed is backed up, with the passphrase that seed was
    given when it was made, or with none if it was given none, and export the
    key at the seat's path). Other seats as the sheet says ("ms1 plate L",
    "mk1 plate"). The hot child's input is the sheet's own
@@ -729,6 +746,15 @@ for letter L.
    delete every file this procedure wrote; a live system with no
    persistent storage is wiped by shutting it down.
 
+**The words bring back the keys, not the wallet.** Every epoch and every
+slot of a card is a wallet of its own, with other key numbers and other
+locks. A signer's standard wallet, or a wallet made from the card's
+template as it is written, can show nothing while coins lie in a later
+epoch: that does not mean that they are gone. If you can get `mr`
+anywhere, `mr export` looks in all of them. If not, make these wallets
+one after another in a program that takes descriptors, as the lines
+"without `mr`, shape …" in the creator's kit notes of each card say.
+
 Signer menus do not reach index 270,028; a tool that takes an index is
 needed. The indexes move with the root's passphrase, which is one reason
 the notes are kept apart from the plate."####),
@@ -826,9 +852,19 @@ the root or its passphrase.
    command; fish, `fish --private`): his plate alone now spends the heir
    path. There he checks the card with `mr verify MR1_CARD --network NET --digest
    DIGEST` (the digest his bag sheet gives), then runs `mr export MR1_CARD --network NET --seeds -
-   --keys <the bag's mk1 plates> --height H --time T` (at its seeds prompt, BOB_PLATE; H and T the tip's `blocks` and `mediantime` in a node's `bitcoin-cli getblockchaininfo`, written down that day before he goes to the offline computer). His plate seats by letter and fingerprint; on
+   --keys <the bag's mk1 plates> <the --seat-check arguments on the bag's sheet, each with its flag> --height H --time T > FILE` (at its seeds prompt, BOB_PLATE; H and T the tip's `blocks` and `mediantime` in a node's `bitcoin-cli getblockchaininfo`, written down that day before he goes to the offline computer). If his kit holds more than one card of this set, he runs the `mr export` line of his newest bag's label instead, with `> FILE` after it: it takes each other card with `--card`. His plate seats by letter and fingerprint; on
    a card with several shapes, `--shape` is in every spend line it prints.
-3. To put his seed on a signer: decode his ms1 plate to its words on the
+   FILE holds no seed, but every address of the set. He copies it to a
+   computer with a Bitcoin node, and there runs `grep '^printf ' FILE >
+   calls.sh`, then `sh calls.sh`; FILE says how to read what the calls find.
+   He never types his plate on that computer. Back on the offline computer
+   he runs the `mr member` line of FILE for what was found, once with
+   `> import.json` after it, and once with `2> recipe.txt` after it (the
+   prompt then does not show: type the plate and an empty line all the
+   same). Neither file holds a seed. He copies both to the computer with
+   the node and follows recipe.txt there; his signer (step 3) signs.
+3. To put his seed on a signer, use a new or empty one, and no other
+   unless its own seed is backed up: decode his ms1 plate to its words on the
    offline computer, in a shell started with history off, with `ms decode
    -` (type the string, end with Ctrl-D, never the string on the command
    line), or by hand (step 2 of "Recovery without mr", his plate's length), and enter the words

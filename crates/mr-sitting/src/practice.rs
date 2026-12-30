@@ -926,6 +926,23 @@ pub mod values {
         out
     }
 
+    /// Whether the draws `new` ([`crate::draws::symbols`]) share a run with the draws a practice
+    /// fills in, for any root, any seed or the plates password: anyone can make those.
+    pub fn practised(kind: crate::draws::DrawKind, new: &[u16]) -> bool {
+        use crate::draws::{DrawKind, repeats, symbols};
+        let labels = (1..=9)
+            .map(|n| format!("root {n}"))
+            .chain(('A'..='P').map(|l| format!("key {l}")))
+            .chain(["plates".to_owned()]);
+        labels
+            .flat_map(|l| match kind {
+                DrawKind::Coins => vec![coins(&l, 256)],
+                DrawKind::Dice => vec![dice_hand(&l, 256), dice_hashed(&l, 128)],
+                DrawKind::Pills => vec![pill_line(&l, 0, 23), pill_line(&l, 7, 22)],
+            })
+            .any(|d| repeats(kind, &symbols(kind, &d), new).is_some())
+    }
+
     /// A brought seed's words (§T12.3): the letter's 4 bits then bits of
     /// B(X) (252 for 24 words, 124 for 12), with the BIP-39 checksum; one line.
     pub fn brought_words(label: &str, n: u8, letter: char) -> Zeroizing<String> {

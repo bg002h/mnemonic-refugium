@@ -490,7 +490,15 @@ fn fj1_read_retired_for_spend_not_refused() {
         .go();
     exit(&o, 0);
     holds(&out(&o), "policy (");
-    lacks(&all(&o), "is retired");
+    // The warning that names the successor; not AT6, which refuses.
+    holds(
+        &err(&o),
+        &format!(
+            "warning: card {} is retired: successor {} replaces it. In step (3), ",
+            n.digest, s_.digest
+        ),
+    );
+    lacks(&all(&o), "take addresses from the successor");
 }
 
 #[test]

@@ -110,8 +110,7 @@ fn block<'a>(
     let mut it = blocks.into_iter();
     let head = it.next().expect("the one block");
     if let Some(extra) = it.next() {
-        let (w, _) = extra[0].split();
-        return Err(text::unknown_block(extra[0].no, w));
+        return Err(text::unknown_block(extra[0].no));
     }
     let seen = text::walk_block(&head[1..], spec, 1)?;
     let get = |i: usize| {

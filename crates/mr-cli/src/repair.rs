@@ -78,6 +78,14 @@ pub fn run(strings: &[String], network: Network, r: &mut Report) -> Result<u8, F
     Ok(rep.exit_code_with(decodes))
 }
 
+/// More than 4 errors can be corrected to another valid string.
+const CAVEAT: &str = "`mr repair` corrects up to 4 substitutions per string, and a string with more errors can be corrected to another valid string";
+
+/// The warning after a correction that no whole chunk set checks.
+fn corrected_warning() -> String {
+    format!("warning: {CAVEAT}: compare every corrected position with the engraving")
+}
+
 /// What the repaired strings are, as stderr lines (errata E51 item 12): a
 /// card (its set id, digest and next step), one chunk of a chunked card, or
 /// no card. The card is read without the network check, which `repair` has
@@ -115,14 +123,15 @@ fn card_check(
             } else {
                 ("chunks", "are")
             };
-            return (
-                vec![format!(
-                    "warning: these strings are chunks {} of a {count}-chunk card (chunks are numbered from 0), not the whole card: {noun} {} {verb} missing; give all {count} chunks to one `mr repair` call to check the card",
-                    runs(&have),
-                    runs(missing)
-                )],
-                true,
-            );
+            let mut l = vec![format!(
+                "warning: these strings are chunks {} of a {count}-chunk card (chunks are numbered from 0), not the whole card: {noun} {} {verb} missing; give all {count} chunks to one `mr repair` call to check the card",
+                runs(&have),
+                runs(missing)
+            )];
+            if fixed {
+                l.push(corrected_warning());
+            }
+            return (l, true);
         }
     }
     let decoded = mr_codec::chunked::decode_strings(&rep.strings, network);
@@ -140,7 +149,7 @@ fn card_check(
                     "NETWORK the card's network (as `--network` takes it), ",
                 )
             };
-            vec![
+            let mut l = vec![
                 format!(
                     "the {}card decodes: set id {}, card digest {}",
                     if fixed { "repaired " } else { "" },
@@ -156,7 +165,11 @@ fn card_check(
                     },
                     rep.strings.join(" ")
                 ),
-            ]
+            ];
+            if fixed && rep.form == mr_codec::repair::Form::Single {
+                l.insert(1, corrected_warning());
+            }
+            l
         }
         Err(mr_codec::Error::LoneChunk { index, count }) => {
             let missing: Vec<u8> = (0..count).filter(|i| *i != index).collect();
@@ -165,10 +178,14 @@ fn card_check(
             } else {
                 ("chunks", "are")
             };
-            vec![format!(
+            let mut l = vec![format!(
                 "warning: this string is chunk {index} of a {count}-chunk card (chunks are numbered from 0), not a card on its own: {noun} {} {verb} missing; give all {count} chunks to one `mr repair` call",
                 runs(&missing)
-            )]
+            )];
+            if fixed {
+                l.push(corrected_warning());
+            }
+            l
         }
         Err(e) if unread(&e) => vec![own_text(&e)],
         Err(e) => {
@@ -196,7 +213,7 @@ fn card_check(
                 );
             // The caveat stays when characters were changed: more than 4
             // errors can be corrected to another valid string (review r1 M2).
-            let caveat = "`mr repair` corrects up to 4 substitutions per string, and a string with more errors can be corrected to another valid string";
+            let caveat = CAVEAT;
             let check = if pre_release && fixed {
                 format!(": {caveat}")
             } else if pre_release {

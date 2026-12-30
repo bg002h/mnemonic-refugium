@@ -332,6 +332,8 @@ fn ms_w1t_practice_footer_texts() {
         ]
         .iter()
         .any(|k| body.contains(k))
+            // A match's lines stand under the footer of the passphrase asked before them.
+            && !body.contains("is checked: it matches")
         {
             steel.push(text.clone());
         }
@@ -398,7 +400,7 @@ fn ms_w1t_practice_plates_password() {
     // K14: the case's emulator file opens with PW6 by `blob::open` once the Steel row has written it.
     to(&mut d, "practice writes it to a file");
     d.keys(b"\r"); // the emulator is open: the file is written and read back
-    to(&mut d, "type it from the steel");
+    to(&mut d, "The steel plate's ms1 string");
     let ram = d.plates_file().parent().expect("the RAM folder").to_owned();
     let file =
         std::fs::read(ram.join("refugium-emulator-70000007.bin")).expect("the emulator file");
@@ -765,4 +767,58 @@ fn ms_w1t_back_root_kept_keeps_children() {
     }
     assert_eq!(d.finals().1, Some(0), "{:?}\n{}", d.finals(), d.rows_text());
     crate::emulator::set_seam(None);
+}
+
+/// E-SIT-96: after two passphrases that differ the question names the seed again, in a practice too.
+#[test]
+fn ms_practice_passphrase_question_names_the_seed_again() {
+    let mut asked = 0;
+    let mut done = false;
+    let run = super::pline::practice_line("one-seed", None, &mut |_, said| {
+        if done {
+            return None;
+        }
+        let questions = said
+            .iter()
+            .filter(|l| l.contains("passphrase. Only "))
+            .count();
+        let new = questions > asked;
+        asked = questions;
+        Some(match (questions, new) {
+            (1, true) => "one".to_owned(),
+            (1, false) => "two".to_owned(),
+            (2, true) => {
+                done = true;
+                String::new()
+            }
+            _ => String::new(),
+        })
+    });
+    let questions: Vec<&String> = run
+        .lines
+        .iter()
+        .filter(|l| l.contains("passphrase. Only "))
+        .collect();
+    assert_eq!(questions.len(), 2, "{:#?}", run.lines);
+    let name = questions[0].split(": ").next().unwrap();
+    assert!(name.contains('('), "{name}");
+    assert!(
+        questions[1].starts_with(&format!("{name}: passphrase. ")),
+        "{questions:#?}"
+    );
+}
+
+/// E-SIT-93: a practice takes the draws that it fills in itself.
+#[test]
+fn ms_practice_takes_its_own_draws() {
+    let mut d = Driver::practice("one-seed");
+    for _ in 0..40 {
+        let t = d.rows().join(" ");
+        assert!(!t.contains("a practice fills in"), "{t}");
+        if t.contains("is checked: it matches") {
+            return;
+        }
+        d.keys(b"\r");
+    }
+    panic!("no checked plate: {}", d.rows_text());
 }

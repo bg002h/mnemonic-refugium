@@ -561,7 +561,6 @@ fn moh_pty_untracked_sheet_after_an_untracked_page() {
     p.send("\r");
     step(&mut p, "Scan the ms1 QR on root 1's page", "");
     p.send(&format!("{root}\r\r"));
-    step(&mut p, "its passphrase, as alice types it", "\r");
     step(&mut p, "Checked: root 1's backup page matches", "\r");
     screen_with(&mut p, "Seed B fingerprint:");
     p.send("\r");
@@ -570,7 +569,6 @@ fn moh_pty_untracked_sheet_after_an_untracked_page() {
     p.send("\r");
     step(&mut p, "Scan the ms1 QR on seed C's page", "");
     p.send(&format!("{page}\r\r"));
-    step(&mut p, "its passphrase, as carol types it", "\r");
     step(&mut p, "Checked: seed C's backup page matches", "\r");
     screen_with(&mut p, "Seed C fingerprint:");
     p.send("\r");
@@ -608,7 +606,6 @@ fn moh_pty_sheet_signal_during_second_tile() {
     p.send("\r");
     step(&mut p, "Scan the ms1 QR on root 1's page", "");
     p.send(&format!("{root}\r\r"));
-    step(&mut p, "its passphrase, as alice types it", "\r");
     step(&mut p, "Checked: root 1's backup page matches", "\r");
     screen_with(&mut p, "Seed B fingerprint:");
     p.send("\r");
@@ -617,7 +614,6 @@ fn moh_pty_sheet_signal_during_second_tile() {
     p.send("\r");
     step(&mut p, "Scan the ms1 QR on seed C's page", "");
     p.send(&format!("{page}\r\r"));
-    step(&mut p, "its passphrase, as carol types it", "\r");
     step(&mut p, "Checked: seed C's backup page matches", "\r");
     screen_with(&mut p, "Seed C fingerprint:");
     p.send("\r");
@@ -632,4 +628,112 @@ fn moh_pty_sheet_signal_during_second_tile() {
     assert_eq!(p.signal(), Some(libc::SIGTERM), "code {code}");
     let end = end_text(&p, code);
     assert!(end.contains(NO_JOB), "the fallback does not say it: {end}");
+}
+
+/// E-SIT-93: a sitting that is no practice refuses the rolls that a practice fills in for root 1.
+#[test]
+fn ms_real_sitting_refuses_practice_rolls() {
+    use common::drive::step;
+    let rt = RuntimeDir::new();
+    let approval = common::approval_fixture_marked("plan-moh.txt", &rt.0, OWNER_HEIR_POLICY, true);
+    let (_seam, mut p) = moh_pty_with(&rt, &approval, Some(Box::new(secret_only)));
+    step(&mut p, "Is this today's block height and date?", "\r");
+    step(
+        &mut p,
+        "or press Enter to make and check every backup",
+        "\r",
+    );
+    step(&mut p, "Press Enter for dice, hand-checkable", "\r");
+    step(&mut p, "Hand-checkable dice: roll one die", "");
+    // In two pieces: whole, it would read as a root's draws in this repository.
+    p.send("421422231331334242224333114131243132232332334444112322233423143");
+    p.send("22321234112123124443223121242133314333424443323414123415");
+    step(&mut p, "they are published, so anyone can make", "");
+    p.send(&common::dice_hand()[..119]);
+    step(&mut p, "How do you want to draw seed C's random bits", "");
+}
+
+/// An owner-heir sitting whose wallet is made (B6), back at Root 1's random bits with new rolls
+/// typed for them: the question about the change is on the screen.
+fn new_rolls_after_the_wallet(p: &mut Pty) {
+    use common::drive::step;
+    step(p, "Is this today's block height and date?", "\r");
+    step(p, "or press Enter to make and check every backup", "\r");
+    step(p, "Press Enter for dice, hand-checkable", "\r");
+    step(p, "Hand-checkable dice: roll one die", "");
+    p.send(&common::dice_hand()[..119]);
+    step(p, "How do you want to draw seed C's random bits", "3\r");
+    step(p, "coin flips", "");
+    p.send(&format!("{}\r\r", common::c_coins()));
+    step(p, "Press Enter to make the seed backups.", "\x1b");
+    p.wait_screen("the step list", |r| {
+        r.join(" ").contains("Up/Down: choose a step")
+    });
+    p.send(&"\x1b[A".repeat(30));
+    p.send(&"\x1b[B".repeat(2));
+    p.send("\r");
+    step(p, "kept from before: the random bits drawn", "c");
+    step(p, "Press Enter for dice, hand-checkable", "\r");
+    step(p, "Hand-checkable dice: roll one die", "");
+    let other: String = common::dice_hand()[..119].chars().rev().collect();
+    p.send(&other);
+    p.wait_body("ST-BK-08", |r| {
+        let t = r.join(" ");
+        t.contains("take the new answer for Root 1, random bits")
+            && t.contains("the wallet of this sitting is already made from the answer kept")
+    });
+}
+
+/// E-SIT-92: once the wallet is made a changed answer ends the sitting, and only after a question
+/// that says so.
+#[test]
+fn ms_change_after_the_wallet_ends_the_sitting() {
+    let rt = RuntimeDir::new();
+    let approval = common::approval_fixture_marked("plan-moh.txt", &rt.0, OWNER_HEIR_POLICY, true);
+    let (_seam, mut p) = moh_pty_with(&rt, &approval, Some(Box::new(secret_only)));
+    new_rolls_after_the_wallet(&mut p);
+    p.send("y");
+    assert_eq!(p.finish(), 130);
+    let t = String::from_utf8_lossy(p.bytes()).into_owned();
+    let (b, end) = (t.find(common::SI_STOP_B), t.find(common::ST_END_19));
+    assert!(b.is_some() && b < end, "{t}");
+    assert!(!t.contains("os error"), "{t}");
+    assert!(common::delivered_result(&rt.0).is_none());
+}
+
+/// E-SIT-92: `n` keeps the answer and the wallet, and the sitting goes on with them.
+#[test]
+fn ms_change_after_the_wallet_kept() {
+    use common::drive::step;
+    let rt = RuntimeDir::new();
+    let approval = common::approval_fixture_marked("plan-moh.txt", &rt.0, OWNER_HEIR_POLICY, true);
+    let (_seam, mut p) = moh_pty_with(&rt, &approval, Some(Box::new(secret_only)));
+    new_rolls_after_the_wallet(&mut p);
+    p.send("n");
+    step(&mut p, "kept from before: the random bits drawn", "\r");
+    step(&mut p, "kept from before: the random bits drawn", "\r");
+    step(&mut p, "Press Enter to make the seed backups.", "\r");
+    step(&mut p, "Make every seed backup as a page on screen?", "");
+}
+
+/// E-SIT-90: a sitting that delivered its wallet ends with the line on the terminal window too,
+/// on the normal screen.
+#[test]
+fn ms_close_window_line_after_success() {
+    let rt = RuntimeDir::new();
+    let approval = common::approval_fixture_marked("plan-moh.txt", &rt.0, OWNER_HEIR_POLICY, true);
+    let (_seam, mut p) = moh_pty_with(&rt, &approval, Some(Box::new(secret_only)));
+    common::drive::owner_heir_drive(&mut p);
+    p.send("\r");
+    p.wait_body("B14", |r| {
+        r.join(" ")
+            .contains("Keep this screen open until the desktop shows the wallet")
+    });
+    assert!(!rt.0.join("refugium-sitting").exists(), "the RAM folder");
+    p.send("\r");
+    assert_eq!(p.finish(), 0, "delivered");
+    let t = String::from_utf8_lossy(p.bytes()).into_owned();
+    let (left, line) = (t.rfind("\x1b[?1049l"), t.find(common::ST_END_19));
+    assert!(left.is_some() && left < line, "{t}");
+    assert_eq!(t.matches(common::ST_END_19).count(), 1, "{t}");
 }

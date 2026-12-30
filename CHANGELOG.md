@@ -4,6 +4,7 @@
 
 **Key plates (`mk1`) made by earlier releases do not read any more, and earlier releases do not read the new ones.** The
 key card format has a new version. Cut the plates of a test wallet again with the lines of a new `mr create`.
+The `mk encode` lines need `mk` 0.24.0 or later.
 
 What guards money:
 
@@ -15,6 +16,8 @@ What guards money:
   of them names the one that their keys make, exit status 1. `mr export` warns and goes on, so that an heir can still
   try. If you know that the keys belong together, pass `--accept-tie-mismatch` (not in `mr verify`) and compare the first
   two addresses with ones you know.
+- `mr create` takes the old key plates of seats that stay when the cards declare the fingerprint of every seat that the
+  new card uses.
 - `mr` no longer tells you to make a plate again when it names another wallet: the name of whatever the keys make, right
   or wrong, would then stand on it.
 - On a pass one line says how many of the plates name this wallet, or that they name none.
@@ -33,6 +36,71 @@ What guards money:
   Before, a wallet could be made with a passphrase that holds a tab, and `mr verify`, `mr member`, `mr address` and
   `mr export` then refused that passphrase. Those four now take every passphrase that is not empty. `mr child` warns and
   goes on.
+- **`mr-sitting` checks a steel seed plate by its `ms1` string alone.** The plate holds no words, and words typed there are
+  now refused. Making a plate again means cutting it again, and the cutting instructions stay on the screen until you
+  press Enter. If you checked a steel plate by typing words or by scanning a code from paper, check it again, one run
+  for each plate: on the offline computer run `mr-sitting verify` with that sitting's approval and hand-back, and type
+  the plate's `ms1` string from the steel (it also asks for the seed's passphrase). If it says that the plate's letter
+  is on no plate of this plan, use the next way. Or, on the same computer, run `ms decode -`, type the string, end
+  with Ctrl-D, and compare the words with your paper. If the string does not read, type it once more from the steel,
+  and in `ms decode -` too. If neither reads it, make a new plate from another copy of the seed (for example with
+  `mr-sitting kit-seed`) and check that one; only then destroy the plate that does not read (grind or cut through
+  every character). A string that `ms decode -` reads is not mis-cut, even if `mr-sitting verify` does not read it or
+  you have no paper to compare with: keep that plate. If the string reads but does not match, the plate holds a whole,
+  valid seed: it is the plate of another seed or another sitting, or the passphrase was mistyped. Keep it, check the
+  passphrase, and look for the right plate. If the plate that does not read is the only
+  copy you have, keep it: `ms repair --ms1 -` can correct up to 4 wrong characters. Check the corrected string with
+  `mr-sitting verify` before you trust it; then make a new plate from it, check that one, and only then destroy the
+  old one.
+- **`mr lost-or-stolen` says more, and says it for each case on its own:** every path that opens first for some deposit,
+  with the shortest wait first; each slot of a shape when slots differ; the single-sig accounts and the hot wallet that a
+  card lists for a seed someone else may have; a seed with no copy left at hand, now counted as missing; the command to
+  sweep with your own seeds now; and where to send each sweep. If you ran it before after a real loss or theft, run it
+  again.
+- **`mr lost-or-stolen` puts the line about a deposit at another epoch under every shape that it applies to**, with that
+  shape's own command. The line says that such a deposit may be open now. If you ran it after a loss or theft on a card
+  with more than one shape, run it again, and run the command of every such line.
+- **The lines that explain a seeds prompt say how to give a seed with a passphrase** (`--passphrase-stdin N`): under the
+  commands of `mr lost-or-stolen`, in the kit notes and on the pages "For a co-signer" and "An heir finds a chain in the
+  kit", on the "letter typed, not checked against a seed" lines and the seat-check step that `mr create` and
+  `mr upgrade` print, and on the commands of `mr upgrade`'s sweep. Kit notes, pages and checklists printed by an earlier
+  release do not say it: print them again, or write on them "a seed with a passphrase adds `--passphrase-stdin N`, N its
+  position among the seeds typed, and its passphrase on the line after the empty line that ends the seeds".
+- **`mr` and `mr-sitting` no longer tell you to wipe a signer, or to load a seed on it, with no word about the seed that
+  it holds.** They name a new or empty signer, and no other unless its own seed is backed up. Kit notes and sheets
+  printed by an earlier release still have the old texts: print the kit notes again, or write on them "never wipe a
+  signer, and never load a seed on it, before every other seed on it is written down elsewhere". `mr-sitting` also names
+  a key plate made for another wallet by the last eight characters of a string on it.
+- **`mr create --supersedes` refuses a replaced seed that still fills another seat**, exit status 2: whoever has that seed
+  could still sign there. The same holds where the seed is the hot seat's parent and a room successor drops the parent's
+  seat. Do what the refusal says: a new seed at each seat it names, or a new parent seed for the hot seat. Where the seed
+  is safe and is meant to stay at another seat, give the new flag `--accept-kept-seed @i`. If you replaced a stolen seed
+  with an earlier release, and that seed filled more than one seat of the card or was the hot seat's parent, look at the
+  newest card: if the seed still fills a seat there, or the hot seat still has a child of it, make a new card and move
+  the funds.
+- **The (0, 0) `md1` card of an addendum was the wrong wallet.** `mr create` and `mr decode` printed it on address
+  chains 0 and 1, where no wallet of the addendum is. Take no address from such an `md1` card. `mr decode` prints the right
+  one, and `mr verify --against` names an old one. If coins were sent to an address of an old one, keep it: `mr export`
+  does not find them, and the text of `mr verify --against` says how to. An addendum with an `UNSPENDABLE(liana)` key has no
+  `md1` card, and `mr` says so.
+- **`mr export` says when a card that was replaced is not given**, on stderr and as the last line on stdout: coins may
+  still be on it. The `mr export` lines on a successor's kit papers now name the older cards too. If you made a successor
+  with an earlier release, write on each heir's and executor's kit: "give `mr export` every card of this set, each older
+  one with `--card`; leave out a card for which the run stops with "nothing to export for card"".
+- **`mr member --for-spend` prints another sweep command for a taproot script path**: `walletcreatefundedpsbt` with the
+  weight of each input. With `sendall`, Bitcoin Core takes such an input for a smaller one, and the sweep paid a lower
+  fee rate than the one you typed. All other paths keep `sendall`. For a taproot wallet with a script path step (3) also
+  says how to raise the fee of a sweep that waits.
+- `mr member --for-spend` prints a second command per path, for signers that do not read the version 2 PSBTs of Bitcoin
+  Core 32.
+- The creator's kit notes say to move the coins once a year. In a set made with a root, they also say how to make the
+  wallets of later epochs without `mr`, and name the extras' place for the extra plate of a later card.
+- An heir file says what it does not hold.
+- `mr root` and `mr-sitting` ask for new rolls, flips or pills for every root, seed and password, and `mr-sitting` refuses
+  draws that were already used for another one in the same sitting. If you made two of them from the same draws, treat
+  both as known to whoever finds one: make new ones and move the funds.
+- `mr-sitting verify` says to keep a plate that reads but does not match, and no longer to destroy it: it can be another
+  card's.
 - `mr-sitting`: after a check of a backup of a seed that has a passphrase, and before the wallet is delivered, it says
   that the seed's backup restores nothing without the passphrase, which no backup holds.
 - `mr-sitting`: when an earlier sitting of the same approval reached delivery without its end, the notice at the start
@@ -42,6 +110,22 @@ What guards money:
   right plate was called wrong.
 - `mr-sitting`: Ctrl-C and Ctrl-Q on the screen that scans recovery codes ask before they end the sitting.
 - `mr-sitting`: Back from a seed to a root that you keep no longer drops the root's children.
+- `mr-sitting`: a refused plan, hand-back, plates file or closing file is named by its line number, its field and the field's
+  rule, and no longer by its text, which can be a secret in the wrong place.
+- `mr-sitting restore-sheet` and the check of the sheet in the sitting take the recovery sheet of an owner-and-heir
+  wallet whose owner's seed has no passphrase of its own.
+- `mr-sitting` refuses the rolls, flips and pills that a practice sitting fills in, when they are typed in a sitting that
+  is no practice: they are published.
+- `mr-sitting` reads a photo for a minute at most, and then says so.
+- **`mr-sitting sit` tries the approval before the first question.** A wallet that `mr-finalize-sitting` cannot make, or a
+  Refugium Wallet whose kits hold key plates that this release does not read, is refused before any seed is made. Before,
+  it was refused after all of them. The review also says in words who can spend the wallet, and when.
+- **`mr-sitting` wipes the seeds before it delivers the wallet.** Before, they stayed in memory until you pressed Enter at
+  the last screen. A wipe that fails now ends the run with exit status 32 also after a delivery, the review says not to let
+  the computer sleep during a sitting, and every sitting and practice ends with the line that says to close the terminal
+  window.
+- **`mr-sitting` asks before a changed answer ends the sitting.** Once the wallet is made it cannot take another answer.
+  Before, a changed one ended the sitting with a file error; now the program says what it costs and you can keep the answer.
 - **No crash can write a seed to the disk.** `mr` turns core files off and, on Linux, closes its memory to other programs
   of the same user, before it reads an argument. `mr-sitting` did so already.
 - **`mr child` says which key its words are for**: "letter D, index 274131:" or "letter B, seat @0, index 0:" stands
@@ -61,6 +145,9 @@ What guards money:
   two paths of the same keys are told apart.
 - The warning about a passphrase outside 1 to 100 printable ASCII characters gives the place of the character, and names a
   byte order mark, a line end and a tab.
+- `mr member --for-spend` refuses one key at two seats; `mr export` leaves such a seating out.
+- `mr create` and `mr upgrade` refuse a slot 0 that ends before the planned years, as they do for the other slots;
+  `--accept-set-end` accepts it.
 
 What is new or has another name:
 

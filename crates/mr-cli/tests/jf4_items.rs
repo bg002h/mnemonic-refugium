@@ -1737,7 +1737,7 @@ fn jf4_16_recipe_step_four_says_how_an_ms1_seed_reaches_a_signer() {
     let four = e.lines().find(|l| l.starts_with("(4) ")).expect("step (4)");
     assert!(
         four.contains(
-            "restore it on the signer from its words: on the offline computer, in a shell started with history off, `ms decode -`, type the plate's string and end with Ctrl-D, never the string on the command line"
+            "restore it from its words on a new or empty signer, and on no other unless its own seed is backed up: on the offline computer, in a shell started with history off, `ms decode -`, type the plate's string and end with Ctrl-D, never the string on the command line"
         ),
         "{four}"
     );

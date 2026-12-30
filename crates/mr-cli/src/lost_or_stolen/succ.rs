@@ -132,7 +132,9 @@ pub(crate) fn at47(run: &Run, out: &mut Out) {
         .filter(|i| root_made.contains(i))
         .collect();
     let conditions = root_named && root_made.is_subset(&a.replaced) && !list.is_empty();
-    let skip_a = conditions && fresh.iter().filter(|&&l| l != 0).count() >= need;
+    // A root has letter A: where the run names one, A is the last choice.
+    let skip_a = (conditions || run.root_letters.is_some())
+        && fresh.iter().filter(|&&l| l != 0).count() >= need;
     let pool: Vec<u8> = fresh
         .iter()
         .copied()

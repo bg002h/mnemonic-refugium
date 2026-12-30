@@ -280,6 +280,7 @@ impl UpgradeArgs {
             addendum_to: None,
             supersedes: None,
             replace: Vec::new(),
+            accept_kept_seed: Vec::new(),
             card: Vec::new(),
             no_other_addenda: false,
             no_other_retired_cards: false,

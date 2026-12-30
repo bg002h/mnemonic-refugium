@@ -500,7 +500,8 @@ pub fn check_not_other_keys(
     let c = rec.child;
     let lc = letter_char(c.parent);
     let ct = c.child_text();
-    let load = "load the child on the signer before exporting its keys";
+    // The signer at hand holds the parent seed or another one.
+    let load = "load the child on the signer before exporting its keys, and never in place of a seed that is not backed up";
     for s in this.iter().chain(given) {
         if s.fingerprint != Some(fp) {
             continue;

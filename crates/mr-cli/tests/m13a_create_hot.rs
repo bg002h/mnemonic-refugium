@@ -573,7 +573,7 @@ fn m13a_create_print_one_device() {
     has(
         &o,
         &format!(
-            "load child 24/{i} of seed A on a device that holds no other `mr` hot child; to serve several sets from one device, use `--hot-on`"
+            "load child 24/{i} of seed A on a new or empty device, and on no other unless its own seed is backed up and it holds no other `mr` hot child; to serve several sets from one device, use `--hot-on`"
         ),
     );
     has(

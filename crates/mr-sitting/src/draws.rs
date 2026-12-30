@@ -21,6 +21,85 @@ pub enum Method {
     Pills,
 }
 
+/// What a holder draws with (E-SIT-88): draws of one kind can repeat.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DrawKind {
+    /// Coin flips.
+    Coins,
+    /// Dice rolls, whichever dice method takes them.
+    Dice,
+    /// Entropia pills' words.
+    Pills,
+}
+
+/// The draws typed as `input`, one number each: a flip 0 or 1, a roll 1 to 6,
+/// a pill its word's place in the BIP-39 English list; anything else is left
+/// out.
+pub fn symbols(kind: DrawKind, input: &str) -> Zeroizing<Vec<u16>> {
+    use mr_codec::seeds::{SeedLanguage, match_word};
+    // Sized once: it never reallocates.
+    let mut out = Zeroizing::new(Vec::with_capacity(input.len()));
+    match kind {
+        DrawKind::Coins => out.extend(input.chars().filter_map(|c| match c {
+            'H' | 'h' | '1' => Some(1),
+            'T' | 't' | '0' => Some(0),
+            _ => None,
+        })),
+        DrawKind::Dice => out.extend(
+            input
+                .chars()
+                .filter(|c| ('1'..='6').contains(c))
+                .filter_map(|c| c.to_digit(10).and_then(|d| u16::try_from(d).ok())),
+        ),
+        DrawKind::Pills => out.extend(
+            input
+                .split_whitespace()
+                .filter_map(|w| match_word(SeedLanguage::English, w)),
+        ),
+    }
+    out
+}
+
+/// How many draws in a row two honest draws never share: 30 rolls, 64 flips,
+/// 8 pills (a chance below 1 in 10^14 for the longest draws a prompt asks).
+fn repeat_len(kind: DrawKind) -> usize {
+    match kind {
+        DrawKind::Coins => 64,
+        DrawKind::Dice => 30,
+        DrawKind::Pills => 8,
+    }
+}
+
+/// The longest run of draws `a` and `b` share, at any place in each, when it
+/// is one that two honest draws never share ([`repeat_len`], or all of the
+/// shorter one's when it has fewer).
+pub fn repeats(kind: DrawKind, a: &[u16], b: &[u16]) -> Option<usize> {
+    let need = repeat_len(kind).min(a.len()).min(b.len());
+    if need == 0 {
+        return None;
+    }
+    let mut best = 0;
+    let mut row = Zeroizing::new(vec![0usize; b.len() + 1]);
+    for x in a {
+        // Right to left, so `row[j]` is still the row above's.
+        for j in (0..b.len()).rev() {
+            row[j + 1] = if *x == b[j] { row[j] + 1 } else { 0 };
+            best = best.max(row[j + 1]);
+        }
+    }
+    (best >= need).then_some(best)
+}
+
+/// One owner's draws of the sitting (E-SIT-88).
+pub struct UsedDraws {
+    /// Whose they are, as ST-D-19 names it.
+    pub owner: String,
+    /// Their kind.
+    pub kind: DrawKind,
+    /// The draws ([`symbols`]).
+    pub symbols: Zeroizing<Vec<u16>>,
+}
+
 /// Why a source's input is not taken (the session shows the prompt again).
 #[derive(Debug, PartialEq, Eq)]
 pub enum Refusal {
@@ -47,6 +126,10 @@ pub enum Refusal {
     NotMixed,
     /// ST-D-17: a published test vector's draws.
     Published,
+    /// ST-D-19: the kind, how many in a row, and whose draws they repeat.
+    Used(DrawKind, usize, String),
+    /// ST-D-20: the draws of a practice.
+    Practice,
     /// The plates password's ST-D-07 (§T19.6): rolls given, the bits they make,
     /// the bits needed.
     PwDiceFew(usize, usize, usize),
@@ -92,6 +175,17 @@ impl Refusal {
             ),
             Refusal::PwDiceMin(m, n) => format!("dice: at least {m} rolls, you gave {n}"),
             Refusal::PwPillsCount(want, n) => format!("pills: give exactly {want} draws, you gave {n}"),
+            Refusal::Used(kind, n, owner) => {
+                let what = match kind {
+                    DrawKind::Coins => "flips",
+                    DrawKind::Dice => "rolls",
+                    DrawKind::Pills => "pills",
+                };
+                format!(
+                    "{n} of these {what} in a row were already used for {owner}: whoever finds one of the two could work out the other. Make new {what}"
+                )
+            }
+            Refusal::Practice => "these are draws that a practice fills in: they are published, so anyone can make what is made from them. Make new draws, for this sitting only".to_owned(),
             Refusal::Published => "these draws are a published test vector's: the seed's words are guessable from the spec; draw again".to_owned(),
         })
     }

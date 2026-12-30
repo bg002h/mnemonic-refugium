@@ -7,6 +7,7 @@
 //! These checks do not certify spendability, threshold safety or key custody.
 //! Existing cards use the ordinary reader and identity APIs.
 
+use crate::use_site_path::Alternative;
 use crate::validate::{recorded_origin, validate_relative_timelocks, zero_delay_value};
 use crate::{DecodeOpts, Descriptor, Error};
 use bitcoin::bip32::{ChildNumber, Xpub};
@@ -36,6 +37,25 @@ pub enum AuthoringError {
     /// A full xpub disagrees with the supplied network or recorded origin.
     #[error("the xpub network, depth or last child does not match slot @{0}")]
     HeaderMismatch(u8),
+    /// One `<...>` names a branch twice, which BIP 389 forbids. Such a card is
+    /// still read; no new one is written.
+    #[error(
+        "the branch number {0} stands twice in one `<...>` of the template. BIP 389 does not allow that: two branches, such as receive and change, would have the same addresses. The usual form is `<0;1>`."
+    )]
+    RepeatedBranch(u32),
+}
+
+/// The first branch number that a `<...>` of the card holds twice.
+fn repeated_branch(d: &Descriptor) -> Option<u32> {
+    let overrides = d.tlv.use_site_path_overrides.as_deref().unwrap_or_default();
+    std::iter::once(&d.use_site_path)
+        .chain(overrides.iter().map(|(_, path)| path))
+        .filter_map(|path| path.multipath.as_deref())
+        .find_map(|branches| {
+            let twice = |(i, b): &(usize, &Alternative)| branches[..*i].contains(b);
+            branches.iter().enumerate().find(twice)
+        })
+        .map(|(_, b)| b.value)
 }
 
 /// Check the information that will be lost when a full xpub is packed.
@@ -88,6 +108,9 @@ pub fn encode_payload(d: &Descriptor) -> Result<(Vec<u8>, usize), AuthoringError
         if recorded_origin(&card, *idx).is_none() {
             return Err(AuthoringError::MissingOrigin(*idx));
         }
+    }
+    if let Some(value) = repeated_branch(&card) {
+        return Err(AuthoringError::RepeatedBranch(value));
     }
     Ok((bytes, bits))
 }

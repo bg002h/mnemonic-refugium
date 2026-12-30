@@ -2573,7 +2573,7 @@ pub fn beyond_horizon_verdict(ev: &Evaluator, e: u64, tip: Tip, horizon_years: u
 
 // ---- set end, anchors, deltas -----------------------------------------------
 
-/// The set-end guardrail of `create` (spec §5): a row whose slot's last
+/// The set-end guardrail of `create` (spec §5): a slot (slot 0 too) whose last
 /// in-range deadline lies before the tip plus the horizon, and a time delta
 /// whose deadline function does, are refused unless `--accept-set-end`, which
 /// prints the date and "funds at this row then leave by a new set, §7a".
@@ -2582,7 +2582,8 @@ pub fn set_end_verdict(ev: &Evaluator, tip: Tip, horizon_years: u32) -> Verdict 
     let mut over = Vec::new();
     let years = horizon_years;
     let time_end = kind_last_epoch(ev, AbsKind::Time);
-    for s in 1..ev.slot_count() {
+    for s in 0..ev.slot_count() {
+        let what = if s == 0 { "slot" } else { "row" };
         let Some(last) = ev.last_valid_epoch(s) else {
             continue;
         };
@@ -2608,7 +2609,7 @@ pub fn set_end_verdict(ev: &Evaluator, tip: Tip, horizon_years: u32) -> Verdict 
                         tip::fmt_int(i128::from(d))
                     ));
                     over.push(format!(
-                        "slot {s} ends at epoch {last_t} ({at_end}): funds at this row then leave \
+                        "slot {s} ends at epoch {last_t} ({at_end}): funds at this {what} then leave \
                          by a new set, §7a"
                     ));
                     continue;
@@ -2625,7 +2626,7 @@ pub fn set_end_verdict(ev: &Evaluator, tip: Tip, horizon_years: u32) -> Verdict 
                         tip::fmt_int(i128::from(d))
                     ));
                     over.push(format!(
-                        "slot {s} ends at epoch {last_t} (≈ {date}): funds at this row then leave \
+                        "slot {s} ends at epoch {last_t} (≈ {date}): funds at this {what} then leave \
                          by a new set, §7a"
                     ));
                 }
