@@ -145,7 +145,7 @@ fn may_lines(may: &[usize]) -> String {
 /// SI-0a, title and text.
 pub(crate) fn si0a(n: usize, k: Option<usize>, may: &[usize]) -> (String, String) {
     let mut t = format!(
-        "An earlier sitting of this approval did not finish (sitting {n} of this approval on this computer). Its wallet is never used. Destroy every plate and paper of the seeds made in it. A plate or paper made there for a seed you brought is still a backup of that seed: keep it unless you still hold that seed's own backup. Destroy the recovery sheet if one was made, and delete every photo of it. If a SeedHammer was connected, run mr-sitting erase-sealed before it leaves your custody. This sitting makes new seeds."
+        "An earlier sitting of this approval did not finish (sitting {n} of this approval on this computer). Its wallet is never used. Destroy every plate and paper of the seeds made in it, if any were made. A plate or paper made there for a seed you brought is still a backup of that seed: keep it unless you still hold that seed's own backup. Destroy the recovery sheet if one was made, and delete every photo of it. If a SeedHammer was connected, run mr-sitting erase-sealed before it leaves your custody. This sitting makes new seeds."
     );
     if let Some(k) = k {
         t.push(' ');

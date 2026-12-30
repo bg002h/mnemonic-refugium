@@ -92,12 +92,13 @@ pub enum SlotResult {
         warnings: Vec<String>,
         /// The epoch-move boundary of the answered member, when it has one.
         boundary: Option<Boundary>,
-        /// `current::migration_line`'s line.
+        /// `current::migration_line`'s line; on a card that a successor given
+        /// replaces, `chain_text::current_retired`.
         migration: String,
         /// Whether the answered row is an open row (`current::is_open_row`).
         open_row: bool,
         /// The lines an open row adds (`handout::migrating_lines`); empty
-        /// otherwise.
+        /// otherwise, and on a card that a successor given replaces.
         migrating: Vec<String>,
     },
     /// `current`'s refusal for this slot: its text as `current::answer`
@@ -258,6 +259,8 @@ fn run_current(
     ) {
         scratch.warn(w);
     }
+    // On a card that a successor given replaces, no line says to stay on it.
+    let retired = mr_codec::chain_text::retired_pair(&ch, &cards);
     let mut answers = Vec::with_capacity(slots.len());
     for (s, own_wallet) in slots {
         let q = Query {
@@ -276,11 +279,14 @@ fn run_current(
         let result = match outcome {
             Outcome::Answer(ans) => {
                 let consent = matches!(mark(s), OwnMark::Marked { open_consent: true });
-                let migration = current::migration_line(&ev, ans.epoch, s, tip, consent)?;
+                let migration = match &retired {
+                    Some((d, l)) => mr_codec::chain_text::current_retired(d, l),
+                    None => current::migration_line(&ev, ans.epoch, s, tip, consent)?,
+                };
                 let open_row = current::is_open_row(&ev, ans.epoch, s, tip, consent)?;
                 // An open row's funds go to slot 0: the lines `address`
                 // prints for it follow (errata E53 M-v; spec §7a).
-                let migrating = if open_row {
+                let migrating = if open_row && retired.is_none() {
                     let strings = common::canonical_card_strings(parts.card);
                     let chain = common::set_peer_strings(&cards, &parts.chain.card);
                     let call = mr_codec::handout::CardCall {

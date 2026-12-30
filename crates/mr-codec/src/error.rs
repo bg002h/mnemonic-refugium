@@ -2315,7 +2315,7 @@ pub enum Error {
     /// An mk1 plate of a version or a type this release does not read, or
     /// with a reserved bit set: the version rule's text (mk-codec's, numbers
     /// only; [`mk_version_text`]).
-    #[error("key {position}: not a valid mk1 plate: {text}")]
+    #[error("key {position}: {}{text}", plate_fault(.text))]
     KeyUnread {
         /// Its position among the keys (from 1).
         position: usize,
@@ -6432,6 +6432,18 @@ pub fn version_text(e: &Error) -> Option<String> {
 /// [`version_text`] of `e`, or `other`.
 pub fn version_text_or(e: &Error, other: &str) -> String {
     version_text(e).unwrap_or_else(|| other.to_owned())
+}
+
+/// The words before mk-codec's text on a plate it does not read: a plate that
+/// contradicts itself or the format (the texts "mk1: …") is not a valid one;
+/// one of another version or type (the texts "mk1 version …" and "mk1 type
+/// …") may be, for another release.
+fn plate_fault(text: &str) -> &'static str {
+    if text.starts_with("mk1: ") {
+        "not a valid mk1 plate: "
+    } else {
+        ""
+    }
 }
 
 /// [`version_text`] for mk-codec's own error, and its two refusals of a card

@@ -319,7 +319,9 @@ fn block_words() -> std::collections::BTreeSet<String> {
 /// and stderr without the seed-print channel's "read as" lines, with the
 /// slot table's rows-file line made machine-independent.
 fn snap_of(o: &std::process::Output, stderr: bool) -> String {
-    let plain = |s: &[u8]| String::from_utf8_lossy(s).replace("\r\n", "\n");
+    let plain = |s: &[u8]| {
+        crate::m11_common::without_commit(&String::from_utf8_lossy(s).replace("\r\n", "\n"))
+    };
     let fix = |t: String| -> String {
         t.split('\n')
             .map(|l| {

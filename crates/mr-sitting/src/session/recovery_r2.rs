@@ -8,7 +8,7 @@ use mr_codec::paths::Quorum;
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 
-const INVALID: &str = "The offline finalizer returned invalid public records.";
+use crate::offline::NO_RECORDS as INVALID;
 
 /// One spending path: its keys and quorum in card seats, recomputed from the card, and its
 /// `<when>` text from the finalizer's `opens`.
@@ -78,10 +78,11 @@ fn when_text(opens: &Value) -> Option<String> {
     Some(out.join(", and "))
 }
 
-/// A refuge's SI-8 title: its name, else "Refuge `<shape>`"; a name with a control character is none.
+/// A refuge's SI-8 title: its name, else "Refuge `<shape>`"; a name with a control character or one
+/// that nobody sees is none.
 fn title(name: &Value, shape: u64) -> String {
     match name.as_str() {
-        Some(n) if !n.is_empty() && !n.chars().any(char::is_control) => n.to_owned(),
+        Some(n) if !n.is_empty() && !n.chars().any(crate::net::hidden) => n.to_owned(),
         _ => format!("Refuge {shape}"),
     }
 }
@@ -221,16 +222,43 @@ pub(super) fn kit_facts<'a>(
 }
 
 /// `<who>` for a path: mr-codec's quorum text over `name`d seats; when every key signs, "`<seat>`
-/// alone", "`<a>`, `<b>` and `<c>` together" or "no key needed".
+/// alone", "`<a>`, `<b>` and `<c>` together" or "no key needed". A seed at several of the seats is
+/// named once more at the end, with their number.
 fn who(q: &Quorum, keys: &BTreeSet<u8>, name: &dyn Fn(u8) -> String) -> String {
-    q.text(keys, name).unwrap_or_else(|| {
+    let text = q.text(keys, name).unwrap_or_else(|| {
         let names: Vec<String> = keys.iter().map(|k| name(*k)).collect();
         match names.as_slice() {
             [] => "no key needed".to_owned(),
             [one] => format!("{one} alone"),
             [init @ .., last] => format!("{} and {last} together", init.join(", ")),
         }
-    })
+    });
+    let mut held: BTreeMap<String, usize> = BTreeMap::new();
+    for k in keys {
+        *held.entry(name(*k)).or_default() += 1;
+    }
+    held.iter()
+        .filter(|(_, n)| **n > 1)
+        .fold(text, |text, (who, n)| {
+            text + " (" + who + " holds " + &n.to_string() + " of these keys)"
+        })
+}
+
+/// The ways to spend, one line each, for the review before any seed.
+pub(super) fn spend_lines(facts: &[RefugeFacts], name: &dyn Fn(u8) -> String) -> Vec<String> {
+    facts
+        .iter()
+        .flat_map(|r| {
+            r.paths.iter().map(|p| {
+                format!(
+                    "- {}: {}, {}",
+                    r.title,
+                    who(&p.quorum, &p.keys, name),
+                    p.when
+                )
+            })
+        })
+        .collect()
 }
 
 /// The seats P's first minimal key set takes (4.4): `Sets` its first set, `Groups` `mand` plus each
@@ -723,6 +751,19 @@ mod tests {
         );
         let q = Quorum::Sets(vec![set(&[])]);
         assert_eq!(who(&q, &set(&[]), &name), "no key needed");
+        // Seats 0 and 2 have one seed.
+        let held = |k: u8| {
+            if k == 1 {
+                "seed C".to_owned()
+            } else {
+                "seed B".to_owned()
+            }
+        };
+        let q = Quorum::Sets(vec![set(&[0, 1, 2])]);
+        assert_eq!(
+            who(&q, &set(&[0, 1, 2]), &held),
+            "seed B, seed C and seed B together (seed B holds 2 of these keys)"
+        );
     }
 
     #[test]
@@ -766,4 +807,30 @@ fn approval_tip_binds_recovery_epoch_even_when_seats_repeat() {
     };
     assert!(check(0).is_ok());
     assert!(check(1).is_err());
+}
+
+/// E-SIT-96: a name that hides something is no title; the joiners of some languages are not
+/// hidden.
+#[test]
+fn ms_hidden_name_is_no_title() {
+    let shown = |n: &str| title(&serde_json::json!(n), 3);
+    for bad in [
+        "a\u{202e}b",
+        "a\u{200b}",
+        "\u{feff}a",
+        "a\nb",
+        "\u{2066}x",
+        "",
+    ] {
+        assert_eq!(shown(bad), "Refuge 3", "{bad:?}");
+    }
+    for good in [
+        "Home",
+        "Ferienhaus \u{e9}",
+        "\u{65e5}\u{672c}",
+        "a\u{200c}b",
+        "a\u{200d}b",
+    ] {
+        assert_eq!(shown(good), good);
+    }
 }

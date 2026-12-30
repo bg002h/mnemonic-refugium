@@ -492,3 +492,33 @@ fn holder_restore_says_an_addendum_without_its_parent() {
         "a stray plate and a note"
     );
 }
+
+/// E-SIT-96: the holder's reader takes the owner's grown seed with and without a passphrase.
+#[test]
+fn ms_holder_sheet_grown_passphrase_any_setting() {
+    for (asks, own) in [(false, ""), (true, "own words"), (true, "")] {
+        let (original, seeds) = crate::creator_verify::tests::fixture_with("owner", asks, own);
+        let public = Vec::<String>::deserialize(&original["public_records"])
+            .unwrap()
+            .into_iter()
+            .filter(|s| {
+                s.starts_with("mr1")
+                    || s.starts_with("card digest: ")
+                    || s.starts_with("@0=")
+                    || s.starts_with("--seat-check ") && s.contains(":@0=")
+            })
+            .collect::<Vec<_>>();
+        let info = holder(&original, "owner", "creator", &[0, 1], &public);
+        let batch = packet(&info, &[&seeds[0], &seeds[1]]).join("\n");
+        let frame = crate::sheet::scanner_batch(&batch).unwrap();
+        let r = verify(&info, &frame, Network::Signet, |label| {
+            Ok(Zeroizing::new(match label {
+                "root 1" => "public test root passphrase".to_owned(),
+                "key B" => own.to_owned(),
+                l => panic!("{l}"),
+            }))
+        });
+        let (_, summary) = r.unwrap_or_else(|e| panic!("{asks} {own:?}: {e}"));
+        assert!(summary.contains("2 assigned"), "{summary}");
+    }
+}

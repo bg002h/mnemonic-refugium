@@ -19,6 +19,7 @@ fn step(mark: char, label: &str, cur: bool, id: Id) -> StepRow {
         go: None,
         cur,
         locked: false,
+        shut: false,
         erase: false,
         drops: false,
     }

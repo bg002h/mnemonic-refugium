@@ -312,7 +312,19 @@ pub fn run(
     // An `--epochs` start past a card's last valid epoch is refused before
     // any line (errata E51 "fix-list Minors and Nits", journey J5 F6;
     // review r1-M-3), every card checked before the first is printed.
-    if let Some((x, _)) = a.epochs {
+    let any_axis = runs.iter().any(|c| card_has_axis(&c.card));
+    if let Some((x, y)) = a.epochs {
+        // Beside a card with epochs, one without them is scanned at its epoch
+        // 0, which the range must hold.
+        if let Some(c) = runs
+            .iter()
+            .find(|c| any_axis && x > 0 && !card_has_axis(&c.card))
+        {
+            return Err(Failure::invalid(format!(
+                "card {} has no epoch axis: its only epoch is 0, so a range over these cards starts at 0: give `--epochs 0..{y}`",
+                c.number
+            )));
+        }
         for c in &runs {
             if !card_has_axis(&c.card) {
                 continue;
@@ -620,8 +632,14 @@ pub fn run(
         let (range, lo, hi) = if !axis {
             if let Some((x, y)) = a.epochs {
                 if (x, y) != (0, 0) {
-                    return Err(Failure::invalid(
-                        "this card has no epoch axis: its only epoch is 0; use --epochs 0..0",
+                    if !any_axis {
+                        return Err(Failure::invalid(
+                            "this card has no epoch axis: its only epoch is 0; use --epochs 0..0",
+                        ));
+                    }
+                    r.warn(format!(
+                        "`--epochs`: card {} has no epoch axis: only its epoch 0 is scanned",
+                        c.number
                     ));
                 }
             }
@@ -1516,6 +1534,26 @@ pub fn run(
                     .is_ok_and(|sh| !sh.evaluator().axis().has_axis())
             })
     });
+    let mut nothing: Vec<String> = Vec::new();
+    for c in &runs {
+        let last = card_last_epoch(&c.card);
+        let hot = seating_card(&c.card, network).hot.is_some();
+        // A card any of whose rows the row check refuses never finds
+        // nothing, whatever the run's `--epochs` (spec PR 44 (2)).
+        // A slot whose written form fails keeps the card too (spec PR 48
+        // (10), review r188 I-2).
+        // Slot 0 counts as a row for a bare `sh()` slot's own refusal (spec
+        // §5a, PR 52 item 10).
+        // Every shape counts (errata E117).
+        let mut refused = false;
+        for k in 0..c.card.shape_count() {
+            let shape = c.card.shape(k)?;
+            let ev = shape.evaluator();
+            refused |= (0..ev.slot_count()).any(|s| guard::row_check_skip(ev, s).is_some())
+                || !guard::written_form_notes(ev).is_empty();
+        }
+        nothing.extend(ex::nothing_found_lines(last, &c.digest, hot, refused));
+    }
     if let Some(path) = &a.heir_file {
         // Window 0, with the window rule in place of every `mr` command:
         // the quick scan's main and probe calls over every descriptor and,
@@ -1526,12 +1564,17 @@ pub fn run(
             f.line(l);
         }
         list_descs(&all_descs, true, &mut f);
+        if ch.room() > 0 || all.iter().any(|c| c.header.is_successor()) {
+            f.line(mr_codec::chain_text::AT13);
+        }
         quick_calls(&all_descs, 0, &[], true, a.history, &spend, network, &mut f)?;
         if a.history {
             history_calls(&descs, 0, &[], a.exhaustive, true, network, &mut f)?;
         }
         // `export`'s `--history` advice, and where this file's reader finds
         // what `--history` gives (errata E114; review heir-window s1 I1, I2).
+        f.line(ex::HEIR_FILE_LIMITS);
+        f.lines(nothing.clone());
         f.line(ex::heir_history_advice(
             a.history,
             epochless,
@@ -1562,25 +1605,7 @@ pub fn run(
     if !a.history {
         r.line(ex::history_advice(epochless, epochless_shape, &marked));
     }
-    for c in &runs {
-        let last = card_last_epoch(&c.card);
-        let hot = seating_card(&c.card, network).hot.is_some();
-        // A card any of whose rows the row check refuses never finds
-        // nothing, whatever the run's `--epochs` (spec PR 44 (2)).
-        // A slot whose written form fails keeps the card too (spec PR 48
-        // (10), review r188 I-2).
-        // Slot 0 counts as a row for a bare `sh()` slot's own refusal (spec
-        // §5a, PR 52 item 10).
-        // Every shape counts (errata E117).
-        let mut refused = false;
-        for k in 0..c.card.shape_count() {
-            let shape = c.card.shape(k)?;
-            let ev = shape.evaluator();
-            refused |= (0..ev.slot_count()).any(|s| guard::row_check_skip(ev, s).is_some())
-                || !guard::written_form_notes(ev).is_empty();
-        }
-        r.lines(ex::nothing_found_lines(last, &c.digest, hot, refused));
-    }
+    r.lines(nothing);
     // Errata E165: said again where the reader of an empty scan looks last.
     r.lines(replaced_missing);
     Ok(crate::app::exit_codes::SUCCESS)
@@ -2384,7 +2409,7 @@ fn seatings(
             for w in fl.warns {
                 r.warn(w);
             }
-            if let Some(n) = fl.note {
+            for n in fl.notes {
                 r.note(n);
             }
             (fl.kept, fl.count)
@@ -2456,7 +2481,7 @@ struct Filtered {
     kept: Vec<Enumerated>,
     count: u128,
     warns: Vec<String>,
-    note: Option<String>,
+    notes: Vec<String>,
 }
 
 /// The enumerate and `--seat-check` filter of [`seatings`] (spec §7
@@ -2473,7 +2498,25 @@ fn filter_seatings(
     let mut all = seating.enumerate(sc, &keys.inputs, plates_too)?;
     let mut count = count;
     let mut warns = Vec::new();
-    let mut note = None;
+    let mut notes = Vec::new();
+    // Spec §4 *Bindings*: a seating with one key at two seats is no wallet of
+    // the card.
+    let clash = all
+        .iter()
+        .find_map(|e| mr_codec::seating::one_key_at_two_seats(sc, &e.seats));
+    if let Some(p) = clash {
+        let n_all = all.len();
+        all.retain(|e| mr_codec::seating::one_key_at_two_seats(sc, &e.seats).is_none());
+        if all.is_empty() {
+            return Err(Failure::invalid(mr_codec::seating::one_key_text(p)));
+        }
+        let d = n_all - all.len();
+        notes.push(format!(
+            "{d} of {n_all} candidate seatings left out: {} one key at two seats, which no wallet of this card does",
+            if d == 1 { "it puts" } else { "they put" }
+        ));
+        count = all.len() as u128;
+    }
     if !checks.is_empty() {
         let n_all = all.len();
         let mut kept = Vec::with_capacity(n_all);
@@ -2519,7 +2562,7 @@ fn filter_seatings(
         }
         let d = n_all - kept.len();
         if d > 0 {
-            note = Some(format!(
+            notes.push(format!(
                 "`--seat-check`: {d} of {n_all} candidate seatings dropped: a value differs"
             ));
             count = kept.len() as u128;
@@ -2530,7 +2573,7 @@ fn filter_seatings(
         kept: all,
         count,
         warns,
-        note,
+        notes,
     })
 }
 

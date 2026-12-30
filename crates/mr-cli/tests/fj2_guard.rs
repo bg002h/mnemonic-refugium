@@ -96,6 +96,7 @@ fn fj2_root_outputs_gain_only_j2_lines() {
         let mut hl: Vec<String> =
             crate::fj1_guard::g_unstage_later(&crate::fj1_guard::g_unstage_e88(&head))
                 .lines()
+                .filter(|l| !crate::fj1_guard::s2_line(l))
                 .map(str::to_owned)
                 .collect();
         // AT26, once per root, right after its "has now made" line.

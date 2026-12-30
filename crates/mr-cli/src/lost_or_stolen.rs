@@ -64,7 +64,7 @@ pub struct LostOrStolenArgs {
         value_name = "seats",
         num_args = 1..,
         action = clap::ArgAction::Append,
-        help = "The seats whose seeds you hold now, as a plate or on a signer of yours (@<i>,@<j>, seats of the positional card), or none. Reads every value up to the next flag, and may be repeated"
+        help = "The seats whose seeds you hold now, as a plate or on a signer of yours (@<i>,@<j>, seats of the positional card; the hot seat: its device, its own ms1 plate, or its parent seed), or none. A root's plate that you still have, with its passphrase if it has one, counts as a plate of every seed that root made. Reads every value up to the next flag, and may be repeated"
     )]
     pub held: Vec<String>,
     /// The tip's block height (`blocks` in your node's `bitcoin-cli
@@ -376,6 +376,7 @@ fn live_letter(cards: &[Card], chain: &Chain, live: usize, i: u8) -> Option<u8> 
 /// line, in step 7's order; `r.warn` adds "warning: ".
 fn retired_warnings(cards: &[Card], chain: &Chain, v: &Values, held: &Held, r: &mut Report) {
     if !chain.is_retired(0) {
+        older_warnings(cards, chain, v, held, r);
         return;
     }
     let Some(live) = chain.live_base_of(0) else {
@@ -429,6 +430,119 @@ fn retired_warnings(cards: &[Card], chain: &Chain, v: &Values, held: &Held, r: &
     }
 }
 
+/// The retired cards given, for the texts of a positional card that is not
+/// retired; none when it is.
+fn older_cards<'a>(cards: &'a [Card], chain: &Chain) -> Vec<&'a Card> {
+    if chain.is_retired(0) {
+        return Vec::new();
+    }
+    (1..cards.len())
+        .filter(|&c| chain.is_retired(c) && chain.dup_of(c).is_none())
+        .map(|c| &cards[c])
+        .collect()
+}
+
+/// The letter of seat `i` on an addendum given that is not retired, and its
+/// place, when the positional card is not retired either.
+fn live_addendum_seat(cards: &[Card], chain: &Chain, i: u8) -> Option<(u8, usize)> {
+    if chain.is_retired(0) {
+        return None;
+    }
+    (1..cards.len())
+        .filter(|&c| {
+            cards[c].header.is_addendum() && !chain.is_retired(c) && chain.dup_of(c).is_none()
+        })
+        .find_map(|c| Some((*cards[c].seat_letters.get(usize::from(i))?, c)))
+}
+
+/// Each letter but `now` that a card of `older` has at seat `i`, with the
+/// digest of the first that has it.
+fn older_letters(older: &[&Card], i: u8, now: Option<u8>) -> Vec<(char, String)> {
+    let mut seen: Vec<u8> = now.into_iter().collect();
+    let mut out = Vec::new();
+    for c in older {
+        if let Some(&l) = c.seat_letters.get(usize::from(i)) {
+            if !seen.contains(&l) {
+                seen.push(l);
+                out.push((letter(l), c.digest().to_hex()));
+            }
+        }
+    }
+    out
+}
+
+/// Each hot child but `now` (parent letter, child) at a hot seat of a card of
+/// `older`: its text, its letter and the digest of the first that has it.
+fn older_children(older: &[&Card], now: Option<(u8, Child)>) -> Vec<(String, char, String)> {
+    let key = |(p, c): (u8, Child)| (p, c.length, c.index);
+    let mut seen: Vec<_> = now.map(key).into_iter().collect();
+    let mut out = Vec::new();
+    for c in older {
+        let old = mr_codec::chain::hot_seat(c).and_then(|_| hot_entry(c));
+        if let Some((p, x)) = old.filter(|o| !seen.contains(&key(*o))) {
+            seen.push(key((p, x)));
+            out.push((
+                child_text(p, &x),
+                letter(x.child_letter),
+                c.digest().to_hex(),
+            ));
+        }
+    }
+    out
+}
+
+/// The other direction (spec §5f *The chain*): the positional card is not
+/// retired, and a retired card given has another seed at a seat that an item
+/// or `--held` names, or another hot child. One line per item and per other
+/// letter or child, the first retired card in the order given that has it.
+fn older_warnings(cards: &[Card], chain: &Chain, v: &Values, held: &Held, r: &mut Report) {
+    let older = older_cards(cards, chain);
+    let seat_lines = |item: &str, i: u8| -> Vec<String> {
+        let Some(&now) = cards[0].seat_letters.get(usize::from(i)) else {
+            return Vec::new();
+        };
+        older_letters(&older, i, Some(now))
+            .iter()
+            .map(|(old, d)| lost_text::older_seat(item, i, letter(now), *old, d))
+            .collect()
+    };
+    let hot_lines = || -> Vec<String> {
+        let Some((_, p, now)) = positional_hot(cards, chain.live_base_of(0)) else {
+            return Vec::new();
+        };
+        older_children(&older, Some((p, now)))
+            .iter()
+            .map(|(old, x, d)| {
+                lost_text::older_hot(&child_text(p, &now), letter(now.child_letter), old, *x, d)
+            })
+            .collect()
+    };
+    for it in v.plain.iter().chain(v.destroyed.iter()) {
+        let lines = match it {
+            Item::Seed(SeatRef::Seat(i))
+            | Item::Ms1(SeatRef::Seat(i))
+            | Item::Signer(SeatRef::Seat(i)) => seat_lines(&it.text(), *i),
+            Item::Hot => hot_lines(),
+            _ => Vec::new(),
+        };
+        for l in lines {
+            r.warn(l);
+        }
+    }
+    if let Held::Seats(seats) = held {
+        for &i in seats {
+            for l in seat_lines(&format!("--held @{i}"), i) {
+                r.warn(l);
+            }
+        }
+    }
+}
+
+/// `text`, then each of `more` as a sentence of its own.
+fn ended(text: String, more: impl Iterator<Item = String>) -> String {
+    more.fold(text, |t, m| t + "." + &m)
+}
+
 /// Step 7 (spec §5f step 7): the items against the positional card, in
 /// the order given (plain items, then `--destroyed` items, then `--held`
 /// seats ascending, then `--root-letters`), the addendum refusal first;
@@ -468,17 +582,36 @@ fn step7(
     let hot = positional_hot(cards, chain.live_base_of(0));
     let h = hot.map(|(h, _, _)| h);
     let child = mr_codec::lost::positional_child(cards, chain);
+    // A seat that the card, not retired, does not have: an addendum given
+    // that has it, and what it was on the replaced cards (spec §5f *The
+    // chain*).
+    let no_seat = |item: &str, i: u8| {
+        let here = live_addendum_seat(cards, chain, i);
+        let was = older_letters(&older_cards(cards, chain), i, here.map(|(l, _)| l));
+        let here = here
+            .map(|(l, c)| lost_text::on_addendum_seat(i, letter(l), &cards[c].digest().to_hex()));
+        ended(
+            lost_text::no_such_seat(item, &d, i, &seat_list(c0)),
+            here.into_iter()
+                .chain(was.iter().map(|(l, d)| lost_text::on_older_seat(i, *l, d))),
+        )
+    };
     for it in &items {
         let text = it.text();
         match it {
             Item::Hot if h.is_none() && child.is_none() => {
-                return Some(lost_text::AT79.to_owned());
+                let was = older_children(&older_cards(cards, chain), None);
+                return Some(ended(
+                    lost_text::AT79.to_owned(),
+                    was.iter()
+                        .map(|(o, x, d)| lost_text::on_older_hot("the hot child", o, *x, d)),
+                ));
             }
             Item::Seed(SeatRef::Seat(i))
             | Item::Ms1(SeatRef::Seat(i))
             | Item::Signer(SeatRef::Seat(i)) => {
                 if usize::from(*i) >= n {
-                    return Some(lost_text::no_such_seat(&text, &d, *i, &seat_list(c0)));
+                    return Some(no_seat(&text, *i));
                 }
                 if Some(*i) == h {
                     return Some(lost_text::hot_seat_item(&text, *i));
@@ -502,20 +635,13 @@ fn step7(
                 }
             }
             // An `mk1@<i>` item naming no card seat (J3-PLAN-OPEN Q2, B).
-            Item::Mk1(i) if usize::from(*i) >= n => {
-                return Some(lost_text::no_such_seat(&text, &d, *i, &seat_list(c0)));
-            }
+            Item::Mk1(i) if usize::from(*i) >= n => return Some(no_seat(&text, *i)),
             _ => {}
         }
     }
     if let Held::Seats(seats) = held {
         if let Some(&i) = seats.iter().find(|&&i| usize::from(i) >= n) {
-            return Some(lost_text::no_such_seat(
-                &format!("@{i}"),
-                &d,
-                i,
-                &seat_list(c0),
-            ));
+            return Some(no_seat(&format!("@{i}"), i));
         }
     }
     if let Some(rl) = root_letters.map(mr_codec::chain_text::RootLetters::union) {

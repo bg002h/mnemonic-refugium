@@ -301,7 +301,7 @@ fn m9_guard_set_end() {
                 .to_owned()
         ]
     );
-    // Slot 0 is not a row; an epoch-less card never ends.
+    // Slot 0 ends after the horizon; an epoch-less card never ends.
     let e = ev(OWNER_HEIR, hx(52_560), &[]);
     assert_eq!(guard::set_end_verdict(&e, t, 10).outcome, Outcome::Pass);
     let e = ev("wsh(multi(2,@0,@1,@2))", NONE, &["add-wait:4320"]);
@@ -4097,6 +4097,27 @@ fn m9_guard_readings_set_end() {
         v.lines[0],
         "slot 0 ends at epoch 9,488 (height 499,949,280, estimated after the year 9999)"
     );
+}
+
+/// Spec §6 *Set end*: slot 0 is checked like a row, equality passing.
+#[test]
+fn e176_slot0_set_end_boundary() {
+    // Δ = 499,500,000: epoch 1 would put the second lock past the last
+    // height, so slot 0 ends at epoch 0, D(0) = 1,000,000. The tip + 584,400
+    // equal to it (tip 415,600) passes; one block later is refused.
+    let t =
+        "wsh(or_d(pk(@0),or_i(and_v(v:pkh(@1),after(1000000)),and_v(v:pkh(@2),after(1100000)))))";
+    let e = ev(t, hx(499_500_000), &[]);
+    assert_eq!(e.last_valid_epoch(0), Some(0));
+    assert_eq!(
+        guard::set_end_verdict(&e, tip(415_600), 10).outcome,
+        Outcome::Pass
+    );
+    let v = guard::set_end_verdict(&e, tip(415_601), 10);
+    assert_eq!(v.outcome, Outcome::Refuse);
+    assert_eq!(v.flag(), Some("--accept-set-end"));
+    assert!(v.lines[0].starts_with("slot 0 ends at epoch 0 (height 1,000,000,"));
+    assert!(v.on_override[0].ends_with(": funds at this slot then leave by a new set, §7a"));
 }
 
 /// Spec §6 L5908 "*Other checks.*": the anchor range per header kind; the

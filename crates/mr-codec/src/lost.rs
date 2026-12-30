@@ -855,7 +855,7 @@ pub fn analyse(input: &Input<'_>) -> Analysis {
 /// of a letter in `stolen`, or the hot device holding the child `device`,
 /// spends with no other key (spec §5f *Listed wallets*), in the list's
 /// order.
-fn listed_wallets(
+pub fn listed_wallets(
     entries: &[crate::header::BundleEntry],
     stolen: &BTreeSet<u8>,
     device: Option<HotEntry>,

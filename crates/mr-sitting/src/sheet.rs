@@ -8,6 +8,9 @@ use std::io::{Cursor, Read};
 use std::os::fd::AsRawFd;
 use std::os::unix::fs::OpenOptionsExt;
 use std::path::Path;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, mpsc};
+use std::time::Duration;
 
 use zeroize::Zeroizing;
 
@@ -406,21 +409,193 @@ fn grayscale(bytes: &[u8]) -> Result<GrayImage> {
         .map_err(|_| BAD_IMAGE)
 }
 
+/// The stack of the thread that reads a photo (the program's own is as large).
+const SCAN_STACK: usize = 1 << 20;
+/// The longest one photo is read; the codes found by then count.
+const READ_LIMIT: Duration = Duration::from_secs(60);
+/// One wait for the thread that reads. The limit is counted in these waits: `mr-sitting` never
+/// reads the machine's clock (mr spec section 7).
+const WAIT: Duration = Duration::from_millis(100);
+const TOO_LONG: &str = "Reading this photo took more than a minute, so mr-sitting no longer waits for it, and no code was read. Take the photo again: the page fills the picture, on a plain background, in good light.";
+const STILL_READING: &str = "The photo before this one is still being read. Wait a few minutes, then choose this photo again.";
+const CANCELLED: &str = "Scan cancelled.";
+/// A photo is being read. One at a time: a read that ran past its limit keeps its pixels until
+/// the scan it is in ends.
+static READING: AtomicBool = AtomicBool::new(false);
+
+thread_local! {
+    /// This thread only reads a photo: a panic in it ends the read and not the program.
+    static SCANNING: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Whether this thread is one that reads a photo.
+pub(crate) fn scanning() -> bool {
+    SCANNING.with(std::cell::Cell::get)
+}
+
+/// Whether a photo is still being read, so that its pixels are in memory.
+pub(crate) fn reading() -> bool {
+    READING.load(Ordering::Acquire)
+}
+
+/// Test seams of the scan thread: it cannot start; it panics; it goes on until it is let go.
+#[cfg(test)]
+static NO_THREAD: AtomicBool = AtomicBool::new(false);
+#[cfg(test)]
+static PANICS: AtomicBool = AtomicBool::new(false);
+#[cfg(test)]
+static HELD: AtomicBool = AtomicBool::new(false);
+
+/// The scan thread's seams and [`READING`] are the whole program's: a test that uses them holds this.
+#[cfg(test)]
+pub(crate) fn one_read() -> std::sync::MutexGuard<'static, ()> {
+    static ONE_READ: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    ONE_READ
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+}
+
+/// Test seam: a photo ran past its limit and is read until [`let_go`].
+#[cfg(test)]
+pub(crate) fn hold_a_read() {
+    HELD.store(true, Ordering::SeqCst);
+    let e = decode_within(GrayImage::new(100, 100), Duration::from_millis(1)).err();
+    assert_eq!(e, Some(TOO_LONG));
+}
+
+/// Ends [`hold_a_read`]'s read, and waits until its pixels are wiped.
+#[cfg(test)]
+pub(crate) fn let_go() {
+    HELD.store(false, Ordering::SeqCst);
+    while reading() {
+        std::thread::sleep(Duration::from_millis(5));
+    }
+}
+
+/// Clears [`READING`] when the read ends, by a panic too.
+struct Reading;
+impl Drop for Reading {
+    fn drop(&mut self) {
+        READING.store(false, Ordering::Release);
+    }
+}
+
 pub(crate) fn decode(image: GrayImage) -> Result<Sheet> {
+    decode_within(image, READ_LIMIT)
+}
+
+/// [`decode`] with its time limit. The scans run on their own thread, because one scan of a busy
+/// photo can take minutes and the library has no way to stop it: at the limit the thread is told
+/// to stop after the scan it is in, and its locked pixels are wiped when it does.
+fn decode_within(image: GrayImage, limit: Duration) -> Result<Sheet> {
     let (w, h) = image.dimensions();
     dimensions(w, h)?;
-    let pixels = Zeroizing::new(image.into_raw());
-    let mut payloads = Vec::new();
+    let mut left = limit;
+    while READING.swap(true, Ordering::AcqRel) {
+        if crate::wipe::stop_requested() {
+            return Err(CANCELLED);
+        }
+        if left.is_zero() {
+            return Err(STILL_READING);
+        }
+        let wait = WAIT.min(left);
+        std::thread::sleep(wait);
+        left -= wait;
+    }
+    let mut left = limit;
+    let pixels = Arc::new(Zeroizing::new(image.into_raw()));
+    let quit = Arc::new(AtomicBool::new(false));
+    let (tx, rx) = mpsc::channel::<Zeroizing<Vec<u8>>>();
+    let work = {
+        let (pixels, quit) = (pixels.clone(), quit.clone());
+        // Counted before the spawn, so that an end of the program waits for the wipe of the pixels
+        // and does not call them wiped before (E-SIT-62).
+        let guard = crate::wipe::RunGuard::start();
+        move || {
+            let _run = guard;
+            // Dropped in reverse order: the pixels are wiped before the next read may start.
+            let _reading = Reading;
+            let (pixels, tx) = (pixels, tx);
+            SCANNING.with(|s| s.set(true));
+            #[cfg(test)]
+            assert!(!PANICS.load(Ordering::SeqCst), "a test's panic");
+            #[cfg(test)]
+            while HELD.load(Ordering::SeqCst) {
+                std::thread::sleep(Duration::from_millis(5));
+            }
+            scan_all(&pixels, w, h, &quit, &mut |code| {
+                let _ = tx.send(code);
+            });
+        }
+    };
+    let mut payloads: Vec<Zeroizing<Vec<u8>>> = Vec::new();
+    let mut late = false;
+    #[cfg(test)]
+    let refused = NO_THREAD.load(Ordering::SeqCst);
+    #[cfg(not(test))]
+    let refused = false;
+    let started = !refused
+        && std::thread::Builder::new()
+            .stack_size(SCAN_STACK)
+            .spawn(work)
+            .is_ok();
+    if !started {
+        // No thread (e.g. under the memory lock): read here, with no limit.
+        let _reading = Reading;
+        scan_all(&pixels, w, h, &quit, &mut |code| {
+            if !payloads.contains(&code) {
+                payloads.push(code);
+            }
+        });
+        drop(pixels);
+    } else {
+        drop(pixels);
+        loop {
+            let wait = WAIT.min(left);
+            match rx.recv_timeout(wait) {
+                Ok(code) => {
+                    if !payloads.contains(&code) {
+                        payloads.push(code);
+                    }
+                }
+                Err(mpsc::RecvTimeoutError::Disconnected) => break,
+                Err(mpsc::RecvTimeoutError::Timeout) => left -= wait,
+            }
+            if crate::wipe::stop_requested() {
+                quit.store(true, Ordering::Release);
+                return Err(CANCELLED);
+            }
+            if left.is_zero() {
+                quit.store(true, Ordering::Release);
+                late = true;
+                break;
+            }
+        }
+    }
+    if payloads.is_empty() {
+        return Err(if late {
+            TOO_LONG
+        } else {
+            "No QR codes could be read. Include the white borders, improve the light, or move closer and try again."
+        });
+    }
+    classify(payloads)
+}
+
+/// The 20 scans of a photo of `w` by `h` `pixels`: each code read goes to `found`; `quit` ends
+/// them after the scan under way.
+fn scan_all(
+    pixels: &[u8],
+    w: u32,
+    h: u32,
+    quit: &AtomicBool,
+    found: &mut dyn FnMut(Zeroizing<Vec<u8>>),
+) {
     // A dense sheet can make finder patterns from adjacent codes look like
     // one symbol. Overlapping crops isolate them while the full-frame pass
     // retains codes crossing a crop boundary.
-    let scan = |payloads: &mut Vec<Zeroizing<Vec<u8>>>,
-                x: u32,
-                y: u32,
-                width: u32,
-                height: u32,
-                turn: u8| {
-        if width < 21 || height < 21 {
+    let mut scan = |x: u32, y: u32, width: u32, height: u32, turn: u8| {
+        if width < 21 || height < 21 || quit.load(Ordering::Acquire) {
             return;
         }
         let (rw, rh) = if turn % 2 == 0 {
@@ -441,8 +616,8 @@ pub(crate) fn decode(image: GrayImage) -> Result<Sheet> {
             });
         for grid in region.detect_grids() {
             let mut bytes = Zeroizing::new(Vec::new());
-            if grid.decode_to(&mut *bytes).is_ok() && !payloads.contains(&bytes) {
-                payloads.push(bytes);
+            if grid.decode_to(&mut *bytes).is_ok() {
+                found(bytes);
             }
         }
     };
@@ -452,19 +627,13 @@ pub(crate) fn decode(image: GrayImage) -> Result<Sheet> {
         // Finder grouping in a dense sheet is order-dependent. Try all four
         // scan directions over the original pixels. Detection runs on a
         // single capture, after the operator closes the camera preview.
-        scan(&mut payloads, 0, 0, w, h, turn);
+        scan(0, 0, w, h, turn);
         for x in [0, w - cw] {
             for y in [0, h - ch] {
-                scan(&mut payloads, x, y, cw, ch, turn);
+                scan(x, y, cw, ch, turn);
             }
         }
     }
-    if payloads.is_empty() {
-        return Err(
-            "No QR codes could be read. Include the white borders, improve the light, or move closer and try again.",
-        );
-    }
-    classify(payloads)
 }
 
 /// The sheet a photo whose QR codes read `payloads` gives.
@@ -1330,6 +1499,141 @@ mod tests {
         assert_eq!(sheet.seeds.len(), 2);
         assert!(sheet.seeds.iter().any(|s| s.as_slice() == short));
         assert!(sheet.seeds.iter().any(|s| s.as_slice() == long));
+    }
+
+    /// The read's thread has ended, and its pixels are wiped (right after its last code).
+    fn read_ended() {
+        for _ in 0..1000 {
+            if !READING.load(Ordering::Acquire) {
+                return;
+            }
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        panic!("still reading");
+    }
+
+    /// Black and white noise of one pixel: one scan of it takes many times a sheet's.
+    fn noise(side: u32) -> GrayImage {
+        let mut x = 1u64;
+        GrayImage::from_fn(side, side, |_, _| {
+            x = x
+                .wrapping_mul(6_364_136_223_846_793_005)
+                .wrapping_add(1_442_695_040_888_963_407);
+            image::Luma([if x >> 63 == 0 { 0 } else { 255 }])
+        })
+    }
+
+    /// A photo with one QR code of `text`.
+    fn one_code(text: &str) -> GrayImage {
+        let mut out = vec![0; Version::MAX.buffer_len()];
+        let mut tmp = vec![0; Version::MAX.buffer_len()];
+        let qr = QrCode::encode_text(
+            text,
+            &mut tmp,
+            &mut out,
+            QrCodeEcc::Medium,
+            Version::MIN,
+            Version::MAX,
+            None,
+            true,
+        )
+        .unwrap();
+        let side = u32::try_from(qr.size()).unwrap() + 8;
+        GrayImage::from_fn(side * 6, side * 6, |x, y| {
+            let at = |v: u32| i32::try_from(v / 6).unwrap() - 4;
+            image::Luma([if qr.get_module(at(x), at(y)) { 0 } else { 255 }])
+        })
+    }
+
+    /// E-SIT-94: a photo that keeps the library busy is given up at the limit.
+    #[test]
+    fn ms_photo_read_ends_at_its_limit() {
+        let _one = one_read();
+        let (tx, rx) = mpsc::channel();
+        let read = std::thread::spawn(move || {
+            let _ = tx.send(decode_within(noise(1000), Duration::from_millis(50)).err());
+        });
+        let e = rx.recv_timeout(Duration::from_secs(2)).expect("it waited");
+        assert_eq!(e, Some(TOO_LONG));
+        read.join().unwrap();
+    }
+
+    /// E-SIT-94: the scans stop when they are told to, and what they found is kept.
+    #[test]
+    fn ms_photo_read_keeps_what_was_found() {
+        let text = mr_codec::root::entropy_plate_string(&[7; 32]).unwrap();
+        let image = one_code(&text);
+        let (w, h) = image.dimensions();
+        let quit = AtomicBool::new(false);
+        let mut found = Vec::new();
+        scan_all(&image.into_raw(), w, h, &quit, &mut |code| {
+            quit.store(true, Ordering::Release);
+            found.push(code);
+        });
+        assert_eq!(found.len(), 1, "one scan's");
+        assert_eq!(found[0].as_slice(), text.as_bytes());
+    }
+
+    /// E-SIT-94: while a photo is still being read, no second one is.
+    #[test]
+    fn ms_second_photo_waits_for_the_first() {
+        let _one = one_read();
+        let text = mr_codec::root::entropy_plate_string(&[7; 32]).unwrap();
+        READING.store(true, Ordering::Release);
+        let e = decode_within(one_code(&text), Duration::from_millis(50)).err();
+        assert_eq!(e, Some(STILL_READING));
+        READING.store(false, Ordering::Release);
+        assert_eq!(decode(one_code(&text)).unwrap().symbols, 1);
+        read_ended();
+    }
+
+    /// E-SIT-94: with no thread the photo is read as before.
+    #[test]
+    fn ms_photo_read_without_a_thread() {
+        let _one = one_read();
+        let text = mr_codec::root::entropy_plate_string(&[7; 32]).unwrap();
+        NO_THREAD.store(true, Ordering::SeqCst);
+        let sheet = decode(one_code(&text));
+        NO_THREAD.store(false, Ordering::SeqCst);
+        assert_eq!(sheet.unwrap().seeds[0].as_slice(), [7; 32]);
+        read_ended();
+    }
+
+    /// E-SIT-94: a panic inside the reading library ends that read only; the panic hook of the
+    /// full screen does nothing for it, so the screen and the hidden input stay.
+    #[test]
+    fn ms_photo_read_survives_a_panic() {
+        static LEFT: AtomicBool = AtomicBool::new(false);
+        let _one = one_read();
+        let before = std::panic::take_hook();
+        std::panic::set_hook(Box::new(crate::tui::leave_on_panic(Box::new(|_| {
+            LEFT.store(true, Ordering::SeqCst);
+        }))));
+        PANICS.store(true, Ordering::SeqCst);
+        let e = decode(noise(100)).err();
+        PANICS.store(false, Ordering::SeqCst);
+        let left = LEFT.load(Ordering::SeqCst);
+        // Any other panic leaves the full screen, as before.
+        let _ = std::thread::spawn(|| panic!("another thread's")).join();
+        std::panic::set_hook(before);
+        assert!(
+            e.is_some_and(|e| e.starts_with("No QR codes could be read.")),
+            "{e:?}"
+        );
+        assert!(!left, "the full screen was left");
+        assert!(LEFT.load(Ordering::SeqCst));
+        read_ended();
+    }
+
+    /// E-SIT-94: an end of the program waits for a photo that is still being read, and knows
+    /// whether its pixels were wiped.
+    #[test]
+    fn ms_photo_still_read_is_not_called_wiped() {
+        let _one = one_read();
+        hold_a_read();
+        assert!(!crate::wipe::settle(), "the pixels were called wiped");
+        let_go();
+        assert!(crate::wipe::settle());
     }
 
     #[test]

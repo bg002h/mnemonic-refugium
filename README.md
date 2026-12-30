@@ -63,6 +63,9 @@ without it you get the head of master, which is work in progress:
 cargo install --git https://github.com/bg002h/mnemonic-refugium --tag mr-cli-v0.1.0-alpha.8 --locked --force --config net.git-fetch-with-cli=true mr-cli
 ```
 
+Make key plates with `mk` 0.24.0 or later: the `mk encode` lines that `mr`
+prints need it.
+
 The desktop app `mr-gui` lives in `bg002h/refugium-wallet` and needs Rust
 1.92 or later (`cargo install` does not read that repository's
 `rust-toolchain.toml`) and Slint's system libraries:

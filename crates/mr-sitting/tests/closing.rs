@@ -129,12 +129,12 @@ fn ms_closing_pair_is_transfer_destination() {
 }
 
 /// W1b R2: a session whose heap outgrows the lock limit after the lock
-/// (3 MiB) finishes, in best-effort mode: memory is unlocked, ST-HARD-06
+/// (5.2 MB: the trial of the approval has grown the heap before it) finishes, in best-effort mode: memory is unlocked, ST-HARD-06
 /// (`no longer locked in RAM`) shows on one run of screens, the check passes, exit 0.
 #[test]
 fn ms_w1b_valve_unlocks() {
     // SAFETY: nextest runs this test alone in its process.
-    unsafe { std::env::set_var("W1B_MEMLOCK", "3145728") };
+    unsafe { std::env::set_var("W1B_MEMLOCK", "5200000") };
     let (_rt, _seam, mut p) = full_tty(&["--best-effort-memory"]);
     assert!(p.wait_tui_or_end(), "the TUI did not start");
     let bodies = common::drive::drive(&mut p, &full_drive().bounded(300));
@@ -158,7 +158,7 @@ fn ms_w1b_valve_unlocks() {
     let first = first.split_whitespace().collect::<Vec<_>>().join(" ");
     assert!(
         first.contains(
-            "You chose best-effort, so mr-sitting goes on its letter is K (read from its words)"
+            "You chose best-effort, so mr-sitting goes on plan 3f9a0c1e on signet: this sitting makes or reads"
         ),
         "{first}"
     );

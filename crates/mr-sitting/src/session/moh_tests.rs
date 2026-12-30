@@ -3306,7 +3306,10 @@ fn checked_steel_is_also_backed_up() {
     let mut ui = Mh::new(&[""]);
     let mut s = moh_after_b6(&mut ui, false, false, None);
     assert!(!s.moh_b.st.get(&2).is_some_and(|st| st.backed_up));
-    assert!(s.moh_b9c(2, super::moh_backups::Medium::Steel).is_ok());
+    assert!(
+        s.moh_b9c(2, super::moh_backups::Medium::Steel { again: false })
+            .is_ok()
+    );
     let st = &s.moh_b.st[&2];
     assert!(st.checked && st.backed_up);
 }
@@ -3381,4 +3384,238 @@ fn moh_b12_local_steel_menu() {
     assert!(ui.said.iter().any(|l| {
         l.contains("No match. Type a: type again, e: make again, f: make on paper, q: stop.")
     }));
+}
+
+/// E-SIT-96: B9c names the plates to destroy before its Enter: with "if" when `e` was not
+/// pressed, else E-SIT-87's line.
+#[test]
+fn ms_steel_spare_plates_owner_heir() {
+    for (again, line) in [
+        (false, "If more than one steel plate was cut for "),
+        (true, "Keep the plate you just typed: "),
+    ] {
+        let mut ui = Mh::new(&[""]);
+        let mut s = moh_after_b6(&mut ui, false, false, None);
+        assert!(
+            s.moh_b9c(2, super::moh_backups::Medium::Steel { again })
+                .is_ok()
+        );
+        drop(s);
+        let at = |n: &str| {
+            ui.said
+                .iter()
+                .position(|l| l.contains(n))
+                .unwrap_or_else(|| panic!("no {n}: {:?}", ui.said))
+        };
+        assert!(at(line) < at("Press Enter to go on."), "{:?}", ui.said);
+        assert_eq!(ui.count("destroy"), 1, "{:?}", ui.said);
+    }
+    // A page or a hand copy has no such line.
+    let mut ui = Mh::new(&[""]);
+    let mut s = moh_after_b6(&mut ui, false, false, None);
+    assert!(s.moh_b9c(2, super::moh_backups::Medium::Page).is_ok());
+    drop(s);
+    assert_eq!(ui.count("destroy"), 0, "{:?}", ui.said);
+}
+
+/// E-SIT-96: what nobody sees in a name the approval carries is written as its number.
+#[test]
+fn ms_review_shows_hidden_characters() {
+    let approval = crate::offline::Offline::for_test(
+        serde_json::json!({"format":"refugium-offline-sitting-1","network":"signet",
+            "height":850_000,"median_time":1_899_979_200_i64,"clock":1_900_100_000_i64,
+            "policy":"template wsh(pk(@0))\nname \u{202e}F\u{e9}\u{200d}","kits":[["Kit\u{200b} 1"]]}),
+        std::path::PathBuf::from("/nonexistent/mr-finalize-sitting"),
+    );
+    let mut ui = Lines(Vec::new());
+    assert_eq!(approval.review(&mut ui), Ok(()));
+    let line = |head: &str| {
+        ui.0.iter()
+            .find(|l| l.starts_with(head))
+            .expect("a line")
+            .clone()
+    };
+    assert_eq!(
+        line("Policy: "),
+        "Policy: \"template wsh(pk(@0))\\nname \\u{202e}F\u{e9}\u{200d}\""
+    );
+    assert_eq!(
+        line("Public kit assignments: "),
+        "Public kit assignments: [[\"Kit\\u{200b} 1\"]]"
+    );
+}
+
+/// E-SIT-92 (owner-heir): once the wallet is made, another passphrase of a seed is asked about;
+/// `n` keeps the one the wallet has, `y` ends the sitting. Before that nothing is asked.
+#[test]
+fn ms_change_of_a_passphrase_after_the_wallet() {
+    use crate::tui::keys::Key;
+    let typed = |then: &str| -> Vec<Key> {
+        "other\rother\r"
+            .chars()
+            .chain(then.chars())
+            .map(|c| {
+                if c == '\r' {
+                    Key::Enter
+                } else {
+                    Key::Byte(c as u8)
+                }
+            })
+            .collect()
+    };
+    for (made, then, want) in [
+        (false, "", Some("other")),
+        (true, "n", Some("mine")),
+        (true, "y", None),
+    ] {
+        let frames = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+        let port = super::backups_r2_tests::KeyPort::new(&frames, typed(then));
+        let mut tui = crate::tui::Tui::with_port(port, false);
+        let mut s = Session::new(inputs(moh_plan(MOH_PLAN)), &mut tui);
+        s.offline = Some(moh_approval(true));
+        s.steps = crate::steps::Steps::new_r2(s.inp.plan, false);
+        let row = crate::steps::Id::KPass(1);
+        s.at(row);
+        s.kept_pass.insert(row, Zeroizing::new("mine".to_owned()));
+        s.finalized = made.then(|| serde_json::json!({}));
+        let got = s.moh_pass('C', PassKind::Own, row).ok();
+        assert_eq!(got.as_ref().map(|p| p.as_str()), want, "{made} {then}");
+        if let Some(w) = want {
+            assert_eq!(s.kept_pass[&row].as_str(), w);
+        }
+        drop(s);
+        drop(tui);
+        let all = frames.borrow().join(" ");
+        let all = all.split_whitespace().collect::<Vec<_>>().join(" ");
+        assert_eq!(all.contains("take the new answer for"), made, "{then}");
+    }
+}
+
+/// E-SIT-90: every secret is wiped before the wallet is delivered, and the step list is closed;
+/// the last screen uses public values only.
+#[test]
+fn ms_seeds_wiped_before_delivery() {
+    let d = PathBuf::from(format!(
+        "/dev/shm/mr-moh-predelivery-{}",
+        std::process::id()
+    ));
+    let mut ui = Mh::new(&["", ""]);
+    let mut s = moh_after_b6(&mut ui, false, false, Some(&d));
+    let folder = d.join(Ram::NAME);
+    assert!(folder.is_dir());
+    s.steps = crate::steps::Steps::new_r2(s.inp.plan, false);
+    s.steps.at(crate::steps::Id::HandBack);
+    let row = crate::steps::Id::KPass(1);
+    let secret = || Zeroizing::new("secret".to_owned());
+    s.brought = vec![Some(s.made[0].clone())];
+    s.last_rolls = Some(secret());
+    s.used_draws = vec![crate::draws::UsedDraws {
+        owner: "Seed C".to_owned(),
+        kind: crate::draws::DrawKind::Dice,
+        symbols: Zeroizing::new(vec![1; 9]),
+    }];
+    s.pw_words = Some(secret());
+    s.pw_key = Some(PlatesKey {
+        key: Zeroizing::new([7; 32]),
+        salt: [0; 16],
+    });
+    s.pw_drawn = Some(secret());
+    s.kept_bits.insert(
+        crate::steps::Id::KBits(1),
+        KeptBits {
+            method: Method::Coins,
+            entropy: Zeroizing::new(vec![7; 32]),
+            rolls: None,
+        },
+    );
+    s.kept_pass.insert(row, secret());
+    s.kept_hot = Some(KeptHot {
+        none: false,
+        words: Some(Zeroizing::new(vec![7; 16])),
+    });
+    assert!(s.steps.marks().iter().all(|r| !r.shut));
+    s.wipe_before_delivery();
+    assert!(!folder.exists(), "the RAM folder");
+    assert!(s.ram.is_none() && s.made.is_empty() && s.brought.is_empty());
+    assert!(s.last_rolls.is_none() && s.used_draws.is_empty());
+    assert!(s.pw_words.is_none() && s.pw_key.is_none() && s.pw_drawn.is_none());
+    assert!(s.kept_bits.is_empty() && s.kept_pass.is_empty() && s.kept_hot.is_none());
+    for r in s.steps.marks() {
+        assert_eq!((r.shut, r.locked), (!r.cur, !r.cur), "{}", r.label);
+        assert_eq!(r.go.is_none(), !r.cur, "{}", r.label);
+    }
+    s.finalized = Some(serde_json::json!({"digest":"abcd"}));
+    s.si10(false)
+        .map_err(|_| "stopped")
+        .expect("the last screen");
+    drop(s);
+    assert_eq!(ui.count("Result check for the desktop: "), 1);
+    assert_eq!(ui.count("still being read"), 0);
+    let _ = std::fs::remove_dir_all(&d);
+}
+
+/// E-SIT-90: a photo that ran past its limit still holds its pixels: the last screen says so.
+#[test]
+fn ms_last_screen_names_a_photo_still_read() {
+    let _one = crate::sheet::one_read();
+    for skip in [false, true] {
+        let mut ui = Mh::new(&[""]);
+        let mut s = moh_session(&mut ui, false);
+        s.finalized = Some(serde_json::json!({"digest":"abcd"}));
+        crate::sheet::hold_a_read();
+        let end = s.si10(skip).is_ok();
+        crate::sheet::let_go();
+        drop(s);
+        assert!(end);
+        assert_eq!(
+            ui.count("One photo of this sitting is still being read in the background, so a copy of it stays in memory until that ends: do not let this computer sleep or hibernate until then. End mr-sitting with Enter, not by closing the window. If it then says that a photo was still being read, turn this computer off before you use it for anything else."),
+            1,
+            "{:?}",
+            ui.said
+        );
+    }
+}
+
+/// E-SIT-90: the review of the approval route says that the computer must stay awake.
+#[test]
+fn ms_review_says_no_sleep() {
+    const LINE: &str = "Do not let this computer sleep or hibernate until the sitting has ended: hibernation writes its memory, with the seeds in it, to the disk.";
+    let mut ui = Lines(Vec::new());
+    let approval = crate::offline::Offline::for_test(
+        serde_json::json!({"format":"refugium-offline-sitting-3","network":"signet",
+            "height":850_000,"median_time":1_899_979_200_i64,"clock":1_900_100_000_i64,
+            "policy":"template wsh(pk(@0))\nname F","kits":[]}),
+        PathBuf::from("/nonexistent/mr-finalize-sitting"),
+    );
+    assert_eq!(approval.review(&mut ui), Ok(()), "{:?}", ui.0);
+    let at: Vec<usize> = (0..ui.0.len()).filter(|&n| ui.0[n] == LINE).collect();
+    assert_eq!(at.len(), 1, "{:?}", ui.0);
+    assert!(
+        ui.0[at[0] - 1].starts_with("Approval SHA-256: "),
+        "{:?}",
+        ui.0
+    );
+}
+
+/// The sitting's own check of its seats, for a finalizer that takes one key at two of them.
+#[test]
+fn ms_one_key_at_two_seats_is_refused() {
+    let mut ui = Mh::new(&[]);
+    let mut s = moh_after_b6(&mut ui, false, false, None);
+    assert_eq!(s.check_sitting_seat_keys(), Ok(()));
+    let m = s
+        .made
+        .iter_mut()
+        .find(|m| !m.records.is_empty())
+        .expect("a seat");
+    let mut again = m.records[0].clone();
+    let first = again.seat;
+    again.seat = 9;
+    m.records.push(again);
+    assert_eq!(
+        s.check_sitting_seat_keys(),
+        Err(format!(
+            "seats @{first} and @9 have the same signing public key"
+        ))
+    );
 }

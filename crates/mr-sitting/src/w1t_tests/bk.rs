@@ -3,7 +3,7 @@ use super::steps::{ST_T_11_BITS, list, row_of, text};
 use super::{C_COINS, C_WORDS, Driver, unbroken};
 
 const ST_BK_01_C: &str = "take the new answer for Seed C, random bits, in place of the one kept from before? That costs:";
-const ST_BK_02_C: &str = "- Seed C (Bob, creator) gets new words: its words were already shown, so its plate \"SEED C: SIGNING DEVICE ONLY\" and any paper copy of its words is then wrong. Destroy it (grind or cut through every character of a plate; burn paper) and make the new one when this sitting shows it";
+const ST_BK_08: &str = "- the wallet of this sitting is already made from the answer kept, and it cannot be changed. y ends this sitting: its wallet is not delivered, and every plate and paper of the seeds made in it must be destroyed. n keeps the answer and the wallet";
 const ST_T_09: &str = "y: yes  n or Esc: no";
 
 /// Practice case `one-seed`, at Seed C's plate checked ("it matches"): its words were shown.
@@ -68,11 +68,7 @@ fn ms_w1t_back_words_shown_confirm() {
     new_draw(&mut d);
     let t = text(&d);
     assert!(t.contains(ST_BK_01_C), "no ST-BK-01:\n{}", d.rows_text());
-    assert!(
-        t.contains(ST_BK_02_C),
-        "no ST-BK-02 (a):\n{}",
-        d.rows_text()
-    );
+    assert!(t.contains(ST_BK_08), "no ST-BK-08:\n{}", d.rows_text());
     assert_eq!(d.key_line(), ST_T_09, "{}", d.rows_text());
     d.keys(b"n");
     assert!(
@@ -89,15 +85,11 @@ fn ms_w1t_back_words_shown_confirm() {
     d.esc();
     new_draw(&mut d);
     assert!(text(&d).contains(ST_BK_01_C), "{}", d.rows_text());
+    // The wallet is made: `y` ends the sitting (E-SIT-92).
     d.keys(b"y");
-    let l = list(&d);
-    let pass = row_of(&d, "  passphrase", 0);
-    assert!(
-        l[pass].starts_with('!'),
-        "the passphrase row is not marked !: {l:?}"
-    );
-    d.esc();
-    assert_eq!(d.chosen().expect("focus").0, pass);
+    let (said, code) = d.finals();
+    assert_eq!(code, Some(130), "{said:?}");
+    assert_eq!(said, [crate::wipe::SI_STOP_B, crate::wipe::ST_END_19]);
 }
 
 /// Q3 (Brian 2026-12-03, reaffirmed 2026-12-04): the seed form of a brought
@@ -125,7 +117,6 @@ const ROOT_PASS: &str =
 #[test]
 fn ms_w1t_back_root_pass_grown_words() {
     const ST_BK_01_P: &str = "take the new answer for Root 1, passphrase, in place of the one kept from before? That costs:";
-    const D_A: &str = "- Seed D (Carol, Heir), grown from root 1 gets new words: its words were already shown, so its plate \"SEED D: SIGNING DEVICE ONLY\" and any paper copy of its words is then wrong.";
     let mut d = Driver::practice("full-1");
     d.enter_until(
         "seed D's plate \"SEED D: SIGNING DEVICE ONLY\" is checked: it matches",
@@ -150,14 +141,9 @@ fn ms_w1t_back_root_pass_grown_words() {
     d.keys(b"r\r");
     let t = text(&d);
     assert!(t.contains(ST_BK_01_P), "no ST-BK-01:\n{}", d.rows_text());
-    assert!(t.contains(D_A), "ST-BK-02 for D:\n{}", d.rows_text());
-    // Seed B's words are never shown on this route (no `Words seed L` row, spec 3.2): no line.
-    assert_eq!(
-        t.matches("gets new words").count(),
-        1,
-        "only seed D's line:\n{}",
-        d.rows_text()
-    );
+    assert!(t.contains(ST_BK_08), "no ST-BK-08:\n{}", d.rows_text());
+    // It is the only cost: no line of a seed that gets new words.
+    assert!(!t.contains("gets new words"), "{}", d.rows_text());
 
     // The same case with every plate done (the phone wallet seed's too), back to Root 1's draw.
     let mut d = Driver::practice("full-1");
@@ -176,26 +162,10 @@ fn ms_w1t_back_root_pass_grown_words() {
         "the overlay does not open at ST-BK-01:\n{}",
         d.rows_text()
     );
-    let kl = d.key_line();
-    assert_eq!(kl, format!("{ST_T_09}  PgUp/PgDn: scroll"));
-    // The whole overlay, taller than the box of 80 x 24: at 80 x 50.
-    d.size(80, 50);
+    assert_eq!(d.key_line(), ST_T_09);
     let t = text(&d);
-    d.size(80, 24);
-    let at = |m: &str| t.find(m);
-    let (r1, dd) = (
-        at("- Root 1 (Alice, creator) gets new words"),
-        at("- Seed D (Carol, Heir), grown from root 1 gets new words"),
-    );
-    assert!(
-        r1.is_some() && dd.is_some() && r1 < dd,
-        "ST-BK-02 (a) for root 1, then D:\n{}",
-        d.rows_text()
-    );
-    assert!(
-        t.contains("- the phone wallet seed gets new words"),
-        "no (b) for the phone wallet seed:\n{t}"
-    );
+    assert!(t.contains(ST_BK_08), "{}", d.rows_text());
+    assert!(!t.contains("gets new words"), "{}", d.rows_text());
 }
 
 /// A jump out of a typed backup check ends that block: a passphrase typed twice after it is
@@ -271,7 +241,7 @@ pub(super) fn auto_to(d: &mut Driver, stop: impl Fn(&Driver) -> bool) {
         ("type your 237 coin flips", unbroken(ROOT_COINS)),
         ("type your 252 coin flips", C_COINS.to_owned()),
         ("type your 66 coin flips", super::PW_FLIPS.to_owned()),
-        ("type word 1 and word 5", "huge holiday".to_owned()),
+        ("type word 1 and word 6", "mule song".to_owned()),
         ("written or engraved correctly? y = yes", "y".to_owned()),
         ("Engrave a new plate for it? (y/n)", "y".to_owned()),
         ("Check root 1 from its backup", root),

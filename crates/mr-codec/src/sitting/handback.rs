@@ -624,7 +624,7 @@ pub fn parse_with_lines(bytes: &[u8]) -> Result<(HandBack, Lines), FileError> {
             "root" => (0u8, "root"),
             "key" => (1, "key"),
             "hot" => (2, "hot"),
-            other => return Err(text::unknown_block(block[0].no, other)),
+            _ => return Err(text::unknown_block(block[0].no)),
         };
         if want < stage || (want == 2 && stage == 3) {
             return Err(text::blocks_out_of_order(block[0].no));

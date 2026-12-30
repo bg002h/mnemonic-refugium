@@ -58,6 +58,19 @@ fn slot(m: &Made) -> String {
 }
 
 impl Session<'_, '_> {
+    /// Whether the seed a sheet's reader names `label` is one of this sitting for which the
+    /// owner-heir route set no passphrase, so that none is asked. The labels are a sheet's slot
+    /// (`root 1`, `key C`) and `native_restore`'s two forms.
+    pub(super) fn no_passphrase(&self, label: &str) -> bool {
+        self.moh()
+            && self.made.iter().any(|m| {
+                !m.asks
+                    && (label == slot(m)
+                        || label == format!("root-grown key {}", m.letter)
+                        || label.ends_with(&format!("(letter {})", m.letter)))
+            })
+    }
+
     /// Old plans may omit public-only seats entirely from I1. A gap already
     /// proves that some private material is outside this sitting. The minted
     /// card later determines whether any trailing seats were also omitted.
@@ -177,7 +190,7 @@ impl Session<'_, '_> {
                 "slot":slot(m),"person":m.person,"role":m.role,"letter":m.letter,
                 "fingerprint": if matches!(m.kind,Kind::Root{..}) { None } else { Some(&m.fingerprint) },
                 "ms1_sha256":id,"parent":parent,"index":index,
-                "words":m.entropy.len()*3/4,"asks_passphrase":m.asks,
+                "words":m.entropy.len()*3/4,"asks_passphrase":m.asks || !matches!(m.kind, Kind::Grown { .. } | Kind::Hot { .. }),
                 "records":keys,"hot_keys":hot_keys,
             }));
             seeds.push((i, record));

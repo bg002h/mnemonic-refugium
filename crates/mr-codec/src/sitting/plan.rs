@@ -680,7 +680,7 @@ pub fn parse(bytes: &[u8]) -> Result<Plan, FileError> {
             "key" => 1,
             "record-seed" => 2,
             "hot" => 3,
-            other => return Err(text::unknown_block(block[0].no, other)),
+            _ => return Err(text::unknown_block(block[0].no)),
         };
         // After the `hot` block (stage 4) nothing may follow.
         if want < stage {

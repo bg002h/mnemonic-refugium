@@ -2368,7 +2368,7 @@ fn jf6_s50_2_remint_note_gives_the_tip_and_release() {
     let n = remint(&o);
     let want = format!(
         "`--height 1000000 --time 1900000000`, this run's tip, with `mr` {}: re-mint at that tip with that release, kept with this kit; a later release may refuse that tip, a mainnet tip below its anchor with no override",
-        env!("CARGO_PKG_VERSION")
+        crate::m11_common::sheet_release()
     );
     assert!(n.contains(&want), "{n}");
 }

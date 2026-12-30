@@ -49,10 +49,11 @@ fn fj3_kit_at72() {
     // (no kit, so no card).
     let n = n();
     assert_eq!(
-        k_tail(&n, "alice", 3),
+        k_tail(&n, "alice", 4),
         k_lines(&[
             K_BLOCK_END,
             "Yearly: run `mr export` with every card of this set, retired ones included, run its scans, and move any late deposit to the live card",
+            &k_yearly(2),
             "alice's journal is kept with alice's kit notes and a card copy. If something is lost or stolen, read its first page",
         ]),
         "N's alice notes:\n{}",
@@ -60,9 +61,10 @@ fn fj3_kit_at72() {
     );
     let n0 = n0();
     assert_eq!(
-        k_tail(&n0, "alice", 2),
+        k_tail(&n0, "alice", 3),
         k_lines(&[
             K_BLOCK_END,
+            &k_yearly(2),
             "alice's journal is kept with alice's kit notes and a card copy. If something is lost or stolen, read its first page",
         ]),
         "N0's alice notes:\n{}",
@@ -173,8 +175,13 @@ fn fj3_kit_at52_creator_named() {
         m.stdout
     );
     assert_eq!(
-        k_tail(&m, "alice", 3),
-        vec![K_BLOCK_END.to_owned(), k_at72().to_owned(), k_at73("alice")],
+        k_tail(&m, "alice", 4),
+        vec![
+            K_BLOCK_END.to_owned(),
+            k_at72().to_owned(),
+            k_yearly(2),
+            k_at73("alice"),
+        ],
         "{}",
         m.stdout
     );
@@ -251,7 +258,8 @@ fn fj3_kit_at72_upgrade() {
 fn fj3_kit_at72_later_card_room0() {
     // (plan step K, lesson (a): AT72's condition is AT53's, "room above 0,
     // or a later card") S0, a carry-over successor of N0: its room is 0
-    // (no AT1 or AT2), its kit notes print AT53, and alice's end AT72, AT73.
+    // (no AT1 or AT2), its kit notes print AT53, and alice's end AT72, the
+    // yearly move (errata E181), AT73.
     let s0 = k_s0(&n0());
     lacks(&s0.stdout, "this set may have");
     assert!(
@@ -262,8 +270,13 @@ fn fj3_kit_at72_later_card_room0() {
         s0.stdout
     );
     assert_eq!(
-        k_tail(&s0, "alice", 3),
-        vec![K_BLOCK_END.to_owned(), k_at72().to_owned(), k_at73("alice")],
+        k_tail(&s0, "alice", 4),
+        vec![
+            K_BLOCK_END.to_owned(),
+            k_at72().to_owned(),
+            k_yearly(2),
+            k_at73("alice"),
+        ],
         "{}",
         s0.stdout
     );
@@ -276,8 +289,13 @@ fn fj3_kit_at73_every_kit() {
     // helper, an open heir and an executor-mode heir (AT73 alone each).
     let m = k_every();
     assert_eq!(
-        k_tail(&m, "alice", 3),
-        vec![K_BLOCK_END.to_owned(), k_at72().to_owned(), k_at73("alice")],
+        k_tail(&m, "alice", 4),
+        vec![
+            K_BLOCK_END.to_owned(),
+            k_at72().to_owned(),
+            k_yearly(2),
+            k_at73("alice"),
+        ],
         "{}",
         m.stdout
     );
@@ -646,20 +664,8 @@ fn g_unstage_words(name: &str, text: &str) -> String {
             "a set this one replaced, \u{a7}4) and",
         ),
         (
-            ", `--accept-tie-mismatch` (for the mk1 plates minted for a card before this one)),",
-            "),",
-        ),
-        (
             "every seed the heir holds together",
             "every seed the heir holds together (\u{a7}5c)",
-        ),
-        (
-            "`--accept-tie-mismatch` (for the mk1 plates minted for a card before this one), ",
-            "",
-        ),
-        (
-            "the consent flags (`--accept-tie-mismatch` (for the mk1 plates minted for a card before this one)), ",
-            "",
         ),
     ] {
         t = t.replace(now, base);

@@ -62,9 +62,10 @@ pub fn newer_version(v: &str) -> FileError {
     )
 }
 
-/// ST-FILE-04's reason.
-pub fn unknown_line(line: usize, key: &str) -> FileError {
-    error(line, format!("unknown line {key}"))
+/// ST-FILE-04's reason. The line's own text is not repeated: it can be a
+/// secret in the wrong place (E-SIT-95).
+pub fn unknown_line(line: usize) -> FileError {
+    error(line, "unknown line")
 }
 
 /// ST-FILE-05's reason.
@@ -77,9 +78,9 @@ pub fn no_key_line(line: usize, key: &str) -> FileError {
     error(line, format!("this block has no {key} line"))
 }
 
-/// ST-FILE-07's reason.
-pub fn unknown_block(line: usize, word: &str) -> FileError {
-    error(line, format!("unknown block {word}"))
+/// ST-FILE-07's reason, without the block's text as [`unknown_line`].
+pub fn unknown_block(line: usize) -> FileError {
+    error(line, "unknown block")
 }
 
 /// ST-FILE-08's reason, for a hand-back.
@@ -99,9 +100,10 @@ pub fn plan_blocks_out_of_order(line: usize) -> FileError {
     )
 }
 
-/// ST-FILE-09's reason: the whole line, then the value's rule.
+/// ST-FILE-09's reason: the line's key, a word of the grammar, and the value's
+/// rule; never the value (E-SIT-95).
 pub fn bad_value(line: &Ln<'_>, rule: &str) -> FileError {
-    error(line.no, format!("{}: {rule}", line.text))
+    error(line.no, format!("{}: {rule}", line.split().0))
 }
 
 /// ST-FILE-10's reason.
@@ -173,7 +175,7 @@ pub fn walk_block<'a>(
     for ln in block {
         let (key, _) = ln.split();
         let Some(idx) = spec.iter().position(|s| s.key == key) else {
-            return Err(unknown_line(ln.no, key));
+            return Err(unknown_line(ln.no));
         };
         if !spec[idx].repeats && seen.iter().any(|(j, _)| *j == idx) {
             return Err(given_twice(ln.no, key));

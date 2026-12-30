@@ -114,11 +114,10 @@ pub fn parse(bytes: &[u8]) -> Result<Payload, FileError> {
     };
     let (word, _) = block[0].split();
     if word != "plate" {
-        return Err(text::unknown_block(block[0].no, word));
+        return Err(text::unknown_block(block[0].no));
     }
     if let Some(second) = it.next() {
-        let (w, _) = second[0].split();
-        return Err(text::unknown_block(second[0].no, w));
+        return Err(text::unknown_block(second[0].no));
     }
     let seen = text::walk_block(&block, &BLOCK, block[0].no)?;
     let mut plate = Plate::Hot;
@@ -156,7 +155,7 @@ pub fn parse(bytes: &[u8]) -> Result<Payload, FileError> {
                     && v.bytes()
                         .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit());
                 if !ok {
-                    return Err(text::error(ln.no, format!("ms1: {RULE_MS1}")));
+                    return Err(text::bad_value(ln, RULE_MS1));
                 }
                 ms1 = Zeroizing::new(v.to_owned());
             }
@@ -174,7 +173,7 @@ pub fn parse(bytes: &[u8]) -> Result<Payload, FileError> {
 /// line 5, the `title` line of the file this would have written (E-SIT-3).
 pub fn write(p: &Payload) -> Result<Vec<u8>, FileError> {
     if !title_fits(&p.title) {
-        return Err(text::error(5, format!("title {}: {RULE_TITLE}", p.title)));
+        return Err(text::error(5, format!("title: {RULE_TITLE}")));
     }
     let plate = match p.plate {
         Plate::Root(n) => format!("root {n}"),

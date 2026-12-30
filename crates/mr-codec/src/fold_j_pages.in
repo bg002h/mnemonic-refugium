@@ -207,8 +207,8 @@ strings bare: the card no other card in your kit replaces, which `mr
 export` with every card names live; for a seat that only an addendum
 has, that addendum; each other card with `--card OTHER_CARD`, its
 strings in one quoted value),
-ITEM what is missing, SEATS the seats whose seeds you hold now (as
-`@0,@2`, or `none`), NET the network your kit notes name, and H and T
+ITEM what is missing, SEATS the seats whose seeds you hold now, as a plate or on a signer of yours (as
+`@0,@2`, or `none`; the hot seat: its device, its own ms1 plate, or its parent seed; a root's plate that you still have, with its passphrase if it has one, counts as a plate of every seed that root made; a sweep asks for those seeds' own words, not the root's: steps 1 and 2 of `mr procedure restoring-from-the-root-plate` print them, also after a theft), NET the network your kit notes name, and H and T
 the tip's `blocks` and `mediantime` from your node's `bitcoin-cli
 getblockchaininfo`. Its first verdict line says whether this is an
 emergency.

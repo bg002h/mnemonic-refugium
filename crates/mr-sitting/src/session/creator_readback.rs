@@ -25,7 +25,7 @@ impl Session<'_, '_> {
             } else {
                 self.ui.named(
                     "Verify holder kit",
-                    "Enter the JPEG or PNG path. Leave blank to return.",
+                    "Enter the JPEG or PNG path. Leave blank to return. Reading a photo can take up to a minute.",
                 );
                 let path = self.ask()?;
                 if path.trim().is_empty() {
@@ -65,6 +65,9 @@ impl Session<'_, '_> {
                 })
                 .and_then(|m| {
                     crate::holder_restore::verify(&m, &frame, network, |label| {
+                        if self.no_passphrase(label) {
+                            return Ok(Zeroizing::new(String::new()));
+                        }
                         self.say(&format!(
                             "Type the passphrase for {label} (empty for none; hidden)."
                         ));
@@ -95,7 +98,7 @@ impl Session<'_, '_> {
             self.valve_gate()?;
             self.ui.named(
                 "Verify creator recovery sheet",
-                "Enter the JPEG or PNG path. Use the full frame or the first page. You can add more photos. The image contains the signing material for this sitting. Leave blank to return.",
+                "Enter the JPEG or PNG path. Use the full frame or the first page. You can add more photos. The image contains the signing material for this sitting. Leave blank to return. Reading a photo can take up to a minute.",
             );
             self.ui.task_heading("Verify the creator photo");
             let path = self.ask()?;
@@ -271,6 +274,9 @@ impl Session<'_, '_> {
             let recovered = crate::native_restore::recover(photo, network, |p| {
                 use crate::native_restore::Prompt;
                 match p {
+                    Prompt::Password(label) if self.no_passphrase(&label) => {
+                        return Ok(Zeroizing::new(String::new()));
+                    }
                     Prompt::Password(label) => {
                         self.ui.task_heading("Verify the seed passphrase");
                         self.say(&format!(
@@ -312,6 +318,9 @@ impl Session<'_, '_> {
         }
         let mut stopped = false;
         let result = crate::creator_verify::verify(&manifest, photo, |label| {
+            if self.no_passphrase(label) {
+                return Ok(Zeroizing::new(String::new()));
+            }
             self.ui.task_heading("Verify the seed passphrase");
             self.say(&format!(
                 "Type the passphrase for {label} (empty for none; hidden)."

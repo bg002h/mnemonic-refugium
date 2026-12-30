@@ -890,6 +890,8 @@ fn typed_semantic_strings(out: &api::TypedOutcome) {
             let actual_needs: Vec<String> = chunk
                 .iter()
                 .filter(|l| l.starts_with("  spending path ") && l.contains(" of refuge "))
+                // The typed view has no row for these lines.
+                .filter(|l| !l.contains(" can be spent without "))
                 .cloned()
                 .collect();
             assert_eq!(needs, actual_needs);

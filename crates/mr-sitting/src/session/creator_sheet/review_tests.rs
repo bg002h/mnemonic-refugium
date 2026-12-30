@@ -625,3 +625,50 @@ fn fp_handback_written_waits_for_enter_before_the_wallet_check() {
             .any(|e| e.contains("Press Enter to check the wallet."))
     );
 }
+
+// ---- E-SIT-96: no passphrase question for a seed that has none by the route ----
+
+/// The owner-heir sitting asks at its own sheet only for the seeds whose passphrase it asked for
+/// when it made them, in a capture with the manifest and in a native one; the sheet's text does
+/// not change by it, so `restore-sheet` reads it as before.
+#[test]
+fn moh_sheet_readback_asks_no_root_passphrase() {
+    let fx = fixture(TWO_OF_TWO);
+    let setup = Setup {
+        offline: true,
+        ..ORDINARY
+    };
+    let owner_heir = || {
+        crate::offline::Offline::for_test(
+            json!({"format":"refugium-offline-sitting-3","policy":"preset owner-heir"}),
+            PathBuf::from("/nonexistent/mr-finalize-sitting"),
+        )
+    };
+    let text_before = with_session(&fx, setup, |s| {
+        s.offline = Some(owner_heir());
+        s.creator_sheet().unwrap().metadata
+    });
+    for asks in [false, true] {
+        for native in [false, true] {
+            let ((), said) = with_answers(&fx, setup, &[], |s| {
+                s.offline = Some(owner_heir());
+                s.made[0].asks = false;
+                s.made[1].asks = asks;
+                let sheet = s.creator_sheet().unwrap();
+                assert_eq!(sheet.metadata, text_before, "the sheet's text changed");
+                let photo = if native {
+                    native_photo(&sheet, &[fx.ms1[0].as_str(), fx.ms1[1].as_str()])
+                } else {
+                    manifest_photo(&sheet)
+                };
+                assert_eq!(s.verify_creator_photo(&photo).ok().expect("a stop"), Ok(()));
+            });
+            let asked: Vec<&String> = said
+                .iter()
+                .filter(|l| l.starts_with("Type the passphrase for "))
+                .collect();
+            assert_eq!(asked.len(), usize::from(asks), "{native}: {asked:?}");
+            assert!(asked.iter().all(|l| l.contains('E')), "{asked:?}");
+        }
+    }
+}

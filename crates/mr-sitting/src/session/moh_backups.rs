@@ -49,8 +49,13 @@ pub(super) struct MohForm {
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub(super) enum Medium {
     Page,
-    Hand { ms1: bool },
-    Steel,
+    Hand {
+        ms1: bool,
+    },
+    /// `again`: the plate was cut again at the read-back.
+    Steel {
+        again: bool,
+    },
 }
 
 /// What B9 and B9m decided.
@@ -1041,7 +1046,7 @@ impl Session<'_, '_> {
                 Medium::Page if words_qr => format!(
                     "Scan the ms1 QR, not the words QR, on {who}'s page, or type its {n} words."
                 ),
-                Medium::Page | Medium::Steel => format!(
+                Medium::Page | Medium::Steel { .. } => format!(
                     "Scan the ms1 QR on {who}'s page, or type its {n} words from the page, not memory."
                 ),
                 Medium::Hand { ms1 } => format!(
@@ -1215,7 +1220,7 @@ impl Session<'_, '_> {
         let form = match medium {
             Medium::Page => "backup page",
             Medium::Hand { .. } => "paper copy",
-            Medium::Steel => "steel plate",
+            Medium::Steel { .. } => "steel plate",
         };
         let who = self.moh_who(i);
         let (_, owner, heir) = self.moh_plates();
@@ -1258,6 +1263,14 @@ impl Session<'_, '_> {
         self.say(&first);
         for r in self.moh_rows() {
             self.say(&r);
+        }
+        if let Medium::Steel { again } = medium {
+            let label = self.steel_label(i);
+            self.say(&if again {
+                backups_r2::destroy_others(&label)
+            } else {
+                backups_r2::destroy_spares(&label)
+            });
         }
         self.say("Press Enter to go on.");
         self.ask()?;

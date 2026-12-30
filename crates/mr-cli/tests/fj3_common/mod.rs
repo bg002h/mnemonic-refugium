@@ -1069,7 +1069,7 @@ pub const S_RUN_KEYS_LIT: &str = "then run this, KEY each seat's key exported as
 
 /// Rows `fj3_at47_*` (section S): AT47's consent clause, literal, with its
 /// leading space (TRACE `fj3_at47_text_carry_over`).
-pub const S_CONSENT_LIT: &str = " (… stands for what the run needs beside these: `--height H --time T`, the tip; `--keys @i=KEY` for each seat that stays, its mk1 plate or its exported key (with `--room`, only its key exported at the new round's path); one `--role` for each person, as the re-mint sheet of your kit notes lists them; `--no-other-cards-on-these-paths`, or `--sibling CARD` for each other card on these origin paths; and every consent flag, such as `--hot-cold-seed`, that a card of this set was made with, as its kit notes list them. The successor checks its shapes at its own tip, so it may still refuse, naming a flag and why, before anything is made: add the flag if you accept it, and run the command again)";
+pub const S_CONSENT_LIT: &str = " (… stands for what the run needs beside these: `--height H --time T`, the tip; `--keys @i=KEY` for each seat that stays, its mk1 plate or its exported key (with `--room`, only its key exported at the new round's path); one `--role` for each person, as the re-mint sheet of your kit notes lists them, with each replaced seat's new letter in place of its old one; `--no-other-cards-on-these-paths`, or `--sibling CARD` for each other card on these origin paths; and every consent flag, such as `--hot-cold-seed`, that a card of this set was made with, as its kit notes list them. The successor checks its shapes at its own tip, so it may still refuse, naming a flag and why, before anything is made: add the flag if you accept it, and run the command again)";
 
 /// Rows `fj3_at47_*` (section S): AT47's line 2a, literal (spec §5f
 /// *AT47*, line 2a; J3-PLAN-OPEN Q7, C+).
@@ -1318,6 +1318,12 @@ pub fn h_value(m: &Made) -> String {
 
 // ---- section K's helpers (plan step 1, section K) --------------------------
 
+/// The yearly move in the creator's kit of a card of `shapes` shapes (errata
+/// E181), between AT72 and AT73.
+pub fn k_yearly(shapes: usize) -> String {
+    mr_codec::lost_text::yearly_move(crate::fj1_common::NET, shapes)
+}
+
 /// Rows `fj3_kit_*` and the guard row (section K): AT72 as §5f *Kit notes*
 /// gives it.
 pub fn k_at72() -> &'static str {
@@ -1457,6 +1463,12 @@ pub struct KKit {
     pub tail: Vec<String>,
 }
 
+/// Whether a kit note is the yearly move (errata E181), which stands among
+/// J3's lines at the end of the creator's notes and is on no base.
+fn k_is_yearly(note: &str) -> bool {
+    note.trim_start().starts_with("Yearly: move your coins ")
+}
+
 /// The guard row (section K): `text` (a `create` or `upgrade` stdout, or a
 /// golden file holding one) with the J3 lines that end each kit's notes
 /// taken out, and its kits. A J3 line anywhere else stays in the text.
@@ -1490,7 +1502,7 @@ pub fn k_strip_text(text: &str) -> (String, Vec<KKit>) {
             }
         }
         let mut cut = notes.len();
-        while cut > 0 && k_j3_kit_line(notes[cut - 1]) {
+        while cut > 0 && (k_j3_kit_line(notes[cut - 1]) || k_is_yearly(notes[cut - 1])) {
             cut -= 1;
         }
         keep.extend(&notes[..cut]);
@@ -1498,7 +1510,11 @@ pub fn k_strip_text(text: &str) -> (String, Vec<KKit>) {
             name: name.to_owned(),
             role: role.to_owned(),
             notes: notes[..cut].iter().map(|x| x[4..].to_owned()).collect(),
-            tail: notes[cut..].iter().map(|x| x[4..].to_owned()).collect(),
+            tail: notes[cut..]
+                .iter()
+                .filter(|x| !k_is_yearly(x))
+                .map(|x| x[4..].to_owned())
+                .collect(),
         });
     }
     (keep.join("\n"), kits)
@@ -1520,7 +1536,9 @@ pub fn k_strip_vector(text: &str) -> (String, Vec<KKit>) {
                             .map(|x| x.as_str().expect("a note").to_owned())
                             .collect();
                         let mut cut = notes.len();
-                        while cut > 0 && k_j3_text(&notes[cut - 1]) {
+                        while cut > 0
+                            && (k_j3_text(&notes[cut - 1]) || k_is_yearly(&notes[cut - 1]))
+                        {
                             cut -= 1;
                         }
                         k["notes"] = serde_json::json!(notes[..cut]);
@@ -1528,7 +1546,11 @@ pub fn k_strip_vector(text: &str) -> (String, Vec<KKit>) {
                             name: k["name"].as_str().expect("name").to_owned(),
                             role: k["role"].as_str().expect("role").to_owned(),
                             notes: notes[..cut].to_vec(),
-                            tail: notes[cut..].to_vec(),
+                            tail: notes[cut..]
+                                .iter()
+                                .filter(|x| !k_is_yearly(x))
+                                .cloned()
+                                .collect(),
                         });
                     }
                 }

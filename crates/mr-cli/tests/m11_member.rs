@@ -1879,7 +1879,7 @@ fn m11_member_for_spend_recipe_leads_with_sendall() {
         .unwrap_or_else(|| panic!("no step (3) in:\n{e}"));
     assert!(
         step.starts_with(
-            "(3) sweep with `sendall`, the simpler no-change sweep: one command per path below"
+            "(3) sweep with `sendall`, the simpler no-change sweep: two commands per path below"
         ),
         "{step}"
     );

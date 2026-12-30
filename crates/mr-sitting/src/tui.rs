@@ -29,6 +29,8 @@ const ST_T_07: &str = "that step comes later: finish the ones before it first";
 const ST_Q_01: &str = "quit the sitting? Nothing is kept: mr-sitting wipes every seed it made or read from its memory and deletes any temporary plates file and print sheet; the seeds it made are never used (a brought seed stays as it was). Destroy any plate or paper copy made in this sitting";
 /// ST-T-13.
 const ST_T_13: &str = "locked: the hand-back is written for mr-gui. You can go back once the wallet check has a result, passed or failed.";
+/// ST-T-27.
+const ST_T_27: &str = "locked: this sitting's seeds are no longer kept, so nothing can be shown or changed any more. Esc goes back to this sitting's last screens.";
 /// ST-SH-21 (S3 K11): the going back's erase-first question for row `row`.
 fn st_sh_21(row: &str, practice: bool) -> String {
     let (device, how) = if practice {
@@ -80,6 +82,22 @@ pub fn restore_terminal() {
         // SAFETY: fd 0 and a valid termios.
         unsafe {
             libc::tcsetattr(0, libc::TCSAFLUSH, &t);
+        }
+    }
+}
+
+/// A panic hook of the process.
+type PanicHook = Box<dyn Fn(&std::panic::PanicHookInfo<'_>) + Sync + Send + 'static>;
+
+/// The full screen's panic hook: leaves the full screen, then does as `prev`. Nothing for the
+/// thread that reads a photo: that read ends alone, and the screen and the hidden input go on.
+pub(crate) fn leave_on_panic(
+    prev: PanicHook,
+) -> impl Fn(&std::panic::PanicHookInfo<'_>) + Sync + Send + 'static {
+    move |info| {
+        if !crate::sheet::scanning() {
+            restore_terminal();
+            prev(info);
         }
     }
 }
@@ -467,10 +485,7 @@ impl Tui<FdPort> {
         }
         // The panic hook leaves the TUI first (§3.7).
         let prev = std::panic::take_hook();
-        std::panic::set_hook(Box::new(move |info| {
-            restore_terminal();
-            prev(info);
-        }));
+        std::panic::set_hook(Box::new(leave_on_panic(prev)));
         write_err(ENTER_SEQ);
         let mut tui = Tui::with_port(
             FdPort {
@@ -582,7 +597,10 @@ impl<P: Port> Tui<P> {
     /// The quit question's text: ST-Q-01 before the hand-back is written,
     /// ST-Q-02 after (§T8).
     fn quit_text(&self) -> String {
-        let t = self.quit_text_base();
+        let mut t = self.quit_text_base();
+        if crate::sheet::reading() {
+            t = format!("{t} {}", crate::wipe::PHOTO_AT_QUIT);
+        }
         // SPEC B14: after delivery Ctrl-Q and Ctrl-C keep today's behaviour.
         if crate::wipe::qr_shown()
             && !matches!(crate::wipe::r2_stage(), Some(crate::wipe::Stage::C))
@@ -798,7 +816,9 @@ impl<P: Port> Tui<P> {
                 Key::Down => at = (at + 1).min(n.saturating_sub(1)),
                 Key::Enter if self.model.steps[at].locked => {
                     t13 = true;
-                    self.model.overlay = Some(vec![ST_T_13.to_owned()]);
+                    let shut = self.model.steps[at].shut;
+                    let text = if shut { ST_T_27 } else { ST_T_13 };
+                    self.model.overlay = Some(vec![text.to_owned()]);
                     self.model.overlay_scroll = 0;
                     "Locked".clone_into(&mut self.model.overlay_title);
                     "any key: close".clone_into(&mut self.model.overlay_keys);
@@ -1880,6 +1900,26 @@ mod plain_frame_tests {
         assert!(!t.quit_text().contains(warning));
         t.flight = true;
         assert!(t.quit_text().contains(warning));
+        crate::wipe::register_r2(None);
+    }
+
+    /// E-SIT-94: the quit question says that a photo is still being read.
+    #[test]
+    fn ms_quit_question_names_a_photo_still_read() {
+        let _one = crate::sheet::one_read();
+        const LINE: &str = " A photo is still being read in the background: if that has not ended 5 seconds after you quit, its copy stays in memory, and mr-sitting says so.";
+        for stage in [
+            None,
+            Some(crate::wipe::Stage::B),
+            Some(crate::wipe::Stage::C),
+        ] {
+            crate::wipe::register_r2(stage);
+            let t = Tui::with_port(Null, false);
+            crate::sheet::hold_a_read();
+            let with = t.quit_text();
+            crate::sheet::let_go();
+            assert_eq!(with, format!("{}{LINE}", t.quit_text()));
+        }
         crate::wipe::register_r2(None);
     }
 

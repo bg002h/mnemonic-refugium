@@ -685,6 +685,9 @@ pub fn window_rule(history: bool) -> String {
     s
 }
 
+/// What an heir file cannot hold (spec §7 `--heir-file`).
+pub const HEIR_FILE_LIMITS: &str = "this file holds only the cards and the epochs named at its top. Coins on a card made later, or received in a later epoch, are in none of its calls, and finding nothing here does not show that there are none. Before you rely on this file, run `mr export` again with every mr1 card of this set that you can find, at today's height and time (`--heir-file` then writes a new file)";
+
 /// The "nothing found" lines (spec §7 "Recovery", §3, §5c), printed on every
 /// run: the exhaustive range, the known causes, the digest line and the
 /// newer-card line. `hot_entry` adds §5c's parent cause; `row_check`, on a

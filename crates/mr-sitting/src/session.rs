@@ -51,6 +51,8 @@ mod creator_sheet;
 mod moh_backups;
 #[cfg(test)]
 mod moh_tests;
+#[cfg(test)]
+mod passphrase_tests;
 mod photo_r2;
 mod print_r2;
 #[cfg(test)]
@@ -63,6 +65,7 @@ mod si_end_r2;
 mod steel;
 #[cfg(test)]
 mod steel_tests;
+pub(crate) mod trial;
 #[cfg(test)]
 mod used_draws_tests;
 #[cfg(test)]
@@ -372,6 +375,10 @@ struct Session<'a, 'u> {
     inp: Inputs<'a>,
     ui: &'u mut dyn Ui,
     ram: Option<Ram>,
+    /// A wipe of the RAM folder failed: the run ends with exit 32.
+    wipe_failed: bool,
+    /// Its warnings, for the last screen.
+    wipe_warned: Vec<String>,
     made: Vec<Made>,
     plates: Vec<PlateRec>,
     written: bool,
@@ -401,6 +408,8 @@ struct Session<'a, 'u> {
     cur_name: String,
     /// The rolls of the last dice-hand draw typed in the TUI (ST-PL-17).
     last_rolls: Option<Zeroizing<String>>,
+    /// The last seed entry ([`Session::read_block_with`]) had the scan of a CompactSeedQR.
+    qr_read: bool,
     /// Every draw typed in this sitting that made a seed, a root or the
     /// plates password (E-SIT-88), in RAM until the session ends.
     used_draws: Vec<UsedDraws>,
@@ -488,6 +497,11 @@ struct KeptBits {
 /// A seed's drawn entropy and the rolls that drew it, when typed.
 type Bits<T> = (Zeroizing<T>, Option<Zeroizing<String>>);
 
+/// ST-BK-08: what a changed answer costs once the wallet of the approval route is made.
+const WALLET_MADE: &str = "- the wallet of this sitting is already made from the answer kept, and it cannot be changed. y ends this sitting: its wallet is not delivered, and every plate and paper of the seeds made in it must be destroyed. n keeps the answer and the wallet";
+/// After a finalizing that failed, before the stop text (not in a practice).
+const NOT_MADE_AGAIN: &str = "If the reason above names a file or a disk, mend that and run a new sitting of this approval. If a new sitting stops here again for another reason, the approval cannot be made into a wallet: change the wallet in Refugium Wallet, approve it again, and use the new approval.";
+
 /// Runs the session; the exit code.
 pub(crate) fn run_with_approval(
     inp: Inputs<'_>,
@@ -533,9 +547,17 @@ pub(crate) fn run_with_approval(
     drop(s);
     ui.forget_screen();
     let Some(report) = report else {
+        // The run ended without a stop text (its last screen, or its own refusal): the window
+        // still holds what was shown.
+        let clear = wipe::settle();
+        wipe::mark_end_printed();
+        if !clear {
+            ui.say_final(wipe::ST_END_20);
+        }
+        ui.say_final(wipe::ST_END_19);
         return code;
     };
-    // The wait for live closing-check runs, until the one deadline (item 3a).
+    // The wait for live closing-check runs and a photo's, until the one deadline (item 3a).
     let clear = wipe::settle();
     wipe::mark_end_printed();
     let text = match report {
@@ -591,6 +613,8 @@ impl<'a, 'u> Session<'a, 'u> {
             inp,
             ui,
             ram: None,
+            wipe_failed: false,
+            wipe_warned: Vec::new(),
             made: Vec::new(),
             plates: Vec::new(),
             written: false,
@@ -605,6 +629,7 @@ impl<'a, 'u> Session<'a, 'u> {
             cur_label: String::new(),
             pl_asked: std::collections::BTreeSet::new(),
             last_rolls: None,
+            qr_read: false,
             used_draws: Vec::new(),
             steps,
             pw_words: None,
@@ -970,6 +995,22 @@ impl Session<'_, '_> {
         if !self.ui.is_tui() {
             return Ok(true);
         }
+        if self.r2() && self.finalized.is_some() {
+            // The wallet of this sitting is made: another answer cannot be put into it.
+            let lines = vec![
+                format!(
+                    "take the new answer for {}, in place of the one kept from before? That costs:",
+                    self.steps.row_label(id)
+                ),
+                WALLET_MADE.to_owned(),
+            ];
+            let r = self.ui.confirm(lines);
+            if self.out(r)? {
+                wipe::typed_stop::<()>();
+                return Err(Stop);
+            }
+            return Ok(false);
+        }
         let (costs, reset) = self.cost_set(id);
         if costs.is_empty() {
             return Ok(true);
@@ -1102,8 +1143,12 @@ impl Session<'_, '_> {
 
     fn ask_seed_scan(&mut self) -> R<Zeroizing<String>> {
         let line = self.ask_z()?;
+        // A CompactSeedQR comes back as the ms1 string of its bytes.
+        let ms1 = mr_codec::seeds::is_ms1(&line);
         let scan = self.ui.seed_scan_line(line);
-        self.out(scan)
+        let line = self.out(scan)?;
+        self.qr_read |= !ms1 && mr_codec::seeds::is_ms1(&line);
+        Ok(line)
     }
 
     /// A passphrase: nothing is shown as it is typed (the TUI).
@@ -1206,6 +1251,7 @@ impl Session<'_, '_> {
 
     fn read_block_with(&mut self, seed_scan: bool) -> R<Zeroizing<String>> {
         let mut text = Zeroizing::new(String::with_capacity(512));
+        self.qr_read = false;
         self.ui.block(true);
         loop {
             let line = if seed_scan {
@@ -1928,10 +1974,10 @@ impl Session<'_, '_> {
                 .inp
                 .network
                 .parse()
-                .map_err(|_| "The offline finalizer returned invalid public records.")?;
+                .map_err(|_| crate::offline::NO_RECORDS)?;
             let card: Vec<String> = f.core["card"]
                 .as_array()
-                .ok_or("The offline finalizer returned invalid public records.")?
+                .ok_or(crate::offline::NO_RECORDS)?
                 .iter()
                 .filter_map(|c| c.as_str().map(str::to_owned))
                 .collect();
@@ -1964,6 +2010,15 @@ impl Session<'_, '_> {
             Err(e) => {
                 self.ui
                     .say_final(&format!("Wallet finalization stopped. {e}"));
+                if !self.is_practice() {
+                    self.ui.say_final(NOT_MADE_AGAIN);
+                }
+                let stage = if self.finalized.is_some() {
+                    wipe::Stage::B
+                } else {
+                    wipe::Stage::A
+                };
+                self.report = Some(Report::R2Stop(stage, wipe::device_end04()));
                 self.ended = Some(mr_cli::exit_codes::INVALID);
                 return Err(Stop);
             }
@@ -2238,6 +2293,11 @@ impl Session<'_, '_> {
                 break a;
             }
             self.say(ST_PP_04);
+        };
+        // Once the wallet is made, another passphrase is asked about as every changed answer is.
+        let pass = match self.kept_pass.get(&row).cloned() {
+            Some(old) if self.finalized.is_some() && *old != *pass && !self.confirm(row)? => old,
+            _ => pass,
         };
         self.kept_pass.insert(row, pass.clone());
         self.answered();
@@ -2897,17 +2957,40 @@ impl Session<'_, '_> {
             );
         }
         let Some(r) = self.ram.take() else {
-            return code;
+            return wipe::wiped_code(code, self.wipe_failed);
         };
         let mut texts: Vec<String> = Vec::new();
-        let code = r.wipe(code, &mut |t| texts.push(t.to_owned()));
+        let end = r.wipe(code, &mut |t| texts.push(t.to_owned()));
+        self.wipe_failed |= end != code;
+        let code = end;
         for t in texts {
             self.ui.say_final(&t);
+            self.wipe_warned.push(t);
         }
         if !self.ui.is_tui() {
             wipe::wipe_texts_shown();
         }
         code
+    }
+
+    /// Wipes every secret of the sitting before the wallet is delivered: from here on only public
+    /// values are used, and no seed can be shown or changed any more.
+    fn wipe_before_delivery(&mut self) {
+        self.wipe_ram(0);
+        self.made.clear();
+        self.brought.clear();
+        self.last_rolls = None;
+        self.used_draws.clear();
+        self.pw_words = None;
+        self.pw_key = None;
+        self.pw_drawn = None;
+        self.kept_bits.clear();
+        self.kept_pass.clear();
+        self.kept_hot = None;
+        self.steps.close();
+        self.sync_steps();
+        self.ui.forget_screen();
+        self.ui.screen();
     }
 
     /// ST-HARD-07 (E-OS-1.8), by mode and whether the hand-back is written.
@@ -3167,7 +3250,7 @@ impl Session<'_, '_> {
                 number: root.number,
                 children: Vec::new(),
             },
-            asks: true,
+            asks: !self.moh(),
             rolls,
         })
     }
@@ -3967,7 +4050,10 @@ impl Session<'_, '_> {
                 let blabel = format!("brought {person}");
                 self.hint(crate::practice_ui::Hint::Fp { label: &blabel });
                 if !self.ask_yn(&q)? {
-                    self.kept_pass.remove(&crate::steps::Id::BPass(key_ix));
+                    if self.finalized.is_none() {
+                        // Kept once the wallet is made: another one is then asked about.
+                        self.kept_pass.remove(&crate::steps::Id::BPass(key_ix));
+                    }
                     self.at(crate::steps::Id::BWords(key_ix));
                     (letter, entropy) = self.read_brought(key_ix)?;
                     continue;
@@ -4029,9 +4115,13 @@ impl Session<'_, '_> {
 
     /// The draws of `kind` typed as `input` for `owner` (`root 1`, `seed C`
     /// or `the plates password`), kept for the rest of the sitting; refused
-    /// when they repeat another owner's (ST-D-19, E-SIT-88).
+    /// when they repeat another owner's (ST-D-19, E-SIT-88) or a practice's
+    /// (ST-D-20, E-SIT-93).
     fn take_draws(&mut self, owner: &str, kind: DrawKind, input: &str) -> Result<(), Refusal> {
         let new = draws::symbols(kind, input);
+        if !self.is_practice() && crate::practice::values::practised(kind, &new) {
+            return Err(Refusal::Practice);
+        }
         for u in &self.used_draws {
             if u.owner != owner && u.kind == kind {
                 if let Some(n) = draws::repeats(kind, &u.symbols, &new) {
@@ -4230,8 +4320,11 @@ impl Session<'_, '_> {
                         } else {
                             self.ui.named(name, prompt);
                         }
-                    } else {
+                    } else if self.ui.is_tui() {
+                        // The name stands in the title; `named` would clear ST-PP-04.
                         self.say(prompt);
+                    } else {
+                        self.ui.named(name, prompt);
                     }
                     let l = match kind {
                         PassKind::Root(n) => format!("root {n}"),
@@ -4379,7 +4472,7 @@ impl Session<'_, '_> {
             fingerprint,
             records,
             kind: Kind::Own,
-            asks: true,
+            asks: !self.moh() || self.moh_switch(letter),
             rolls: None,
         }
     }

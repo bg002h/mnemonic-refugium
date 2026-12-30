@@ -799,3 +799,51 @@ fn ms_verify_hot_brought_parent_by_seat() {
         "it records parent seed C, and the plan's parent is the brought key of dave (cosigner)",
     );
 }
+
+/// E-SIT-95: `verify` names the line and the field of a bad file, never what stands in it.
+#[test]
+fn ms_verify_prints_no_value_of_a_bad_file() {
+    let s = c_session();
+    let text = std::fs::read_to_string(plan_c()).unwrap();
+    let person = text
+        .lines()
+        .position(|l| l.starts_with("person "))
+        .expect("a person line");
+    for (bad, why) in [
+        ("person SECRET,word", "person: person is a name"),
+        ("SECRET,word", "unknown line"),
+    ] {
+        let mut lines: Vec<&str> = text.lines().collect();
+        lines[person] = bad;
+        let plan = s.rt.0.join("bad-plan");
+        std::fs::write(&plan, lines.join("\n") + "\n").unwrap();
+        let v = verify(&s.rt.0, &plan, &s.hb, &[], "");
+        assert_ne!(v.code, 0, "{v:?}");
+        let want = format!("line {}: {why}", person + 1);
+        assert!(v.err.contains(&want), "{want}: {v:?}");
+        assert!(!v.err.contains("SECRET"), "{v:?}");
+    }
+}
+
+const ST_V_12: &str = "warning: this hand-back is of a practice: its seeds are published, so anyone can have them. A plate that matches here is no backup of a real wallet";
+
+/// E-SIT-96: the hand-back of a practice is said to be one, before the plate is asked for; the
+/// check goes on.
+#[test]
+fn ms_verify_names_a_practice_hand_back() {
+    let s = c_session();
+    let stdin = script(&[&common::c_words(), "", ""]);
+    let plain = verify(&s.rt.0, &plan_c(), &s.hb, &[], &stdin);
+    assert_eq!(plain.code, 0, "{plain:?}");
+    assert!(!plain.err.contains("practice"), "{plain:?}");
+    let mut h = hand_back(&s.hb);
+    h.practice = true;
+    std::fs::write(&s.hb, handback::write(&h)).unwrap();
+    let v = verify(&s.rt.0, &plan_c(), &s.hb, &[], &stdin);
+    assert_eq!(v.code, 0, "{v:?}");
+    let lines = v.err_lines();
+    assert_eq!(lines.iter().filter(|l| *l == ST_V_12).count(), 1, "{v:?}");
+    let want: Vec<String> = [ST_V_12, ST_V_01].map(str::to_owned).to_vec();
+    assert_eq!(common::in_order(&lines, &want), Ok(()), "{v:?}");
+    assert_eq!(v.out, plain.out);
+}

@@ -409,9 +409,9 @@ fn fj3_at47_root_line_runs() {
 #[test]
 fn fj3_at47_part1b_without_root() {
     // TRACE: RN, `@0 --root-letters B,D --held @0` (no `root`): <R> = @0,
-    // letter A, no root line; the command holds `--root-letters B,D`; run
-    // with KEY = A0r1, WORD1 = A1 and "…" = `--keys @1=FX1.D1r0 --role
-    // alice=creator:A --role bob=heir:D --no-other-cards-on-these-paths
+    // letter C (the root has letter A), no root line; the command holds `--root-letters B,D`; run
+    // with KEY = C0r1, WORD1 = C1 and "…" = `--keys @1=FX1.D1r0 --role
+    // alice=creator:C --role bob=heir:D --no-other-cards-on-these-paths
     // --height H --time T`: exit 0 and stdout holds AT28 (the kept
     // root-made seat @1). No line 10 (the run was given `--root-letters`).
     let rn = rn();
@@ -421,9 +421,9 @@ fn fj3_at47_part1b_without_root() {
         &o,
         &[
             S_SIBLING_HINT_LIT.to_owned(),
-            s_seat_line(0, 'A', "abandon", "avocado"),
+            s_seat_line(0, 'C', "cactus", "copper"),
             S_LOAD_LIT.to_owned(),
-            s_export(0, 'A', "m/270028'/1'/32'"),
+            s_export(0, 'C', "m/270028'/1'/32'"),
             format!(
                 "{S_RUN_KEYS_LIT}`mr create --supersedes {} --no-other-addenda --network testnet --root-letters B,D --replace @0 --keys @0=KEY --word1 @0=WORD1 …`{S_CONSENT_LIT}",
                 printed_value(&rn)
@@ -435,10 +435,10 @@ fn fj3_at47_part1b_without_root() {
     let pre = vec!["--keys".to_owned(), fxkey(FX_1, 'D', 1, 0)];
     let filled = s_fill(
         &s_command(&o),
-        &[(0, arec(0, 1))],
-        &[(0, aword1(0))],
+        &[(0, rec('C', 0, 1))],
+        &[(0, word1('C', 0))],
         "",
-        &s_rest(&pre, &["alice=creator:A", "bob=heir:D"], &[]),
+        &s_rest(&pre, &["alice=creator:C", "bob=heir:D"], &[]),
     );
     let ran = s_run(&filled, DEVICE);
     let made = made_from(&filled, &ran);
@@ -762,9 +762,9 @@ fn fj3_at47_root_line_conditions() {
         &o,
         &[
             S_SIBLING_HINT_LIT.to_owned(),
-            s_seat_line(0, 'A', "abandon", "avocado"),
+            s_seat_line(0, 'C', "cactus", "copper"),
             S_LOAD_LIT.to_owned(),
-            s_export(0, 'A', "m/270028'/1'/32'"),
+            s_export(0, 'C', "m/270028'/1'/32'"),
             format!(
                 "{S_RUN_KEYS_LIT}`mr create --supersedes {} --no-other-addenda --network testnet --root-letters B,D --replace @0 --keys @0=KEY --word1 @0=WORD1 …`{S_CONSENT_LIT}",
                 printed_value(&rn)
@@ -802,8 +802,8 @@ fn fj3_at47_root_line_conditions() {
     exit(&o, 0);
     let b = s_w14_after_next(&o);
     assert_eq!(b[0], S_SIBLING_HINT_LIT, "line 2a first");
-    assert_eq!(b[1], s_seat_line(0, 'A', "abandon", "avocado"));
-    assert_eq!(b[2], s_seat_line(1, 'C', "cactus", "copper"));
+    assert_eq!(b[1], s_seat_line(0, 'C', "cactus", "copper"));
+    assert_eq!(b[2], s_seat_line(1, 'E', "divorce", "exit"));
     lacks(&out(&o), "Or, to give seats ");
     // All three conditions with a kept seat: RN with its first addendum
     // (new seats @2 … @5, letters C, E, F and G), `root --root-letters B,D

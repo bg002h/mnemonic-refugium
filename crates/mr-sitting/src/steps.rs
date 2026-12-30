@@ -62,6 +62,8 @@ pub struct Steps {
     erase: bool,
     /// K7.6: a going back is pending, so Enter on `Steel plates` drops it.
     pending: bool,
+    /// The seeds are wiped: every row but the current one is locked for good.
+    closed: bool,
 }
 
 fn row(id: Id, label: String, sub: bool) -> Row {
@@ -87,6 +89,7 @@ impl Steps {
             locked: false,
             erase: false,
             pending: false,
+            closed: false,
         };
         s.build(plan, ram);
         s
@@ -382,6 +385,11 @@ impl Steps {
         self.stale(Id::SteelPlates);
     }
 
+    /// The seeds are wiped: nothing goes back any more.
+    pub fn close(&mut self) {
+        self.closed = true;
+    }
+
     /// The rows with their marks (ST-T-22) and where Enter on each goes.
     pub fn marks(&self) -> Vec<StepRow> {
         let wallet = self.pos(Id::Wallet).unwrap_or(0);
@@ -389,7 +397,8 @@ impl Steps {
             .map(|i| {
                 let r = &self.rows[i];
                 let subs = self.subs(i);
-                let locked = self.locked && i < wallet;
+                let shut = self.closed && self.cur != Some(i);
+                let locked = shut || (self.locked && i < wallet);
                 let mark = if locked {
                     '='
                 } else if subs.is_empty() {
@@ -421,6 +430,7 @@ impl Steps {
                     go: if locked { None } else { self.target_of(i) },
                     cur: self.cur == Some(i),
                     locked,
+                    shut,
                     erase: self.erase && !matches!(r.id, Id::PlatesPw | Id::SteelPlates | Id::End),
                     drops: self.pending && r.id == Id::SteelPlates,
                 }

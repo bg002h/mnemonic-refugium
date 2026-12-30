@@ -106,11 +106,9 @@ impl Slot<'_> {
                 .map_err(|_| INVALID)?
                 .words_text()
         } else {
-            if !parent.root()
-                || self.letter == 'A'
-                || self.asks_passphrase
-                    != crate::steps::grown_asks(self.role, self.person, parent.person)
-            {
+            // Whether the seed has a passphrase of its own is not judged here: each route has its
+            // own rule for it, and the fingerprint, made with the passphrase typed, proves it.
+            if !parent.root() || self.letter == 'A' {
                 return Err(INVALID.into());
             }
             let root = Zeroizing::new(<[u8; 32]>::try_from(parent_entropy).map_err(|_| INVALID)?);

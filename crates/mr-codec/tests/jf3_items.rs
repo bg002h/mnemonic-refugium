@@ -167,12 +167,13 @@ fn jf3_3_spend_recipe_destination_texts() {
         // The rest of step (3) (errata E52 nits A+B) is unchanged; since spec
         // PR 27 (§9 Q42, "Lead with sendall") the `walletcreatefundedpsbt`
         // alternative follows it and ends the step.
-        assert!(
-            s.contains(
-                "without `inputs`, `sendall` sweeps every UTXO of the wallet, other members' too. Or build the spend by hand with `walletcreatefundedpsbt`"
-            ),
-            "{s}"
-        );
+        // Errata E186's two sentences on the second command stand between.
+        for part in [
+            "without `inputs`, `sendall` sweeps every UTXO of the wallet, other members' too. Each path has two commands",
+            "as a second output. Or build the spend by hand with `walletcreatefundedpsbt`",
+        ] {
+            assert!(s.contains(part), "{s}");
+        }
         assert!(s.ends_with("which fails every after() path):"), "{s}");
     }
 }

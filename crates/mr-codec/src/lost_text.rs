@@ -176,6 +176,48 @@ pub fn retired_hot(
     )
 }
 
+/// §5f *The chain*: the live card is the card, and a retired card given has
+/// another seed at the seat. (It does not hold "is retired": that is
+/// [`retired_seat`]'s, the other direction.)
+pub fn older_seat(item: &str, i: u8, letter: char, old: char, old_d: &str) -> String {
+    format!(
+        "`{item}` names the seed that seat @{i} has now, {letter}.{}",
+        on_older_seat(i, old, old_d)
+    )
+}
+
+/// What [`older_seat`] ends with, and what follows [`no_such_seat`] when the
+/// card, which is not retired, does not have the seat at all.
+pub fn on_older_seat(i: u8, old: char, old_d: &str) -> String {
+    format!(
+        " On the replaced card {old_d} seat @{i} was {old}: if what you name is {old}'s, run this again with card {old_d} as the card and this one with `--card`"
+    )
+}
+
+/// What follows [`no_such_seat`] when an addendum given, not replaced, has
+/// the seat.
+pub fn on_addendum_seat(i: u8, letter: char, d: &str) -> String {
+    format!(
+        " On card {d}, an addendum given here, seat @{i} is {letter}: if what you name is {letter}'s, run this again with card {d} as the card and this one with `--card`"
+    )
+}
+
+/// The same for `hot`; `child` and `old_child` as "`<P>/<len>/<j>`".
+pub fn older_hot(child: &str, x: char, old_child: &str, old_x: char, old_d: &str) -> String {
+    format!(
+        "`hot` names the hot child that this set has now, {child} (letter {x}).{}",
+        on_older_hot("it", old_child, old_x, old_d)
+    )
+}
+
+/// What [`older_hot`] ends with (`what` "it"), and what follows [`AT79`] on
+/// a card that is not retired (`what` "the hot child").
+pub fn on_older_hot(what: &str, old_child: &str, old_x: char, old_d: &str) -> String {
+    format!(
+        " On the replaced card {old_d} {what} was {old_child} (letter {old_x}): if the device held {old_x}, run this again with card {old_d} as the card and this one with `--card`"
+    )
+}
+
 /// §5f step 7, first bullet (J3-OPEN Q6): an item that needs the base
 /// card of an addendum given without it.
 pub fn addendum_alone(item: &str, d: &str, parent_set_id: &str) -> String {
@@ -277,6 +319,9 @@ pub fn at87(letter: char, letters: &str) -> String {
 /// §5f *The triage*, item 2, AT36: the chain's room over the cards given
 /// is above 0.
 pub const AT36: &str = "this verdict covers only the cards given; this set may have addenda: give every card with `--card`";
+
+/// §5f *The triage*, item 2, after AT36: a `--sibling` card was given.
+pub const SIBLINGS_NOT_JUDGED: &str = "the `--sibling` cards are not judged: this run takes only their letters out of the free ones. If a seed or device that you name may also be on one of them, run `mr lost-or-stolen` again with that card as the card, and name the same things by that card's seats";
 
 /// §5f *The triage*, item 3, AT37: `seats` each held seat as `@<i>`,
 /// ascending, joined as a list.
@@ -429,6 +474,38 @@ pub fn listed_wallet(w: &crate::lost::ListedWallet) -> String {
             crate::header::letter_char(*letter)
         ),
         ListedWallet::Child(h) => format!("the hot wallet that is {}", child_of(h)),
+    }
+}
+
+/// §5d *The order of a successor*: a seed that the new card does not use any
+/// more, and the wallets of the replaced set's bundle list that it spends
+/// alone, joined as a list (a hot wallet that [`removed_child`] names is not
+/// among them).
+pub fn removed_seed(l: char, wallets: &str, several: bool) -> String {
+    let (its, they) = if several {
+        ("their", "they hold")
+    } else {
+        ("its", "it holds")
+    };
+    format!(
+        "this card does not use seed {l} any more, and whoever has it spends {wallets} with no other key. None of the numbered steps that this run prints moves {its} coins. If seed {l} was stolen, or someone else may know it, move them now, to an address that seed {l} does not sign for. If not, keep a plate that gives seed {l} back (its ms1 plate, or its root's) as long as {they} coins"
+    )
+}
+
+/// The same for a hot child of the replaced card, or of an older one, that is
+/// not on the new card: `wallet` from [`listed_wallet`]; `parent_gone`: the new card does
+/// not use the child's parent seed any more, whose holder spends it too.
+pub fn removed_child(h: &crate::seating::HotEntry, wallet: &str, parent_gone: bool) -> String {
+    let (child, p) = (child_of(h), crate::header::letter_char(h.parent));
+    let steps = "None of the numbered steps that this run prints moves its coins.";
+    if parent_gone {
+        format!(
+            "{child} is not this card's hot child any more, and this card does not use seed {p} any more: whoever has the old device, or seed {p}, spends {wallet} with no other key. {steps} If that device was stolen or lost, or if seed {p} was stolen or someone else may know it, move them now, to an address that neither of them signs for. If not, keep the device, or a plate that gives seed {p} back (its ms1 plate, or its root's), as long as it holds coins"
+        )
+    } else {
+        format!(
+            "{child} is not this card's hot child any more, and whoever has the old device spends {wallet} with no other key. {steps} If that device was stolen or lost, move them now, to an address that it does not sign for. If not, keep it, or a plate that gives seed {p} back, as long as it holds coins"
+        )
     }
 }
 
@@ -1306,6 +1383,22 @@ pub const E_AND_S: &str = "E and S: the epoch and slot of a member that holds fu
 /// §5f *Kit notes*, AT72: in each kit whose role is `creator`, on a card
 /// whose kit notes print AT53.
 pub const AT72: &str = "Yearly: run `mr export` with every card of this set, retired ones included, run its scans, and move any late deposit to the live card";
+
+/// The creator's yearly move (spec §5f *Kit notes*): a fixed line on paper,
+/// no reminder. `net` is the card's network, `shapes` how many shapes it has.
+pub fn yearly_move(net: crate::Network, shapes: usize) -> String {
+    let (shape, each) = if shapes > 1 {
+        (
+            " --shape K",
+            format!("once for each shape K from 0 to {} ", shapes - 1),
+        )
+    } else {
+        ("", String::new())
+    };
+    format!(
+        "Yearly: move your coins before an heir or a co-signer can spend them without you; `mr` does not remind you. Run `mr current MR1_CARD{shape} --network {net} --height H --time T --lead 2y` {each}with this card, until a successor card replaces it (an addendum does not: its own kit notes have this line where it needs one); H and T are the tip's `blocks` and `mediantime` from `bitcoin-cli getblockchaininfo`. Send every coin of this card at an older epoch than the one it names to a new address of that epoch (`mr address`). Where it says that a path opens so many blocks or days after each deposit, send each coin to a new address before half of that time has passed"
+    )
+}
 
 /// §5f *Kit notes*, AT52: in each kit whose role is `cosigner`; `creator`
 /// the first `creator` role's name, `heirs` each `heir` role's name in

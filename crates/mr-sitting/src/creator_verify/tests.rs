@@ -14,6 +14,12 @@ fn origin(seed: &Seed, path: &str) -> String {
 }
 
 pub(crate) fn fixture() -> (Value, Vec<String>) {
+    fixture_with("alice", false, "")
+}
+
+/// [`fixture`] with the grown seed B given to `person`, its recorded `asks_passphrase` and the
+/// passphrase it was made with.
+pub(crate) fn fixture_with(person: &str, asks: bool, own: &str) -> (Value, Vec<String>) {
     use mr_codec::api::{CreateRequest, ScriptedIo, create};
     let network = Network::Signet;
     let mut root = [0; 32];
@@ -26,7 +32,7 @@ pub(crate) fn fixture() -> (Value, Vec<String>) {
     .unwrap();
     let grown = mr_codec::root::words_entropy(&link.words).unwrap();
     let independent = [0x21; 32];
-    let key_b = Seed::from_entropy(SeedLanguage::English, &grown, "").unwrap();
+    let key_b = Seed::from_entropy(SeedLanguage::English, &grown, own).unwrap();
     let key_c = Seed::from_entropy(SeedLanguage::English, &independent, KEY_PASS).unwrap();
     let (index, phone) = (0..=15)
         .map(|i| (i, key_c.bip85_child(ChildLength::Words12, i).unwrap()))
@@ -65,7 +71,7 @@ pub(crate) fn fixture() -> (Value, Vec<String>) {
         "scope":"creator","network":"signet","plan_id":"abcdef01","public_records":public,
         "seeds":[
             {"slot":"root 1","letter":"A","person":"owner","role":"creator","words":24,"parent":null,"index":null,"asks_passphrase":true,"fingerprint":null,"ms1_sha256":ids[0],"records":[],"hot_keys":[]},
-            {"slot":"key B","letter":"B","person":"alice","role":"creator","words":24,"parent":"root 1","index":link.index,"asks_passphrase":false,"fingerprint":key_b.master_fingerprint().to_string(),"ms1_sha256":ids[1],"records":[records[0]],"hot_keys":[]},
+            {"slot":"key B","letter":"B","person":person,"role":"creator","words":24,"parent":"root 1","index":link.index,"asks_passphrase":asks,"fingerprint":key_b.master_fingerprint().to_string(),"ms1_sha256":ids[1],"records":[records[0]],"hot_keys":[]},
             {"slot":"key C","letter":"C","person":"bob","role":"cosigner","words":24,"parent":null,"index":null,"asks_passphrase":true,"fingerprint":key_c.master_fingerprint().to_string(),"ms1_sha256":ids[2],"records":[records[1]],"hot_keys":[]},
             {"slot":"hot","letter":char::from(b'A'+phone.letter()),"person":"bob","role":"","words":12,"parent":"key C","index":index,"asks_passphrase":false,"fingerprint":phone.master_fingerprint().to_string(),"ms1_sha256":ids[3],"records":[],"hot_keys":hot},
         ]
@@ -224,4 +230,72 @@ fn external_signer_requires_declared_distinct_seat_and_all_local_seeds() {
     verify(&manifest, &sheet, typed).unwrap();
     manifest["external_seats"] = json!([1]);
     assert!(verify(&manifest, &sheet, typed).is_err());
+}
+
+/// The packet of `manifest` and `seeds` as one photo.
+fn sheet_photo(manifest: &Value, seeds: &[String]) -> Sheet {
+    let json = manifest.to_string();
+    let digest = sha256_hex(json.as_bytes());
+    let chunks: Vec<_> = json.as_bytes().chunks(512).collect();
+    let mut records: Vec<_> = chunks
+        .iter()
+        .enumerate()
+        .map(|(i, chunk)| {
+            format!(
+                "refugium-sheet-v1 {digest} {}/{}\n{}",
+                i + 1,
+                chunks.len(),
+                std::str::from_utf8(chunk).unwrap()
+            )
+        })
+        .collect();
+    records.extend(seeds.iter().cloned());
+    photo(&records, None)
+}
+
+/// E-SIT-96: the reader takes a grown seed whatever the route's rule for its passphrase was; the
+/// fingerprint, made with the passphrase typed, decides.
+#[test]
+fn ms_sheet_grown_passphrase_any_setting() {
+    for (person, asks, own) in [
+        ("owner", false, ""),
+        ("owner", true, "own words"),
+        ("owner", true, ""),
+        ("alice", true, "own words"),
+        ("alice", true, ""),
+        ("alice", false, ""),
+    ] {
+        let (manifest, seeds) = fixture_with(person, asks, own);
+        let frame = sheet_photo(&manifest, &seeds);
+        let recovered: Value = serde_json::from_str(&frame.creator_manifest().unwrap()).unwrap();
+        let mut asked = Vec::new();
+        let r = verify(&recovered, &frame, |label| {
+            asked.push(label.to_owned());
+            if label == "key B" {
+                Ok(Zeroizing::new(own.to_owned()))
+            } else {
+                typed(label)
+            }
+        });
+        assert_eq!(r, Ok(()), "{person} {asks} {own:?}");
+        assert_eq!(asked.iter().any(|l| l == "key B"), asks, "{asked:?}");
+    }
+}
+
+/// E-SIT-96: another passphrase than the seed's own is refused by the fingerprint.
+#[test]
+fn ms_sheet_wrong_grown_passphrase_refused() {
+    let (manifest, seeds) = fixture_with("owner", true, "own words");
+    let sheet = crate::sheet::scanner_batch(&seeds.join("\n")).unwrap();
+    let r = verify(&manifest, &sheet, |label| {
+        if label == "key B" {
+            Ok(Zeroizing::new("other".to_owned()))
+        } else {
+            typed(label)
+        }
+    });
+    assert_eq!(
+        r,
+        Err("The recovered seed and passphrase did not reproduce key B.".to_owned())
+    );
 }

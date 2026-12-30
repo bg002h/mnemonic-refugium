@@ -81,10 +81,35 @@ fn plan_cards(plan: &str) -> Vec<usize> {
 const STEEL_UNREAD: &str = "the ms1 string does not read as a 12- or 24-word seed: a character is mistyped or mis-cut, or this is no plate of this sitting";
 
 /// E-SIT-87: what to do with the plates cut before the one of `label` that was checked.
-fn destroy_others(label: &str) -> String {
+pub(super) fn destroy_others(label: &str) -> String {
     format!(
         "Keep the plate you just typed: {label} is checked. Now destroy every other steel plate cut for it in this sitting (grind or cut through every character), and no plate of another seed or another sitting."
     )
+}
+
+/// E-SIT-96: the same where the holder may have cut a second plate before the read-back.
+pub(super) fn destroy_spares(label: &str) -> String {
+    format!(
+        "If more than one steel plate was cut for {label} in this sitting, keep the one you just typed and destroy the others (grind or cut through every character). Destroy no plate of another seed or another sitting."
+    )
+}
+
+/// E-SIT-96: what of a paper the read-back read (`qr`: a CompactSeedQR), and what to trust.
+fn one_form_line(typed: &str, n: usize, qr: bool) -> String {
+    let bare: Zeroizing<String> = Zeroizing::new(typed.split_whitespace().collect());
+    if qr {
+        format!(
+            "This read a CompactSeedQR. The {n} words and the ms1 string on the same paper were not read: if they ever fail, use the code."
+        )
+    } else if mr_codec::seeds::is_ms1(&bare) {
+        format!(
+            "This read its ms1 string. Its {n} words on the same paper, if you wrote them too, were not read: if they ever fail, use the ms1 string."
+        )
+    } else {
+        format!(
+            "This read its {n} words. Its ms1 string on the same paper, if you wrote it too, was not read: if it ever fails, use the words."
+        )
+    }
 }
 
 /// What was typed or scanned from a steel plate, in small letters, its spaces and line ends dropped: the plate's ms1
@@ -557,6 +582,7 @@ impl Session<'_, '_> {
                 self.plate_seed_form(i, steel);
                 // The steel holds the ms1 string alone (E-SIT-87): no CompactSeedQR is read there.
                 let typed = self.read_block_with(!steel)?;
+                let qr = self.qr_read;
                 let want = self.made[self.plates[i].key].entropy.len();
                 let n_words = if want == 16 { 12 } else { 24 };
                 let read = if steel {
@@ -600,23 +626,24 @@ impl Session<'_, '_> {
                 let scripted = matches!(outcome, Outcome::KeysDiffer(_));
                 match outcome {
                     Outcome::Matches if steel && self.offline.as_ref().is_some_and(|o| o.moh()) => {
-                        // B9c: every steel read-back match names what was checked.
+                        // B9c: every steel read-back match names what was checked, and what to do
+                        // with a plate cut before it.
                         self.plates[i].state = State::Checked;
-                        self.moh_b9c(i, super::moh_backups::Medium::Steel)?;
-                        if cut_again {
-                            self.say(&destroy_others(&label));
-                            self.hold()?;
-                        }
+                        self.moh_b9c(i, super::moh_backups::Medium::Steel { again: cut_again })?;
                         return Ok(Copy::Made);
                     }
                     Outcome::Matches => {
                         if steel {
                             self.say(&format!("{label} on steel is checked: it matches"));
-                            if cut_again {
-                                self.say(&destroy_others(&label));
-                            }
+                            self.say(&if cut_again {
+                                destroy_others(&label)
+                            } else {
+                                destroy_spares(&label)
+                            });
                         } else {
                             self.say(&format!("{label} is checked: it matches"));
+                            let read = one_form_line(&typed, n, qr);
+                            self.say(&read);
                         }
                         self.plates[i].state = State::Checked;
                         self.hold()?;

@@ -759,12 +759,12 @@ fn steel_run_p(
             .into_os_string(),
         envs,
     )));
-    let flips = "THHTHHHTHTHTHTHTTTHTTHTTTTTHTHTTTHTHTTHHTTHHTHHTHHTTHHTTTHHTTTTHHT";
+    let flips = "HTTHTTTHTHTHTHTHHHTHHTHHHHHTHTHHHTHTHHTTHHTTHTTHTTHHTTHHHTTHHHHTTH";
     let mut answers: Vec<String> = vec![form[0].into()];
     if form[0] == "both" {
         answers.extend(paper_secret(0x22));
     }
-    answers.extend(["", "3", flips, "", "", "huge holiday", ""].map(String::from));
+    answers.extend(["", "3", flips, "", "", "mule song", ""].map(String::from));
     answers.extend(extra.iter().map(|x| (*x).to_owned()));
     if then == "f" {
         answers.push("f".into());
@@ -981,10 +981,10 @@ fn ms_r2_steel_two_payloads() {
     let fills: Vec<u8> = (0..17u8)
         .map(|i| if i < 15 { (i << 4) | 5 } else { 0xE0 + i })
         .collect();
-    let flips = "THHTHHHTHTHTHTHTTTHTTHTTTTTHTHTTTHTHTTHHTTHHTHHTHHTTHHTTTHHTTTTHHT";
+    let flips = "HTTHTTTHTHTHTHTHHHTHHTHHHHHTHTHHHTHTHHTTHHTTHTTHTTHHTTHHHTTHHHHTTH";
     let mut answers: Vec<String> = vec![String::new(), String::new()];
     answers.extend(fills.iter().map(|_| "steel".to_owned()));
-    answers.extend(["", "3", flips, "", "", "huge holiday", ""].map(String::from));
+    answers.extend(["", "3", flips, "", "", "mule song", ""].map(String::from));
     // E-SIT-83: a steel title is 14 to 18 characters, so payload 1 holds 11 plates (seeds A to
     // K) and payload 2 the other 6 (seeds L to O, roots 1 and 2).
     for f in &fills[..11] {
@@ -1895,4 +1895,60 @@ fn recut_leaves_previous_paper_part_alone() {
     assert_eq!(times(&said, CARD_AGAIN), 0, "{said:#?}");
     assert_eq!(copies, [["steel"], ["paper"], ["steel"]], "{said:#?}");
     assert!(ok, "{said:#?}");
+}
+
+/// E-SIT-96: after a steel plate matches, a plate cut twice before the read-back is spoken of with
+/// "if"; after `e` the certain line stands there alone.
+#[test]
+fn ms_steel_match_names_spare_plates() {
+    let spare = "If more than one steel plate was cut for ";
+    let sure = "Keep the plate you just typed: ";
+    let said = steel_run(&["steel"], true, "").said;
+    assert_eq!(count(&said, spare), 1, "{said:#?}");
+    assert!(at(&said, "on steel is checked: it matches") < at(&said, spare));
+    assert_eq!(count(&said, sure), 0, "{said:#?}");
+    let said = steel_answers(&[&mis_cut(), "", "e", ""]).said;
+    assert_eq!(count(&said, sure), 1, "{said:#?}");
+    assert_eq!(count(&said, spare), 0, "{said:#?}");
+}
+
+/// E-SIT-96: the check of a paper copy names the form it read: the words, the ms1 string or a scanned
+/// CompactSeedQR.
+#[test]
+fn ms_paper_check_names_the_form() {
+    let run = |typed: &str| {
+        let mut ui = say(&["", "", "", "", "y", typed, "", ""]);
+        let mut s = session(&mut ui, &[("Bob", "cosigner")]);
+        s.made = vec![seed(&s, 'C', 0x22)];
+        let _ = s.backups_r2(inventory(vec![item("Bob", "Seed C", "seed C")]));
+        drop(s);
+        assert_eq!(count(&ui.0, "is checked: it matches"), 1, "{:#?}", ui.0);
+        ui.0
+    };
+    let ms1_line = "This read its ms1 string. Its 24 words on the same paper, if you wrote them too, were not read: if they ever fail, use the ms1 string.";
+    let words_line = "This read its 24 words. Its ms1 string on the same paper, if you wrote it too, was not read: if it ever fails, use the words.";
+    let spaced: String = ms1(0x22)
+        .chars()
+        .enumerate()
+        .flat_map(|(i, c)| [' ', c].into_iter().skip(usize::from(i % 4 != 0)))
+        .collect();
+    let qr_line = "This read a CompactSeedQR. The 24 words and the ms1 string on the same paper were not read: if they ever fail, use the code.";
+    for (typed, ms1s, words) in [
+        (ms1(0x22), 1, 0),
+        (spaced.trim().to_uppercase(), 1, 0),
+        (words_of(0x22), 0, 1),
+        ("22".repeat(32), 0, 0),
+    ] {
+        let said = run(&typed);
+        assert_eq!(count(&said, ms1_line), ms1s, "{typed}: {said:#?}");
+        assert_eq!(count(&said, words_line), words, "{typed}: {said:#?}");
+        assert_eq!(
+            count(&said, qr_line),
+            1 - ms1s - words,
+            "{typed}: {said:#?}"
+        );
+    }
+    // A steel plate holds one form.
+    let said = steel_run(&["steel"], true, "").said;
+    assert_eq!(count(&said, "This read its"), 0, "{said:#?}");
 }

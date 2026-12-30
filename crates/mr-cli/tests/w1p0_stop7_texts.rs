@@ -312,7 +312,7 @@ fn ms_stop7_successor_line_text() {
     let a = crate::w14s1_common::with_root_letters(&rjs_args(&rj, &[]), &["1:B,C,D,G,H", "2:E,F"]);
     let rjs = create_in(&a, "");
     let notes = without_refuges(&rjs.notes("alice"));
-    let last = notes[notes.len() - 3].clone();
+    let last = notes[notes.len() - 4].clone();
     let cmds = [
         k_root_command(1, "C,D,G,H", "MR1_CARD"),
         k_root_command(2, "E,F", "MR1_CARD"),

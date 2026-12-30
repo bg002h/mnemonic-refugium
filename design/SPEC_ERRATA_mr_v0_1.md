@@ -16476,6 +16476,109 @@ No rule of §2 changes: a run without such a plate is still refused.
 
 §7a *Sweep on stock Core*, §9 Q42. `mr` printed `sendall` for every path. Core knows only the key path's size of a taproot input that it watches, and `sendall` takes no weight, so a sweep by a script path paid less than the FEE_RATE typed (39 to 79 percent of it in trials), and could wait for a long time in a busy mempool. For a `tr()` script path `mr member --for-spend` now prints `walletcreatefundedpsbt` with each input's weight, one output and no change; the fee rate is then the one typed. The holder also types TOTAL, the sum of the coins: Core refuses one that is too high, and one that is too low sends the rest to DESTINATION too. To raise the fee of a script path's sweep the same command is run again with a higher rate, not `psbtbumpfee`. The key path keeps `sendall`, which cannot be run again, so step (3) prints a `walletcreatefundedpsbt` command without a weight for it. Every other script type keeps its text and commands. Tried on Bitcoin Core 31.0 and 32.1.
 
+## E168 (erratum): a successor's `create` names a carried shape that the old cards let you use further ahead
+
+§5d *Reports*. An addendum with a shorter epoch lets `mr address` give addresses of its set's other shapes at later epochs. A carry-over successor that takes such a shape, read alone, is scanned by its own epochs only. `create` now warns, once for each such shape, with the last epoch of both, and says how a second `mr export` run with `--epochs 0..<old>` finds the rest beside the usual run.
+
+## E169 (erratum): `current` and `member --for-spend` on a replaced card send to its successor
+
+§5d, the `current` item, §7a *Migrate on spend*. Given the card that replaced it, `current` prints for a replaced card, in place of the line on where its funds migrate, where to send them: an address of the successor. `member --for-spend` prints the same in place of "migrate on spend", but for an heir who spends after the owner. A routine migration inside the old set while some kit lacks the new card is a run without the successor, and the texts say so. `SlotResult::Epoch` of the library holds the new line in `migration`, and its `migrating` is empty there.
+
+## E170 (erratum): the guardrails of every shape in one refusal
+
+§6 *Per shape*. On a card of two or more shapes `create` checks every shape before it refuses. The refusals that a flag overrides are one refusal, exit 8, each line with its shape, "why: " and "override: " once for each guardrail; a warning names its shape, unless it reads the same for every shape; a consent that some shape needs is no longer said to change nothing. A one-shape card prints as before.
+
+## E171 (erratum): no key for a seat that an addendum does not use
+
+§4, the role table. An addendum can leave seats of its set unused, and `create` asks for no key there. The row of such a seat reads "key left out", and the `--keys` line to use from then on leaves the seat out, so that `mr verify` takes the line as printed.
+
+## E172 (erratum): one key at two seats is no wallet of the card
+
+§4 *Bindings*. Where several seats share an origin path, a plate with another seat's number, or a plate that the rule puts at a seat by its path alone, could give one key to two seats. `member --for-spend` refuses such a seating, exit 2, with the ways on; `export` leaves it out with a note, goes on with the others, and refuses when none is left. A seat whose key the card itself holds twice is left to the card.
+
+## E173 (erratum): `lost-or-stolen` names what an older card had at a seat, and says what it does not judge
+
+§5f *The chain*, *The triage*, `--sibling`. A seat number names another seed on a replaced card. The verb said so when the replaced card was given first; now it says so too when the live card is first, with the card to give first for the older seed, and for `hot` alike. Where the live card has no such seat, or no hot seat any more, the item is refused as before, and the refusal now goes on with the given addendum that has the seat, and with each older card that had it. A `--sibling` card is read for its letters only: the triage now says that it is not judged, and to run again with it as the card.
+
+## E174 (erratum): what a replaced seed still spends alone
+
+§5c kit notes, §5d. A successor takes over the bundle list, and with it the single-sig accounts of a seed that the new card does not use any more; and a hot wallet that the new card does not list any more keeps its coins. `create --supersedes` now warns before the order of a successor, for each such seed and for a hot child that is replaced or left out, that these coins move by no step of that order, and what to do. The hot wallet has a warning of its own, which names the device and, where the parent seed is gone too, that seed: either spends it alone. A seed that only an addendum of the old set had counts too, and so does a hot child that an earlier successor replaced: it is named when its parent seed goes, since until then a plate of that seed could stay. The kit notes no longer advise to add that seed's plate to a kit: they say that the account is the old seed's alone, and for a hot wallet that stays on the list, the seed's or the hot device's.
+
+## E175 (erratum): `create` takes the older plates of the seats that stay
+
+§2 *ties*, §5f AT47, §7 kit notes. E153 refuses plates that name other wallets and none the one that the keys make. The wallet that a run of `create` makes, an addendum's or that of a successor's shape with a replaced seat, is on no older plate; nor does a plate older than a card given name a wallet that this card made in the same way, as after a second replacement. Where the plates that name a wallet are of seats that stay, they are taken, with a note, when every seat that the new card uses has a declared fingerprint: the new card declares it, and at a seat that stays a card given declares the same. One rule holds for each kind of seat, in the plates' shape or in another, and the re-mint note goes by it too. The note says what the plates do not show: a run that makes a lost card again with a wrong key can meet it too, where a key of an older card is missing, so it asks for `mr verify` with the run's `--keys` line and with the `--digest` and each `--seat-check` value in the lost card's kit notes. The digest covers the fingerprints, the seat checks the keys. A kit that holds the seed of every seat that the card uses has no seat check in its notes: there the check takes these seeds, each with its passphrase if it has one; without its passphrase a seed also agrees with a key that was exported without it. A plate that names a wallet which no card given makes, nor can make at that plate's seat with a key that is missing, is refused, with a sentence on what it can mean: a card of the set that is not given, a later one among them, or a wrong key. Without one of these fingerprints the run is refused as before, the text says why `mr` cannot tell and names the same check, and `--accept-tie-mismatch` is the way on. The re-mint note of an addendum names that flag (E149) only where such a fingerprint is missing, and for a refusal only. The note speaks for its plates: the warning that a plate names another wallet does not come beside it. `verify` and the other verbs are unchanged. The successor command's note now says that a role takes the replaced seat's new letter.
+
+## E176 (erratum): slot 0 is held to the horizon like the other slots
+
+§5, §6 *Set end*. `create` and `upgrade` refuse a slot 0 whose last deadline lies before the tip plus the horizon, as they do for the slots of the table; `--accept-set-end` accepts it.
+
+## E177 (erratum): room on a card that keys some of its seats only
+
+§5d *Pubkeys*, §7 `upgrade`. A later card must write the key of every seat that it uses, and the older card must hold the same (chain-wide check 6). A card made by `upgrade` from an md1 with the keys of some seats only can therefore have no addendum on its other seats. `upgrade --room` now warns before the card is made, and `create --addendum-to` refuses such an addendum, exit 2, before a key or a seed is read, with the two ways on: other seats, or a room successor.
+
+## E178 (erratum): a card given whose older card is not given
+
+§7 *Siblings*. The collision test reads the cards given. A successor or an addendum given with `--sibling` or `--bundle-card` shows only its own keys, so `create` and `upgrade` now warn when the card that it replaced, or its set's first card, is not given.
+
+## E179 (erratum): `--epochs` over cards with and without epochs
+
+§7 `export`. A range that starts at 0 now runs over several cards of which some have no epoch axis: those are scanned at epoch 0, with a warning. A range that starts later is refused, and the refusal gives the range that runs.
+
+## E180 (erratum): five texts of `create`, `verify` and `lost-or-stolen`
+
+§3, §5d, §5f, §7. The line of a set id that matches names what a set id does not cover. A number in a `--shapes` file takes commas only between groups of three digits. The text on seats to number again names `--seat-map`. In a set whose run gives `--root-letters`, letter A, the root's own, is offered for a new seed only when no other letter is free. When the run's other new seeds take the last free letters, AT15 says so in place of an empty list.
+
+## E181 (erratum): one yearly line in the creator's kit (owner ruling 2026-12-29)
+
+§5f *Kit notes*, §16 item 1. The owner's ruling of 2026-11-05, "`mr` prints no reminder to move coins", stands but for one fixed line: the creator's kit notes now say to move the coins once a year, with the `mr current` command that names the epoch to move to. It stands on every card on which the creator has a seat and the others can together spend by a path that opens later, with epochs or without. `mr` still counts nothing and reminds nobody.
+
+## E182 (erratum): the wallets of later epochs without `mr`
+
+§5c, §7 `create` *Root mode: kits*. The sheet "Recovery without mr" brings back the words of the seeds. It now says that every epoch and slot of a card is a wallet of its own, so that an empty standard wallet does not show that the coins are gone. The creator's kit notes hold after it, per shape and distinct script, what makes these wallets in a program that takes descriptors: the script in the card's seats, the chain numbers and the steps of the locks. Where a lock does not move by the same step in every epoch, the line says that only `mr` gives them.
+
+## E183 (erratum): who can spend without the creator
+
+§5c *The refuges in the kit notes*. The alone-spend table says what each person can do alone or with others. Under it, a line now names the persons who can together spend a path without the creator.
+
+## E184 (erratum): `--hot-cold-seed` stays in the inputs without a hot child
+
+§7 re-mint lines, E128. The sheet of a kit without the hot child's parent seed gives inputs for a card of the same wallet with no hot child. It left out `--hot-cold-seed`, which an ordinary seed can need too, and the run was then refused.
+
+## E185 (erratum): an heir file says what it does not hold
+
+§7 `--heir-file`. The file holds the cards and epochs of its run. It now says so to its reader, with the way to a new file, and holds the lines that `export` prints on an empty scan.
+
+## E186 (erratum): a version 0 PSBT from Bitcoin Core 32
+
+§7a *Sweep on stock Core*, §9 Q42. Core 32 returns PSBTs of version 2, which some signers and programs refuse. No one command gives version 0 on Core 31 and 32 alike, so each path of step (3) now has two: the first is unchanged, and the second, `walletcreatefundedpsbt … psbt_version=0`, returns version 0 on Core 32 and later.
+
+## E187 (erratum): the page "An heir spending", from the plate to the node
+
+§5c. `mr export` prints calls for a Bitcoin node, and the heir runs it on a computer without one. Step 2 now says how the calls get to the node and what comes back, and gives `mr export` the seat checks of the bag's sheet.
+
+## E188 (erratum): where plates go in a set made with a root
+
+§5c *Extra plates*, §7 `create` *Root mode: kits*, §5f `--held`. A later card given `--root-letters` now sends each extra plate to the extras' place, as a `--root` run does. In both, the two texts on storing and on a loss name the root plate. `--held` and its page now say that a root's plate at hand counts as a plate of every seed that root made, and what counts for the hot seat; the page also names what prints the words that a sweep asks for.
+
+## E189 (erratum): `mr repair` warns after every correction that nothing else checks
+
+§3 `repair`. A string with more than 4 errors can be corrected to another valid one. The warning stood only with a string that is no card. It now also follows a corrected card of one string, a corrected chunk and a corrected set with chunks missing. A whole chunk set checks itself and has no warning. The exit status does not change.
+
+## E190 (erratum): a height and a date that change places
+
+§16 item 2. On a card with a step in blocks and a step in seconds, a path with a height and one with a date can open in the other order from some epoch on. `create` and `upgrade` now compare the two at 600 seconds a block and warn. The exit status does not change.
+
+## E191 (erratum): the shape without a cold owner key
+
+§5c. On a card of several shapes the warning now names the shape of the hot seat; it said that the set has no cold owner key.
+
+## E192 (erratum): `ms encode` for a seed in another list
+
+§5c. The line that mints an ms1 plate now names the word list of a seed given in the run, where it is not English.
+
+## E193 (erratum): five texts beside these
+
+§5c, §7 re-mint lines. The line of the hot child's ms1 plate says where the words are when the run does not print them. The page "The offline computer" names the one input that ends by itself. The re-mint sheet names the commit beside the version, as `mr --version` does. A key plate of a version or type that this release does not read is no longer called "not a valid mk1 plate"; one that contradicts itself still is. The `mk encode` lines need `mk` 0.24.0 or later: README, CHANGELOG and manual say so.
 ## E194 (erratum): the older-epoch line stands under every shape it applies to
 
 §5f *AT43*, *AT48*. `lost-or-stolen` reads a shape's locks at its current epoch. A deposit made at an earlier epoch has an earlier lock, which may have passed, and one line says so: "a deposit at another epoch may open sooner or later". The spec printed it once in a run, so on a card with two or more shapes every later shape said "you cannot sweep shape <k> now" with nothing beside it, also where a held seed could sweep such a deposit at once. The line now stands under the AT43 lines and under the AT48 line of every shape in which a member at another epoch could change one, with that shape's own command, and reads "a deposit at another epoch may open sooner (it may be open now) or later: run `<command>` now (at its seeds prompt, THEIR_SEEDS) on its member for its paths". The "E and S" line still prints once.

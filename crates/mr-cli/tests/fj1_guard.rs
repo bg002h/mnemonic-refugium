@@ -724,7 +724,64 @@ pub(crate) fn s2_line(line: &str) -> bool {
         || (t.starts_with("warning: refuge ")
             && (t.contains(": spending path ") && t.contains(" opens before spending path ")
                 || t.contains(", spending path ") && t.contains(": its after() opens ")))
+        || e181_line(t)
 }
+
+/// Whether `t` is a line of the errata E181 to E186, which the frozen bases
+/// do not have: the yearly move, a wallet without `mr`, who can spend without
+/// the creator, a path's second command.
+fn e181_line(t: &str) -> bool {
+    t.starts_with("Yearly: move your coins ")
+        || t.starts_with("without `mr`, shape ")
+        || (t.starts_with("spending path ") && t.contains(" can be spent without "))
+        || (t.starts_with("bitcoin-cli ") && t.ends_with(" psbt_version=0"))
+}
+
+/// The paragraph errata E182 adds to the sheet "Recovery without mr".
+const LATER_EPOCHS: &str = "\
+**The words bring back the keys, not the wallet.** Every epoch and every
+slot of a card is a wallet of its own, with other key numbers and other
+locks. A signer's standard wallet, or a wallet made from the card's
+template as it is written, can show nothing while coins lie in a later
+epoch: that does not mean that they are gone. If you can get `mr`
+anywhere, `mr export` looks in all of them. If not, make these wallets
+one after another in a program that takes descriptors, as the lines
+\"without `mr`, shape …\" in the creator's kit notes of each card say.";
+
+/// The words the errata E186 and E188 change inside a line, and what
+/// stood there before.
+const LATER_WORDS: [(&str, &str); 9] = [
+    (
+        " Each path has two commands that make the same sweep: run one. Core 32 and later return a PSBT of version 2 from the first, and some signers and programs refuse that, Core 31 and earlier among them; the second, with `psbt_version=0`, returns a version 0 PSBT. Core 31 and earlier do not know `psbt_version`: there run the first, which returns version 0.",
+        "",
+    ),
+    (
+        " In the second, TOTAL is the sum of the `amount`s step (2) lists for those UTXOs, in BTC: Core refuses a TOTAL that is too high, and with one that is too low the rest goes to DESTINATION as a second output.",
+        "",
+    ),
+    ("two commands per path below", "one command per path below"),
+    (
+        "In both commands, write in `inputs`",
+        "In `sendall`, write in `inputs`",
+    ),
+    (
+        "The key path has `sendall` first: ",
+        "The key path has `sendall`: ",
+    ),
+    (
+        "`walletcreatefundedpsbt` in both, with ",
+        "`walletcreatefundedpsbt`, with ",
+    ),
+    ("In every `walletcreatefundedpsbt`, TOTAL", "In it, TOTAL"),
+    (
+        mr_codec::kits::NEVER_STORE_ROOT,
+        mr_codec::kits::NEVER_STORE,
+    ),
+    (
+        mr_codec::kits::EXTRA_PLATES_NOTE_ROOT,
+        mr_codec::kits::EXTRA_PLATES_NOTE,
+    ),
+];
 
 /// Whether `line` is the empty-window line PR 298 adds to a non-heir
 /// `export` run's quick-scan calls (the base's outputs have none).
@@ -1152,7 +1209,28 @@ pub fn g_unstage_later(text: &str) -> String {
             "and `--sibling` with the cards",
         );
     }
-    t
+    for (new, old) in LATER_WORDS {
+        t = t.replace(new, old);
+    }
+    // The sheet's new paragraph goes with the empty line after it.
+    let ls: Vec<&str> = t.split('\n').collect();
+    let new: Vec<&str> = LATER_EPOCHS.lines().collect();
+    let mut kept = Vec::new();
+    let mut i = 0;
+    while i < ls.len() {
+        if ls[i..]
+            .iter()
+            .take(new.len())
+            .map(|l| l.trim())
+            .eq(new.iter().copied())
+        {
+            i += new.len() + 1;
+        } else {
+            kept.push(ls[i]);
+            i += 1;
+        }
+    }
+    crate::m11_common::without_commit(&kept.join("\n"))
 }
 
 #[test]

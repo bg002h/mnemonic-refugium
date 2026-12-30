@@ -796,8 +796,7 @@ pub fn mark_end_printed() {
     refresh_emergency();
 }
 
-/// Test accessor: whether the end text was marked printed.
-#[cfg(test)]
+/// Whether the end text was marked printed.
 pub fn end_printed() -> bool {
     END_PRINTED.load(std::sync::atomic::Ordering::SeqCst)
 }
@@ -890,6 +889,12 @@ pub fn st_end_17(path: &Path, check: Check, device: bool, plates: bool) -> Strin
 /// ST-END-18: the fallback after an end text was printed (E-SIT-62).
 pub const ST_END_18: &str = "mr-sitting: a check was still running after the stop, so mr-sitting ended before it could wipe the seeds in its memory: turn this computer off before you use it for anything else";
 
+/// ST-END-20: a photo was still being read at an end that has no stop text to say it.
+pub const ST_END_20: &str = "mr-sitting: a photo was still being read, so mr-sitting ended before it could wipe that photo from its memory: turn this computer off before you use it for anything else";
+
+/// What the quit question adds while a photo is still being read.
+pub const PHOTO_AT_QUIT: &str = "A photo is still being read in the background: if that has not ended 5 seconds after you quit, its copy stays in memory, and mr-sitting says so.";
+
 /// The write end of the signal pipe.
 static PIPE_W: std::sync::atomic::AtomicI32 = std::sync::atomic::AtomicI32::new(-1);
 
@@ -930,7 +935,7 @@ enum End {
 static END: std::sync::Mutex<End> = std::sync::Mutex::new(End::Running);
 static END_CV: std::sync::Condvar = std::sync::Condvar::new();
 
-/// The closing-check run threads alive (see [`RunGuard`]).
+/// The closing-check run threads and the threads that read a photo alive (see [`RunGuard`]).
 static RUNS: std::sync::Mutex<usize> = std::sync::Mutex::new(0);
 static RUNS_CV: std::sync::Condvar = std::sync::Condvar::new();
 
@@ -1052,7 +1057,7 @@ pub(crate) fn request_stop() {
     }
 }
 
-/// A closing-check run thread that is alive: [`finished`] waits for it.
+/// A closing-check run thread, or one that reads a photo, that is alive: [`finished`] waits for it.
 pub struct RunGuard(());
 
 impl RunGuard {
@@ -1159,7 +1164,7 @@ fn start_grace_timer(epoch: u64) -> bool {
     }
 }
 
-/// Waits for live closing-check runs until the grace ends; whether none is left.
+/// Waits for the live threads of [`RunGuard`] until the grace ends; whether none is left.
 fn runs_done() -> bool {
     let n = RUNS
         .lock()
@@ -1198,7 +1203,7 @@ pub fn settle() -> bool {
 }
 
 /// `main`'s call after the worker joined: waits up to [`STOP_GRACE`] for
-/// live closing-check run threads (they own seeds), then tells the watcher
+/// live closing-check run threads and a photo's (they own seeds), then tells the watcher
 /// the session is done. If the watcher already fell back, parks for ever:
 /// the watcher's `_exit` ends the process.
 pub fn finished() {
@@ -1219,13 +1224,14 @@ pub fn install_signals() {
 
 /// The handlers of a run with no session (`verify`, `root`, `child`,
 /// `restore-sheet`; E-SIT-70): the same set and the same stop, but the
-/// watcher's fallback prints no text (no RAM folder, no hand-back, no ST-END).
+/// watcher's fallback prints no text (no RAM folder, no hand-back, no ST-END) but ST-END-20
+/// while a photo is still being read.
 pub fn install_signals_bare() {
     NO_SESSION.store(true, std::sync::atomic::Ordering::SeqCst);
     install_signals_spawned();
 }
 
-/// Set by [`install_signals_bare`]: the fallback prints nothing.
+/// Set by [`install_signals_bare`]: the fallback prints nothing but ST-END-20.
 static NO_SESSION: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 fn install_signals_spawned() {
@@ -1481,6 +1487,8 @@ fn stop_on_signal() -> ! {
             }
         }
         say(ST_END_19);
+    } else if crate::sheet::reading() {
+        say(ST_END_20);
     }
     pending_warning();
     // R10: a failed wipe exits 32; else the signal itself ends the process
@@ -1800,6 +1808,11 @@ fn emergency_body(head: &[u8], report: &[u8]) {
     em_write(head);
     em_wipe();
     em_write(report);
+    // This stop has no grace: a report has E-SIT-62's sentence, a run without one says ST-END-20.
+    if report.is_empty() && crate::sheet::reading() {
+        em_write(ST_END_20.as_bytes());
+        em_write(b"\n");
+    }
     print_warnings();
 }
 
@@ -1901,6 +1914,37 @@ mod emergency_tests {
             "{:?}: {err}",
             out.status
         );
+    }
+
+    /// E-SIT-94: the emergency stop waits for nothing: a run with no report names the photo.
+    #[test]
+    fn ms_emergency_stop_names_a_photo_still_read() {
+        const NAME: &str = "wipe::emergency_tests::ms_emergency_stop_names_a_photo_still_read";
+        if let Some(case) = std::env::var_os("MS_EM_PHOTO_CHILD") {
+            super::leak_into(&super::EM_HEAD, b"HEAD\n".to_vec());
+            if case == "session" {
+                super::leak_into(&super::EM_REPORT, b"REPORT\n".to_vec());
+            }
+            if case != "none" {
+                crate::sheet::hold_a_read();
+            }
+            super::emergency_stop();
+            return;
+        }
+        let photo = format!("HEAD\n{}\n", super::ST_END_20);
+        for (case, want) in [
+            ("photo", photo.as_str()),
+            ("session", "HEAD\nREPORT\n"),
+            ("none", "HEAD\n"),
+        ] {
+            let out = std::process::Command::new(std::env::current_exe().expect("exe"))
+                .args(["--exact", NAME, "--nocapture", "--test-threads", "1"])
+                .env("MS_EM_PHOTO_CHILD", case)
+                .output()
+                .expect("the child");
+            let err = String::from_utf8_lossy(&out.stderr);
+            assert_eq!((out.status.code(), &*err), (Some(32), want), "{case}");
+        }
     }
 
     /// An allocation larger than the reserve (its retry after the reserve is freed fails too) takes

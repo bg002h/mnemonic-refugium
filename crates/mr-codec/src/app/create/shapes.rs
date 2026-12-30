@@ -258,9 +258,23 @@ fn block(
         }
         seen.push(key);
         let number = |v: &str| -> Result<u32, Failure> {
-            v.replace(',', "")
-                .parse::<u32>()
-                .map_err(|_| at_line(format!("`{key}` takes a whole number")))
+            // Commas only between groups of three digits: `52,560`.
+            let groups: Vec<&str> = v.split(',').collect();
+            let digits = groups
+                .iter()
+                .all(|g| !g.is_empty() && g.bytes().all(|b| b.is_ascii_digit()));
+            let grouped = groups.len() == 1
+                || (groups[0].len() <= 3
+                    && !groups[0].starts_with('0')
+                    && groups[1..].iter().all(|g| g.len() == 3));
+            (digits && grouped)
+                .then(|| groups.concat().parse::<u32>().ok())
+                .flatten()
+                .ok_or_else(|| {
+                    at_line(format!(
+                        "`{key}` takes a whole number, with commas only between groups of three digits (`52560` or `52,560`)"
+                    ))
+                })
         };
         match key {
             "template" => template = Some(value.to_owned()),

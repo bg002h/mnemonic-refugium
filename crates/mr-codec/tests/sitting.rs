@@ -120,7 +120,7 @@ fn ms_rr_handback_strict() {
     what(
         &err(changed("root 1", "root 2").as_bytes()),
         8,
-        "root 2: root is the block's place among the root blocks (1, then 2, and so on), with no leading zero",
+        "root: root is the block's place among the root blocks (1, then 2, and so on), with no leading zero",
     );
 
     // A record whose fingerprint is not its key block's (§5: the key's
@@ -133,7 +133,7 @@ fn ms_rr_handback_strict() {
     what(
         &err(changed(rec_d, &bad).as_bytes()),
         25,
-        &format!("{bad}: {RULE_RECORD}"),
+        &format!("record: {RULE_RECORD}"),
     );
 
     // ST-FILE-01, the eight `<what>`s.
@@ -190,7 +190,7 @@ fn ms_rr_handback_strict() {
 
     // ST-FILE-04, ST-FILE-05 (a repeated `child` is not one).
     let unknown = changed("person alice", "nickname alice");
-    what(&err(unknown.as_bytes()), 15, "unknown line nickname");
+    what(&err(unknown.as_bytes()), 15, "unknown line");
     let twice = changed("network signet", "network signet\nnetwork signet");
     what(
         &err(twice.as_bytes()),
@@ -217,7 +217,7 @@ fn ms_rr_handback_strict() {
         "this block has no verified line",
     );
     let keys_block = changed("key B", "keys B");
-    what(&err(keys_block.as_bytes()), 14, "unknown block keys");
+    what(&err(keys_block.as_bytes()), 14, "unknown block");
     let (head, rest) = J1.split_once("root 1\n").unwrap();
     let (root_part, key_part) = rest.split_once("key B\n").unwrap();
     let swapped = format!(
@@ -249,27 +249,86 @@ fn ms_rr_handback_strict() {
     what(
         &err(net.as_bytes()),
         2,
-        "network mainnet: network is main, signet, testnet or regtest",
+        "network: network is main, signet, testnet or regtest",
     );
     let lead = changed("child B 274147 b38db19b", "child B 0274147 b38db19b");
     let e = err(lead.as_bytes());
     assert_eq!(e.line, 10);
-    assert!(e.to_string().starts_with("child B 0"), "{e}");
+    assert!(e.to_string().starts_with("child: child is "), "{e}");
     let made = changed(
         "made-by mr-sitting 0.1.0 (00000000)",
         "made-by mr-sitting 0.1.0 (0000000G)",
     );
     let e = err(made.as_bytes());
     assert_eq!(e.line, 5);
-    assert!(
-        e.to_string()
-            .starts_with("made-by mr-sitting 0.1.0 (0000000G): "),
-        "{e}"
-    );
+    assert!(e.to_string().starts_with("made-by: made-by is "), "{e}");
     let id = changed("plan-id 00000001", "plan-id 0000000A");
     assert_eq!(err(id.as_bytes()).line, 3);
     xpub_kind_legs();
     value_rule_legs();
+}
+
+/// E-SIT-95: no reason of a sitting file repeats a value or an unknown word of the file.
+#[test]
+fn ms_file_refusal_repeats_no_text() {
+    // Neither a name, a number nor a word of any grammar; long, as a private key is.
+    let secret = "SECRET,word".repeat(10);
+    let mut hb = handback::parse(J1.as_bytes()).expect("J1");
+    hb.practice = true;
+    hb.hot = Some(handback::Hot {
+        letter: 'B',
+        words: 24,
+        index: 7,
+        word1: "C".into(),
+        parent_passphrase: false,
+        seat: Some(1),
+        keys: vec![format!("[fef1645d/270028h/1h/1h]{D_XPUB}")],
+        verified: Some(true),
+    });
+    let hb = String::from_utf8(handback::write(&hb)).unwrap();
+    let (a, c, e) = ("ab".repeat(32), "cd".repeat(32), "ef".repeat(32));
+    let i8 = format!(
+        "refugium-closing-in 1\nnetwork signet\nplan-id 0000000c\nplan-sha256 {a}\nhandback-sha256 {c}\ncard {I8_CARD}\n"
+    );
+    let i9 = format!(
+        "refugium-closing-out 1\nnetwork signet\nplan-id 0000000c\nplan-sha256 {a}\nclosing-in-sha256 {e}\nresult pass\n"
+    );
+    let plates = payload::write(&payload_of(Plate::Key('C'), "SEED C: DEVICE")).unwrap();
+    let plates = String::from_utf8(plates).unwrap();
+    type Read = fn(&[u8]) -> Option<FileError>;
+    let files: [(&str, Read); 7] = [
+        (PLAN_FULL, |b| plan::parse(b).err()),
+        (PLAN_HOTQ, |b| plan::parse(b).err()),
+        (PLAN_C_REC, |b| plan::parse(b).err()),
+        (&hb, |b| handback::parse(b).err()),
+        (&i8, |b| closing::parse_i8(b).err()),
+        (&i9, |b| closing::parse_i9(b).err()),
+        (&plates, |b| payload::parse(b).err()),
+    ];
+    for (file, read) in files {
+        assert!(read(file.as_bytes()).is_none(), "{file}");
+        let lines: Vec<&str> = file.lines().collect();
+        for (i, line) in lines.iter().enumerate().filter(|(_, l)| !l.is_empty()) {
+            let key = line.split(' ').next().unwrap();
+            // The line as a stranger, with a value and alone; the key with that value.
+            for bad in [
+                format!("{secret} x"),
+                secret.clone(),
+                format!("{key} {secret}"),
+            ] {
+                let mut changed = lines.clone();
+                changed[i] = &bad;
+                let text = changed.join("\n") + "\n";
+                let Some(e) = read(text.as_bytes()) else {
+                    // Any one word is a card here; the program that reads it judges it.
+                    assert_eq!(bad, format!("card {secret}"), "taken: {file}");
+                    continue;
+                };
+                assert!(!e.to_string().contains("SECRET"), "{e}");
+                assert_eq!(e.line, i + 1, "{bad}: {e}");
+            }
+        }
+    }
 }
 
 // ---- ms_rr_handback_strict: the xpub-kind legs (record-network ruling (b)) ----
@@ -294,14 +353,14 @@ fn xpub_kind_legs() {
     let e = err(k1.as_bytes());
     assert_eq!(
         (e.line, e.to_string()),
-        (25, format!("{d_main}: {RULE_RECORD}"))
+        (25, format!("record: {RULE_RECORD}"))
     );
     // (k2) `network main` alone: the first record line (B's tpub).
     let k2 = changed("network signet", "network main");
     let e = err(k2.as_bytes());
     assert_eq!(
         (e.line, e.to_string()),
-        (18, format!("{rec_b}: {RULE_RECORD}"))
+        (18, format!("record: {RULE_RECORD}"))
     );
     // (k3) `network main` and every record re-encoded for main: parses.
     let b_main = format!("record @0=[b38db19b/270028h/1h/0h]{}", main_kind_of(B_XPUB));
@@ -327,7 +386,7 @@ fn xpub_kind_legs() {
     let e = err(&bytes);
     assert_eq!(
         (e.line, e.to_string()),
-        (line, format!("hot-key {hk}: {RULE_HOT_KEY}"))
+        (line, format!("hot-key: {RULE_HOT_KEY}"))
     );
     // (k4 control) the same hot-key at signet's kind parses.
     let mut ok = hb.clone();
@@ -354,7 +413,7 @@ fn value_rule_legs() {
     refused(
         &changed("child B 274147 b38db19b", "child B 2147483648 b38db19b"),
         10,
-        "child B 2147483648 b38db19b: child is a letter B to P",
+        "child: child is a letter B to P",
     );
     // A letter is one character in range: A, Q and a two-character value are refused.
     for bad in ["A", "Q", "BB"] {
@@ -364,7 +423,7 @@ fn value_rule_legs() {
                 &format!("child {bad} 274147 b38db19b"),
             ),
             10,
-            &format!("child {bad} 274147 b38db19b: child is a letter B to P"),
+            "child: child is a letter B to P",
         );
     }
     // A bracket record's fingerprint is 8 lowercase hex digits (a hot-key has no
@@ -384,14 +443,14 @@ fn value_rule_legs() {
     let bytes = handback::write(&hb);
     let text = String::from_utf8(bytes.clone()).unwrap();
     let line = line_of(&text, &format!("hot-key [FEF1645D/270028h/1h/1h]{D_XPUB}"));
-    refused(&text, line, "hot-key [FEF1645D/270028h/1h/1h]");
+    refused(&text, line, "hot-key: hot-key is ");
     // A child's fingerprint is 8 lowercase hex digits (ST-FILE-09, RULE_CHILD: "a letter B to P,
     // an index ..., and the fingerprint"): uppercase, 7 and 9 digits and a non-hex digit are refused.
     for bad in ["B38DB19B", "b38db19", "b38db19bb", "b38db19g"] {
         refused(
             &changed("child B 274147 b38db19b", &format!("child B 274147 {bad}")),
             10,
-            &format!("child B 274147 {bad}: child is a letter B to P"),
+            "child: child is a letter B to P",
         );
     }
     // `hot` takes 12 as well as 24 words (RULE_HOT: "12 or 24"), and a second `hot` block is out
@@ -433,13 +492,13 @@ fn value_rule_legs() {
     refused(
         &changed("person alice", &format!("person {too_long}")),
         15,
-        &format!("person {too_long}: person is a name"),
+        "person: person is a name",
     );
     for bad in ["al ice", "al,ice", "al:ice", "al#ice", "al=ice"] {
         refused(
             &changed("person alice", &format!("person {bad}")),
             15,
-            &format!("person {bad}: person is a name"),
+            "person: person is a name",
         );
     }
 }
@@ -606,12 +665,8 @@ fn rr_text_legs() {
         "`--root-record` file: cannot read the file: No such file (os error 2)"
     );
     assert_eq!(
-        e::rr_does_not_parse(
-            p,
-            7,
-            "network mainnet: network is main, signet, testnet or regtest"
-        ),
-        "`--root-record` file line 7: network mainnet: network is main, signet, testnet or regtest"
+        e::rr_does_not_parse(p, 7, "network: network is main, signet, testnet or regtest"),
+        "`--root-record` file line 7: network: network is main, signet, testnet or regtest"
     );
     assert_eq!(
         e::rr_wrong_network(p, "main", "signet"),
@@ -1469,7 +1524,7 @@ fn ms_plan_block_rules() {
     is(
         &perr(&swap(PLAN_C, "person bob", "nickname bob")),
         6,
-        "unknown line nickname",
+        "unknown line",
     );
     is(
         &perr(&swap(PLAN_C, "person bob", "person bob\nperson bob")),
@@ -1481,11 +1536,7 @@ fn ms_plan_block_rules() {
         5,
         "this block has no role line",
     );
-    is(
-        &perr(&swap(PLAN_C, "key C", "keys C")),
-        5,
-        "unknown block keys",
-    );
+    is(&perr(&swap(PLAN_C, "key C", "keys C")), 5, "unknown block");
     let late_root = format!("{PLAN_C}\nroot 1\nletters none\nperson alice\nrole creator\n");
     is(
         &perr(&late_root),
@@ -1806,7 +1857,7 @@ fn ms_plan_hot_floor_15_refused() {
     is(
         &perr(&swap(PLAN_FULL, "hot-floor none", "hot-floor 15")),
         37,
-        "hot-floor 15: hot-floor is none or 0 to 14",
+        "hot-floor: hot-floor is none or 0 to 14",
     );
     let ok = swap(PLAN_FULL, "hot-floor none", "hot-floor 14");
     plan::parse(ok.as_bytes()).expect("hot-floor 14 parses");
@@ -1843,7 +1894,7 @@ fn ms_plan_hot_question_grammar() {
     assert_eq!(plan::write(&p), PLAN_HOTQ.as_bytes());
     let e = perr(&swap(PLAN_HOTQ, "hot ?", "hot ? 12"));
     assert_eq!(e.line, 11);
-    assert!(e.to_string().starts_with("hot ? 12: "), "{e}");
+    assert!(e.to_string().starts_with("hot: hot is "), "{e}");
     is(
         &perr(&swap(
             PLAN_HOTQ,
@@ -1851,7 +1902,7 @@ fn ms_plan_hot_question_grammar() {
             "hot-parent dave cosigner\nhot-floor-by-letter B=none",
         )),
         14,
-        "unknown line hot-floor-by-letter",
+        "unknown line",
     );
     is(
         &perr(&swap(PLAN_FULL, "hot-floor none", "")),
@@ -1860,7 +1911,7 @@ fn ms_plan_hot_question_grammar() {
     );
     let e = perr(&swap(PLAN_FULL, "hot B 12", "hot B"));
     assert_eq!(e.line, 35);
-    assert!(e.to_string().starts_with("hot B: "), "{e}");
+    assert!(e.to_string().starts_with("hot: hot is "), "{e}");
     is(
         &perr(&swap(
             PLAN_HOTQ,
@@ -1868,7 +1919,7 @@ fn ms_plan_hot_question_grammar() {
             "hot-parent dave cosigner\nhot-floor none",
         )),
         14,
-        "unknown line hot-floor",
+        "unknown line",
     );
     is(
         &perr(&swap(
@@ -1877,7 +1928,7 @@ fn ms_plan_hot_question_grammar() {
             "hot-holder alice\nhot-parent alice creator",
         )),
         37,
-        "unknown line hot-parent",
+        "unknown line",
     );
 }
 
@@ -1926,16 +1977,15 @@ fn ms_payload_roundtrip() {
     let block = &one[one.find("plate key C").unwrap()..];
     let twice = format!("{one}\n{block}");
     let e = payload::parse(twice.as_bytes()).unwrap_err();
-    is(&e, 8, "unknown block plate");
+    is(&e, 8, "unknown block");
     // Leg 27: both refusals name line 5.
     for title in ["ROOT 1: OFFLINE COMPUTER ONLY", "Seed C"] {
-        let reason =
-            format!("title {title}: title is at most 18 characters, with no lower-case letter");
+        let reason = "title: title is at most 18 characters, with no lower-case letter";
         let e = payload::write(&payload_of(Plate::Key('C'), title)).unwrap_err();
-        is(&e, 5, &reason);
+        is(&e, 5, reason);
         let file =
             format!("refugium-plates 1\nnetwork signet\n\nplate key C\ntitle {title}\nms1 {ms1}\n");
-        is(&payload::parse(file.as_bytes()).unwrap_err(), 5, &reason);
+        is(&payload::parse(file.as_bytes()).unwrap_err(), 5, reason);
     }
 }
 
@@ -1958,7 +2008,7 @@ fn ms_payload_titles_fit() {
     is(
         &e,
         5,
-        "title ROOT 10: OFFLINE PC: title is at most 18 characters, with no lower-case letter",
+        "title: title is at most 18 characters, with no lower-case letter",
     );
     // 18 fits.
     payload::write(&payload_of(Plate::Root(9), "ROOT 9: OFFLINE PC")).expect("18 fits");
@@ -2019,7 +2069,7 @@ fn ms_closing_files_roundtrip() {
         "ef".repeat(32)
     );
     let e = closing::parse_i9(bad.as_bytes()).unwrap_err();
-    is(&e, 6, "result maybe: result is pass or fail");
+    is(&e, 6, "result: result is pass or fail");
     // rw#144 s1 I-1: `closing-in-sha256` is required, 64 lowercase hex, before `result`.
     let short = format!(
         "refugium-closing-out 1\nnetwork signet\nplan-id 0000000c\nplan-sha256 {}\nclosing-in-sha256 abc\nresult pass\n",
@@ -2029,7 +2079,7 @@ fn ms_closing_files_roundtrip() {
     is(
         &e,
         5,
-        "closing-in-sha256 abc: closing-in-sha256 is 64 lowercase hex digits",
+        "closing-in-sha256: closing-in-sha256 is 64 lowercase hex digits",
     );
     let old = format!(
         "refugium-closing-out 1\nnetwork signet\nplan-id 0000000c\nplan-sha256 {}\nresult pass\n",
@@ -2258,7 +2308,7 @@ fn ms_w1t_hot_line_bad_letter() {
         assert_eq!(e.line, line_of(&text, bad), "{bad}");
         assert_eq!(
             e.to_string(),
-            format!("{bad}: the hot child's letter is one capital letter A to P"),
+            "hot: the hot child's letter is one capital letter A to P",
             "{bad}"
         );
     }
@@ -2275,9 +2325,7 @@ fn ms_w1t_hot_line_bad_letter() {
         assert_eq!(e.line, line_of(&text, bad), "{bad}");
         assert_eq!(
             e.to_string(),
-            format!(
-                "{bad}: hot is a letter A to P, 12 or 24, an index (0 to 2147483647, no leading zero) and the child's letter A to P"
-            ),
+            "hot: hot is a letter A to P, 12 or 24, an index (0 to 2147483647, no leading zero) and the child's letter A to P",
             "{bad}"
         );
     }
@@ -2310,7 +2358,7 @@ fn ms_w1t_practice_line() {
     assert_eq!(e.line, line_of(&bad, "practice no"));
     assert_eq!(
         e.to_string(),
-        "practice no: practice is yes, or the line is left out"
+        "practice: practice is yes, or the line is left out"
     );
     // The line belongs to the header: after the first block it is an unknown line there.
     let late = format!("{J1}\npractice yes\n");
@@ -2893,7 +2941,7 @@ mod blob_rows {
             super::is(
                 &e,
                 5,
-                &format!("title {t}: title is at most 18 characters, with no lower-case letter"),
+                "title: title is at most 18 characters, with no lower-case letter",
             );
         }
         // titles_block_len and split take the short forms by their length.

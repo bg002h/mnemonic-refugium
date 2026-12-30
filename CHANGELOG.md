@@ -4,6 +4,7 @@
 
 **Key plates (`mk1`) made by earlier releases do not read any more, and earlier releases do not read the new ones.** The
 key card format has a new version. Cut the plates of a test wallet again with the lines of a new `mr create`.
+The `mk encode` lines need `mk` 0.24.0 or later.
 
 What guards money:
 
@@ -15,6 +16,8 @@ What guards money:
   of them names the one that their keys make, exit status 1. `mr export` warns and goes on, so that an heir can still
   try. If you know that the keys belong together, pass `--accept-tie-mismatch` (not in `mr verify`) and compare the first
   two addresses with ones you know.
+- `mr create` takes the old key plates of seats that stay when the cards declare the fingerprint of every seat that the
+  new card uses.
 - `mr` no longer tells you to make a plate again when it names another wallet: the name of whatever the keys make, right
   or wrong, would then stand on it.
 - On a pass one line says how many of the plates name this wallet, or that they name none.
@@ -88,6 +91,11 @@ What guards money:
   weight of each input. With `sendall`, Bitcoin Core takes such an input for a smaller one, and the sweep paid a lower
   fee rate than the one you typed. All other paths keep `sendall`. For a taproot wallet with a script path step (3) also
   says how to raise the fee of a sweep that waits.
+- `mr member --for-spend` prints a second command per path, for signers that do not read the version 2 PSBTs of Bitcoin
+  Core 32.
+- The creator's kit notes say to move the coins once a year. In a set made with a root, they also say how to make the
+  wallets of later epochs without `mr`, and name the extras' place for the extra plate of a later card.
+- An heir file says what it does not hold.
 - `mr root` and `mr-sitting` ask for new rolls, flips or pills for every root, seed and password, and `mr-sitting` refuses
   draws that were already used for another one in the same sitting. If you made two of them from the same draws, treat
   both as known to whoever finds one: make new ones and move the funds.
@@ -102,6 +110,22 @@ What guards money:
   right plate was called wrong.
 - `mr-sitting`: Ctrl-C and Ctrl-Q on the screen that scans recovery codes ask before they end the sitting.
 - `mr-sitting`: Back from a seed to a root that you keep no longer drops the root's children.
+- `mr-sitting`: a refused plan, hand-back, plates file or closing file is named by its line number, its field and the field's
+  rule, and no longer by its text, which can be a secret in the wrong place.
+- `mr-sitting restore-sheet` and the check of the sheet in the sitting take the recovery sheet of an owner-and-heir
+  wallet whose owner's seed has no passphrase of its own.
+- `mr-sitting` refuses the rolls, flips and pills that a practice sitting fills in, when they are typed in a sitting that
+  is no practice: they are published.
+- `mr-sitting` reads a photo for a minute at most, and then says so.
+- **`mr-sitting sit` tries the approval before the first question.** A wallet that `mr-finalize-sitting` cannot make, or a
+  Refugium Wallet whose kits hold key plates that this release does not read, is refused before any seed is made. Before,
+  it was refused after all of them. The review also says in words who can spend the wallet, and when.
+- **`mr-sitting` wipes the seeds before it delivers the wallet.** Before, they stayed in memory until you pressed Enter at
+  the last screen. A wipe that fails now ends the run with exit status 32 also after a delivery, the review says not to let
+  the computer sleep during a sitting, and every sitting and practice ends with the line that says to close the terminal
+  window.
+- **`mr-sitting` asks before a changed answer ends the sitting.** Once the wallet is made it cannot take another answer.
+  Before, a changed one ended the sitting with a file error; now the program says what it costs and you can keep the answer.
 - **No crash can write a seed to the disk.** `mr` turns core files off and, on Linux, closes its memory to other programs
   of the same user, before it reads an argument. `mr-sitting` did so already.
 - **`mr child` says which key its words are for**: "letter D, index 274131:" or "letter B, seat @0, index 0:" stands
@@ -121,6 +145,9 @@ What guards money:
   two paths of the same keys are told apart.
 - The warning about a passphrase outside 1 to 100 printable ASCII characters gives the place of the character, and names a
   byte order mark, a line end and a tab.
+- `mr member --for-spend` refuses one key at two seats; `mr export` leaves such a seating out.
+- `mr create` and `mr upgrade` refuse a slot 0 that ends before the planned years, as they do for the other slots;
+  `--accept-set-end` accepts it.
 
 What is new or has another name:
 

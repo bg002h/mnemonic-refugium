@@ -25,7 +25,8 @@ Never on your everyday computer, and never on a signer.
    `mr`'s prompts, never on the command line (`mr` refuses them there,
    but by then the shell has seen them) and never piped from `printf` or
    `echo`, which puts them in the shell's history. Each input ends with an
-   empty line; the passphrase is asked only after the input is accepted.
+   empty line (`mr child` at a terminal goes on by itself once the root is
+   complete); the passphrase is asked only after the input is accepted.
 3. **Where secrets appear.** `mr` prints every secret (a root's words, a
    child's words, every ms1 string `create` prints for you to engrave) and
    every root fingerprint on the screen's error stream (stderr) only. A
@@ -745,6 +746,15 @@ for letter L.
    delete every file this procedure wrote; a live system with no
    persistent storage is wiped by shutting it down.
 
+**The words bring back the keys, not the wallet.** Every epoch and every
+slot of a card is a wallet of its own, with other key numbers and other
+locks. A signer's standard wallet, or a wallet made from the card's
+template as it is written, can show nothing while coins lie in a later
+epoch: that does not mean that they are gone. If you can get `mr`
+anywhere, `mr export` looks in all of them. If not, make these wallets
+one after another in a program that takes descriptors, as the lines
+"without `mr`, shape …" in the creator's kit notes of each card say.
+
 Signer menus do not reach index 270,028; a tool that takes an index is
 needed. The indexes move with the root's passphrase, which is one reason
 the notes are kept apart from the plate."####),
@@ -842,8 +852,17 @@ the root or its passphrase.
    command; fish, `fish --private`): his plate alone now spends the heir
    path. There he checks the card with `mr verify MR1_CARD --network NET --digest
    DIGEST` (the digest his bag sheet gives), then runs `mr export MR1_CARD --network NET --seeds -
-   --keys <the bag's mk1 plates> --height H --time T` (at its seeds prompt, BOB_PLATE; H and T the tip's `blocks` and `mediantime` in a node's `bitcoin-cli getblockchaininfo`, written down that day before he goes to the offline computer). If his kit holds more than one card of this set, he runs the `mr export` line of his newest bag's label instead: it takes each other card with `--card`. His plate seats by letter and fingerprint; on
+   --keys <the bag's mk1 plates> <the --seat-check arguments on the bag's sheet, each with its flag> --height H --time T > FILE` (at its seeds prompt, BOB_PLATE; H and T the tip's `blocks` and `mediantime` in a node's `bitcoin-cli getblockchaininfo`, written down that day before he goes to the offline computer). If his kit holds more than one card of this set, he runs the `mr export` line of his newest bag's label instead, with `> FILE` after it: it takes each other card with `--card`. His plate seats by letter and fingerprint; on
    a card with several shapes, `--shape` is in every spend line it prints.
+   FILE holds no seed, but every address of the set. He copies it to a
+   computer with a Bitcoin node, and there runs `grep '^printf ' FILE >
+   calls.sh`, then `sh calls.sh`; FILE says how to read what the calls find.
+   He never types his plate on that computer. Back on the offline computer
+   he runs the `mr member` line of FILE for what was found, once with
+   `> import.json` after it, and once with `2> recipe.txt` after it (the
+   prompt then does not show: type the plate and an empty line all the
+   same). Neither file holds a seed. He copies both to the computer with
+   the node and follows recipe.txt there; his signer (step 3) signs.
 3. To put his seed on a signer, use a new or empty one, and no other
    unless its own seed is backed up: decode his ms1 plate to its words on the
    offline computer, in a shell started with history off, with `ms decode

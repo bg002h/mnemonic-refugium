@@ -559,9 +559,28 @@ fn sit_after_lock(a: &SitArgs, pr: Option<&crate::practice::Run>) -> Result<u8, 
         }
         return Err(Refusal(NOTICE.into(), X::REFUSED));
     }
+    // The approval is tried with made-up seeds, so that a wallet that cannot be made is refused
+    // before the first question and not after the last seed.
+    let ways = match route2 {
+        Some(o) => {
+            let tried = crate::session::trial::run(&p, &plan_sha256, o);
+            if wipe::stop_requested() {
+                return Err(Refusal(
+                    format!("{}\n{}", wipe::pre_session_stop_text(), wipe::ST_END_19),
+                    wipe::stop_code(),
+                ));
+            }
+            tried.map_err(|t| Refusal(t, X::REFUSED))?
+        }
+        None => Vec::new(),
+    };
     // A practice keeps no power-loss note: it delivers nothing a desktop imports.
     if let (Some(o), None) = (route2, pr) {
         crate::route2::start_marker(o)?;
+    }
+    // (The owner-heir route says who can spend at B2.)
+    if let Some(o) = offline.as_mut().filter(|o| !o.moh()) {
+        o.set_ways(ways);
     }
     if tui_mode {
         crate::hardening::keep_for_tui();
@@ -693,9 +712,10 @@ fn sit_after_lock(a: &SitArgs, pr: Option<&crate::practice::Run>) -> Result<u8, 
                     }
                 }
             }
-        } else if offline.as_ref().is_some_and(|o| o.route2()) {
+        } else if let Some(o) = offline.as_ref().filter(|o| o.route2()) {
             // SI-2: `stop` exits 130 with RF-M9; Enter goes on; anything else repeats (SI-LOOP).
             loop {
+                ui.say(o.si_2_ask());
                 let Some(a) = ui.ask() else {
                     return end_of_input_stop(ui);
                 };

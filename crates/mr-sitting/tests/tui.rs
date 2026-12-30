@@ -817,7 +817,7 @@ fn ms_walk_tui_plate_refusal_visible() {
 fn ms_w1b_valve_tui_once() {
     const HARD: &str = "warning: mr-sitting's memory is no longer locked in RAM (";
     // SAFETY: nextest runs this test alone in its process.
-    unsafe { std::env::set_var("W1B_MEMLOCK", "3000000") };
+    unsafe { std::env::set_var("W1B_MEMLOCK", "5300000") };
     let (_rt, _seam, mut p) = start_a_with("plan-root-e.txt", &["--best-effort-memory"]);
     let bodies = drive::drive(&mut p, &Drive::c().bounded(300));
     let _ = p.finish();
@@ -886,8 +886,8 @@ fn ms_eos_stop_tui_shows_reason() {
     const ST_HARD_07_HEAD: &str =
         "mr-sitting: stopped: this sitting needs more memory than can be locked in RAM (";
     // SAFETY: nextest runs this test alone in its process.
-    unsafe { std::env::set_var("W1B_MEMLOCK", "3000000") };
-    // plan-root-e is the route-2 sitting that outgrows 3 MB mid-run (the valve test's run, here
+    unsafe { std::env::set_var("W1B_MEMLOCK", "6300000") };
+    // plan-root-e is the route-2 sitting that outgrows 6.3 MB mid-run (the valve test's run, here
     // without best-effort: the default mode stops).
     let (_rt, _seam, mut p) = start_a("plan-root-e.txt");
     let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {

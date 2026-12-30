@@ -81,6 +81,7 @@
               "    person | spending path 1 | spending path 2",
               "    alice | alone, 5,000 blocks (31 to 39 days) after each deposit | never",
               "    bob | never | alone, estimated to open between 2030-05-16 and 2031-01-21 (block 1,260,000)",
+              "Yearly: move your coins before an heir or a co-signer can spend them without you; `mr` does not remind you. Run `mr current MR1_CARD --network testnet --height H --time T --lead 2y` with this card, until a successor card replaces it (an addendum does not: its own kit notes have this line where it needs one); H and T are the tip's `blocks` and `mediantime` from `bitcoin-cli getblockchaininfo`. Send every coin of this card at an older epoch than the one it names to a new address of that epoch (`mr address`). Where it says that a path opens so many blocks or days after each deposit, send each coin to a new address before half of that time has passed",
               "alice's journal is kept with alice's kit notes and a card copy. If something is lost or stolen, read its first page"
             ],
             "role": "creator"
