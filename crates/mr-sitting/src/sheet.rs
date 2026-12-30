@@ -10,7 +10,7 @@ use std::os::unix::fs::OpenOptionsExt;
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, mpsc};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use zeroize::Zeroizing;
 
@@ -413,6 +413,9 @@ fn grayscale(bytes: &[u8]) -> Result<GrayImage> {
 const SCAN_STACK: usize = 1 << 20;
 /// The longest one photo is read; the codes found by then count.
 const READ_LIMIT: Duration = Duration::from_secs(60);
+/// One wait for the thread that reads. The limit is counted in these waits: `mr-sitting` never
+/// reads the machine's clock (mr spec section 7).
+const WAIT: Duration = Duration::from_millis(100);
 const TOO_LONG: &str = "Reading this photo took more than a minute, so mr-sitting no longer waits for it, and no code was read. Take the photo again: the page fills the picture, on a plain background, in good light.";
 const STILL_READING: &str = "The photo before this one is still being read. Wait a few minutes, then choose this photo again.";
 const CANCELLED: &str = "Scan cancelled.";
@@ -487,17 +490,19 @@ pub(crate) fn decode(image: GrayImage) -> Result<Sheet> {
 fn decode_within(image: GrayImage, limit: Duration) -> Result<Sheet> {
     let (w, h) = image.dimensions();
     dimensions(w, h)?;
-    let start = Instant::now();
+    let mut left = limit;
     while READING.swap(true, Ordering::AcqRel) {
         if crate::wipe::stop_requested() {
             return Err(CANCELLED);
         }
-        if start.elapsed() >= limit {
+        if left.is_zero() {
             return Err(STILL_READING);
         }
-        std::thread::sleep(Duration::from_millis(100));
+        let wait = WAIT.min(left);
+        std::thread::sleep(wait);
+        left -= wait;
     }
-    let start = Instant::now();
+    let mut left = limit;
     let pixels = Arc::new(Zeroizing::new(image.into_raw()));
     let quit = Arc::new(AtomicBool::new(false));
     let (tx, rx) = mpsc::channel::<Zeroizing<Vec<u8>>>();
@@ -546,20 +551,21 @@ fn decode_within(image: GrayImage, limit: Duration) -> Result<Sheet> {
     } else {
         drop(pixels);
         loop {
-            match rx.recv_timeout(Duration::from_millis(100)) {
+            let wait = WAIT.min(left);
+            match rx.recv_timeout(wait) {
                 Ok(code) => {
                     if !payloads.contains(&code) {
                         payloads.push(code);
                     }
                 }
                 Err(mpsc::RecvTimeoutError::Disconnected) => break,
-                Err(mpsc::RecvTimeoutError::Timeout) => {}
+                Err(mpsc::RecvTimeoutError::Timeout) => left -= wait,
             }
             if crate::wipe::stop_requested() {
                 quit.store(true, Ordering::Release);
                 return Err(CANCELLED);
             }
-            if start.elapsed() >= limit {
+            if left.is_zero() {
                 quit.store(true, Ordering::Release);
                 late = true;
                 break;
@@ -1497,11 +1503,13 @@ mod tests {
 
     /// The read's thread has ended, and its pixels are wiped (right after its last code).
     fn read_ended() {
-        let start = Instant::now();
-        while READING.load(Ordering::Acquire) {
-            assert!(start.elapsed() < Duration::from_secs(5), "still reading");
+        for _ in 0..1000 {
+            if !READING.load(Ordering::Acquire) {
+                return;
+            }
             std::thread::sleep(Duration::from_millis(5));
         }
+        panic!("still reading");
     }
 
     /// Black and white noise of one pixel: one scan of it takes many times a sheet's.
@@ -1541,10 +1549,13 @@ mod tests {
     #[test]
     fn ms_photo_read_ends_at_its_limit() {
         let _one = one_read();
-        let start = Instant::now();
-        let e = decode_within(noise(1000), Duration::from_millis(50)).err();
+        let (tx, rx) = mpsc::channel();
+        let read = std::thread::spawn(move || {
+            let _ = tx.send(decode_within(noise(1000), Duration::from_millis(50)).err());
+        });
+        let e = rx.recv_timeout(Duration::from_secs(2)).expect("it waited");
         assert_eq!(e, Some(TOO_LONG));
-        assert!(start.elapsed() < Duration::from_secs(2), "it waited");
+        read.join().unwrap();
     }
 
     /// E-SIT-94: the scans stop when they are told to, and what they found is kept.

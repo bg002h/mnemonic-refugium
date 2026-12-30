@@ -32,6 +32,8 @@ const WHO_CAN_SPEND: &str = "Who can spend this wallet, and when:";
 const NOT_WHAT_YOU_WANT: &str = "If that is not what you want, type stop at the end of this review: no seed has been made yet. Then change the wallet in Refugium Wallet and approve it again.";
 /// SI-2: the question that ends the review.
 pub(crate) const SI_2_ASK: &str = "Type stop to end the sitting here, or press Enter to go on.";
+/// The same, where the review has said who can spend: at 80 x 24 those lines are above the screen.
+pub(crate) const SI_2_ASK_WAYS: &str = "Read above who can spend this wallet (PgUp if it is not on this screen). Type stop to end the sitting here, or press Enter to go on.";
 
 /// The desktop's participant-name rule (refugium-view `allowed_name`).
 fn allowed_name(s: &str) -> bool {
@@ -108,6 +110,14 @@ impl Offline {
     /// The ways to spend, for the review.
     pub(crate) fn set_ways(&mut self, ways: Vec<String>) {
         self.ways = ways;
+    }
+    /// SI-2's last question.
+    pub(crate) fn si_2_ask(&self) -> &'static str {
+        if self.ways.is_empty() {
+            SI_2_ASK
+        } else {
+            SI_2_ASK_WAYS
+        }
     }
 
     /// The power-loss note's path (`marker::path`, or under the seam's state folder).
@@ -883,6 +893,11 @@ mod tests {
 
     #[test]
     fn practice_has_no_delivery_marker() {
+        // SI-2's last question, without and with the ways to spend.
+        let mut asked = approval2();
+        assert_eq!(asked.si_2_ask(), SI_2_ASK);
+        asked.set_ways(vec!["- a way".to_owned()]);
+        assert_eq!(asked.si_2_ask(), SI_2_ASK_WAYS);
         let mut approval = approval2().with_state(std::env::current_dir().unwrap());
         assert!(approval.marker_path().is_some());
         approval.practice = Some(json!({}));

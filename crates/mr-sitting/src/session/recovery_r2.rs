@@ -222,16 +222,26 @@ pub(super) fn kit_facts<'a>(
 }
 
 /// `<who>` for a path: mr-codec's quorum text over `name`d seats; when every key signs, "`<seat>`
-/// alone", "`<a>`, `<b>` and `<c>` together" or "no key needed".
+/// alone", "`<a>`, `<b>` and `<c>` together" or "no key needed". A seed at several of the seats is
+/// named once more at the end, with their number.
 fn who(q: &Quorum, keys: &BTreeSet<u8>, name: &dyn Fn(u8) -> String) -> String {
-    q.text(keys, name).unwrap_or_else(|| {
+    let text = q.text(keys, name).unwrap_or_else(|| {
         let names: Vec<String> = keys.iter().map(|k| name(*k)).collect();
         match names.as_slice() {
             [] => "no key needed".to_owned(),
             [one] => format!("{one} alone"),
             [init @ .., last] => format!("{} and {last} together", init.join(", ")),
         }
-    })
+    });
+    let mut held: BTreeMap<String, usize> = BTreeMap::new();
+    for k in keys {
+        *held.entry(name(*k)).or_default() += 1;
+    }
+    held.iter()
+        .filter(|(_, n)| **n > 1)
+        .fold(text, |text, (who, n)| {
+            text + " (" + who + " holds " + &n.to_string() + " of these keys)"
+        })
 }
 
 /// The ways to spend, one line each, for the review before any seed.
@@ -741,6 +751,19 @@ mod tests {
         );
         let q = Quorum::Sets(vec![set(&[])]);
         assert_eq!(who(&q, &set(&[]), &name), "no key needed");
+        // Seats 0 and 2 have one seed.
+        let held = |k: u8| {
+            if k == 1 {
+                "seed C".to_owned()
+            } else {
+                "seed B".to_owned()
+            }
+        };
+        let q = Quorum::Sets(vec![set(&[0, 1, 2])]);
+        assert_eq!(
+            who(&q, &set(&[0, 1, 2]), &held),
+            "seed B, seed C and seed B together (seed B holds 2 of these keys)"
+        );
     }
 
     #[test]

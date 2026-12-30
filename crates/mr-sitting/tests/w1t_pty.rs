@@ -342,7 +342,7 @@ fn ms_blanks_line_and_stop_before_any_seed() {
 }
 
 /// The question that ends the review.
-const SI_2_ASK: &str = "Type stop to end the sitting here, or press Enter to go on.";
+const SI_2_ASK: &str = "Read above who can spend this wallet (PgUp if it is not on this screen). Type stop to end the sitting here, or press Enter to go on.";
 
 /// E-SIT-91: the review says in words who can spend, before the policy's text.
 #[test]

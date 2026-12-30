@@ -712,10 +712,10 @@ fn sit_after_lock(a: &SitArgs, pr: Option<&crate::practice::Run>) -> Result<u8, 
                     }
                 }
             }
-        } else if offline.as_ref().is_some_and(|o| o.route2()) {
+        } else if let Some(o) = offline.as_ref().filter(|o| o.route2()) {
             // SI-2: `stop` exits 130 with RF-M9; Enter goes on; anything else repeats (SI-LOOP).
             loop {
-                ui.say(crate::offline::SI_2_ASK);
+                ui.say(o.si_2_ask());
                 let Some(a) = ui.ask() else {
                     return end_of_input_stop(ui);
                 };
