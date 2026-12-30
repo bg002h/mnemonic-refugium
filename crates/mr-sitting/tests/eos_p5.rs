@@ -402,11 +402,12 @@ fn ms_eos_q7_main_tty_consent_only() {
 
 /// E-OS-1.2/1.3: default mode, the lock held, the heap outgrows the limit:
 /// no unlock; ST-HARD-07, exit 32 (master: the valve unlocks, ST-HARD-01). The approval route's
-/// sitting that outgrows 3 MB mid-run is plan-root-e (as `ms_eos_stop_tui_shows_reason`).
+/// sitting that outgrows 6.3 MB (the lock, its reserve and 0.4 MB) mid-run is plan-root-e (as
+/// `ms_eos_stop_tui_shows_reason`).
 #[test]
 fn ms_eos_valve_default_no_unlock() {
     // SAFETY: nextest runs this test alone in its process.
-    unsafe { std::env::set_var("W1B_MEMLOCK", "3000000") };
+    unsafe { std::env::set_var("W1B_MEMLOCK", "6300000") };
     let (_rt, _seam, mut p) = tty_sit("plan-root-e.txt", &[]);
     assert!(p.wait_tui_or_end(), "the TUI did not start");
     drive_let_go(&mut p, &common::drive::Drive::c().bounded(60));
@@ -424,7 +425,7 @@ fn ms_eos_valve_default_no_unlock() {
 #[test]
 fn ms_eos_valve_best_effort_test_net() {
     // SAFETY: nextest runs this test alone in its process.
-    unsafe { std::env::set_var("W1B_MEMLOCK", "3000000") };
+    unsafe { std::env::set_var("W1B_MEMLOCK", "5300000") };
     let (_rt, _seam, mut p) = tty_sit("plan-root-e.txt", &["--best-effort-memory"]);
     assert!(p.wait_tui_or_end(), "the TUI did not start");
     let bodies = common::drive::drive(&mut p, &common::drive::Drive::c().bounded(300));
@@ -1517,6 +1518,15 @@ fn best_effort_kind(r: &common::Run) -> &'static str {
         {
             "check-not-run"
         }
+        // The offline finalizer could not run under the limit (E-SIT-91): the sitting does not
+        // begin, so there is nothing to wipe.
+        (8, None)
+            if r.err.contains(
+                "mr-sitting: the approval could not be tried, so the sitting does not start. No seed was made and nothing was written. ",
+            ) =>
+        {
+            "trial-not-run"
+        }
         _ => "BAD",
     }
 }
@@ -1534,7 +1544,13 @@ fn check_not_run_requires_the_complete_stop_tail() {
     assert_eq!(best_effort_kind(&r), "check-not-run");
     r.signal = Some(15);
     assert_eq!(best_effort_kind(&r), "BAD");
+    // The trial of the approval (E-SIT-91): its own text and code.
     r.signal = None;
+    r.code = 8;
+    assert_eq!(best_effort_kind(&r), "BAD");
+    r.err = "mr-sitting: the approval could not be tried, so the sitting does not start. No seed was made and nothing was written. Could not".to_owned();
+    assert_eq!(best_effort_kind(&r), "trial-not-run");
+    r.code = 2;
     for bad in [
         format!("{stop}\n{ST_END_19}"),
         format!("{warning}\n{ST_END_19}"),

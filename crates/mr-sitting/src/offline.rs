@@ -13,7 +13,23 @@ const NAME_REFUSAL: &str = "The authorization has a participant name that is not
 /// SI-2 (spec 3.2): the blanks line after "Public kit assignments", not shown under the skip.
 pub(crate) const SI_2_BLANKS: &str = "Each kit above gets its seed backups, its Refugium card and its key plates (mk1), made and checked in this sitting, on paper or steel. Have enough blank paper or steel plates for all of them before you go on. If you do not, type stop now: no seed has been made yet.";
 /// RF-M9: `stop` at SI-2.
-pub(crate) const RF_M9: &str = "mr-sitting: stopped before any seed was made: nothing is kept. Run the sitting again from the same approval when you have the blanks.";
+pub(crate) const RF_M9: &str = "mr-sitting: stopped before any seed was made: nothing is kept. Run the sitting again from the same approval when you have the blanks. If the wallet is not what you want, change it in Refugium Wallet and approve it again first.";
+/// The refusals that this program makes of a finalizer's answer.
+pub(crate) const NO_RECORDS: &str = "The offline finalizer returned invalid public records.";
+const OTHER_APPROVAL: &str = "Finalized wallet belongs to another approval.";
+pub(crate) const OWN_REFUSALS: [&str; 2] = [NO_RECORDS, OTHER_APPROVAL];
+/// How each error of [`Offline::request`] begins when the finalizer gave no answer at all.
+pub(crate) const NOT_RUN: [&str; 3] = [
+    "Could not start the matching offline finalizer",
+    "Finalizer input unavailable.",
+    "The offline finalizer did not run to its end",
+];
+/// Before the ways to spend in the review.
+const WHO_CAN_SPEND: &str = "Who can spend this wallet, and when:";
+/// After them (not in a practice, which has no wallet to change).
+const NOT_WHAT_YOU_WANT: &str = "If that is not what you want, type stop at the end of this review: no seed has been made yet. Then change the wallet in Refugium Wallet and approve it again.";
+/// SI-2: the question that ends the review.
+pub(crate) const SI_2_ASK: &str = "Type stop to end the sitting here, or press Enter to go on.";
 
 /// The desktop's participant-name rule (refugium-view `allowed_name`).
 fn allowed_name(s: &str) -> bool {
@@ -35,6 +51,8 @@ pub(crate) struct Offline {
     practice: Option<Value>,
     /// A state folder in place of `$XDG_STATE_HOME` (a seam for the in-process tests).
     state: Option<PathBuf>,
+    /// The ways to spend, from the trial (`session::trial`); empty: not said.
+    ways: Vec<String>,
 }
 
 /// The text of the practice refusal at SI-5 when this run's hand-back is not the stored one.
@@ -68,6 +86,7 @@ impl Offline {
             skip: false,
             practice: None,
             state: None,
+            ways: Vec::new(),
         }
     }
     /// This approval with the state folder `dir` in place of `$XDG_STATE_HOME`.
@@ -78,6 +97,15 @@ impl Offline {
     }
     pub(crate) fn is_practice(&self) -> bool {
         self.practice.is_some()
+    }
+
+    /// Practice: the hand-back of the stored wallet.
+    pub(crate) fn stored_hand_back(&self) -> Option<&str> {
+        self.practice.as_ref()?["core"]["handback"].as_str()
+    }
+    /// The ways to spend, for the review.
+    pub(crate) fn set_ways(&mut self, ways: Vec<String>) {
+        self.ways = ways;
     }
 
     /// The power-loss note's path (`marker::path`, or under the seam's state folder).
@@ -136,6 +164,7 @@ impl Offline {
             skip: false,
             practice: None,
             state: None,
+            ways: Vec::new(),
         };
         if ready && this.request(None)? != json!("ready") {
             return Err("Incompatible offline finalizer.".into());
@@ -261,6 +290,15 @@ impl Offline {
         // JSON escaping keeps terminal control characters in user-defined labels inert; `plain`
         // does the same for the characters that JSON leaves as they are and nobody sees.
         let raw = |key: &str| crate::net::plain(&self.value[key].to_string());
+        if !self.ways.is_empty() {
+            ui.say(WHO_CAN_SPEND);
+            for l in &self.ways {
+                ui.say(l);
+            }
+            if !self.is_practice() {
+                ui.say(NOT_WHAT_YOU_WANT);
+            }
+        }
         ui.say(&format!("Policy: {}", raw("policy")));
         ui.say(&format!("Public kit assignments: {}", raw("kits")));
         if self.route2() && !self.skip() && !self.moh() {
@@ -294,7 +332,10 @@ impl Offline {
     }
     pub(crate) fn request(&self, handback: Option<&str>) -> Result<Value, String> {
         let mut cmd = Command::new(&self.companion);
-        cmd.env_clear()
+        // A group of its own: the terminal's Ctrl-C reaches mr-sitting alone, which stops, and is
+        // not told as a finalizer that failed.
+        cmd.process_group(0)
+            .env_clear()
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());
@@ -314,7 +355,7 @@ impl Offline {
             });
         }
         let mut child = cmd.spawn().map_err(|e| {
-            format!("Could not start the matching offline finalizer beside mr-sitting: {e}")
+            format!("Could not start the matching offline finalizer beside mr-sitting: {e}.")
         })?;
         // `owner_heir`: this mr-sitting knows the approval's mark of that name; the finalizer
         // refuses a marked approval from one that does not say so.
@@ -323,17 +364,30 @@ impl Offline {
             child.stdin.take().ok_or("Finalizer input unavailable.")?,
             &input,
         );
-        let out = child.wait_with_output().map_err(|e| e.to_string())?;
+        let not_run = |why: String| format!("{}: {why}.", NOT_RUN[2]);
+        let out = child
+            .wait_with_output()
+            .map_err(|e| not_run(e.to_string()))?;
         if !out.status.success() {
-            return Err(String::from_utf8_lossy(&out.stderr)
+            let why: String = String::from_utf8_lossy(&out.stderr)
                 .chars()
                 .filter(|c| !c.is_control() || *c == '\n')
                 .take(2048)
-                .collect());
+                .collect();
+            let said = why.trim().trim_end_matches('.');
+            // It ended by a signal (no memory, for one), or says that its worker did not run (a
+            // panic's own text comes before that): no refusal.
+            let failed = out.status.code().is_none() || said.ends_with("Finalizer worker failed");
+            return Err(if said.is_empty() {
+                not_run("it gave no reason".to_owned())
+            } else if failed {
+                not_run(said.to_owned())
+            } else {
+                why
+            });
         }
-        write.map_err(|e| e.to_string())?;
-        serde_json::from_slice(&out.stdout)
-            .map_err(|_| "The offline finalizer returned invalid public records.".into())
+        write.map_err(|e| not_run(e.to_string()))?;
+        serde_json::from_slice(&out.stdout).map_err(|_| NO_RECORDS.into())
     }
     /// Spec 4.3: the version-2 finalizer's answer to the hand-back, `{core, labels, refuges,
     /// executors}`; the core must name this approval. `refuges` and `executors` stay in memory
@@ -353,13 +407,13 @@ impl Offline {
             take("refuges"),
             take("executors"),
         ) else {
-            return Err("The offline finalizer returned invalid public records.".into());
+            return Err(NO_RECORDS.into());
         };
         if core["approval"] != self.id {
-            return Err("Finalized wallet belongs to another approval.".into());
+            return Err(OTHER_APPROVAL.into());
         }
         if !labels.is_array() || !refuges.is_array() || !executors.is_array() {
-            return Err("The offline finalizer returned invalid public records.".into());
+            return Err(NO_RECORDS.into());
         }
         Ok(Finalized {
             core,
@@ -566,7 +620,7 @@ impl Offline {
     /// `-3` route its `core`) beside `cin`; no result file.
     pub(crate) fn save_kits(&self, packet: &Value, cin: &Path) -> Result<(), String> {
         if packet["approval"] != self.id {
-            return Err("Finalized wallet belongs to another approval.".into());
+            return Err(OTHER_APPROVAL.into());
         }
         for (k, path) in [
             ("inventory", cin.with_extension("kits.json")),
@@ -949,7 +1003,7 @@ mod tests {
         )
         .unwrap();
         std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755)).unwrap();
-        let fin = crate::finalize::Finalizer::serve(dir.path(), None);
+        let fin = crate::finalize::Finalizer::serve(dir.path(), None, 1);
         (dir, script, fin)
     }
 

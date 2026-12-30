@@ -103,6 +103,9 @@ What guards money:
 - `mr-sitting` refuses the rolls, flips and pills that a practice sitting fills in, when they are typed in a sitting that
   is no practice: they are published.
 - `mr-sitting` reads a photo for a minute at most, and then says so.
+- **`mr-sitting sit` tries the approval before the first question.** A wallet that `mr-finalize-sitting` cannot make, or a
+  Refugium Wallet whose kits hold key plates that this release does not read, is refused before any seed is made. Before,
+  it was refused after all of them. The review also says in words who can spend the wallet, and when.
 - **No crash can write a seed to the disk.** `mr` turns core files off and, on Linux, closes its memory to other programs
   of the same user, before it reads an argument. `mr-sitting` did so already.
 - **`mr child` says which key its words are for**: "letter D, index 274131:" or "letter B, seat @0, index 0:" stands

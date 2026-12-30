@@ -3307,3 +3307,26 @@ fn ms_review_shows_hidden_characters() {
         "Public kit assignments: [[\"Kit\\u{200b} 1\"]]"
     );
 }
+
+/// The sitting's own check of its seats, for a finalizer that takes one key at two of them.
+#[test]
+fn ms_one_key_at_two_seats_is_refused() {
+    let mut ui = Mh::new(&[]);
+    let mut s = moh_after_b6(&mut ui, false, false, None);
+    assert_eq!(s.check_sitting_seat_keys(), Ok(()));
+    let m = s
+        .made
+        .iter_mut()
+        .find(|m| !m.records.is_empty())
+        .expect("a seat");
+    let mut again = m.records[0].clone();
+    let first = again.seat;
+    again.seat = 9;
+    m.records.push(again);
+    assert_eq!(
+        s.check_sitting_seat_keys(),
+        Err(format!(
+            "seats @{first} and @9 have the same signing public key"
+        ))
+    );
+}

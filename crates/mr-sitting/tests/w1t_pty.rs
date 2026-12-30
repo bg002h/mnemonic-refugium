@@ -140,7 +140,7 @@ fn ms_w1t_quit_at_start_screen() {
     assert!(!rt.0.join("hb").exists(), "a hand-back was written");
 }
 
-const SI0A: &str = "An earlier sitting of this approval did not finish (sitting 1 of this approval on this computer). Its wallet is never used. Destroy every plate and paper of the seeds made in it. A plate or paper made there for a seed you brought is still a backup of that seed: keep it unless you still hold that seed's own backup. Destroy the recovery sheet if one was made, and delete every photo of it. If a SeedHammer was connected, run mr-sitting erase-sealed before it leaves your custody. This sitting makes new seeds.";
+const SI0A: &str = "An earlier sitting of this approval did not finish (sitting 1 of this approval on this computer). Its wallet is never used. Destroy every plate and paper of the seeds made in it, if any were made. A plate or paper made there for a seed you brought is still a backup of that seed: keep it unless you still hold that seed's own backup. Destroy the recovery sheet if one was made, and delete every photo of it. If a SeedHammer was connected, run mr-sitting erase-sealed before it leaves your custody. This sitting makes new seeds.";
 const SI0B: &str = "An earlier sitting of this approval reached delivery (sitting 1 of this approval on this computer). Keep every plate and paper made in it. Open Refugium Wallet first: if it shows this Refugium, or if you still have that sitting's result file, do not run this sitting again; take that result to Refugium Wallet. Only if neither exists, destroy that sitting's plates and paper of the seeds made in it, destroy that sitting's recovery sheet if one was made and delete every photo of it, and press Enter to make new seeds; otherwise type stop:";
 const SI0C: &str = "This approval was already delivered (sitting 1 of this approval on this computer). Running it again makes a new wallet with new seeds; Refugium Wallet keeps the first one it took. Type again to go on, or press Enter to stop:";
 const BANNER: &str = "plan 0000000c on signet: this sitting makes or reads, in this order:";
@@ -257,7 +257,7 @@ fn skip_line(net: &str) -> String {
 }
 
 const BLANKS: &str = "Each kit above gets its seed backups, its Refugium card and its key plates (mk1), made and checked in this sitting, on paper or steel. Have enough blank paper or steel plates for all of them before you go on. If you do not, type stop now: no seed has been made yet.";
-const RF_M9: &str = "mr-sitting: stopped before any seed was made: nothing is kept. Run the sitting again from the same approval when you have the blanks.";
+const RF_M9: &str = "mr-sitting: stopped before any seed was made: nothing is kept. Run the sitting again from the same approval when you have the blanks. If the wallet is not what you want, change it in Refugium Wallet and approve it again first.";
 
 /// SI-SKIP is offered on signet, testnet and regtest, each with its own network name.
 #[test]
@@ -316,25 +316,52 @@ fn ms_start_banner_lists_plan_without_record_seats() {
     assert!(!has(&p.term().body(), "not seen here"), "no ST-START-12");
 }
 
-/// SI-2: the blanks line (not under the skip); `stop` there prints RF-M9 and exits 130.
+/// SI-2: the blanks line (not under the skip); `stop` there prints RF-M9 and exits 130; the next
+/// run of the approval then says that this one did not finish.
 #[test]
 fn ms_blanks_line_and_stop_before_any_seed() {
-    let (_rt, _seam, mut p) = common::approval_pty("plan-c.txt");
+    let (rt, _seam, mut p) = common::approval_pty("plan-c.txt");
     p.wait_body("SI-SKIP", |r| has(r, &skip_line("signet")));
     p.send("\r");
     p.wait_body("SI-2 blanks line", |r| has(r, BLANKS));
     p.send("stop\r");
     assert_eq!(p.finish(), 130, "{}", text(&p));
     assert!(text(&p).contains(RF_M9), "{}", text(&p));
+    let approval = common::approval_in(&rt.0);
+    let (_seam3, mut next) = common::approval_pty_at(&rt, &approval);
+    next.wait_for(&format!("{SI0A} Press Enter to go on."));
     // `stop` is also taken under the skip, where the blanks line is not shown.
     let (_rt2, _seam2, mut q) = common::approval_pty("plan-c.txt");
     q.wait_body("SI-SKIP", |r| has(r, &skip_line("signet")));
     q.send("skip\r");
-    q.wait_body("SI-2 review", |r| has(r, "Approval SHA-256"));
+    q.wait_body("SI-2 review", |r| has(r, SI_2_ASK));
     q.send("stop\r");
     assert_eq!(q.finish(), 130, "{}", text(&q));
     assert!(!text(&q).contains(BLANKS));
     assert!(text(&q).contains(RF_M9), "{}", text(&q));
+}
+
+/// The question that ends the review.
+const SI_2_ASK: &str = "Type stop to end the sitting here, or press Enter to go on.";
+
+/// E-SIT-91: the review says in words who can spend, before the policy's text.
+#[test]
+fn ms_review_says_who_can_spend() {
+    let (_rt, _seam, mut p) = common::approval_pty("plan-km.txt");
+    p.wait_body("SI-SKIP", |r| has(r, &skip_line("signet")));
+    p.send("\r");
+    p.wait_body("SI-2 blanks line", |r| has(r, BLANKS));
+    p.settle();
+    let t = p.term().body().join(" ");
+    let t = t.split_whitespace().collect::<Vec<_>>().join(" ");
+    let want = "Who can spend this wallet, and when: - Refuge 0: the seed Dave brings and the seed Erin brings together, any time If that is not what you want, type stop at the end of this review: no seed has been made yet. Then change the wallet in Refugium Wallet and approve it again. Policy: \"test policy\"";
+    assert!(t.contains(want), "{t}");
+    // The question where `stop` is taken comes last.
+    let ask = t.find(SI_2_ASK).expect("the question");
+    assert!(t.find("Approval SHA-256").is_some_and(|at| at < ask), "{t}");
+    p.send("stop\r");
+    assert_eq!(p.finish(), 130, "{}", text(&p));
+    assert!(text(&p).contains(RF_M9), "{}", text(&p));
 }
 
 /// SI-3: the tip check runs when backups are skipped (DS-6).

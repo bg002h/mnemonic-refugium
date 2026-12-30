@@ -8,7 +8,7 @@ use mr_codec::paths::Quorum;
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 
-const INVALID: &str = "The offline finalizer returned invalid public records.";
+use crate::offline::NO_RECORDS as INVALID;
 
 /// One spending path: its keys and quorum in card seats, recomputed from the card, and its
 /// `<when>` text from the finalizer's `opens`.
@@ -232,6 +232,23 @@ fn who(q: &Quorum, keys: &BTreeSet<u8>, name: &dyn Fn(u8) -> String) -> String {
             [init @ .., last] => format!("{} and {last} together", init.join(", ")),
         }
     })
+}
+
+/// The ways to spend, one line each, for the review before any seed.
+pub(super) fn spend_lines(facts: &[RefugeFacts], name: &dyn Fn(u8) -> String) -> Vec<String> {
+    facts
+        .iter()
+        .flat_map(|r| {
+            r.paths.iter().map(|p| {
+                format!(
+                    "- {}: {}, {}",
+                    r.title,
+                    who(&p.quorum, &p.keys, name),
+                    p.when
+                )
+            })
+        })
+        .collect()
 }
 
 /// The seats P's first minimal key set takes (4.4): `Sets` its first set, `Groups` `mand` plus each

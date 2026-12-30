@@ -1730,6 +1730,16 @@ pub fn seam() -> Seam {
 
 /// [`seam`] with `mutate` over every computed response.
 pub fn seam_with(mutate: Option<finalize::Mutate>) -> Seam {
+    // The trial's hand-back (E-SIT-91) is answered as it is: `mutate` is for the sitting's own.
+    seam_from(mutate, 2)
+}
+
+/// [`seam_with`], whose `mutate` changes the answer to the trial's hand-back too.
+pub fn seam_with_trial(mutate: finalize::Mutate) -> Seam {
+    seam_from(Some(mutate), 1)
+}
+
+fn seam_from(mutate: Option<finalize::Mutate>, from: u32) -> Seam {
     use std::os::unix::fs::PermissionsExt;
     let dir = fresh_workspace(Path::new(env!("CARGO_TARGET_TMPDIR")), "seam-");
     let bin = dir.join("mr-sitting");
@@ -1744,7 +1754,7 @@ pub fn seam_with(mutate: Option<finalize::Mutate>) -> Seam {
     )
     .expect("write the relay");
     std::fs::set_permissions(&relay, std::fs::Permissions::from_mode(0o755)).expect("chmod");
-    let fin = Some(finalize::Finalizer::serve(&dir, mutate));
+    let fin = Some(finalize::Finalizer::serve(&dir, mutate, from));
     Seam { dir, fin }
 }
 

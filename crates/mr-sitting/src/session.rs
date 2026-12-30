@@ -65,6 +65,7 @@ mod si_end_r2;
 mod steel;
 #[cfg(test)]
 mod steel_tests;
+pub(crate) mod trial;
 #[cfg(test)]
 mod used_draws_tests;
 #[cfg(test)]
@@ -1944,10 +1945,10 @@ impl Session<'_, '_> {
                 .inp
                 .network
                 .parse()
-                .map_err(|_| "The offline finalizer returned invalid public records.")?;
+                .map_err(|_| crate::offline::NO_RECORDS)?;
             let card: Vec<String> = f.core["card"]
                 .as_array()
-                .ok_or("The offline finalizer returned invalid public records.")?
+                .ok_or(crate::offline::NO_RECORDS)?
                 .iter()
                 .filter_map(|c| c.as_str().map(str::to_owned))
                 .collect();

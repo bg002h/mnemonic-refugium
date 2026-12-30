@@ -372,3 +372,17 @@ fn ms_w1t_exit_codes() {
     let r = sitting_in(&dir, &["practice", "one-seed"], "");
     assert_eq!(r.code, 2, "quitting: {r:?}");
 }
+
+/// E-SIT-91: a practice's review says who can spend too, from the stored wallet; it has no wallet
+/// to change, so it says nothing of that.
+#[test]
+fn ms_review_practice_says_who_can_spend() {
+    let rt = common::RuntimeDir::new();
+    let r = sitting_in(&rt.0, &["practice", "one-seed"], "\n\n\n");
+    let flat = r.err.split_whitespace().collect::<Vec<_>>().join(" ");
+    let at = flat
+        .find("Who can spend this wallet, and when: - Refuge 0: seed C (Bob)")
+        .unwrap_or_else(|| panic!("{r:?}"));
+    assert!(flat[at..].contains("Policy: "), "{r:?}");
+    assert!(!flat.contains("If that is not what you want"), "{r:?}");
+}
