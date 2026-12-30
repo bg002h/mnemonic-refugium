@@ -762,7 +762,6 @@ pub fn owner_heir_drive(p: &mut Pty) -> OwnerHeirScreens {
     p.send("\r");
     step(p, "Scan the ms1 QR on root 1's page", "");
     p.send(&format!("{root}\r\r"));
-    step(p, "its passphrase, as alice types it", "\r");
     step(p, "Checked: root 1's backup page matches", "\r");
     let b10 = screen_with(p, "Seed B fingerprint:").join("\n");
     p.send("\r");
@@ -771,7 +770,6 @@ pub fn owner_heir_drive(p: &mut Pty) -> OwnerHeirScreens {
     p.send("\r");
     step(p, "Scan the ms1 QR on seed C's page", "");
     p.send(&format!("{page}\r\r"));
-    step(p, "its passphrase, as carol types it", "\r");
     step(p, "Checked: seed C's backup page matches", "\r");
     let b11 = screen_with(p, "Seed C fingerprint:").join("\n");
     p.send("\r");

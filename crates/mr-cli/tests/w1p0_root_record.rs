@@ -764,7 +764,7 @@ fn ms_rr_file_refusals() {
         &o,
         2,
         &format!(
-            "`--root-record` file line {n}: {first}: record is @<j>=[<fp>/<path>]<xpub>: a seat number 0 to 255, the block's fingerprint (8 lowercase hex digits), a path with h for hardened steps, and an extended public key of the network (tpub on a test network, xpub on main)"
+            "`--root-record` file line {n}: record: record is @<j>=[<fp>/<path>]<xpub>: a seat number 0 to 255, the block's fingerprint (8 lowercase hex digits), a path with h for hardened steps, and an extended public key of the network (tpub on a test network, xpub on main)"
         ),
     );
     // ST-RR-04: key blocks only.

@@ -51,6 +51,8 @@ mod creator_sheet;
 mod moh_backups;
 #[cfg(test)]
 mod moh_tests;
+#[cfg(test)]
+mod passphrase_tests;
 mod photo_r2;
 mod print_r2;
 #[cfg(test)]
@@ -401,6 +403,8 @@ struct Session<'a, 'u> {
     cur_name: String,
     /// The rolls of the last dice-hand draw typed in the TUI (ST-PL-17).
     last_rolls: Option<Zeroizing<String>>,
+    /// The last seed entry ([`Session::read_block_with`]) had the scan of a CompactSeedQR.
+    qr_read: bool,
     /// Every draw typed in this sitting that made a seed, a root or the
     /// plates password (E-SIT-88), in RAM until the session ends.
     used_draws: Vec<UsedDraws>,
@@ -605,6 +609,7 @@ impl<'a, 'u> Session<'a, 'u> {
             cur_label: String::new(),
             pl_asked: std::collections::BTreeSet::new(),
             last_rolls: None,
+            qr_read: false,
             used_draws: Vec::new(),
             steps,
             pw_words: None,
@@ -1102,8 +1107,12 @@ impl Session<'_, '_> {
 
     fn ask_seed_scan(&mut self) -> R<Zeroizing<String>> {
         let line = self.ask_z()?;
+        // A CompactSeedQR comes back as the ms1 string of its bytes.
+        let ms1 = mr_codec::seeds::is_ms1(&line);
         let scan = self.ui.seed_scan_line(line);
-        self.out(scan)
+        let line = self.out(scan)?;
+        self.qr_read |= !ms1 && mr_codec::seeds::is_ms1(&line);
+        Ok(line)
     }
 
     /// A passphrase: nothing is shown as it is typed (the TUI).
@@ -1206,6 +1215,7 @@ impl Session<'_, '_> {
 
     fn read_block_with(&mut self, seed_scan: bool) -> R<Zeroizing<String>> {
         let mut text = Zeroizing::new(String::with_capacity(512));
+        self.qr_read = false;
         self.ui.block(true);
         loop {
             let line = if seed_scan {
@@ -3167,7 +3177,7 @@ impl Session<'_, '_> {
                 number: root.number,
                 children: Vec::new(),
             },
-            asks: true,
+            asks: !self.moh(),
             rolls,
         })
     }
@@ -4230,8 +4240,11 @@ impl Session<'_, '_> {
                         } else {
                             self.ui.named(name, prompt);
                         }
-                    } else {
+                    } else if self.ui.is_tui() {
+                        // The name stands in the title; `named` would clear ST-PP-04.
                         self.say(prompt);
+                    } else {
+                        self.ui.named(name, prompt);
                     }
                     let l = match kind {
                         PassKind::Root(n) => format!("root {n}"),
@@ -4379,7 +4392,7 @@ impl Session<'_, '_> {
             fingerprint,
             records,
             kind: Kind::Own,
-            asks: true,
+            asks: !self.moh() || self.moh_switch(letter),
             rolls: None,
         }
     }

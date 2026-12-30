@@ -258,9 +258,11 @@ impl Offline {
             date("median_time"),
             date("clock")
         ));
-        // JSON escaping keeps terminal control characters in user-defined labels inert.
-        ui.say(&format!("Policy: {}", self.value["policy"]));
-        ui.say(&format!("Public kit assignments: {}", self.value["kits"]));
+        // JSON escaping keeps terminal control characters in user-defined labels inert; `plain`
+        // does the same for the characters that JSON leaves as they are and nobody sees.
+        let raw = |key: &str| crate::net::plain(&self.value[key].to_string());
+        ui.say(&format!("Policy: {}", raw("policy")));
+        ui.say(&format!("Public kit assignments: {}", raw("kits")));
         if self.route2() && !self.skip() && !self.moh() {
             // SI-2: the blanks line (not shown under the skip).
             ui.say(SI_2_BLANKS);

@@ -96,6 +96,10 @@ What guards money:
   right plate was called wrong.
 - `mr-sitting`: Ctrl-C and Ctrl-Q on the screen that scans recovery codes ask before they end the sitting.
 - `mr-sitting`: Back from a seed to a root that you keep no longer drops the root's children.
+- `mr-sitting`: a refused plan, hand-back, plates file or closing file is named by its line number, its field and the field's
+  rule, and no longer by its text, which can be a secret in the wrong place.
+- `mr-sitting restore-sheet` and the check of the sheet in the sitting take the recovery sheet of an owner-and-heir
+  wallet whose owner's seed has no passphrase of its own.
 - **No crash can write a seed to the disk.** `mr` turns core files off and, on Linux, closes its memory to other programs
   of the same user, before it reads an argument. `mr-sitting` did so already.
 - **`mr child` says which key its words are for**: "letter D, index 274131:" or "letter B, seat @0, index 0:" stands

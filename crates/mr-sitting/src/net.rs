@@ -494,15 +494,37 @@ impl Ui for HostPrompts {
     }
 }
 
+/// Whether `c` cannot be seen and can hide text or turn round the text beside it. The two joiners
+/// (U+200C, U+200D) are not of these: names of some languages are written with them.
+pub(crate) fn hidden(c: char) -> bool {
+    c.is_control()
+        || matches!(c, '\u{ad}' | '\u{61c}' | '\u{180e}' | '\u{200b}' | '\u{200e}' | '\u{200f}'
+            | '\u{2028}'..='\u{202e}' | '\u{2060}'..='\u{206f}' | '\u{feff}'
+            | '\u{fff9}'..='\u{fffb}' | '\u{e0000}'..='\u{e007f}')
+}
+
+/// `s` with each [`hidden`] character written as its number, `\u{202e}`.
+pub(crate) fn plain(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    for c in s.chars() {
+        if hidden(c) {
+            out.push_str(&format!("\\u{{{:04x}}}", u32::from(c)));
+        } else {
+            out.push(c);
+        }
+    }
+    out
+}
+
 /// The most characters of a file's own text that a refusal shows.
 const SHOWN: usize = 40;
 
-/// A file's own text as a refusal shows it: no control character (a line end included), and cut.
+/// A file's own text as a refusal shows it: no [`hidden`] character (a line end included), and cut.
 pub(crate) fn shown(s: &str) -> String {
     let mut out: String = s
         .chars()
         .take(SHOWN)
-        .map(|c| if c.is_control() { ' ' } else { c })
+        .map(|c| if hidden(c) { ' ' } else { c })
         .collect();
     if s.chars().nth(SHOWN).is_some() {
         out.push_str("...");

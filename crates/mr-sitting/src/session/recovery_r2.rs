@@ -78,10 +78,11 @@ fn when_text(opens: &Value) -> Option<String> {
     Some(out.join(", and "))
 }
 
-/// A refuge's SI-8 title: its name, else "Refuge `<shape>`"; a name with a control character is none.
+/// A refuge's SI-8 title: its name, else "Refuge `<shape>`"; a name with a control character or one
+/// that nobody sees is none.
 fn title(name: &Value, shape: u64) -> String {
     match name.as_str() {
-        Some(n) if !n.is_empty() && !n.chars().any(char::is_control) => n.to_owned(),
+        Some(n) if !n.is_empty() && !n.chars().any(crate::net::hidden) => n.to_owned(),
         _ => format!("Refuge {shape}"),
     }
 }
@@ -766,4 +767,30 @@ fn approval_tip_binds_recovery_epoch_even_when_seats_repeat() {
     };
     assert!(check(0).is_ok());
     assert!(check(1).is_err());
+}
+
+/// E-SIT-96: a name that hides something is no title; the joiners of some languages are not
+/// hidden.
+#[test]
+fn ms_hidden_name_is_no_title() {
+    let shown = |n: &str| title(&serde_json::json!(n), 3);
+    for bad in [
+        "a\u{202e}b",
+        "a\u{200b}",
+        "\u{feff}a",
+        "a\nb",
+        "\u{2066}x",
+        "",
+    ] {
+        assert_eq!(shown(bad), "Refuge 3", "{bad:?}");
+    }
+    for good in [
+        "Home",
+        "Ferienhaus \u{e9}",
+        "\u{65e5}\u{672c}",
+        "a\u{200c}b",
+        "a\u{200d}b",
+    ] {
+        assert_eq!(shown(good), good);
+    }
 }

@@ -561,7 +561,6 @@ fn moh_pty_untracked_sheet_after_an_untracked_page() {
     p.send("\r");
     step(&mut p, "Scan the ms1 QR on root 1's page", "");
     p.send(&format!("{root}\r\r"));
-    step(&mut p, "its passphrase, as alice types it", "\r");
     step(&mut p, "Checked: root 1's backup page matches", "\r");
     screen_with(&mut p, "Seed B fingerprint:");
     p.send("\r");
@@ -570,7 +569,6 @@ fn moh_pty_untracked_sheet_after_an_untracked_page() {
     p.send("\r");
     step(&mut p, "Scan the ms1 QR on seed C's page", "");
     p.send(&format!("{page}\r\r"));
-    step(&mut p, "its passphrase, as carol types it", "\r");
     step(&mut p, "Checked: seed C's backup page matches", "\r");
     screen_with(&mut p, "Seed C fingerprint:");
     p.send("\r");
@@ -608,7 +606,6 @@ fn moh_pty_sheet_signal_during_second_tile() {
     p.send("\r");
     step(&mut p, "Scan the ms1 QR on root 1's page", "");
     p.send(&format!("{root}\r\r"));
-    step(&mut p, "its passphrase, as alice types it", "\r");
     step(&mut p, "Checked: root 1's backup page matches", "\r");
     screen_with(&mut p, "Seed B fingerprint:");
     p.send("\r");
@@ -617,7 +614,6 @@ fn moh_pty_sheet_signal_during_second_tile() {
     p.send("\r");
     step(&mut p, "Scan the ms1 QR on seed C's page", "");
     p.send(&format!("{page}\r\r"));
-    step(&mut p, "its passphrase, as carol types it", "\r");
     step(&mut p, "Checked: seed C's backup page matches", "\r");
     screen_with(&mut p, "Seed C fingerprint:");
     p.send("\r");

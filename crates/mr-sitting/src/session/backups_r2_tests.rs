@@ -1896,3 +1896,59 @@ fn recut_leaves_previous_paper_part_alone() {
     assert_eq!(copies, [["steel"], ["paper"], ["steel"]], "{said:#?}");
     assert!(ok, "{said:#?}");
 }
+
+/// E-SIT-96: after a steel plate matches, a plate cut twice before the read-back is spoken of with
+/// "if"; after `e` the certain line stands there alone.
+#[test]
+fn ms_steel_match_names_spare_plates() {
+    let spare = "If more than one steel plate was cut for ";
+    let sure = "Keep the plate you just typed: ";
+    let said = steel_run(&["steel"], true, "").said;
+    assert_eq!(count(&said, spare), 1, "{said:#?}");
+    assert!(at(&said, "on steel is checked: it matches") < at(&said, spare));
+    assert_eq!(count(&said, sure), 0, "{said:#?}");
+    let said = steel_answers(&[&mis_cut(), "", "e", ""]).said;
+    assert_eq!(count(&said, sure), 1, "{said:#?}");
+    assert_eq!(count(&said, spare), 0, "{said:#?}");
+}
+
+/// E-SIT-96: the check of a paper copy names the form it read: the words, the ms1 string or a scanned
+/// CompactSeedQR.
+#[test]
+fn ms_paper_check_names_the_form() {
+    let run = |typed: &str| {
+        let mut ui = say(&["", "", "", "", "y", typed, "", ""]);
+        let mut s = session(&mut ui, &[("Bob", "cosigner")]);
+        s.made = vec![seed(&s, 'C', 0x22)];
+        let _ = s.backups_r2(inventory(vec![item("Bob", "Seed C", "seed C")]));
+        drop(s);
+        assert_eq!(count(&ui.0, "is checked: it matches"), 1, "{:#?}", ui.0);
+        ui.0
+    };
+    let ms1_line = "This read its ms1 string. Its 24 words on the same paper, if you wrote them too, were not read: if they ever fail, use the ms1 string.";
+    let words_line = "This read its 24 words. Its ms1 string on the same paper, if you wrote it too, was not read: if it ever fails, use the words.";
+    let spaced: String = ms1(0x22)
+        .chars()
+        .enumerate()
+        .flat_map(|(i, c)| [' ', c].into_iter().skip(usize::from(i % 4 != 0)))
+        .collect();
+    let qr_line = "This read a CompactSeedQR. The 24 words and the ms1 string on the same paper were not read: if they ever fail, use the code.";
+    for (typed, ms1s, words) in [
+        (ms1(0x22), 1, 0),
+        (spaced.trim().to_uppercase(), 1, 0),
+        (words_of(0x22), 0, 1),
+        ("22".repeat(32), 0, 0),
+    ] {
+        let said = run(&typed);
+        assert_eq!(count(&said, ms1_line), ms1s, "{typed}: {said:#?}");
+        assert_eq!(count(&said, words_line), words, "{typed}: {said:#?}");
+        assert_eq!(
+            count(&said, qr_line),
+            1 - ms1s - words,
+            "{typed}: {said:#?}"
+        );
+    }
+    // A steel plate holds one form.
+    let said = steel_run(&["steel"], true, "").said;
+    assert_eq!(count(&said, "This read its"), 0, "{said:#?}");
+}

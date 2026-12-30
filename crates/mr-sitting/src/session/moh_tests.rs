@@ -3169,7 +3169,10 @@ fn checked_steel_is_also_backed_up() {
     let mut ui = Mh::new(&[""]);
     let mut s = moh_after_b6(&mut ui, false, false, None);
     assert!(!s.moh_b.st.get(&2).is_some_and(|st| st.backed_up));
-    assert!(s.moh_b9c(2, super::moh_backups::Medium::Steel).is_ok());
+    assert!(
+        s.moh_b9c(2, super::moh_backups::Medium::Steel { again: false })
+            .is_ok()
+    );
     let st = &s.moh_b.st[&2];
     assert!(st.checked && st.backed_up);
 }
@@ -3244,4 +3247,63 @@ fn moh_b12_local_steel_menu() {
     assert!(ui.said.iter().any(|l| {
         l.contains("No match. Type a: type again, e: make again, f: make on paper, q: stop.")
     }));
+}
+
+/// E-SIT-96: B9c names the plates to destroy before its Enter: with "if" when `e` was not
+/// pressed, else E-SIT-87's line.
+#[test]
+fn ms_steel_spare_plates_owner_heir() {
+    for (again, line) in [
+        (false, "If more than one steel plate was cut for "),
+        (true, "Keep the plate you just typed: "),
+    ] {
+        let mut ui = Mh::new(&[""]);
+        let mut s = moh_after_b6(&mut ui, false, false, None);
+        assert!(
+            s.moh_b9c(2, super::moh_backups::Medium::Steel { again })
+                .is_ok()
+        );
+        drop(s);
+        let at = |n: &str| {
+            ui.said
+                .iter()
+                .position(|l| l.contains(n))
+                .unwrap_or_else(|| panic!("no {n}: {:?}", ui.said))
+        };
+        assert!(at(line) < at("Press Enter to go on."), "{:?}", ui.said);
+        assert_eq!(ui.count("destroy"), 1, "{:?}", ui.said);
+    }
+    // A page or a hand copy has no such line.
+    let mut ui = Mh::new(&[""]);
+    let mut s = moh_after_b6(&mut ui, false, false, None);
+    assert!(s.moh_b9c(2, super::moh_backups::Medium::Page).is_ok());
+    drop(s);
+    assert_eq!(ui.count("destroy"), 0, "{:?}", ui.said);
+}
+
+/// E-SIT-96: what nobody sees in a name the approval carries is written as its number.
+#[test]
+fn ms_review_shows_hidden_characters() {
+    let approval = crate::offline::Offline::for_test(
+        serde_json::json!({"format":"refugium-offline-sitting-1","network":"signet",
+            "height":850_000,"median_time":1_899_979_200_i64,"clock":1_900_100_000_i64,
+            "policy":"template wsh(pk(@0))\nname \u{202e}F\u{e9}\u{200d}","kits":[["Kit\u{200b} 1"]]}),
+        std::path::PathBuf::from("/nonexistent/mr-finalize-sitting"),
+    );
+    let mut ui = Lines(Vec::new());
+    assert_eq!(approval.review(&mut ui), Ok(()));
+    let line = |head: &str| {
+        ui.0.iter()
+            .find(|l| l.starts_with(head))
+            .expect("a line")
+            .clone()
+    };
+    assert_eq!(
+        line("Policy: "),
+        "Policy: \"template wsh(pk(@0))\\nname \\u{202e}F\u{e9}\u{200d}\""
+    );
+    assert_eq!(
+        line("Public kit assignments: "),
+        "Public kit assignments: [[\"Kit\\u{200b} 1\"]]"
+    );
 }

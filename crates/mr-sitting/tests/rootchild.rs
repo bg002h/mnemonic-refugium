@@ -157,7 +157,13 @@ fn ms_logger_detected() {
         "coins",
     ];
     let stdin = format!("\n{}", coins_stdin());
-    for (var, value, what) in [("TMUX", "/x", "tmux"), ("STY", "1.x", "screen")] {
+    for (var, value, what) in [
+        ("TMUX", "/x", "tmux"),
+        ("STY", "1.x", "screen"),
+        ("ZELLIJ", "0", "zellij"),
+        ("ASCIINEMA_SESSION", "x", "asciinema"),
+        ("ASCIINEMA_REC", "1", "asciinema"),
+    ] {
         let mut o = Opts::wrapped(&rt.0);
         o.env.push((var, value.to_owned()));
         let r = common::run(&common::sitting_bin(), &args, &stdin, &o);
