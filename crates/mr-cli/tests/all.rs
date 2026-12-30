@@ -22,6 +22,8 @@ mod m12_common;
 mod m13a_common;
 mod m13a_guard;
 mod m13b_common;
+#[path = "parent_wallets.rs"]
+mod parent_wallets;
 mod root_fixtures;
 mod seeds_stdin;
 mod w14s1_common;
