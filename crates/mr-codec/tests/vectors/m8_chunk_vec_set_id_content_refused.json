@@ -2,7 +2,7 @@
   "chunk_headers": [
     {
       "chunk_set_id": "0aaaa",
-      "content_bytes": 42,
+      "content_bytes": 44,
       "count": 4,
       "index": 0,
       "ok": true,
@@ -10,7 +10,7 @@
     },
     {
       "chunk_set_id": "0aaaa",
-      "content_bytes": 42,
+      "content_bytes": 44,
       "count": 4,
       "index": 1,
       "ok": true,
@@ -18,7 +18,7 @@
     },
     {
       "chunk_set_id": "0aaaa",
-      "content_bytes": 42,
+      "content_bytes": 44,
       "count": 4,
       "index": 2,
       "ok": true,
@@ -26,7 +26,7 @@
     },
     {
       "chunk_set_id": "0aaaa",
-      "content_bytes": 42,
+      "content_bytes": 44,
       "count": 4,
       "index": 3,
       "ok": true,
@@ -34,22 +34,22 @@
     }
   ],
   "chunks": [
-    "mr1ps424qcqypvter2sc5ratmxgqyppqqxpxpgnxjakqqn88sqhs396gdsrcmlymxs2uzf9guswqpj5cqhx5edx9xzw",
-    "mr1ps424qcxee2gq06nwep3s8tpk0tl2fxy6nz56stc9hqx5n0wjkqq5s9u93v9fg9jn6pw7vjcm9vcy5hh3v09c0td",
-    "mr1ps424qcf3hqzqcn7hpj4kuh0gyegac5wxz6z0l0syph3pk6v3p4yhmv4vk0u9hfkxjsnkw6k7x57dnj40sy4fx7y",
-    "mr1ps424qcd8u95674pvrptyp32qlmm365heu9tpx8pnpdluwa44t5hgxcr0uqdvl4w4h4tgcc6lsqjuc4qqthqr4tl"
+    "mr1ps424qcqypvter2sc5ratmxgqyppqqxpxpgnxjakqqn88sqhs396gdsrcmlymxs6u2gs69frkf28yrt5c3lkqwdm4zc",
+    "mr1ps424qcxqpnvu4yq8afhvsccr4sm84l4ynzdf32dg9uzmsr2fhhftqq2gz7zckz55zefaqh0xfvdjk452gp689a4yeg",
+    "mr1ps424qcf3hqzqcn7hpj4kuh0gyegac5wxz6z04682c3lmupqdugdknygdf97m9t9nlpd6d355yank4xsxdjg5retv9a",
+    "mr1ps424qcw7x5n7z6d02skps4jqc4q0aaca2tu7z4snrseskl78w6646t5rvph7qxk06h2m645vvd0cql2qruv0hfu4r7"
   ],
   "decode": {
     "testnet": {
       "ok": false,
-      "refusal": "the chunks carry chunk set id 0aaaa, but the card they reassemble to has 2ab3a: these chunks are not one card"
+      "refusal": "the chunks carry chunk set id 0aaaa, but the card they reassemble to has 6601c: these chunks are not one card"
     }
   },
   "name": "m8_chunk_vec_set_id_content_refused",
   "note": "every chunk carries the chunk-set id 0x0aaaa, which is not the content's (md-codec's T2g, the derived id): refused",
   "repair": {
     "exit": 2,
-    "refusal": "the chunks carry chunk set id 0aaaa, but the card they reassemble to has 2ab3a: these chunks are not one card"
+    "refusal": "the chunks carry chunk set id 0aaaa, but the card they reassemble to has 6601c: these chunks are not one card"
   },
   "trace_rows": [
     "m8_chunk_repair_set_id_mismatch"

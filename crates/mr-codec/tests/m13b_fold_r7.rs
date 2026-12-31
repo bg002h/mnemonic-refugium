@@ -50,10 +50,7 @@ fn keyed_card(letters: [u8; 3], hot: &Seed, i: u8, keys: &[(u8, &Seed)]) -> Hist
     let mut pks = Vec::new();
     for &(j, s) in keys {
         let x = s.xpub_at(&paths[usize::from(j)], Network::Testnet).unwrap();
-        let mut b = [0u8; 65];
-        b[..32].copy_from_slice(x.chain_code.as_bytes());
-        b[32..].copy_from_slice(&x.public_key.serialize());
-        pks.push((j, b));
+        pks.push((j, md_codec::AccountKey::from_xpub(&x)));
     }
     p.tlv.pubkeys = Some(pks);
     let mut h = c6::header(&d, c6::NO_AXIS, c6::none().0, 1, true);

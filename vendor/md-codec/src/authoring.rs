@@ -9,7 +9,7 @@
 
 use crate::use_site_path::Alternative;
 use crate::validate::{recorded_origin, validate_relative_timelocks, zero_delay_value};
-use crate::{DecodeOpts, Descriptor, Error};
+use crate::{AccountKey, DecodeOpts, Descriptor, Error};
 use bitcoin::bip32::{ChildNumber, Xpub};
 use bitcoin::{Network, NetworkKind};
 
@@ -67,7 +67,7 @@ pub fn pack_account_key(
     idx: u8,
     xpub: &Xpub,
     network: Network,
-) -> Result<[u8; 65], AuthoringError> {
+) -> Result<AccountKey, AuthoringError> {
     let path = recorded_origin(d, idx).ok_or(AuthoringError::MissingOrigin(idx))?;
     let last = path
         .components
@@ -84,10 +84,7 @@ pub fn pack_account_key(
     {
         return Err(AuthoringError::HeaderMismatch(idx));
     }
-    let mut key = [0; 65];
-    key[..32].copy_from_slice(xpub.chain_code.as_ref());
-    key[32..].copy_from_slice(&xpub.public_key.serialize());
-    Ok(key)
+    Ok(AccountKey::from_xpub(xpub))
 }
 
 /// Check the exact canonical payload, including any placeholder renumbering.

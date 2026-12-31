@@ -399,8 +399,9 @@ pub fn run(
             // F8).
             let [receive, change] = rm.split_chain().map(|d| mr_codec::export::h_form(&d));
             if !for_spend {
-                // The xpub text is the card's form (spec L10159-10160): what
-                // to compare instead (J1 #6, J4 F7).
+                // An xpub whose parent fingerprint nobody stated is not a
+                // device's text (E157). What to compare instead (J1 #6, J4
+                // F7):
                 // Each seat's seat check over every seat's key (spec §7
                 // `member`, journeys r7 R7-2): `member` holds them all.
                 let checks: Vec<String> = seating
@@ -410,10 +411,22 @@ pub fn run(
                     .enumerate()
                     .map(|(i, c)| format!("@{i} {c}"))
                     .collect();
-                r.note(format!(
-                    "the descriptor's xpub text is the card's form (depth and parent fingerprint of no device's key): it will not match a device's or an mk1 plate's xpub text; compare seat checks: {}",
-                    checks.join(", ")
-                ));
+                let unknown: Vec<String> = filled
+                    .tlv
+                    .pubkeys
+                    .iter()
+                    .flatten()
+                    .filter(|(_, k)| k.parent_fingerprint == [0; 4])
+                    .filter_map(|(j, _)| shape_seats.get(usize::from(*j)))
+                    .map(|i| format!("@{i}"))
+                    .collect();
+                if !unknown.is_empty() {
+                    r.note(format!(
+                        "no parent fingerprint is known for {}: the xpub text there will not match a device's or an mk1 plate's",
+                        unknown.join(", ")
+                    ));
+                }
+                r.note(format!("compare seat checks: {}", checks.join(", ")));
             }
             if for_spend {
                 let json = serde_json::json!([

@@ -131,7 +131,9 @@ fn against_mixed(
     for i in 0..d.n {
         match (xpub(d, i), xpub(md1, i)) {
             (Some(a), Some(b)) => {
-                if a != b {
+                // One key is one key, whether a card knows its parent
+                // fingerprint or not.
+                if a.key != b.key {
                     return Err(Failure::no(format!(
                         "member (0, 0) does not match the md1 card at seat @{}: their xpubs differ",
                         at(i)
@@ -167,8 +169,8 @@ fn against_mixed(
                     }
                 }
                 let mine_key = &seated[&at(i)];
-                if mine_key.chain_code.as_bytes()[..] != theirs_xpub[..32]
-                    || mine_key.public_key.serialize()[..] != theirs_xpub[32..]
+                if mine_key.chain_code.as_bytes()[..] != theirs_xpub.key[..32]
+                    || mine_key.public_key.serialize()[..] != theirs_xpub.key[32..]
                 {
                     return Err(Failure::no(format!(
                         "member (0, 0) does not match the md1 card at seat @{}: the key this run seats there is not the md1 card's xpub",

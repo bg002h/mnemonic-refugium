@@ -43,10 +43,7 @@ fn card_and_seeds() -> (Vec<String>, Vec<SeedSpec>) {
                     let path =
                         mr_codec::hot::derivation_path(&card::convention_path(s, 0, N).unwrap());
                     let x = seeds[usize::from(s)].xpub_at(&path, N).unwrap();
-                    let mut b = [0u8; 65];
-                    b[..32].copy_from_slice(x.chain_code.as_bytes());
-                    b[32..].copy_from_slice(&x.public_key.serialize());
-                    d.tlv.pubkeys = Some(vec![(j, b)]);
+                    d.tlv.pubkeys = Some(vec![(j, md_codec::AccountKey::from_xpub(&x))]);
                 }
                 d
             };

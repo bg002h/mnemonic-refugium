@@ -761,7 +761,7 @@ pub struct CardSeats {
     /// Each card seat's declared master fingerprint (Fingerprints TLV).
     pub fingerprints: Vec<Option<bitcoin::bip32::Fingerprint>>,
     /// Each card seat's Pubkeys TLV entry, as an xpub at the seat's origin
-    /// (depth and child number from the path, parent fingerprint 0; its
+    /// (depth and child number from the path; its
     /// network kind is mainnet's, which a reader that knows the network
     /// replaces).
     pub xpubs: Vec<Option<bitcoin::bip32::Xpub>>,
@@ -803,20 +803,25 @@ impl CardSeats {
 }
 
 /// A Pubkeys TLV entry (chain code ‖ compressed key) as an xpub at `path`.
-fn key_xpub(bytes: &[u8; 65], path: &OriginPath) -> Option<bitcoin::bip32::Xpub> {
+fn key_xpub(entry: &md_codec::AccountKey, path: &OriginPath) -> Option<bitcoin::bip32::Xpub> {
     let path = crate::hot::derivation_path(path);
     let mut cc = [0u8; 32];
-    cc.copy_from_slice(&bytes[..32]);
+    cc.copy_from_slice(&entry.key[..32]);
     Some(bitcoin::bip32::Xpub {
         network: bitcoin::NetworkKind::Main,
         depth: path.len() as u8,
-        parent_fingerprint: bitcoin::bip32::Fingerprint::default(),
+        // A key at an empty path is a master key, which has no parent.
+        parent_fingerprint: if path.is_empty() {
+            bitcoin::bip32::Fingerprint::default()
+        } else {
+            entry.parent_fingerprint.into()
+        },
         child_number: path
             .as_ref()
             .last()
             .copied()
             .unwrap_or(bitcoin::bip32::ChildNumber::Normal { index: 0 }),
-        public_key: bitcoin::secp256k1::PublicKey::from_slice(&bytes[32..]).ok()?,
+        public_key: bitcoin::secp256k1::PublicKey::from_slice(&entry.key[32..]).ok()?,
         chain_code: cc.into(),
     })
 }
@@ -1734,7 +1739,7 @@ fn check_shape_tlvs(payloads: &[Payload], shape_seats: &[Vec<u8>], m: usize) -> 
             tlv.pubkeys
                 .as_ref()
                 .and_then(|v| v.iter().find(|(i, _)| *i == j))
-                .map(|(_, b)| b.to_vec())
+                .map(|(_, k)| [&k.parent_fingerprint[..], &k.key[..]].concat())
         } else {
             tlv.fingerprints
                 .as_ref()

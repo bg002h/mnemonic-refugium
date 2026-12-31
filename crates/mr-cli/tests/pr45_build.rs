@@ -1865,6 +1865,25 @@ fn pr47_sitting_zero_fp_seat_seed_l_passes() {
 }
 
 #[test]
+fn pr47_sitting_zero_fp_seat_seed_l_passes_whatever_parent_the_record_states() {
+    let (c, o) = zero_fp_card(&seed_a());
+    let record = c.record(0);
+    let (origin, text) = record.split_once(']').expect("a record");
+    for parent in [[0; 4], [0x0b, 0xad, 0xca, 0xfe]] {
+        let mut x: bitcoin::bip32::Xpub = text.parse().expect("an xpub");
+        assert_ne!(x.parent_fingerprint.to_bytes(), parent);
+        x.parent_fingerprint = parent.into();
+        let key = format!("@0={origin}]{x}");
+        let v = cheap_sitting(
+            &card_strings(&o),
+            &["--first-hot-child", "A", "--keys", &key],
+        );
+        ok(&v);
+        has(&v, "verify: passed for hot child 24/0's parentage");
+    }
+}
+
+#[test]
 fn pr47_sitting_no_fingerprint_give_plate() {
     // Step (1): such a seat whose key nothing here gives.
     let (_, o) = zero_fp_card(&seed_a());
@@ -2855,8 +2874,7 @@ fn pr45_record_run_upgrade_md1_key_other_path_text() {
     let mut d = up.descriptor();
     let pks = d.tlv.pubkeys.as_mut().expect("pubkeys");
     let e = pks.iter_mut().find(|(i, _)| *i == 1).expect("seat 1");
-    e.1[..32].copy_from_slice(x.chain_code.as_bytes());
-    e.1[32..].copy_from_slice(&x.public_key.serialize());
+    e.1 = md_codec::AccountKey::from_xpub(&x);
     let bad = m13b_common::md1_strings(&d);
     let good = up.md1();
     let at = args.iter().position(|s| *s == good[0]).expect("md1");
@@ -3199,4 +3217,132 @@ fn xrkk_hot_seat_key_other_kind() {
         last_err(&o),
         "mr: seat @0: record 1's xpub is for mainnet, but `--network` is signet: export each key named again with its signer set to a test network (a tpub, at the same path), then rerun"
     );
+}
+
+/// An owner-heir card whose hot seat @0 holds a child of seed A and both
+/// seats' keys, with the hot seat's plate.
+struct HotPlate {
+    u: Up,
+    made: Output,
+    xpub: String,
+    plate: String,
+}
+
+impl HotPlate {
+    fn new() -> HotPlate {
+        let mut u = Up::new(m13b_common::OH)
+            .hot(0, SeedSpec::tag(0, m13b_common::TAG))
+            .roles(&["alice=creator:A", "bob=heir:B"]);
+        u.keyed = vec![0, 1];
+        let made = run_with_stdin(&u.args(), DEV);
+        ok(&made);
+        let xpub = u.xpub(0).to_string();
+        let plate = crate::fj1_common::plate_of(&format!(
+            "mk encode --xpub {xpub} --origin-fingerprint {} --origin-path \"{}\" --untied",
+            u.seed(0).master_fingerprint(),
+            mr_codec::plates::show_path(&u.path(0))
+        ));
+        HotPlate {
+            u,
+            made,
+            xpub,
+            plate,
+        }
+    }
+
+    /// `verb` on the card with the plate and `--seeds seeds`: `member` and
+    /// `address` on member (0, 0).
+    fn run(&self, verb: &str, seeds: &str) -> Output {
+        let (height, time) = (self.u.tip.0.to_string(), self.u.tip.1.to_string());
+        let tip = ["--height", &height, "--time", &time];
+        let member = ["--epoch", "0", "--slot", "0"];
+        let extra = match verb {
+            "verify" => vec![],
+            "export" => tip.to_vec(),
+            "member" => [&tip[..], &member, &["--as", "descriptor"]].concat(),
+            _ => [&tip[..], &member, &["--index", "0"]].concat(),
+        };
+        let mut v = vec![verb.to_owned()];
+        v.extend(card_strings(&self.made));
+        v.extend(["--network", "testnet", "--keys", &self.plate].map(str::to_owned));
+        v.extend(["--seeds", seeds].map(str::to_owned));
+        v.extend(extra.into_iter().map(str::to_owned));
+        run_with_stdin(&v, "")
+    }
+}
+
+/// Spec §5c (a0): at a hot seat whose key the card holds, the seat's plate and
+/// the seed of the hot child's parent are read together: the child derives the
+/// key, so the seed is used and never called a wrong parent.
+#[test]
+fn hot_seat_plate_beside_its_parent_seed_is_read() {
+    let h = HotPlate::new();
+    let parent = seeds_arg(&[&SeedSpec::tag(0, m13b_common::TAG)]);
+    for verb in ["verify", "export", "member", "address"] {
+        let o = h.run(verb, &parent);
+        ok(&o);
+        let (stdout, stderr) = (
+            String::from_utf8_lossy(&o.stdout),
+            String::from_utf8_lossy(&o.stderr),
+        );
+        assert!(!stderr.contains("a wrong parent"), "{verb}: {stderr}");
+        if matches!(verb, "export" | "member") {
+            assert!(stdout.contains(&h.xpub), "{verb}: {stdout}");
+        }
+    }
+}
+
+/// Spec §5c "The parent's letter must name one seed on the card": beside the
+/// hot seat's right plate a wrong parent's seed is still refused by `verify`,
+/// `member` and `address`, whether or not its child has the hot child's
+/// letter; the right parent's seed passes.
+#[test]
+fn hot_seat_plate_beside_a_wrong_parent_seed_is_refused() {
+    let h = HotPlate::new();
+    let child = child_entry(&h.made);
+    let index = child.index;
+    let child_of = |spec: &SeedSpec| {
+        spec.seed()
+            .expect("seed")
+            .bip85_child(ChildLength::Words24, index.into())
+            .expect("child")
+            .letter()
+    };
+    let right = SeedSpec::tag(0, m13b_common::TAG);
+    for same_letter in [true, false] {
+        // Another seed of the parent's letter A.
+        let wrong = (0..)
+            .map(|n| SeedSpec::tag(0, &format!("wrong-parent-{n}")))
+            .find(|w| (child_of(w) == child_of(&right)) == same_letter)
+            .expect("a wrong parent");
+        let fp = wrong.seed().expect("seed").master_fingerprint();
+        let refusal = format!(
+            "mr: seed 1 (letter A, fp {fp}) has the hot entry's parent letter, but its child 24/{index} gives no seat's key: a wrong parent, a wrong passphrase, another card's seed of letter A, or a card minted from another child's record? drop it or fix it, and verify each card with the seeds of its own seats; "
+        );
+        for verb in ["verify", "member", "address"] {
+            let o = h.run(verb, &seeds_arg(&[&wrong]));
+            code(&o, 1);
+            let stderr = String::from_utf8_lossy(&o.stderr);
+            assert!(
+                stderr.lines().any(|l| l.starts_with(&refusal)),
+                "{verb} {same_letter}: {stderr}"
+            );
+            // No address and no descriptor is handed out.
+            let stdout = String::from_utf8_lossy(&o.stdout);
+            assert!(
+                !stdout.contains(&h.xpub) && !stdout.contains("address ("),
+                "{verb} {same_letter}: {stdout}"
+            );
+        }
+    }
+    for verb in ["verify", "member", "address"] {
+        let o = h.run(verb, &seeds_arg(&[&right]));
+        ok(&o);
+        let stdout = String::from_utf8_lossy(&o.stdout);
+        match verb {
+            "member" => assert!(stdout.contains(&h.xpub), "{stdout}"),
+            "address" => assert!(stdout.contains("address ("), "{stdout}"),
+            _ => {}
+        }
+    }
 }

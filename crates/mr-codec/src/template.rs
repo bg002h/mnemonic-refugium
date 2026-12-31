@@ -330,7 +330,7 @@ pub fn parse_template(text: &str, keys: Keys<'_>, network: Network) -> Result<Te
         want[32..].copy_from_slice(&x.public_key.serialize());
         let i = pubkeys
             .iter()
-            .find(|(_, b)| *b == want)
+            .find(|(_, b)| b.key == want)
             .map(|(i, _)| *i)
             .ok_or_else(|| Error::TemplateShape(format!("key of @{j} not found after parsing")))?;
         typed_to_stored.insert(*j, i);

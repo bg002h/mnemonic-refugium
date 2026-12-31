@@ -42,6 +42,12 @@
         "c61a8f27e98182314d2444da3e600eb5836ec8ad183c86c311f95df8082b18aa03418278a2885c8bb98148158d1474634097a179c642f23cf1cc04da629ac6f0fb"
       ]
     ],
+    "parent_fingerprints": [
+      [
+        0,
+        "035270da"
+      ]
+    ],
     "origin_path_overrides": null,
     "unknown": []
   }

@@ -74,6 +74,26 @@ fn pr37_seatkey_skips_seed_agreeing_with_no_line() {
     }
 }
 
+/// A line whose xpub states another parent fingerprint, or none, is still its
+/// seed's: one key is one key.
+#[test]
+fn pr37_seatkey_agrees_whatever_parent_the_line_states() {
+    let c = SeedSpec::tag(2, "pr37");
+    for (parent, fp) in [
+        ([0; 4], true),
+        ([0; 4], false),
+        ([7; 4], true),
+        ([7; 4], false),
+    ] {
+        let mut l = line(2, 2, &c, PATH, fp);
+        assert_ne!(l.xpub.parent_fingerprint.to_bytes(), parent);
+        l.xpub.parent_fingerprint = parent.into();
+        let out = seatkey::check(&[l], &set(&[c.clone()]), Network::Testnet)
+            .unwrap_or_else(|e| panic!("parent {parent:?}, fp {fp}: {e}"));
+        assert_eq!(out, ["seed 1 → seat @2 (agrees with its seat-key line)"]);
+    }
+}
+
 /// Spec §7 `verify` (L12608-L12614, r137 N-1, r138 N-3, r140 N-1): a line
 /// no given seed agrees with fails "seat @<i>: seed <n> derives another
 /// xpub: …" once for the seed its fingerprint picks, or, on a line without

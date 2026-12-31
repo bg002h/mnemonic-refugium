@@ -1106,10 +1106,10 @@ fn api_first_epoch_chain_cards() {
 }
 
 const F217: &[&str] = &[
-    "mr1p7ekkqcqyqggyqq9pfds3cff9kz8p9gqpsgwzzshsn02m0h0aatd7au2uzftpklkneunjkfftq4hmcce563wja9",
-    "mr1p7ekkqcxqxhna9u37x4ymxkc5n83nv94ed5mu02l08jjsrz4sl6rvfqtmfaqr580n4h7kg8mpsnmwx5ah3z6tdd",
-    "mr1p7ekkqctwlvcruutf0s5ntkzv3jf0qamndps6glqwgymhj8p62tkx65r3s8d4attcfrz8zwv8s4lgmuv93pnver",
-    "mr1p7ekkqcwf982558fzgry4dy257qjgrjvffnkru7nlyknegwgq94njxlj47u6ur9fxxw604sqy9h2juramm0y8",
+    "mr1p779wscqyqggyqq9pfds3cff9kz8p9gqpsgwzzshsn02m0h0aatd7au6u2gqqqqqq2cdha570yu4s3plydt7jhffwk",
+    "mr1p779wsc999dqrte7j7glr2jdntv2fncekz6uk6d7840hnefgp32c0apkys9a57sp6rhe6mltyrasc2m0djdhw4wkv7",
+    "mr1p779wsctwlvcruutf0s5ntkzv3jf0qa6qqqqqqvmgvxj8crjpxau3cwjja3k4quvpmd0267zgc3csxj4ktenrwmgzj",
+    "mr1p779wscdeslyjn422r53ypj2kj920qfypexy5emp70fljtfu58yqz6eer0e2lwdwpj5nr8d86cqldq5dx467ylvt",
 ];
 
 /// The card's own warnings are written (step 4).

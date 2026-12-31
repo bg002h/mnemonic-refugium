@@ -1183,7 +1183,7 @@ fn seat_keys(
                 let want =
                     mr_codec::hot::derivation_path(&card::convention_path(i, rounds[&i], network)?);
                 match k {
-                    Some(k) => {
+                    Some(mut k) => {
                         if k.xpub.public_key != entry.public_key
                             || k.xpub.chain_code != entry.chain_code
                         {
@@ -1194,6 +1194,8 @@ fn seat_keys(
                                 &plates::show_path(&want),
                             )));
                         }
+                        // A known parent goes before `00000000` (E157).
+                        k.xpub = plates::known_parent(k.xpub, entry);
                         // Falls to the path check below.
                         by_seat.insert(i, k);
                         let k = by_seat.remove(&i).expect("just inserted");
@@ -1278,7 +1280,10 @@ fn seat_keys(
             } else if let Some(i2) = (0..n).find(|&i2| i2 != i && wants[usize::from(i2)] == k.path)
             {
                 let j2 = nb.stored_to_typed[&i2];
-                same = bound_xpubs.get(&i2) == Some(&k.xpub);
+                // One key is one key, whatever parent its xpub states.
+                same = bound_xpubs.get(&i2).is_some_and(|x| {
+                    (x.chain_code, x.public_key) == (k.xpub.chain_code, k.xpub.public_key)
+                });
                 if same {
                     hint = format!(
                         "; it is the same key as typed @{j2}'s: one key fills one seat; give each seat its own key"
@@ -1869,6 +1874,26 @@ struct MoreBuilt {
     source: String,
 }
 
+/// `key`'s parent fingerprint as `upgrade` prints it at a seat the md1 keys:
+/// the md1's (`x`), which the card holds as it is, or its own where the md1
+/// states none. Two known ones that differ: a warning (errata E157, *Two
+/// sources*). `from` names the source of `key`.
+fn md1_parent(
+    r: &mut Report,
+    seat: u8,
+    x: &bitcoin::bip32::Xpub,
+    from: &str,
+    key: &mut bitcoin::bip32::Xpub,
+) {
+    if plates::parents_differ(x, key) {
+        r.warn(format!(
+            "{}; if the signer shows the other one, make the md1 card again with the signer's own xpub before you engrave",
+            plates::two_parents_text(seat, "the md1 card", x, from, key)
+        ));
+    }
+    key.parent_fingerprint = plates::known_parent(*x, key).parent_fingerprint;
+}
+
 /// [`mr_codec::Error::LetterNotComparedNoFingerprints`] with its remedy for
 /// a card whose TLV follows the card it is given (`follows`).
 fn letter_follows(e: mr_codec::Error, follows: bool) -> mr_codec::Error {
@@ -2394,7 +2419,7 @@ fn run_numbered(
     let mut deferred = Deferred::default();
     let (rounds, (cold_inputs, hot_key, plate_lead)) = match up {
         Some(u) => {
-            let (k, h) = uprun::seat_keys(
+            let (mut k, h) = uprun::seat_keys(
                 &keys,
                 u,
                 network,
@@ -2402,6 +2427,14 @@ fn run_numbered(
                 !a.no_fingerprints,
                 !a.seeds.seeds.is_empty(),
             )?;
+            // The hot seat's follows once its child is known, below.
+            for (i, k) in (0u8..).zip(&mut k) {
+                let (Some(k), Some(x)) = (k, u.md1.keyed_xpub(i)) else {
+                    continue;
+                };
+                let from = k.label();
+                md1_parent(r, i, &x, &from, &mut k.xpub);
+            }
             upgrade_other_network(
                 other_network_seats(&k, hot_seat, h.as_ref(), network, |i| format!("seat @{i}")),
                 &a.hot_key,
@@ -2432,6 +2465,19 @@ fn run_numbered(
                 root_mode.then_some(&mut deferred),
                 chain.as_ref(),
             )?;
+            for (i, (entry, d)) in chain.iter().flat_map(|c| &c.keyed) {
+                if let Some(Some(k)) = k.0.get(usize::from(*i)) {
+                    if plates::parents_differ(&k.xpub, entry) {
+                        r.warn(plates::two_parents_text(
+                            *i,
+                            &k.label(),
+                            &k.xpub,
+                            &format!("card {d}"),
+                            entry,
+                        ));
+                    }
+                }
+            }
             (rounds, k)
         }
     };
@@ -3338,7 +3384,7 @@ fn run_numbered(
                 mr_codec::hot::derivation_path(&card::convention_path(i8, rounds[&i8], network)?)
             }
         };
-        let xpub = h.key_at(&path, network)?;
+        let mut xpub = h.key_at(&path, network)?;
         if let Some(u) = up {
             uprun::hot_seat_check(
                 u,
@@ -3368,6 +3414,9 @@ fn run_numbered(
                     letter_char(h.plan.child.parent)
                 )));
             }
+        }
+        if let Some(x) = up.and_then(|u| u.md1.keyed_xpub(i8)) {
+            md1_parent(r, i8, &x, "the hot child's key", &mut xpub);
         }
         inputs.push(KeyInput {
             position: 0,
@@ -3592,7 +3641,7 @@ fn run_numbered(
     // shape, the Pubkeys entry of every seat that shape uses (Build impact
     // (23); spec §5d): the seat's key as the run holds it (a kept seat's is
     // the chain's entry), chain code then compressed key.
-    let pubkeys_of = |mapping: &[u8]| -> Option<Vec<(u8, [u8; 65])>> {
+    let pubkeys_of = |mapping: &[u8]| -> Option<Vec<(u8, md_codec::AccountKey)>> {
         if !chain.as_ref().is_some_and(|c| c.pubkeys) {
             return None;
         }
@@ -3602,10 +3651,7 @@ fn run_numbered(
                 .enumerate()
                 .map(|(j, c)| {
                     let x = &seats[usize::from(*c)].xpub;
-                    let mut b = [0u8; 65];
-                    b[..32].copy_from_slice(x.chain_code.as_bytes());
-                    b[32..].copy_from_slice(&x.public_key.serialize());
-                    (j as u8, b)
+                    (j as u8, md_codec::AccountKey::from_xpub(x))
                 })
                 .collect(),
         )

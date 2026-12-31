@@ -224,7 +224,7 @@ pub fn keys_on_card(d: &Descriptor) -> Vec<(u8, KeyAtSteps)> {
         .pubkeys
         .iter()
         .flatten()
-        .map(|(slot, payload)| (*slot, KeyAtSteps::on_card(*payload, path_of(*slot))))
+        .map(|(slot, entry)| (*slot, KeyAtSteps::on_card(entry.key, path_of(*slot))))
         .collect();
     keys.sort_by_key(|(slot, _)| *slot);
     keys

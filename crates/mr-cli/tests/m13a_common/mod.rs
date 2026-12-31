@@ -415,10 +415,7 @@ pub fn shape_ties(o: &Output, network: mr_codec::Network) -> Vec<(String, Vec<u8
                     .zip(&seats)
                     .map(|(j, i)| {
                         let x = keys[i];
-                        let mut b = [0u8; 65];
-                        b[..32].copy_from_slice(x.chain_code.as_bytes());
-                        b[32..].copy_from_slice(&x.public_key.serialize());
-                        (j, b)
+                        (j, md_codec::AccountKey::from_xpub(&x))
                     })
                     .collect(),
             );

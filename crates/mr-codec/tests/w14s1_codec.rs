@@ -884,7 +884,10 @@ fn w14s1_hdr_cards_unchanged_at_31_or_less() {
     // Both together: 382 files, the same rule's hash with the three `COST`,
     // the seven `E153` files and the one that is gone left out, measured over
     // ca62deb2's files, ba9e527f's and this tree's: one value.
-    const BASE: &str = "29a7fa8676490aac119e26b5757b66a48ad9759263392e8194652881ef9f24f0";
+    // A keyed md1 card holds each key with its parent fingerprint (md1
+    // field 0x06): the files with a keyed card, and those with the xpub of
+    // one, were written again, so the value moved. The same 382 files.
+    const BASE: &str = "d0b4e5809bcfc914307ecbead1b5087b6896a02f22bb1cbf64b9b292cade1d38";
     let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/vectors");
     let mut names: Vec<String> = std::fs::read_dir(&dir)
         .unwrap()
@@ -925,7 +928,10 @@ fn w14s1_hdr_cards_unchanged_at_31_or_less() {
     // removed, written compact with its keys sorted (serde_json's map), hashed
     // as `name + "\n" + text` in E105's order. Measured over 5f60b0a61's
     // files (before E105) and equal to this tree's.
-    const E105_BASE: &str = "14db19e9843fd5a23829441343eade96dd582df5a7c42ccca8cd1050e75ccbb7";
+    // A keyed md1 card holds each key with its parent fingerprint (md1 field
+    // 0x06): the chunk files of a keyed card were written again, so the value
+    // moved. Their headers did not.
+    const E105_BASE: &str = "5063e9d8006801858b140f054c916ec2b7e6559b4c35cf15adc202ce328c3949";
     let mut h = Sha256::new();
     for n in &E105 {
         let text = std::fs::read_to_string(dir.join(n))

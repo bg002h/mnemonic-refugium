@@ -40,6 +40,12 @@
         "4a53a0ab21b9dc95869c4e92a161194e03c0ef3ff5014ac692f433c4765490fc02707a62fdacc26ea9b63b1c197906f56ee0180d0bcf1966e1a2da34f5f3a09a9b"
       ]
     ],
+    "parent_fingerprints": [
+      [
+        0,
+        "7ef32bdb"
+      ]
+    ],
     "origin_path_overrides": null,
     "unknown": []
   }

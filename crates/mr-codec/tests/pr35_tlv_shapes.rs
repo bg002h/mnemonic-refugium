@@ -20,8 +20,8 @@ fn units(d: &Descriptor) -> u8 {
 }
 
 /// `local` keyless at card seats `seats`, with Pubkeys TLV entries `keyed`
-/// (local seat, chain code ‖ key).
-fn shape_d(local: &str, seats: &[u8], keyed: &[(u8, [u8; 65])]) -> Descriptor {
+/// (local seat, key).
+fn shape_d(local: &str, seats: &[u8], keyed: &[(u8, md_codec::AccountKey)]) -> Descriptor {
     let mut d = c6::keyless(local);
     if !keyed.is_empty() {
         d.tlv.pubkeys = Some(keyed.to_vec());

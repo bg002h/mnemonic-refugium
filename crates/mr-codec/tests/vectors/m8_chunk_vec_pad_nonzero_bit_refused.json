@@ -5,35 +5,53 @@
       "refusal": "the chunk ends in 1 bits after its last whole byte; a chunk ends with the 0 to 4 zero bits up to a symbol boundary, so no release writes it"
     },
     {
-      "chunk_set_id": "2ab3a",
+      "chunk_set_id": "5a364",
       "content_bytes": 42,
-      "count": 4,
+      "count": 6,
       "index": 1,
       "ok": true,
       "version": 1
     },
     {
-      "chunk_set_id": "2ab3a",
+      "chunk_set_id": "5a364",
       "content_bytes": 42,
-      "count": 4,
+      "count": 6,
       "index": 2,
       "ok": true,
       "version": 1
     },
     {
-      "chunk_set_id": "2ab3a",
+      "chunk_set_id": "5a364",
       "content_bytes": 42,
-      "count": 4,
+      "count": 6,
       "index": 3,
+      "ok": true,
+      "version": 1
+    },
+    {
+      "chunk_set_id": "5a364",
+      "content_bytes": 42,
+      "count": 6,
+      "index": 4,
+      "ok": true,
+      "version": 1
+    },
+    {
+      "chunk_set_id": "5a364",
+      "content_bytes": 40,
+      "count": 6,
+      "index": 5,
       "ok": true,
       "version": 1
     }
   ],
   "chunks": [
-    "mr1pj4vaqcqypvter2sc5ratmxgqyppqqxpxpgnxjakqqn88sqhs396gdsrcmlymxs2uzf9guswqpns9z9wy8k5my30",
-    "mr1pj4vaqcxee2gq06nwep3s8tpk0tl2fxy6nz56stc9hqx5n0wjkqq5s9u93v9fg9jn6pw7vjcm9v9z8dlctdga4gu",
-    "mr1pj4vaqcf3hqzqcn7hpj4kuh0gyegac5wxz6z0l0syph3pk6v3p4yhmv4vk0u9hfkxjsnkw6k7x5rtqgaxhxcvua4",
-    "mr1pj4vaqcd8u95674pvrptyp32qlmm365heu9tpx8pnpdluwa44t5hgxcr0uqdvl4w4h4tgcc6lsq06t0gfv4dx0gw"
+    "mr1p45djpgqyqggyqq9zfds3cff9kz8rjjtvyw2j5qqcy8pzrqhesjayxcpkxlexe5jkcnavxd08u9eajdjmzzdy9gc",
+    "mr1p45djpgydz53my4rjpcqxdnj5sql4xajrrqwkrv7h75jvf4x9f4qhstwqdfx7a9vqpfqtctzc2jk8xaxnyjhj827",
+    "mr1p45djpgfqk20g9mejtrv4nrwqyp38awr9tdew7sfj3m3guv95yh4682c3lmupqdugdknygdf97655p4ejkdlh9cu",
+    "mr1p45djpgw2kt87zm5mrfgfm8dt0r2flpdxh4gtqc2eqv2s877uw4970p2cf3cvct0lrhdd2a96pk37fvpmflcldkt",
+    "mr1p45djpgsph7qxk06h2m645vvd06m7lmvnvect8k0unaga696w2r4r088ypvejalc6lhy8hw675ugrdxjct34wt6k",
+    "mr1p45djpghdq5uazxlggrfst698l2q2tvsqk45c3vmqmc8s6h7janudxxrspky7n3q5kdmx0sqj3rd863wnhvhk"
   ],
   "decode": {
     "testnet": {

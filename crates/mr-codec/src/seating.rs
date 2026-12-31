@@ -262,8 +262,7 @@ impl SeatingCard {
     }
 
     /// Card seat `i`'s Pubkeys TLV entry as an xpub at the seat's origin
-    /// (depth and child number from the path, parent fingerprint 0: the card
-    /// does not carry them), on this card's network.
+    /// (depth and child number from the path), on this card's network.
     pub fn keyed_xpub(&self, i: u8) -> Option<Xpub> {
         let x = self.seats.xpubs.get(usize::from(i)).copied().flatten()?;
         Some(Xpub {
@@ -433,7 +432,7 @@ pub struct SeatFill {
     /// What filled it.
     pub filler: Filler,
     /// The full xpub (the Pubkeys TLV's, depth and child number from the
-    /// path and parent fingerprint 0, only when nothing given matched it).
+    /// path, only when nothing given matched it).
     pub xpub: Xpub,
     /// The master fingerprint: the seed's, or the plate's origin
     /// fingerprint; never typed.
@@ -1548,10 +1547,7 @@ impl Seating {
                     .into(),
                 });
             };
-            let mut b = [0u8; 65];
-            b[..32].copy_from_slice(f.xpub.chain_code.as_bytes());
-            b[32..].copy_from_slice(&f.xpub.public_key.serialize());
-            pks.push((j as u8, b));
+            pks.push((j as u8, md_codec::AccountKey::from_xpub(&f.xpub)));
         }
         out.tlv.pubkeys = Some(pks);
         // A seed seated by candidacy (`export`, spec L6358) has another
@@ -3053,6 +3049,9 @@ impl<'c, 'i> Seater<'c, 'i> {
             let mut supplied = false;
             // The plate or record that supplied the seat's full xpub.
             let mut supplier: Option<&KeyInput> = None;
+            // The seat's xpub from a seed or hot child that derives it: its
+            // parent is the signer's own (errata E157).
+            let mut by_seed: Option<Xpub> = None;
             // The plates the §4 rule places there: every plate at the seat's
             // own path when no other seat shares it; on a shared path, a
             // plate with the card's key, and one whose fingerprint is the
@@ -3098,7 +3097,8 @@ impl<'c, 'i> Seater<'c, 'i> {
                 // Another origin fingerprint than the card's never takes
                 // over the seat's (the M10a fold, r3-m-2).
                 self.fingerprint_differs(i, key)?;
-                fill.xpub = key.xpub;
+                // A known parent goes before `00000000` (errata E157).
+                fill.xpub = plates::known_parent(key.xpub, &fill.xpub);
                 fill.master_fingerprint = master;
                 supplied = true;
                 supplier = Some(key);
@@ -3220,6 +3220,7 @@ impl<'c, 'i> Seater<'c, 'i> {
                         continue;
                     }
                     let n = self.pos(si);
+                    by_seed = Some(x);
                     if zero {
                         self.used.insert(si);
                         self.seed_seat(n, iu, Some("the card's xpub".into()), false);
@@ -3239,7 +3240,7 @@ impl<'c, 'i> Seater<'c, 'i> {
                 self.seed_seat(n, iu, Some("the card's xpub".into()), false);
             }
             if let Some(&m) = matching.first() {
-                fill.xpub = self.xpub(self.seeds[m], iu)?;
+                by_seed = Some(self.xpub(self.seeds[m], iu)?);
                 // A declared fingerprint the seed disproved is kept (the
                 // seat fingerprint-disputed, `declared_fp_check`).
                 let zero = Fingerprint::from([0u8; 4]);
@@ -3278,7 +3279,9 @@ impl<'c, 'i> Seater<'c, 'i> {
             // E53 batch N1, review m5; R3-2).
             if let (Some(sup), true) = (supplier, self.hot_seat == Some(iu)) {
                 for kid in self.kids()? {
-                    if same_key(&self.xpub(&kid.seed, iu)?, &tlv) {
+                    let x = self.xpub(&kid.seed, iu)?;
+                    if same_key(&x, &tlv) {
+                        by_seed = Some(x);
                         let who = self.child_text(kid.position);
                         self.declared_fp_check(
                             iu,
@@ -3287,6 +3290,8 @@ impl<'c, 'i> Seater<'c, 'i> {
                             fill.master_fingerprint,
                             Some(sup),
                         )?;
+                        self.used.insert(kid.source);
+                        self.seed_seat(kid.position, iu, Some("the card's xpub".into()), true);
                     }
                 }
             }
@@ -3316,6 +3321,22 @@ impl<'c, 'i> Seater<'c, 'i> {
                         let input = self.child_text(kid.position);
                         self.mismatch(iu, input, None)?;
                     }
+                }
+            }
+            // A seed's xpub is used, also beside a plate, and needs no word.
+            // Without one, of two known parent fingerprints that differ the
+            // plate's or record's is used, and the holder is told (E157).
+            if let Some(x) = by_seed {
+                fill.xpub = x;
+            } else if let Some(key) = supplier {
+                if plates::parents_differ(&key.xpub, &tlv) {
+                    self.out.warnings.push(plates::two_parents_text(
+                        i,
+                        &key.label(),
+                        &key.xpub,
+                        "the card",
+                        &tlv,
+                    ));
                 }
             }
             // A keyed seat still needs its fingerprint (spec §5c r34 M-3).

@@ -33,6 +33,10 @@ serde_json.workspace = true
 sha2 = { workspace = true }
 zeroize = { workspace = true }
 
+[dev-dependencies]
+# The key entry of an md1 card, which a test writes into a card.
+md-codec = { workspace = true }
+
 # tests/all.rs lists every integration test file (see its header).
 [[test]]
 name = "sitting_tests"

@@ -6,7 +6,7 @@
         "3CC9Gc9qgZDQZZsrUiLvhPA8fKEGm2XUTg",
         "39kJuGq2wNe7xsKbx42mrCdNBb68KDPZdW"
       ],
-      "descriptor": "sh(wsh(sortedmulti(1,[73c5da0a/48'/0'/0'/1']xpub6DXuQW1Q2JpZvBdznemvN7gggWbEwRL5LysWiiDHSrGWR9TmXGnbur9mUBdJ7wYaYBa7CmeXGvRzrSpfJrY3mKkREtB6BrDyURkaB4fNyHo/0/*,[73c5da0a/48'/0'/1'/1']xpub6DXuQW1Q2JpZvCBiWpsUDgHiZ61dyQKiFE5J4ra8Um2dyqiLNNw4d6TbxCeoUrq2vcbSYHKvQV9bdzWadXNBA3k4pfnvdDJDqUiGYrJQFrJ/0/*)))#58tv7lzt"
+      "descriptor": "sh(wsh(sortedmulti(1,[73c5da0a/48'/0'/0'/1']xpub6DkFAXWQ2dHxnMKoSBogHrw1rgNJKR4umdbnNVNTYeCGcduxWnNUHgGptqEQWPKRmeW4Zn4FHSbLMBKEWYaMDYu47Ytg6DdFnPNt8hwn5mE/0/*,[73c5da0a/48'/0'/1'/1']xpub6DzhyrnFFYQ1FPVG7FSe3uPjG26PgcHNx9ASgsctjPt1VVAufCtnKnMBvvHtvLTBPrdpMt3P86Lrr6NDRjoVMfw6JMocj5Jp4J99DGkmRTi/0/*)))#yhzlejj5"
     },
     "1": {
       "addresses": [
@@ -14,7 +14,7 @@
         "3JJtfucVx5Lc5nMWG3YXBvFhFNWDS9ZN6H",
         "3726LwmL8J9jULEmZFAWrT7fGiWteoUfkD"
       ],
-      "descriptor": "sh(wsh(sortedmulti(1,[73c5da0a/48'/0'/0'/1']xpub6DXuQW1Q2JpZvBdznemvN7gggWbEwRL5LysWiiDHSrGWR9TmXGnbur9mUBdJ7wYaYBa7CmeXGvRzrSpfJrY3mKkREtB6BrDyURkaB4fNyHo/1/*,[73c5da0a/48'/0'/1'/1']xpub6DXuQW1Q2JpZvCBiWpsUDgHiZ61dyQKiFE5J4ra8Um2dyqiLNNw4d6TbxCeoUrq2vcbSYHKvQV9bdzWadXNBA3k4pfnvdDJDqUiGYrJQFrJ/1/*)))#4hjssspa"
+      "descriptor": "sh(wsh(sortedmulti(1,[73c5da0a/48'/0'/0'/1']xpub6DkFAXWQ2dHxnMKoSBogHrw1rgNJKR4umdbnNVNTYeCGcduxWnNUHgGptqEQWPKRmeW4Zn4FHSbLMBKEWYaMDYu47Ytg6DdFnPNt8hwn5mE/1/*,[73c5da0a/48'/0'/1'/1']xpub6DzhyrnFFYQ1FPVG7FSe3uPjG26PgcHNx9ASgsctjPt1VVAufCtnKnMBvvHtvLTBPrdpMt3P86Lrr6NDRjoVMfw6JMocj5Jp4J99DGkmRTi/1/*)))#98mrha3z"
     }
   },
   "fingerprints": [
@@ -37,7 +37,7 @@
       "xpub": "xpub6DzhyrnFFYQ1FPVG7FSe3uPjG26PgcHNx9ASgsctjPt1VVAufCtnKnMBvvHtvLTBPrdpMt3P86Lrr6NDRjoVMfw6JMocj5Jp4J99DGkmRTi"
     }
   ],
-  "md1_encoding_id": "8ab706fe98aca647a166af964d90b40d",
+  "md1_encoding_id": "fb28d3c10feebc890dbc34b11af10699",
   "name": "keyed_compose_sh_wsh_one_of_two",
   "path": null,
   "template": "sh(wsh(sortedmulti(1,@0/48'/0'/0'/1'/<0;1>/*,@1/48'/0'/1'/1'/<0;1>/*)))",

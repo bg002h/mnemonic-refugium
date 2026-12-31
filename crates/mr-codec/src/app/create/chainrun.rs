@@ -866,8 +866,9 @@ fn named_digests(all: &[Card], given: &[Given]) -> Vec<(u8, mr_codec::identity::
 }
 
 /// The seats below `upto` a live card's Pubkeys TLV keys at the seat's path
-/// on the new card (Build impact (23); A-6): (the entry's xpub, the first
-/// such card's digest).
+/// on the new card (Build impact (23); A-6): (the entry's xpub, that card's
+/// digest), of the first such card that states the key's parent
+/// fingerprint, or of the first when none does (E157).
 fn keyed_seats(
     all: &[Card],
     live: &[usize],
@@ -886,17 +887,19 @@ fn keyed_seats(
                 continue;
             };
             if *p == want {
-                keyed.insert(
-                    i,
-                    (
-                        bitcoin::bip32::Xpub {
-                            network: bitcoin::NetworkKind::from(network.to_bitcoin()),
-                            ..*x
-                        },
-                        all[c].digest().to_hex(),
-                    ),
-                );
-                break;
+                let x = bitcoin::bip32::Xpub {
+                    network: bitcoin::NetworkKind::from(network.to_bitcoin()),
+                    ..*x
+                };
+                let unknown = x.parent_fingerprint == bitcoin::bip32::Fingerprint::default();
+                // The first card's entry, or, where that one states no
+                // parent fingerprint, the first that states one (E157).
+                if !unknown || !keyed.contains_key(&i) {
+                    keyed.insert(i, (x, all[c].digest().to_hex()));
+                }
+                if !unknown {
+                    break;
+                }
             }
         }
     }

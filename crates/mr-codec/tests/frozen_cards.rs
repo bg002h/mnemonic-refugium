@@ -103,7 +103,12 @@ fn member(card: &Card, keys: &[[u8; 65]], network: Network, want: &Value) -> Val
             .seats()
             .iter()
             .enumerate()
-            .map(|(j, seat)| (j as u8, keys[usize::from(*seat)]))
+            .map(|(j, seat)| {
+                (
+                    j as u8,
+                    md_codec::AccountKey::with_unknown_parent(keys[usize::from(*seat)]),
+                )
+            })
             .collect(),
     );
     let addr: Vec<String> = match mr_codec::render::render_member(&d, &made, network) {

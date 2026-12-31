@@ -230,6 +230,11 @@ path = "tests/policy_shape_cases.rs"
 required-features = ["derive"]
 
 [[test]]
+name = "policy_shape_dead_paths"
+path = "tests/policy_shape_dead_paths.rs"
+required-features = ["derive"]
+
+[[test]]
 name = "policy_shape_thresh"
 path = "tests/policy_shape_thresh.rs"
 

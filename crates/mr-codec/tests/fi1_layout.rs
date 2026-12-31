@@ -950,6 +950,16 @@ fn fi_card_canon_11_tlv_entry_text_30() {
     d1.tlv.pubkeys = Some(vec![(0, key)]);
     let ps = vec![carried(&d0), carried(&d1)];
     decode_with(&s, &ps).expect("equal entries decode");
+    // The same key with another parent fingerprint: the two shapes of one
+    // card come from one input, so the whole entry is compared.
+    let mut other = key;
+    other.parent_fingerprint[0] ^= 1;
+    d1.tlv.pubkeys = Some(vec![(0, other)]);
+    let ps = vec![carried(&d0), carried(&d1)];
+    assert_eq!(
+        decode_with(&s, &ps).unwrap_err().to_string(),
+        "malformed: seat @0's Pubkeys entry differs between shapes 0 and 1"
+    );
 }
 
 #[test]

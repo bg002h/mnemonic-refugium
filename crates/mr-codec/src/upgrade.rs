@@ -415,18 +415,27 @@ pub fn md_route(
 }
 
 /// A Pubkeys TLV entry as the xpub at `path` (depth and child number from
-/// the path, parent fingerprint 0, as md-codec assembles it).
-fn keyed_xpub(entry: &[u8; 65], path: &DerivationPath, network: Network) -> Result<Xpub, Error> {
+/// the path, as md-codec assembles it).
+fn keyed_xpub(
+    entry: &md_codec::AccountKey,
+    path: &DerivationPath,
+    network: Network,
+) -> Result<Xpub, Error> {
     let bad = |e: String| Error::Md1Unreadable(format!("a Pubkeys TLV entry: {}", quiet(&e)));
-    let public_key =
-        bitcoin::secp256k1::PublicKey::from_slice(&entry[32..]).map_err(|e| bad(e.to_string()))?;
+    let public_key = bitcoin::secp256k1::PublicKey::from_slice(&entry.key[32..])
+        .map_err(|e| bad(e.to_string()))?;
     let mut cc = [0u8; 32];
-    cc.copy_from_slice(&entry[..32]);
+    cc.copy_from_slice(&entry.key[..32]);
     let steps: Vec<_> = path.into_iter().copied().collect();
     Ok(Xpub {
         network: network.to_bitcoin().into(),
         depth: steps.len() as u8,
-        parent_fingerprint: Fingerprint::default(),
+        // A key at an empty path is a master key, which has no parent.
+        parent_fingerprint: if steps.is_empty() {
+            bitcoin::bip32::Fingerprint::default()
+        } else {
+            entry.parent_fingerprint.into()
+        },
         child_number: steps
             .last()
             .copied()
@@ -689,12 +698,7 @@ fn keyed(c: &Card, xpubs: &[Xpub]) -> Descriptor {
         xpubs
             .iter()
             .enumerate()
-            .map(|(i, x)| {
-                let mut b = [0u8; 65];
-                b[..32].copy_from_slice(x.chain_code.as_bytes());
-                b[32..].copy_from_slice(&x.public_key.serialize());
-                (i as u8, b)
-            })
+            .map(|(i, x)| (i as u8, md_codec::AccountKey::from_xpub(x)))
             .collect(),
     );
     d
@@ -728,7 +732,7 @@ fn matches(c: &Card, xpubs: &[Xpub], w: &Witness, network: Network) -> Result<bo
             Ok(got.len() == want.len()
                 && got
                     .iter()
-                    .all(|(i, b)| want.get(usize::from(*i)).is_some_and(|w| w == b)))
+                    .all(|(i, b)| want.get(usize::from(*i)).is_some_and(|w| *w == b.key)))
         }
         Witness::Descriptor(singles) => {
             let rm = render_00(c, xpubs, network)?;

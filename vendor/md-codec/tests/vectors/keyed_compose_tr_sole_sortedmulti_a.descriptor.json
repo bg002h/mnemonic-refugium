@@ -75,6 +75,20 @@
         "656bf25f73ef267c7ea7e2d74620a127aa3f89554748e511ff306f442ab7b46903f6f3830bd9e41dbd261bf49987b19d9f7ac7bd315fc5d91bda6c944ac4106c39"
       ]
     ],
+    "parent_fingerprints": [
+      [
+        0,
+        "1cf29716"
+      ],
+      [
+        1,
+        "3edf3f57"
+      ],
+      [
+        2,
+        "64f9d328"
+      ]
+    ],
     "origin_path_overrides": null,
     "unknown": []
   }

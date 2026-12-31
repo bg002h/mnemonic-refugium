@@ -212,7 +212,7 @@
       "bob (heir)",
       "carol (co-signer)"
     ],
-    "sha256": "f5282244da1a05ba8eac13f96d642358907de9218b32711c1fb6541b586c390c"
+    "sha256": "bbf3087821aed1922a8d5937e07bfeae50a1099de11422e2e06447fed63a7034"
   },
   "vector/m10a_c1_vec_creator_ABH.json": {
     "kits": [

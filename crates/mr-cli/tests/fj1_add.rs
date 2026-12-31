@@ -529,7 +529,7 @@ use mr_codec::chain_text::{
     new_kit_copies, new_kit_mk1, new_kit_ms1, order_of_an_addition, pubkeys_mismatch,
 };
 
-fn pubkey_of(v: &[(u8, [u8; 65])], j: u8) -> [u8; 65] {
+fn pubkey_of(v: &[(u8, md_codec::AccountKey)], j: u8) -> md_codec::AccountKey {
     v.iter().find(|(i, _)| *i == j).expect("an entry").1
 }
 
@@ -555,7 +555,7 @@ fn fj1_later_card_pubkeys() {
     assert_eq!(pubkey_of(&akp, 0), pubkey_of(&ukp, 0), "@0's entry is UK's");
     assert_eq!(
         pubkey_of(&akp, 1),
-        xpub_bytes(&rec('G', 3, 0)),
+        account_key(&rec('G', 3, 0)),
         "@3's is G3r0's"
     );
     let o = Cmd::new("verify").card(&ak).net().flag_card(&uk).go();
@@ -574,10 +574,10 @@ fn fj1_later_card_pubkeys() {
     assert_eq!(pubkey_of(&skp, 1), pubkey_of(&ukp, 1));
     assert_eq!(
         pubkey_of(&skp, 2),
-        xpub_bytes(&rec('H', 2, 1)),
+        account_key(&rec('H', 2, 1)),
         "H2r1's, never F2r0's"
     );
-    assert_ne!(pubkey_of(&skp, 2), xpub_bytes(&rec('F', 2, 0)));
+    assert_ne!(pubkey_of(&skp, 2), account_key(&rec('F', 2, 0)));
     exit(&Cmd::new("verify").card(&sk).net().flag_card(&uk).go(), 0);
     // A and S on N (no Pubkeys TLV): none.
     let n = n();
@@ -2183,6 +2183,84 @@ fn pp_rv_at5_nofp_no_value_record_route() {
     exit(&crate::m13a_common::run_with_stdin(&filled, "x\n"), 0);
 }
 
+/// One key is one key, whatever parent fingerprint the record of a kept seat
+/// states: a later card takes it.
+#[test]
+fn later_card_takes_a_kept_key_of_another_parent() {
+    let uk = uk();
+    let kept = key('B', 0, 0);
+    let text = xpub_of(&kept);
+    for parent in [[0; 4], [0x0b, 0xad, 0xca, 0xfe]] {
+        let mut x: bitcoin::bip32::Xpub = text.parse().expect("an xpub");
+        assert_ne!(x.parent_fingerprint.to_bytes(), parent);
+        x.parent_fingerprint = parent.into();
+        let args: Vec<String> = a_args(&uk, &[])
+            .into_iter()
+            .map(|a| {
+                if a == kept {
+                    a.replace(&text, &x.to_string())
+                } else {
+                    a
+                }
+            })
+            .collect();
+        assert!(args.iter().any(|a| a.contains(&x.to_string())));
+        create(&args);
+    }
+}
+
+/// `member --as descriptor` names the card's seats, not the shape's, whose
+/// printed xpub has parent fingerprint 0, and says nothing where all are
+/// known.
+#[test]
+fn member_descriptor_names_the_seats_of_unknown_parent() {
+    const NOTE: &str = "no parent fingerprint is known for ";
+    let uk = uk();
+    let new = key('G', 3, 0);
+    let text = xpub_of(&new);
+    let mut x: bitcoin::bip32::Xpub = text.parse().expect("an xpub");
+    x.parent_fingerprint = Default::default();
+    let plate = |xpub: &str, letter: char, seat: usize| {
+        plate_of(&format!(
+            "mk encode --xpub {xpub} --origin-fingerprint {} --origin-path \"m/270028'/1'/{seat}'\" --untied",
+            fp(&seed(letter, seat))
+        ))
+    };
+    for (given, noted) in [(text.clone(), false), (x.to_string(), true)] {
+        let args: Vec<String> = a_args(&uk, &[])
+            .into_iter()
+            .map(|a| {
+                if a == new {
+                    a.replace(&text, &given)
+                } else {
+                    a
+                }
+            })
+            .collect();
+        // Shape 0 is `wsh(multi(2,@0,@3))`.
+        let card = create(&args);
+        let o = Cmd::new("member")
+            .card(&card)
+            .net()
+            .tip()
+            .flag_card(&uk)
+            .with(&["--epoch", "0", "--slot", "0", "--as", "descriptor"])
+            .with(&["--kits-updated", &card.digest])
+            .keys(&[
+                plate(&xpub_of(&rec('B', 0, 0)), 'B', 0),
+                plate(&given, 'G', 3),
+            ])
+            .go();
+        exit(&o, 0);
+        holds(&out(&o), &given);
+        if noted {
+            holds(&all(&o), &format!("{NOTE}@3: "));
+        } else {
+            lacks(&all(&o), NOTE);
+        }
+    }
+}
+
 #[test]
 fn pp_rv_at14_nofp_no_value_record() {
     let np = np_pass();
@@ -2211,4 +2289,344 @@ fn pp_rv_at14_nofp_no_value_record() {
     let o = crate::m13a_common::run_with_stdin(&filled, "x\n");
     exit(&o, 0);
     assert_eq!(address_lines(&o), 1, "{}", all(&o));
+}
+
+/// `record` with its xpub's parent fingerprint set to `parent`.
+fn with_parent(record: &str, parent: [u8; 4]) -> String {
+    let text = xpub_of(record);
+    let mut x: bitcoin::bip32::Xpub = text.parse().expect("an xpub");
+    x.parent_fingerprint = parent.into();
+    record.replace(&text, &x.to_string())
+}
+
+/// Errata E157, *Two sources*: a known parent fingerprint goes before
+/// `00000000`, whichever of the card and the given key states it; of two known
+/// ones that differ the given key's is used, with a warning.
+#[test]
+fn known_parent_goes_before_an_unknown_one() {
+    const NONE: [u8; 4] = [0; 4];
+    const OTHER: [u8; 4] = [0x0b, 0xad, 0xca, 0xfe];
+    const WARNS: &str = "states the parent fingerprint";
+    let uk = uk();
+    let own = account_key(&rec('B', 0, 0)).parent_fingerprint;
+    // A later card whose kept key is given with `parent`.
+    let later = |parent: [u8; 4]| {
+        let args: Vec<String> = a_args(&uk, &[])
+            .into_iter()
+            .map(|x| {
+                if x == key('B', 0, 0) {
+                    with_parent(&x, parent)
+                } else {
+                    x
+                }
+            })
+            .collect();
+        create(&args)
+    };
+    let parent_of = |m: &Made| {
+        let keys = m.card().descriptor().tlv.pubkeys.clone();
+        pubkey_of(&keys.expect("a Pubkeys TLV"), 0).parent_fingerprint
+    };
+    let same = later(own);
+    let none = later(NONE);
+    assert_eq!(parent_of(&none), own, "the card's parent is kept");
+    assert_eq!(none.strings, same.strings, "one card, whatever was given");
+    assert_eq!(parent_of(&later(OTHER)), OTHER, "the given key's");
+
+    // The printed xpub, from the card with a plate beside it.
+    let plate = |parent: [u8; 4]| {
+        plate_of(&format!(
+            "mk encode --xpub {} --origin-fingerprint {} --origin-path \"m/270028'/1'/0'\" --untied",
+            xpub_of(&with_parent(&rec('B', 0, 0), parent)),
+            fp(&seed('B', 0))
+        ))
+    };
+    let export = |parent: [u8; 4]| {
+        let o = Cmd::new("export")
+            .card(&uk)
+            .net()
+            .tip()
+            .keys(&[plate(parent)])
+            .go();
+        exit(&o, 0);
+        o
+    };
+    let printed = |o: &std::process::Output, parent: [u8; 4]| {
+        holds(&out(o), &xpub_of(&with_parent(&rec('B', 0, 0), parent)));
+    };
+    let o = export(NONE);
+    printed(&o, own);
+    lacks(&err(&o), WARNS);
+    let o = export(OTHER);
+    printed(&o, OTHER);
+    holds(&err(&o), WARNS);
+    let o = export(own);
+    printed(&o, own);
+    lacks(&err(&o), WARNS);
+}
+
+/// Another parent fingerprint than any test key's.
+const OTHER_PARENT: [u8; 4] = [0x0b, 0xad, 0xca, 0xfe];
+
+/// The warning of errata E157, *Two sources*, for seat @0.
+fn two_parents(from: &str, a: &str, rest: &str, b: &str) -> String {
+    format!(
+        "warning: seat @0: {from} states the parent fingerprint {a}, {rest} states {b}: the key and the addresses are the same, but only one of the two xpub texts is the signer's own: compare them with the signer; {from}'s is used"
+    )
+}
+
+/// The parent fingerprint of B0r0's xpub, as the texts print it.
+fn own_parent() -> String {
+    let key = account_key(&rec('B', 0, 0));
+    bitcoin::bip32::Fingerprint::from(key.parent_fingerprint).to_string()
+}
+
+/// `upgrade` of UK's md1 whose entry of seat @0 states `md1`, with B0r0's
+/// record stating `given` when there is one.
+fn uk_of(md1: [u8; 4], given: Option<[u8; 4]>) -> (std::process::Output, Made) {
+    uk_declaring(&fp(&seed('B', 0)), md1, given)
+}
+
+/// [`uk_of`], its md1 declaring master fingerprint `declared` for seat @0.
+fn uk_declaring(
+    declared: &str,
+    md1: [u8; 4],
+    given: Option<[u8; 4]>,
+) -> (std::process::Output, Made) {
+    let strings = uk_md1();
+    let refs: Vec<&str> = strings.iter().map(String::as_str).collect();
+    let mut d = md_codec::chunk::reassemble(&refs).expect("UK's md1");
+    let keys = d.tlv.pubkeys.as_mut().expect("a Pubkeys TLV");
+    keys[0].1.parent_fingerprint = md1;
+    let declared: bitcoin::bip32::Fingerprint = declared.parse().expect("a fingerprint");
+    d.tlv.fingerprints.as_mut().expect("a Fingerprints TLV")[0].1 = declared.to_bytes();
+    let mut a = s(&["upgrade"]);
+    a.extend(mr_codec::card::md1_card(&d).expect("md1 card").strings);
+    a.extend(s(&[
+        "--network",
+        "testnet",
+        "--room",
+        "4",
+        "--preset",
+        "none",
+    ]));
+    a.extend(s(&[
+        "--no-other-cards-on-these-paths",
+        "--seat-map",
+        "B,C,F",
+    ]));
+    for i in 0..3 {
+        a.extend(s(&["--accept-typed-letter", &format!("@{i}")]));
+    }
+    if let Some(p) = given {
+        a.extend(s(&["--keys", &with_parent(&key('B', 0, 0), p)]));
+    }
+    a.extend(roles(&N_ROLES));
+    a.extend(tip());
+    let o = crate::m13a_common::run_with_stdin(&a, DEVICE);
+    let m = made_from(&a, &o);
+    (o, m)
+}
+
+/// The parent fingerprint that `m`'s card states for seat @0.
+fn parent_at_0(m: &Made) -> [u8; 4] {
+    let keys = m.card().descriptor().tlv.pubkeys.clone();
+    pubkey_of(&keys.expect("a Pubkeys TLV"), 0).parent_fingerprint
+}
+
+/// Errata E157, *Two sources*: two known parents that differ give one
+/// warning, exit status unchanged, and none where a seed fills the seat.
+#[test]
+fn two_known_parents_of_one_key_are_named() {
+    let uk = uk();
+    let own = own_parent();
+    let plate = plate_of(&format!(
+        "mk encode --xpub {} --origin-fingerprint {} --origin-path \"m/270028'/1'/0'\" --untied",
+        xpub_of(&with_parent(&rec('B', 0, 0), OTHER_PARENT)),
+        fp(&seed('B', 0))
+    ));
+    let want = two_parents("plate 1", "0badcafe", "the card", &own);
+    for verb in ["verify", "export", "member"] {
+        let run = |seeds: &[String]| {
+            let mut c = Cmd::new(verb).card(&uk).net().keys(&[plate.clone()]);
+            if verb != "verify" {
+                c = c.tip();
+            }
+            if verb == "member" {
+                c = c.with(&["--epoch", "0", "--slot", "0", "--as", "descriptor"]);
+            }
+            if !seeds.is_empty() {
+                c = c.seeds(seeds);
+            }
+            let o = c.go();
+            exit(&o, 0);
+            o
+        };
+        assert_eq!(count_line(&err(&run(&[])), &want), 1, "{verb}");
+        let o = run(&[words('B', 0)]);
+        lacks(&err(&o), "states the parent fingerprint");
+        if verb != "verify" {
+            holds(&out(&o), &xpub_of(&rec('B', 0, 0)));
+        }
+    }
+    // A later card.
+    let o = create_output(&swap(
+        a_args(&uk, &[]),
+        &key('B', 0, 0),
+        &with_parent(&key('B', 0, 0), OTHER_PARENT),
+    ));
+    exit(&o, 0);
+    let card = format!("card {}", uk.digest);
+    let want = two_parents("record 1", "0badcafe", &card, &own);
+    assert_eq!(count_line(&err(&o), &want), 1, "{}", err(&o));
+}
+
+/// Errata E157, *Two sources*: with the seat's seed given its own xpub is
+/// printed, without a word, whatever a plate and the card state; also at a
+/// seat whose card declares the master fingerprint `00000000`.
+#[test]
+fn a_seed_gives_the_signers_own_parent() {
+    let own = account_key(&rec('B', 0, 0)).parent_fingerprint;
+    let signers = xpub_of(&rec('B', 0, 0));
+    let parents = [own, [0; 4], OTHER_PARENT];
+    let known = fp(&seed('B', 0));
+    for declared in [known.as_str(), "00000000"] {
+        for card in parents {
+            let (_, uk) = uk_declaring(declared, card, None);
+            for given in parents {
+                let plate = plate_of(&format!(
+                    "mk encode --xpub {} --origin-fingerprint {declared} --origin-path \"m/270028'/1'/0'\" --untied",
+                    xpub_of(&with_parent(&rec('B', 0, 0), given)),
+                ));
+                for verb in ["export", "member"] {
+                    let mut c = Cmd::new(verb).card(&uk).net().tip();
+                    if verb == "member" {
+                        c = c.with(&["--epoch", "0", "--slot", "0", "--as", "descriptor"]);
+                    }
+                    let o = c.keys(&[plate.clone()]).seeds(&[words('B', 0)]).go();
+                    exit(&o, 0);
+                    holds(&out(&o), &signers);
+                    lacks(&err(&o), "states the parent fingerprint");
+                }
+            }
+        }
+    }
+}
+
+/// Errata E157, *Two sources*: `upgrade` writes the md1's entries as they are,
+/// and its `mk encode` line for the seat states the same parent, or the given
+/// key's where the md1 states none.
+#[test]
+fn upgrade_prints_the_md1_cards_parent() {
+    let own = account_key(&rec('B', 0, 0)).parent_fingerprint;
+    let none = [0; 4];
+    for (md1, given, printed, warns) in [
+        (own, None, own, false),
+        (own, Some(none), own, false),
+        (own, Some(OTHER_PARENT), own, true),
+        (none, None, none, false),
+        (none, Some(own), own, false),
+    ] {
+        let (o, m) = uk_of(md1, given);
+        exit(&o, 0);
+        assert_eq!(parent_at_0(&m), md1, "the md1's entry");
+        for p in [own, none, OTHER_PARENT] {
+            let line = format!(
+                "mk encode --xpub {}",
+                xpub_of(&with_parent(&rec('B', 0, 0), p))
+            );
+            assert_eq!(out(&o).contains(&line), p == printed, "{md1:?} {given:?}");
+        }
+        let want = format!(
+            "{}; if the signer shows the other one, make the md1 card again with the signer's own xpub before you engrave",
+            two_parents("the md1 card", &own_parent(), "record 1", "0badcafe")
+        );
+        assert_eq!(
+            count_line(&err(&o), &want),
+            usize::from(warns),
+            "{}",
+            err(&o)
+        );
+        assert_eq!(err(&o).contains("states the parent fingerprint"), warns);
+    }
+}
+
+/// Errata E157, *Two sources*: of a chain's cards the first that states a
+/// kept key's parent gives it, and the warning names that card.
+#[test]
+fn a_later_card_takes_the_parent_from_the_card_that_states_it() {
+    let own = account_key(&rec('B', 0, 0)).parent_fingerprint;
+    let (_, uk) = uk_of([0; 4], None);
+    let a = create(&a_args(&uk, &[]));
+    assert_eq!((parent_at_0(&uk), parent_at_0(&a)), ([0; 4], own));
+    let args = sa_args(&uk, &a, &[]);
+    let kept: Vec<String> = args
+        .iter()
+        .filter(|x| **x != key('B', 0, 0))
+        .cloned()
+        .collect();
+    assert_eq!(parent_at_0(&create(&kept)), own);
+    let other = with_parent(&key('B', 0, 0), OTHER_PARENT);
+    let o = create_output(&swap(args, &key('B', 0, 0), &other));
+    exit(&o, 0);
+    let card = format!("card {}", a.digest);
+    let want = two_parents("record 1", "0badcafe", &card, &own_parent());
+    assert_eq!(count_line(&err(&o), &want), 1, "{}", err(&o));
+}
+
+/// Errata E157, *Two sources* (d): where a chain's cards state two known
+/// parents of one kept key and no key is given for its seat, the new card takes
+/// the parent of the first card read (`--supersedes`, then `--card`). A first
+/// card that states `00000000` leaves it to the later one.
+#[test]
+fn of_two_known_parents_the_first_cards_is_taken() {
+    const NONE: [u8; 4] = [0; 4];
+    let own = account_key(&rec('B', 0, 0)).parent_fingerprint;
+    // (the first card's parent, the later card's, the new card's)
+    for (first, later, taken) in [
+        (own, OTHER_PARENT, own),
+        (OTHER_PARENT, own, OTHER_PARENT),
+        (NONE, OTHER_PARENT, OTHER_PARENT),
+    ] {
+        let (o, uk) = uk_of(first, None);
+        exit(&o, 0);
+        let given = with_parent(&key('B', 0, 0), later);
+        let a = create(&swap(a_args(&uk, &[]), &key('B', 0, 0), &given));
+        assert_eq!((parent_at_0(&uk), parent_at_0(&a)), (first, later));
+
+        let args: Vec<String> = sa_args(&uk, &a, &[])
+            .into_iter()
+            .filter(|x| *x != key('B', 0, 0))
+            .collect();
+        let new = create(&args);
+        lacks(&new.stderr, "states the parent fingerprint");
+
+        // Judged by the text of the new card's md1.
+        let o = Cmd::new("member")
+            .card(&new)
+            .net()
+            .tip()
+            .with(&["--epoch", "0", "--slot", "0", "--as", "md1"])
+            .with(&["--kits-updated", &new.digest])
+            .go();
+        exit(&o, 0);
+        let text = out(&o);
+        let md1: Vec<&str> = text
+            .lines()
+            .map(str::trim)
+            .filter(|l| l.starts_with("md1") && !l.contains(' '))
+            .collect();
+        let keys = md_codec::chunk::reassemble(&md1)
+            .expect("the member's md1")
+            .tlv
+            .pubkeys
+            .expect("a Pubkeys TLV");
+        let entry = pubkey_of(&keys, 0);
+        let key_b = account_key(&rec('B', 0, 0));
+        assert_eq!(entry.key, key_b.key, "seat @0 is B's key");
+        assert_eq!(
+            entry.parent_fingerprint, taken,
+            "first {first:?}, later {later:?}"
+        );
+    }
 }

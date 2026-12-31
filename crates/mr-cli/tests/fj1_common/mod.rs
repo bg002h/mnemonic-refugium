@@ -1398,14 +1398,10 @@ pub fn card_strings_of(o: &Output) -> Vec<String> {
     card_strings(o)
 }
 
-/// The 65 bytes (chain code, then compressed key) of the xpub of a
-/// `[fingerprint/path]xpub` record, as an md1 Pubkeys entry holds them.
-pub fn xpub_bytes(record: &str) -> [u8; 65] {
-    let x: bitcoin::bip32::Xpub = xpub_of(record).parse().expect("an xpub");
-    let mut b = [0u8; 65];
-    b[..32].copy_from_slice(x.chain_code.as_bytes());
-    b[32..].copy_from_slice(&x.public_key.serialize());
-    b
+/// The xpub of a `[fingerprint/path]xpub` record, as an md1 Pubkeys entry
+/// holds it.
+pub fn account_key(record: &str) -> md_codec::AccountKey {
+    md_codec::AccountKey::from_xpub(&xpub_of(record).parse().expect("an xpub"))
 }
 
 /// UK's md1: `wsh(multi(2,@0,@1,@2))` at the convention's paths, a
@@ -1425,7 +1421,7 @@ pub fn uk_md1() -> Vec<String> {
     );
     d.tlv.pubkeys = Some(
         (0..3u8)
-            .map(|i| (i, xpub_bytes(&rec(['B', 'C', 'F'][usize::from(i)], i, 0))))
+            .map(|i| (i, account_key(&rec(['B', 'C', 'F'][usize::from(i)], i, 0))))
             .collect(),
     );
     mr_codec::card::md1_card(&d).expect("md1 card").strings

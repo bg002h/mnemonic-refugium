@@ -301,6 +301,29 @@ fn m13a_create_seed_0x00_same_key_other_chain_code_is_no_language_match() {
 }
 
 #[test]
+fn m13a_create_seed_0x00_non_english_refused_whatever_parent_the_record_states() {
+    // As `m13a_create_seed_0x00_non_english_refused` (1), with a record that
+    // gives no master fingerprint and an xpub of another parent: the Spanish
+    // reading's key is still seat 0's.
+    for parent in [[0; 4], [0x0b, 0xad, 0xca, 0xfe]] {
+        let (mut c, seed) = spanish();
+        let plate = ms1_of(&c.owners[0]);
+        let p2 = ms1_of(&c.owners[1]);
+        let r = record_of(&seed, &c.path(0), c.network);
+        let at = r.find(']').expect("record") + 1;
+        let mut x: bitcoin::bip32::Xpub = r[at..].parse().expect("xpub");
+        assert_ne!(x.parent_fingerprint.to_bytes(), parent);
+        x.parent_fingerprint = parent.into();
+        let end = r.find('/').expect("record");
+        c.record_over
+            .insert(0, format!("[00000000{}{x}", &r[end..at]));
+        let o = c.with(&["--seeds", &plate, "--seeds", &p2]).run();
+        code(&o, 2);
+        has(&o, "re-back up seed 1 as a `0x02` plate");
+    }
+}
+
+#[test]
 fn m13a_create_print_block_table() {
     let c = oh();
     let p = plates(&c);

@@ -829,8 +829,8 @@ fn m6_pay_total_bits_cap() {
     }
     let (_, j) = vector("m6_pay_vec_total_bits_cap_refused", "m6_pay_total_bits_cap");
     assert!(refusal(&j, "testnet").starts_with("P is "));
-    // P within the cap, P⁺ over it: 32 keyed seats at the largest round.
-    let rounds: Vec<SeatRound> = (0..32u8)
+    // P within the cap, P⁺ over it: 31 keyed seats at the largest round.
+    let rounds: Vec<SeatRound> = (0..31u8)
         .map(|seat| SeatRound {
             seat,
             round: 16_777_215,
@@ -843,14 +843,14 @@ fn m6_pay_total_bits_cap() {
         let close: String = ")".repeat(j);
         let text = format!(
             "{}{close})",
-            c6::multi_a(32, &extra).strip_suffix(')').unwrap()
+            c6::multi_a(31, &extra).strip_suffix(')').unwrap()
         );
         // RB (`e69c7f1`, spec §4 r45 M-2): the template route refuses a hash
         // fragment, which md1 carries and decode admits; the padding
         // fragments are keyed and handed to md-codec's descriptor route
         // directly, as the lexer would after its checks.
         let mut keyed = text.replace("NUMS", mr_codec::tree::NUMS_X_ONLY_HEX);
-        for k in (0..32u32).rev() {
+        for k in (0..31u32).rev() {
             let key = mr_codec::template::synthetic_key(k, T).unwrap();
             keyed = keyed.replace(&format!("@{k}"), &format!("{key}/<0;1>/*"));
         }
@@ -898,7 +898,7 @@ fn m6_pay_tlv_closed_set() {
     ops.tlv.origin_path_overrides = override3.clone();
     let mut all = base.clone();
     all.tlv.origin_path_overrides = override3;
-    for (what, d) in [("0x01", fps), ("0x02", pks), ("0x03", ops), ("all", all)] {
+    for (what, d) in [("0x01", fps), ("0x06", pks), ("0x03", ops), ("all", all)] {
         let c = chunked_card(&header(&d, NO_AXIS, none().0, 1, false), &d)
             .unwrap_or_else(|e| panic!("{what}: {e}"));
         assert_eq!(*c.descriptor(), d, "{what}");

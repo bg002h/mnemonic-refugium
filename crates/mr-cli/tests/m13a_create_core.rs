@@ -978,7 +978,7 @@ fn mr_a_mint_check_refuses_authoring_rules() {
         0x07, 0x02, 0x9b, 0xfc, 0xdb, 0x2d, 0xce, 0x28, 0xd9, 0x59, 0xf2, 0x81, 0x5b, 0x16, 0xf8,
         0x17, 0x98,
     ]);
-    keyed.tlv.pubkeys = Some(vec![(0, key)]);
+    keyed.tlv.pubkeys = Some(vec![(0, md_codec::AccountKey::with_unknown_parent(key))]);
     assert!(md_codec::encode_payload(&keyed).is_ok());
     assert!(matches!(
         mr_codec::card::mint_check(&keyed),

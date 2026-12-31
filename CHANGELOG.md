@@ -6,6 +6,11 @@
 key card format has a new version. Cut the plates of a test wallet again with the lines of a new `mr create`.
 The `mk encode` lines need `mk` 0.24.0 or later.
 
+**`mr1` cards that hold keys, made by earlier releases, do not read any more, and earlier releases do not read the new
+ones.** The card now states the parent fingerprint of each key it was given, so the wallet card (`md1`) it stands for gives
+back the xpub of the signer. Make such a card again with `mr upgrade` from the new `md1`. A later card of such a set: then run its `mr create`
+command again, with the new card in place of the old one. Cards without keys do not change.
+
 What guards money:
 
 - **A key plate now names the wallet that it was made for, or no wallet.** Before, it carried four bytes of the template,
@@ -167,8 +172,20 @@ What is new or has another name:
 - `mr member --as md1` prints an `md descriptor` line that `md` takes for every epoch and slot.
 - `mr-sitting` takes a plate that names no wallet where the plan has one that names it: both hold the same key. It refuses
   a kit whose plate has strings of both, or lacks one: such a plate does not read.
+- `mr` and `mr-sitting` read key plates whose path is in the short form (mk-codec at 44898969).
 - Library: `mr_codec::ties` is new; `api::record_plates` takes what the plates are for (`PlateUse`); `PlateCheck.stub`,
   `StubVerdict` and `PlateProblem::StubMismatch` are gone.
+- An xpub's text holds the fingerprint of the key's parent. A key that you give, as a plate or a record, and a card can
+  state different ones for the same key. The key and the addresses are the same; only the xpub text differs. `mr verify`,
+  `mr export`, `mr member` and `mr address` use a known one before `00000000`, and where both are known and differ they
+  use your plate's and warn you: compare the two xpub texts with your signer. `mr verify` does the same with a record.
+  `mr member` and `mr address` take no parent fingerprint from a record: the card's stays, and they do not warn that the
+  two differ. A later card that `mr create` makes writes the one of your plate or record, or keeps the earlier card's
+  where yours is `00000000`, and warns where both are known and differ. `mr upgrade` writes what the `md1` states,
+  `00000000` included, and warns where both are known and differ. If you give the seat's seed to `mr verify`,
+  `mr export`, `mr member` or `mr address`, the seed's own is used, without a warning. On a card that holds its keys, the
+  hot seat's plate is now accepted beside the seed of the hot key's parent: before, `mr verify`, `mr member` and
+  `mr address` refused that right seed as a wrong parent.
 
 The rest:
 

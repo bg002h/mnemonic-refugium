@@ -6,7 +6,7 @@
         "bc1pc6g4rxdvn6hcqj7t00f269vhav24zg2f4h7s67286tpn36dlarnq6p6ryz",
         "bc1p6rxgvhn95zze9uu62fwac2cvqc7uq0js58tzpewwrxsxk8f4tzcsk6ac77"
       ],
-      "descriptor": "tr([73c5da0a/48'/0'/0'/3']xpub6DXuQW1Q2JpZyweiMewTZuMPvjG8hKhV2qoF6wL9VFxsMBExtbfqAAoR4oMG4GyxFzVdfas1v2eAdfLxyjc4Ceo5B6w6zTpf7F2BuXCJ52i/0/*,and_v(v:pk([73c5da0a/48'/0'/1'/3']xpub6DXuQW1Q2JpZzLV9igdwdnmCSoaPVd4ZNZnvfgUsGvQ8AbNAhEmfBEMCMHctwZBuxWK8HkjqUW5F72MCSJCFfisVwRY62Kb1FuDZ66nNQe1/0/*),older(65535)))#m66yuqg2"
+      "descriptor": "tr([73c5da0a/48'/0'/0'/3']xpub6DkFAXWQ2dHxr7LX1ByDVebj6u3C5KSKTVXWkiVKb3tdYfh9t7FhXzvUVSxNSikoVTRb2bGjvYoW8PqYBReMeswi3megtqDwRCeVs3vxMeH/0/*,and_v(v:pk([73c5da0a/48'/0'/1'/3']xpub6DzhyrnFFYQ1KXnhK7D7U1sD9jf9Cq2E5Ut5HhXdXZFVgEpjz4jNsvEnL1FzP2p4RkMW7MTJC7GWK8CqEWdZsM4XR7Yn8BbbUieRkaTntL2/0/*),older(65535)))#ymh95vtf"
     },
     "1": {
       "addresses": [
@@ -14,7 +14,7 @@
         "bc1p5lj4s9nljp7ydvaqslth9j2p5wn8vxcpn7uldpwwmh0f6qjpnk6qcju4gv",
         "bc1pnqf2sqz0n3dwzyp0ghuuf8nt6ffrs7aejpxunue25zs3v0xkng2sh0p9k3"
       ],
-      "descriptor": "tr([73c5da0a/48'/0'/0'/3']xpub6DXuQW1Q2JpZyweiMewTZuMPvjG8hKhV2qoF6wL9VFxsMBExtbfqAAoR4oMG4GyxFzVdfas1v2eAdfLxyjc4Ceo5B6w6zTpf7F2BuXCJ52i/1/*,and_v(v:pk([73c5da0a/48'/0'/1'/3']xpub6DXuQW1Q2JpZzLV9igdwdnmCSoaPVd4ZNZnvfgUsGvQ8AbNAhEmfBEMCMHctwZBuxWK8HkjqUW5F72MCSJCFfisVwRY62Kb1FuDZ66nNQe1/1/*),older(65535)))#8fa0e459"
+      "descriptor": "tr([73c5da0a/48'/0'/0'/3']xpub6DkFAXWQ2dHxr7LX1ByDVebj6u3C5KSKTVXWkiVKb3tdYfh9t7FhXzvUVSxNSikoVTRb2bGjvYoW8PqYBReMeswi3megtqDwRCeVs3vxMeH/1/*,and_v(v:pk([73c5da0a/48'/0'/1'/3']xpub6DzhyrnFFYQ1KXnhK7D7U1sD9jf9Cq2E5Ut5HhXdXZFVgEpjz4jNsvEnL1FzP2p4RkMW7MTJC7GWK8CqEWdZsM4XR7Yn8BbbUieRkaTntL2/1/*),older(65535)))#cgsw3ehx"
     }
   },
   "fingerprints": [
@@ -37,7 +37,7 @@
       "xpub": "xpub6DzhyrnFFYQ1KXnhK7D7U1sD9jf9Cq2E5Ut5HhXdXZFVgEpjz4jNsvEnL1FzP2p4RkMW7MTJC7GWK8CqEWdZsM4XR7Yn8BbbUieRkaTntL2"
     }
   ],
-  "md1_encoding_id": "fe711160188a09277e9195375fac8c5f",
+  "md1_encoding_id": "4475baa4d45af61cf6007980cf2c41c1",
   "name": "keyed_compose_tr_extracted_first",
   "path": null,
   "template": "tr(@0/48'/0'/0'/3'/<0;1>/*,and_v(v:pk(@1/48'/0'/1'/3'/<0;1>/*),older(65535)))",

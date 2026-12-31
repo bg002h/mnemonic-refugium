@@ -22,6 +22,8 @@ mod m12_common;
 mod m13a_common;
 mod m13a_guard;
 mod m13b_common;
+#[path = "parent_wallets.rs"]
+mod parent_wallets;
 mod root_fixtures;
 mod seeds_stdin;
 mod w14s1_common;
@@ -394,6 +396,8 @@ mod sec_export_shape0;
 mod sec_export_shapek;
 #[path = "sec_tl_mtp.rs"]
 mod sec_tl_mtp;
+#[path = "short_path_plates.rs"]
+mod short_path_plates;
 #[path = "ssv_items.rs"]
 mod ssv_items;
 #[path = "stdio_contract.rs"]
@@ -414,6 +418,8 @@ mod tie_plates;
 mod tie_random;
 #[path = "triage_ver.rs"]
 mod triage_ver;
+#[path = "two_parents_random.rs"]
+mod two_parents_random;
 #[path = "upgrade_key_kind.rs"]
 mod upgrade_key_kind;
 #[path = "verify_card_only.rs"]

@@ -97,7 +97,7 @@ pub fn card_fingerprints(card: &Card) -> Vec<Option<CutFp>> {
                     .iter()
                     .find(|(s, _)| usize::from(*s) == i)
                     .map(|(_, k)| *k)?;
-                Some(CutFp::Keyed(f, key))
+                Some(CutFp::Keyed(f, key.key))
             })
             .collect(),
     }
