@@ -84,6 +84,16 @@
         "4f418ca36692311a08a91d6857dcec82561a6d866f47a660ef400f497465264802e8e5423d975fc9e43ce1ab40b4a35f876724b63e35a42ba465cda7eae49b85c5"
       ]
     ],
+    "parent_fingerprints": [
+      [
+        0,
+        "1cf29716"
+      ],
+      [
+        1,
+        "3edf3f57"
+      ]
+    ],
     "origin_path_overrides": null,
     "unknown": []
   }

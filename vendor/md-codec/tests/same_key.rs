@@ -122,7 +122,12 @@ fn card(seats: &[(Xpub, String)]) -> Descriptor {
     let n = seats.len() as u8;
     let mut tlv = TlvSection::new_empty();
     let keys = seats.iter().map(|(key, _)| payload(key));
-    tlv.pubkeys = Some((0..n).zip(keys).collect());
+    tlv.pubkeys = Some(
+        (0..n)
+            .zip(keys)
+            .map(|(i, k)| (i, md_codec::AccountKey::with_unknown_parent(k)))
+            .collect(),
+    );
     let first = use_site(&seats[0].1);
     let own: Vec<(u8, UseSitePath)> = (0..n)
         .zip(seats.iter().map(|(_, steps)| use_site(steps)))

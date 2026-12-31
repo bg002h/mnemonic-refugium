@@ -182,6 +182,24 @@
         "9ce33ce13e3eb0a0279b1f8b27734b8d9fce5a14da8f15d3974ae78ce04cd992036c296b82eb8ca216436759161e35593c1d97677aebb44d414db0caff8a6d5ccd"
       ]
     ],
+    "parent_fingerprints": [
+      [
+        0,
+        "1cf29716"
+      ],
+      [
+        1,
+        "3edf3f57"
+      ],
+      [
+        2,
+        "64f9d328"
+      ],
+      [
+        3,
+        "4c95b6d9"
+      ]
+    ],
     "origin_path_overrides": null,
     "unknown": []
   }

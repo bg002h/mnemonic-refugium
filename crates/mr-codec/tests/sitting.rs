@@ -2970,8 +2970,8 @@ mod blob_rows {
 /// S1's unsealed vectors S-A, S-G, S-I and S-J (these four of the file's
 /// eight), copied from
 /// `me:crates/me-cli/testdata/sysw_vectors.json` at mnemonic-engrave commit
-/// 7cded54f43a8d5f538bc2a35083dcd0851804161 (the commit that last changed
-/// that file; mnemonic-engrave master was 696b6fde2e44a716fac31aacf12e6e8a18f2c39d when
+/// 53b86c9c6ef91e5690160a6977cae3fc564a31ed (the commit that last changed
+/// that file; mnemonic-engrave master was 3e0c0c3eda2412ca0f335ec97b9f3babcca812d3 when
 /// they were copied), unchanged.
 /// Check with `python3 scripts/check-public-pack-vectors.py PATH_TO_SYSW_VECTORS_JSON`.
 const SYSW_VECTORS: &str = include_str!("fixtures/sysw_vectors.json");
