@@ -23,7 +23,7 @@ What guards money:
   the program and its specification with the kits.
 - The values that the kit's re-mint note prints (`--role`, `--heir-card`, `--seat-map`, `--round`, the hot child's
   inputs) are each one shell word, so a pasted line reads them back whole; so are the values that a refusal of `--role`
-  tells you to write. A value of letters, digits and `_./,:@+-=#` only prints as before.
+  tells you to write. A value of letters, digits and `_./,:@+-=` only prints as before.
 - **A key plate now names the wallet that it was made for, or no wallet.** Before, it carried four bytes of the template,
   which every wallet of that template has: the plates of another Refugium with the same template, at the same seat paths,
   passed `mr verify` with no word about it. The name is worked out from every key of the wallet. It is a name and no
