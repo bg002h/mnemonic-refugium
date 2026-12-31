@@ -401,7 +401,7 @@ fn jf7_n_c_b_export_single_candidate_arm_refuses_by_half() {
     lacks(&o, "seating 2 of");
     // A value differing in the key half.
     let o = run(&v1);
-    code(&o, 2);
+    code(&o, 1);
     has(
         &o,
         &format!(
@@ -411,7 +411,7 @@ fn jf7_n_c_b_export_single_candidate_arm_refuses_by_half() {
     lacks(&o, "candidate seatings dropped");
     // A value differing in the wallet half.
     let o = run(&v0);
-    code(&o, 2);
+    code(&o, 1);
     has(
         &o,
         &format!(
