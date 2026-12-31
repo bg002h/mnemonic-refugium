@@ -175,6 +175,17 @@ What is new or has another name:
 - `mr` and `mr-sitting` read key plates whose path is in the short form (mk-codec at 44898969).
 - Library: `mr_codec::ties` is new; `api::record_plates` takes what the plates are for (`PlateUse`); `PlateCheck.stub`,
   `StubVerdict` and `PlateProblem::StubMismatch` are gone.
+- An xpub's text holds the fingerprint of the key's parent. A key that you give, as a plate or a record, and a card can
+  state different ones for the same key. The key and the addresses are the same; only the xpub text differs. `mr verify`,
+  `mr export`, `mr member` and `mr address` use a known one before `00000000`, and where both are known and differ they
+  use your plate's and warn you: compare the two xpub texts with your signer. `mr verify` does the same with a record.
+  `mr member` and `mr address` take no parent fingerprint from a record: the card's stays, and they do not warn that the
+  two differ. A later card that `mr create` makes writes the one of your plate or record, or keeps the earlier card's
+  where yours is `00000000`, and warns where both are known and differ. `mr upgrade` writes what the `md1` states,
+  `00000000` included, and warns where both are known and differ. If you give the seat's seed to `mr verify`,
+  `mr export`, `mr member` or `mr address`, the seed's own is used, without a warning. On a card that holds its keys, the
+  hot seat's plate is now accepted beside the seed of the hot key's parent: before, `mr verify`, `mr member` and
+  `mr address` refused that right seed as a wrong parent.
 
 The rest:
 
