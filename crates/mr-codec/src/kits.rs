@@ -85,7 +85,7 @@ pub const PRIVACY_NOTE: &str = "whoever holds this kit can see every address and
 
 /// The kit note of every kit (spec §7 `create` L6475, stress-2 RECOVERY
 /// M6).
-pub const READ_BY_MR_NOTE: &str = "this card is read by `mr`; its format is the `mr1` specification: keep a copy of both with the kits";
+pub const READ_BY_MR_NOTE: &str = "this card is read by `mr`, a computer program (https://github.com/bg002h/mnemonic-refugium); its format is the `mr1` specification, kept there too: that address can be gone when this kit is needed, so keep a copy of both with the kits";
 
 /// What `create` prints for a set whose only kit is the creator's (spec §7
 /// `create`, r18 M5).

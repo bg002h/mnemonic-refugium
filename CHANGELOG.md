@@ -18,6 +18,9 @@ What guards money:
   `mr upgrade` refuse any other `--role` name, exit status 2, and name the first such character: `O'Brien` and `Zoë` are
   now refused, and `Mary Jane` and `J. Smith` are now taken. Cards and kits already made read as before. A later card of
   such a set takes its names typed again, in the new form.
+- Every kit now says that `mr` is a computer program and where to get it
+  (https://github.com/bg002h/mnemonic-refugium), and that the address can be gone when the kit is needed: keep a copy of
+  the program and its specification with the kits.
 - The values that the kit's re-mint note prints (`--role`, `--heir-card`, `--seat-map`, `--round`, the hot child's
   inputs) are each one shell word, so a pasted line reads them back whole; so are the values that a refusal of `--role`
   tells you to write. A value of letters, digits and `_./,:@+-=#` only prints as before.

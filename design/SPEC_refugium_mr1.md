@@ -30386,8 +30386,10 @@ register the `-tr` members
   issues with explicit paths, no path-convention flag, each seat's
   resolved origin path, the one the role table and the extra-plate
   commands give, "seat @0 (letter A): origin path m/48'/1'/0'/2'",
-  *default*, E48), and "this card is read by `mr`; its format is
-  the `mr1` specification: keep a copy of both with the kits" (stress-2
+  *default*, E48), and "this card is read by `mr`, a computer program
+  (https://github.com/bg002h/mnemonic-refugium); its format is the `mr1`
+  specification, kept there too: that address can be gone when this kit
+  is needed, so keep a copy of both with the kits" (stress-2
   RECOVERY M6: a seat held only as an ms1 plate has its path on no
   plate, and no stock tool reads the card); for a hot child's parent,
   "seed <L>'s plate alone spends the hot path (child <len>/<i>): store
