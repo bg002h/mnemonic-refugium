@@ -827,6 +827,58 @@ fn a_new_name_holds_letters_digits_spaces_and_three_marks() {
     }
 }
 
+/// The heir plate check names each of its placeholders in one word when the
+/// heir's name holds a space, a hyphen or a period, and the printed command
+/// runs once they are filled.
+#[test]
+fn a_spaced_heir_name_gives_one_word_plate_placeholders() {
+    use crate::fj1_common::{NET, made_from, s};
+    use crate::fj2_common::{checklist_of, heir_check_command};
+    let mut j = crate::root_fixtures::j3();
+    j.roles = s(&["alice=creator:B,C,D,E,F,G,H", "Mary Jane=heir:D,G"]);
+    j.keys_from_children(NET, "");
+    let args = j.create_args("testnet", true);
+    let o = c13::run_with_stdin(&args, &j.stdin(&[""]));
+    let m = made_from(&args, &o);
+    let line = format!(
+        "before sealing Mary Jane's bag: `mr verify MR1_CARD --network testnet --set-id {} --seeds - --keys \"MARY_JANE_BAG_MK1_PLATE_1\" \"MARY_JANE_BAG_MK1_PLATE_2\"`, MARY_JANE_PLATES, typed at its seeds prompt, that bag's ms1 plates, one seed per line, and MARY_JANE_BAG_MK1_PLATE_1, MARY_JANE_BAG_MK1_PLATE_2 and so on that bag's mk1 plates, one quoted value each",
+        m.set_id
+    );
+    let close = checklist_of(&m.stdout);
+    assert!(close.contains(&line), "{}", close.join("\n"));
+    let seeds: Vec<String> = ['D', 'G']
+        .iter()
+        .map(|l| {
+            let head = format!("kit Mary Jane, ms1 plate of {l}: engrave this ms1 string:");
+            m.stderr
+                .lines()
+                .find_map(|x| x.split_once(head.as_str()))
+                .map(|(_, p)| p.trim().to_owned())
+                .unwrap_or_else(|| panic!("no {head:?} in:\n{}", m.stderr))
+        })
+        .collect();
+    let mk1: Vec<String> = [0u8, 1, 2, 4, 5].iter().map(|i| m.plate(*i)).collect();
+    let o = crate::fj1_common::run(&heir_check_command(
+        &line,
+        &[
+            ("MR1_CARD", m.strings.clone()),
+            ("MARY_JANE_PLATES", seeds),
+            ("MARY_JANE_BAG_MK1_PLATE_1", mk1[..1].to_vec()),
+            ("MARY_JANE_BAG_MK1_PLATE_2", mk1[1..].to_vec()),
+        ],
+    ));
+    code(&o, 0);
+
+    // A hyphen and a period are written `_` too.
+    let other = mr_codec::error::heir_plate_check("Anne-Marie J.", "testnet", "0");
+    for want in [
+        "\"ANNE_MARIE_J__BAG_MK1_PLATE_1\"",
+        "`, ANNE_MARIE_J__PLATES,",
+    ] {
+        assert!(other.contains(want), "{want}: {other}");
+    }
+}
+
 /// The advice to write a value that holds a name prints it as a shell word.
 #[test]
 fn advice_to_write_a_name_is_a_shell_word() {

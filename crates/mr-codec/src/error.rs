@@ -859,7 +859,7 @@ pub fn heir_plate_check_chain(
     set_id: &str,
     chain: &[Vec<String>],
 ) -> String {
-    let up = name.to_uppercase();
+    let up = name.to_uppercase().replace([' ', '-', '.'], "_");
     let cards = if chain.is_empty() {
         String::new()
     } else {
