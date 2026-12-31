@@ -15,11 +15,18 @@ use crate::m13a_common::{self as c13, Cr};
 const TEMPLATE: &str = "wsh(or_d(multi(2,@0,@1,@2),and_v(v:pkh(@3),older(52560))))";
 
 /// Each release's version, its kit and its card's first address.
-const KITS: [(&str, &str, &str); 1] = [(
-    "after 0.1.0-alpha.8",
-    include_str!("release_kits/after-0.1.0-alpha.8.txt"),
-    "tb1q4j9jmvtlr2eq4kpyvfjdllvrv9n2jahkalfrku60v537l9w67x9sqqgpwm",
-)];
+const KITS: [(&str, &str, &str); 2] = [
+    (
+        "after 0.1.0-alpha.8",
+        include_str!("release_kits/after-0.1.0-alpha.8.txt"),
+        "tb1q4j9jmvtlr2eq4kpyvfjdllvrv9n2jahkalfrku60v537l9w67x9sqqgpwm",
+    ),
+    (
+        "0.1.0-alpha.9",
+        include_str!("release_kits/0.1.0-alpha.9.txt"),
+        "tb1q4j9jmvtlr2eq4kpyvfjdllvrv9n2jahkalfrku60v537l9w67x9sqqgpwm",
+    ),
+];
 
 /// The wallet of every kit: seeds A to D at seats @0 to @3.
 fn made() -> Cr {

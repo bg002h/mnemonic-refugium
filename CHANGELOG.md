@@ -1,6 +1,10 @@
 # Changelog
 
-## mr [Unreleased, after 0.1.0-alpha.8]
+## mr [0.1.0-alpha.9] — 2026-12-31
+
+Pre-release; not v0.1.0. This is unfinished alpha software and not for use: never give it a real seed phrase, private
+key or passphrase, and never keep bitcoin with what it makes. It has not been audited and it has known, unfixed
+defects (see the caution in the README).
 
 **Key plates (`mk1`) made by earlier releases do not read any more, and earlier releases do not read the new ones.** The
 key card format has a new version. Cut the plates of a test wallet again with the lines of a new `mr create`.
@@ -23,7 +27,8 @@ What guards money:
   the program and its specification with the kits.
 - The values that the kit's re-mint note prints (`--role`, `--heir-card`, `--seat-map`, `--round`, the hot child's
   inputs) are each one shell word, so a pasted line reads them back whole; so are the values that a refusal of `--role`
-  tells you to write. A value of letters, digits and `_./,:@+-=` only prints as before.
+  tells you to write. A value of letters, digits and `_./,:@+-=` only, that does
+  not begin with `=`, prints as before.
 - **A key plate now names the wallet that it was made for, or no wallet.** Before, it carried four bytes of the template,
   which every wallet of that template has: the plates of another Refugium with the same template, at the same seat paths,
   passed `mr verify` with no word about it. The name is worked out from every key of the wallet. It is a name and no
@@ -236,6 +241,12 @@ The rest:
   card that differs twice is a fault of the finalizing program: report it.
 - Library: `min_lead_given` in `CurrentRequest`, `LongestLeadRequest` and `GuardRequest`; `HandOutRun::window_lead` is
   `None` on a card without an epoch axis; the create request refuses the passphrases that `mr create` refuses.
+- `mr repair` warns after every correction that no whole chunk set checks: a string with more than 4 errors can be
+  corrected to another valid string, so compare every corrected position with the engraving.
+- The kit's notes name who can spend without the creator, and the commit of the release that printed them. A height and
+  a date that have changed places are warned of.
+- More warnings on cards that replace or go beside older ones: `create --supersedes`, `current`, `lost-or-stolen`,
+  `upgrade --room` and `export --epochs`.
 
 ## mr [0.1.0-alpha.8] — 2026-12-25
 
