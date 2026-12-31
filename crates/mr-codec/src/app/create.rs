@@ -275,6 +275,9 @@ pub fn role_why(s: &str) -> String {
             format!("the name holds `{c}`")
         };
     }
+    if let Some(why) = crate::kits::unprintable_name(name) {
+        return why.into();
+    }
     let (role, letters) = match rest.split_once(':') {
         Some((r, l)) => (r, Some(l)),
         None => (rest, None),

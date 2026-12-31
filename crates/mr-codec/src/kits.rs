@@ -291,6 +291,25 @@ impl RoleDecl {
     }
 }
 
+/// Why a role's name cannot be printed as it is: a control character, or one
+/// that turns the reading direction, can change how the whole line reads.
+pub(crate) fn unprintable_name(name: &str) -> Option<&'static str> {
+    name.chars()
+        .any(|c| c.is_control() || matches!(c, '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}'))
+        .then_some("the name holds a control character or one that turns the reading direction")
+}
+
+/// A `--role` or `--heir-card` value as one shell word: a name such as
+/// `O'Brien` would leave a quote open in the pasted re-mint line.
+fn role_word(value: &str) -> String {
+    let plain = |c: char| c.is_alphanumeric() || "_./,:@+-=#".contains(c);
+    if value.chars().all(plain) {
+        value.to_owned()
+    } else {
+        format!("'{}'", value.replace('\'', "'\\''"))
+    }
+}
+
 /// Parses one `--role <name>=<role>[:<letters>]` (spec §5c L3055). The
 /// letters are comma-separated: a letter `A` … `P`, `L#<8 hex>` for a
 /// shared letter, or `hot`. A creator, heir, co-signer role needs
@@ -311,6 +330,9 @@ pub fn parse_role(s: &str) -> Result<RoleDecl, Error> {
         .find(|c| c.is_whitespace() || matches!(c, ',' | ':' | '#' | '='))
     {
         return Err(bad(format!("the name holds `{c}`")));
+    }
+    if let Some(why) = unprintable_name(name) {
+        return Err(bad(why.into()));
     }
     let (role, letters) = match rest.split_once(':') {
         Some((r, l)) => (r, Some(l)),
@@ -5137,7 +5159,10 @@ fn remint_note(
         None => (inputs.roles.clone(), inputs.heir_cards.clone()),
     };
     if !roles.is_empty() {
-        let roles: Vec<String> = roles.iter().map(|r| format!("`--role {r}`")).collect();
+        let roles: Vec<String> = roles
+            .iter()
+            .map(|r| format!("`--role {}`", role_word(r)))
+            .collect();
         have.push(format!("the roles ({})", roles.join(", ")));
     }
     // The heir card modes (journeys r5 R5-8(a)): without them a re-mint
@@ -5148,7 +5173,7 @@ fn remint_note(
         } else {
             let modes: Vec<String> = heir_cards
                 .iter()
-                .map(|m| format!("`--heir-card {m}`"))
+                .map(|m| format!("`--heir-card {}`", role_word(m)))
                 .collect();
             format!(
                 "the heir card modes ({}; an heir role not named is sealed)",

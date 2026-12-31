@@ -708,3 +708,41 @@ fn pr34_j5_shift_minus_one_refused_at_first_receivable_epoch() {
         .run();
     code(&o, 0);
 }
+
+/// The roles of the re-mint note are one shell word each: a holder's name
+/// such as `O'Brien` or `Olga;id` comes back whole from a pasted line, and
+/// a name that would change how the line reads is refused.
+#[test]
+#[cfg(unix)]
+fn remint_note_roles_are_shell_words() {
+    for name in ["O'Brien", "Olga;id", "a$HOME", "Zoë"] {
+        let role = format!("{name}=creator:A,B");
+        let o = c13::Cr::preset("owner-heir").roles(&[&role]).run();
+        code(&o, 0);
+        let note = remint_line(&o);
+        let from = note.find("`--role ").expect("a role") + 1;
+        let printed = &note[from..from + note[from..].find('`').unwrap()];
+        for shell in ["sh", "bash"] {
+            let back = std::process::Command::new(shell)
+                .args(["-c", &format!("printf '%s\\n' {printed}")])
+                .output()
+                .unwrap();
+            assert_eq!(
+                String::from_utf8_lossy(&back.stdout),
+                format!("--role\n{role}\n"),
+                "{shell}: {printed}"
+            );
+        }
+    }
+    for name in ["Bob\u{1b}[2K", "Bob\u{202e}x"] {
+        let role = format!("{name}=creator:A,B");
+        let o = c13::Cr::preset("owner-heir").roles(&[&role]).run();
+        code(&o, 2);
+        assert!(
+            all(&o).contains("the name holds a control character or one that turns"),
+            "{}",
+            all(&o)
+        );
+        assert!(!all(&o).contains(name), "{name:?} is printed raw");
+    }
+}
