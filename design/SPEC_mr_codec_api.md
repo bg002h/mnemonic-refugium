@@ -265,8 +265,8 @@ trailer. It is the one place that order is written down: `mr`'s
 | `ask_secret(q)` | `create/hotrun.rs` L479; `verify/parentage.rs` L302, L306, L319; the moved `ask_root_passphrase` (called at `create/rootrun.rs` L246) | `common::ask_secret(q)` | as `ask` (a stdin that is not a terminal: no echo change, no warning) |
 | `stderr_line(l)` | `create/rootrun.rs` L253-L265 (the root fingerprint line, T24's warning); `create.rs` L2662 ("checking the slot table: …"); the moved `ask_root_passphrase` (T22) | `out::Sink::stderr().line(format_args!("{l}"))` | appends `l` and `\n` to `stderr()` |
 | `stdout_is_terminal()` | `export.rs` L1827, L1844, L1929, and L3629 through a parameter (B2) | `out::stdout_is_terminal()` | the field `terminal_out` (default `false`) |
-| `heir_file_check(p)` | `export.rs` L773, before anything prints | `export::heir_check(p)`, the plan kept | `Err(Failure::fail(NO_HEIR_FILE))` |
-| `heir_file_write(p, b)` | `export.rs` L1984-L1990 | the kept plan, `export::write_heir`, errors mapped as L1985-L1990 map them | `Err(Failure::fail(NO_HEIR_FILE))` |
+| `heir_file_check(p)` | `export.rs` L773, before anything prints | `export::heir_check(p)`, the plan kept | `Err(Failure::io(NO_HEIR_FILE))` |
+| `heir_file_write(p, b)` | `export.rs` L1984-L1990 | the kept plan, `export::write_heir`, errors mapped as L1985-L1990 map them | `Err(Failure::io(NO_HEIR_FILE))` |
 | `record_minted(c)` | `create.rs`, right after L3862 (`let set_id = c.set_id().to_hex();`) | default (nothing) | default; the API's capture keeps it |
 | `record_descriptors(d)` | `export.rs`, right before L1947 (`list_descs(&descs, false, r);`) | default | default; kept |
 | `record_address(a)` | `address.rs`, right before L323 (the `address (…): {addr}` line) | default | default; kept |
@@ -753,7 +753,7 @@ at any epoch. A card with no epoch axis gives `Some(0)` at every tip.
 arise from any request: the tip check refuses a height from 500,000,000
 on, and a `u32` time plus 4,294,967,295 days in seconds fits an `i64`
 (row `api_first_epoch_none` runs that largest lead); it would refuse
-through `?`, code 1, as any `Error`.
+through `?`, code 2, as any `Error`.
 
 **`None`: no receivable epoch left** (every existing epoch's deadline is
 closer than `min_lead` or past; where the deadlines are locks, `address`
@@ -762,7 +762,7 @@ exist"; on an anchor-only kind `address` still hands out there, and only
 a tip near height 500,000,000 reaches it). The call answers it,
 `Ok((0, None))`, code 0, with the report of steps 1 to 6 and no `mr:`
 line (errata E89); `mr create` on the same card and tip refuses it,
-code 1, with `Error::NoReceivableEpoch`'s text
+code 8, with `Error::NoReceivableEpoch`'s text
 (`crates/mr-codec/src/error.rs:4335`; rows `api_first_epoch_none`, `mr
 create`): "no epoch of this set is receivable at this tip: every
 deadline is past or within --min-lead". The call adds no text. Before
@@ -790,12 +790,12 @@ report up to that step; at step 8 (only an `Error` of
 
 | Step | Code | Text | Source |
 |---|---|---|---|
-| 1, a card string that does not decode | 1 | `read_card`'s text, e.g. "the mr1 checksum does not verify (mr repair corrects up to 4 substituted characters); the string has 75 characters, `mr1` included: a character left out or added fails the checksum and `mr repair` cannot correct it, so count the engraved characters and compare them with 75, and with the card length on your kit notes' digest line, where it has one (the `card length` line `mr create` or `mr upgrade` printed)" | `crates/mr-codec/src/error.rs:3061`, `crates/mr-codec/src/app/common.rs:357` |
-| 2, the chain does not read, or its first warning | 1 | `Chain::read`'s error, or the first of `Chain::warnings()` | `crates/mr-codec/src/app/common.rs:549-554` |
+| 1, a card string that does not decode | 2 | `read_card`'s text, e.g. "the mr1 checksum does not verify (mr repair corrects up to 4 substituted characters); the string has 76 characters, `mr1` included: a character left out or added fails the checksum and `mr repair` cannot correct it, so count the engraved characters and compare them with 76, and with the card length on your kit notes' digest line, where it has one (the `card length` line `mr create` or `mr upgrade` printed)" | `crates/mr-codec/src/error.rs:3061`, `crates/mr-codec/src/app/common.rs:357` |
+| 2, the chain does not read, or its first warning | the error's class (2 for two successors) | `Chain::read`'s error, or the first of `Chain::warnings()` | `crates/mr-codec/src/app/common.rs:549-554` |
 | 5, a shape past the last (T14) | 2 | "this card has <K> shapes: give `--shape` 0 … <K−1>", then one line per shape, "<label>: seats @i, …" | `crates/mr-codec/src/error.rs:4607`, `crates/mr-codec/src/app/common.rs:1581-1596` |
-| 6, a height from 500,000,000 on | 1 | "tip height <h> is not a block height: a block height is below 500,000,000, and a value from 500,000,000 on is a unix time; did you swap `--height` and `--time`? give the tip's block height as `--height` and its median time past as `--time`" | `crates/mr-codec/src/error.rs:4364` |
-| 6, a time before the network's genesis | 1 | "tip time <t> (<date>) is before this network's genesis block (<date>, time <g>): did you swap `--height` and `--time`? give the tip's median time past, unix seconds, as `--time`" | `crates/mr-codec/src/error.rs:4377` |
-| 6, on mainnet only: a tip below this release's anchor, or off it by more than 180 days without `accept_tip` | 1 | the tip check's text (`Error::TipBelowAnchor`, or the tip guardrail's refusal) | `crates/mr-codec/src/app/handout.rs:34-35`, `crates/mr-codec/src/tip.rs:207-232` |
+| 6, a height from 500,000,000 on | 2 | "tip height <h> is not a block height: a block height is below 500,000,000, and a value from 500,000,000 on is a unix time; did you swap `--height` and `--time`? give the tip's block height as `--height` and its median time past as `--time`" | `crates/mr-codec/src/error.rs:4364` |
+| 6, a time before the network's genesis | 2 | "tip time <t> (<date>) is before this network's genesis block (<date>, time <g>): did you swap `--height` and `--time`? give the tip's median time past, unix seconds, as `--time`" | `crates/mr-codec/src/error.rs:4377` |
+| 6, on mainnet only: a tip below this release's anchor, or off it by more than 180 days without `accept_tip` | 2 (below the anchor), 8 (off it) | the tip check's text (`Error::TipBelowAnchor`, or the tip guardrail's refusal) | `crates/mr-codec/src/app/handout.rs:34-35`, `crates/mr-codec/src/tip.rs:207-232` |
 
 **What does not change.** No `mr` verb, flag or printed line: `mr` does
 not call `first_receivable_epoch`, so there is no toolkit manual change
@@ -817,9 +817,9 @@ B, two refuges, "Everyday" `wsh(pk(@0))` (no epoch axis) and "Vault"
 C, refuge 0 "Middle" `wsh(and_v(v:pkh(@0),after(330001)))`, delta 52,560,
 whose epoch 0 is already within 30 days at Mint, and refuge 1 "Middle 2"
 `wsh(multi(2,@0,@1))` (no epoch axis); D, an addendum of A, one refuge
-"Joint" `wsh(multi(2,@0,@1))` (no epoch axis; digest 210bcc29b8e5662b);
+"Joint" `wsh(multi(2,@0,@1))` (no epoch axis; digest f17e7fb74e4b5deb);
 S, A's successor, seat @1 replaced by flag at round 1 (digest
-01adf5b910d2351e), which retires A; N, anchor-only epochs (`mr create
+338381cf18602798), which retires A; N, anchor-only epochs (`mr create
 --epochs`: `wsh(multi(2,@0,@1))`, delta 52,560 blocks, anchor height
 340,000, no `after()`, so its epoch-0 deadline 340,000 is no lock); T, a
 time-lock epoch axis (`wsh(or_d(pk(@0),and_v(v:pkh(@1),after(1800000000))))`,
@@ -830,31 +830,31 @@ one argument, and writes each `file` block to a file whose path replaces
 its name.
 
 ```text
-fixture-words: A_CARD = mr1q2qgyter2sc5zz8l40veqyppqqxpxpgnxjakqqn88sqhsjdx5fvq46wyrwc3e9cfazdr2smk
-fixture-words: B_CARD = mr1ljpvcqsqzs3zzpqrmx9u34gvgqzpzrrz4hl27ejqpqqgqpsg5z6pxn2yk9jyvwpj3ln5ke mr1ljpvcqsgqsgyqqcyerqs3fnfwdsqp4rkq97vgcl39qpqkrtrn5hfcsdmq988lfys5kgak0
-fixture-words: C_CARD = mr1l74ywqsqzs3rz7g65xzqg3vyzqqsqs3latmxgpqqgqpsfxd9kcqe9vu7h7jkjqk8 mr1l74ywqsgpgfzy95zdx5fvqyppqqxppsg2z7zf5639szhfcsdmqq430vz6smc969n
-fixture-arg: A_SEEDS = bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon,zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra
-fixture-arg: B_SEEDS = bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon,flag flag flag flag flag flag flag flag flag flag flag flag flag flag flag flag flag flag flag flag flag flag flag flag,gas gas gas gas gas gas gas gas gas gas gas gas gas gas gas gas gas gas gas gas gas gas gas gas,zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra
-fixture-arg: C_SEEDS = bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon,zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra
-fixture-words: A_SC = --seat-check 20ff6d4daf365b43:@0=sc:19fe-7dcb-19e4-0e41-65f8-027c-e55e-b8cb --seat-check 20ff6d4daf365b43:@1=sc:507d-f9c7-8e8b-a853-c32e-5f86-16cd-105e
-fixture-words: B_SC = --seat-check 93f0764514af303c:@0=sc:3442-831f-3262-d3da-9514-99c7-0951-8dbd --seat-check 93f0764514af303c:@1=sc:30be-9407-6c07-9d5b-6c63-66e2-04d7-57c9 --seat-check 93f0764514af303c:@2=sc:3f2c-1308-b384-37d3-0c21-88f4-af34-c011 --seat-check 93f0764514af303c:@3=sc:b448-212e-4289-bc4d-dc24-9a8d-fb1b-c97c
-fixture-words: C_SC = --seat-check b2b67d85ca0db6dc:@0=sc:a8e3-3e0d-b5fe-d611-cf4b-089d-1ad2-a15b --seat-check b2b67d85ca0db6dc:@1=sc:0dd9-86cf-a2d6-0233-ccb4-ff19-3df4-3385
+fixture-words: A_CARD = mr1ppgpq30yd2rzsggl74anyqpqggqpsfs2ye5hdsqyeeuq9uynf4ztq9wn3qmkg9yptw4vm6mac
+fixture-words: B_CARD = mr1phnlnsgqy9pzyyzq8kuter2scsqyzyxx9t074anyqyqpqqxpzstgy6dgjsn7uxlzjwche7x mr1phnlnsgxqqsgyqqcyerqs3fnfwdsqp4rkq97vgcl39qpqkrtrn5hfcsdmqy7pm5pacfhwn9
+fixture-words: C_CARD = mr1pcz88sgqy9pzx9u34gvyq3rggyqpqpprl6hkvsqyqpqqxpye5kmqq0lppxpyn7yl0x mr1pcz88sgypgfzy95zdx5fvqpqggqpsgvzzshsjdx5fvq46wyrwcqpxlclentfpqdv
+fixture-stdin: A_SEEDS = bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon|zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra|
+fixture-stdin: B_SEEDS = bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon|flag flag flag flag flag flag flag flag flag flag flag flag flag flag flag flag flag flag flag flag flag flag flag flag|gas gas gas gas gas gas gas gas gas gas gas gas gas gas gas gas gas gas gas gas gas gas gas gas|zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra|
+fixture-stdin: C_SEEDS = bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon|zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra|
+fixture-words: A_SC = --seat-check eacef72a84913ab7:@0=sc:46f3-3e69-f0e6-098d-fb2b-0d32-6683-d4a5 --seat-check eacef72a84913ab7:@1=sc:01ed-9fb1-c905-eada-ea53-0d3e-4620-a428
+fixture-words: B_SC = --seat-check 9ebd5d9f7ed60b59:@0=sc:29ad-6d53-f227-01bc-927d-f4f4-be3a-ae6e --seat-check 9ebd5d9f7ed60b59:@1=sc:44de-f963-2c5a-88ec-3881-46a1-aacf-8b79 --seat-check 9ebd5d9f7ed60b59:@2=sc:c70b-fefc-8b07-96c3-9107-15d0-f650-09b6 --seat-check 9ebd5d9f7ed60b59:@3=sc:0309-6c8c-c4d3-e5cc-a6eb-8779-d643-4452
+fixture-words: C_SC = --seat-check e901e3d640e53189:@0=sc:b459-0873-2b13-987a-c930-639e-6ed1-14dc --seat-check e901e3d640e53189:@1=sc:7de9-9bfc-b1eb-0445-f4c6-c406-b51d-50a9
 fixture-words: A_KEYS = --keys @0=[9a6a2580/270028'/1'/0']tpubDCCa6we38HRkaGX8Xt358NCHb2rmXZumb67Bh7JUP2nikAVaWnc6cQ4Ko2raVGuYmYTuQi7PiuvmvPPTdrsyWLydUyRuopMRyBXG3UCUZmZ @1=[5d388376/270028'/1'/1']tpubDCNt3mHoq5qgWM9DZioZUvebRTzW5HAC1fuYdGa81eKEkJvKjgcJqyY4SuxpQKE2SZ3LeUCLPvC5euRZLT8vzhLSHNLRQthM3h8gUvAJthn
 fixture-words: B_KEYS = --keys @0=[9a6a2580/270028'/1'/0']tpubDCCa6we38HRkaGX8Xt358NCHb2rmXZumb67Bh7JUP2nikAVaWnc6cQ4Ko2raVGuYmYTuQi7PiuvmvPPTdrsyWLydUyRuopMRyBXG3UCUZmZ @1=[8c7e2500/270028'/1'/1']tpubDCMDpeEUw9snFSDK38jXSCy1sqs3vLfmdZ8tmz2wybJUJcvftcyMohzYZtCRbZma3PefyvS6hc5nqVg9G3sBH6QvEBEN3Q5hCMDa1B14y8D @2=[0586b1ce/270028'/1'/2']tpubDDQahmSW66Kts9yGPWvbmKx4KtV8ADBaCesf2JPDgDbhYDbtFaqW3iSDJL1JjdhzRYDBXiFCRGe6w9MrBhrHLZNqLXjmJB5yy3qdg78YksW @3=[5d388376/270028'/1'/3']tpubDCNt3mHoq5qgbtSseWrgu9NZQugzxD6ptgjnvxQBhuMuE9RwxYurwnNPVeSKgR7ua28eH1cm2XmcmFff9QCtsKKHwBGJBdzk5zenfY52vaK
 fixture-words: C_KEYS = --keys @0=[9a6a2580/270028'/1'/0']tpubDCCa6we38HRkaGX8Xt358NCHb2rmXZumb67Bh7JUP2nikAVaWnc6cQ4Ko2raVGuYmYTuQi7PiuvmvPPTdrsyWLydUyRuopMRyBXG3UCUZmZ @1=[5d388376/270028'/1'/1']tpubDCNt3mHoq5qgWM9DZioZUvebRTzW5HAC1fuYdGa81eKEkJvKjgcJqyY4SuxpQKE2SZ3LeUCLPvC5euRZLT8vzhLSHNLRQthM3h8gUvAJthn
-fixture-words: D_CARD = mr1q6zplmdfkhnvk6rzyqzqzpqqgqggl74anyqyppqqxppsg2z7zf5639szhfcsdmq582gh67nvy4ll
-fixture-words: S_CARD = mr1lrnvlqsq2c4kn67ud2p6hlpqlak5mtektdpsgyter2sc5zz9040vs23ctzjh7f68gh mr1lrnvlqsvsqprqsyyqqcyc9zv6tkcqzvu7qz7zf5639srrr7y5qq8695rpyvc52a4
-fixture-arg: S_CARD_ARG = mr1lrnvlqsq2c4kn67ud2p6hlpqlak5mtektdpsgyter2sc5zz9040vs23ctzjh7f68gh mr1lrnvlqsvsqprqsyyqqcyc9zv6tkcqzvu7qz7zf5639srrr7y5qq8695rpyvc52a4
-fixture-arg: S_SEEDS = bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon,flag flag flag flag flag flag flag flag flag flag flag flag flag flag flag flag flag flag flag flag flag flag flag flag
-fixture-words: D_SC = --seat-check 1c2ce1260fa3b10d:@0=sc:31c0-fc80-2f24-c545-cddf-da09-abc5-5615 --seat-check 1c2ce1260fa3b10d:@1=sc:48a3-96b8-da2a-da7e-c99d-23cb-0543-0b68
-fixture-words: S_SC = --seat-check d1a7f4fd9c6bc373:@0=sc:8250-2ec3-bb6e-24c1-3880-c5a8-758c-a0bd --seat-check d1a7f4fd9c6bc373:@1=sc:43f2-ee95-d55c-c106-9bcf-5a1d-e68b-3495
+fixture-words: D_CARD = mr1prf6kw7u4gfyf6kugsqgqgyqpqpprl6hkvspqggqpsgvzzshsjdx5fvq46wyrwchytumlzqlq9dy
+fixture-words: S_CARD = mr1pu5frqgqy4jklq23v8g9mg9w4nhh92zfzw4hqsghjx4p3gyy2l27cehw8vp5dc0r9y mr1pu5frqgyeqqzxzqssqrqnq5fnfwmqqfnncqtcfxn2ykqvv0cjsq57ngwqxsrtzrd
+fixture-arg: S_CARD_ARG = mr1pu5frqgqy4jklq23v8g9mg9w4nhh92zfzw4hqsghjx4p3gyy2l27cehw8vp5dc0r9y mr1pu5frqgyeqqzxzqssqrqnq5fnfwmqqfnncqtcfxn2ykqvv0cjsq57ngwqxsrtzrd
+fixture-stdin: S_SEEDS = bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon|flag flag flag flag flag flag flag flag flag flag flag flag flag flag flag flag flag flag flag flag flag flag flag flag|
+fixture-words: D_SC = --seat-check c652bf2f42c56497:@0=sc:4261-1bb3-cdc1-1dd1-078b-deab-496c-c3c5 --seat-check c652bf2f42c56497:@1=sc:9096-a545-746d-59e9-7fd0-bdf9-7ac5-285e
+fixture-words: S_SC = --seat-check 93555976a70c30e4:@0=sc:dc60-cabf-ce99-c7e0-a699-243a-abea-bc54 --seat-check 93555976a70c30e4:@1=sc:8e57-e4d4-3ef6-f051-bcfd-5e5f-92b8-9810
 fixture-words: S_KEYS = --keys @0=[9a6a2580/270028'/1'/0']tpubDCCa6we38HRkaGX8Xt358NCHb2rmXZumb67Bh7JUP2nikAVaWnc6cQ4Ko2raVGuYmYTuQi7PiuvmvPPTdrsyWLydUyRuopMRyBXG3UCUZmZ @1=[8c7e2500/270028'/1'/33']tpubDCMDpeEUw9soep6dAneeyipdnczPfjTkiPxRWKSNY3i6rBummcgjLVJnZZ4wpJPJQuRJwhjPGxUw5SEjc2spuJpdoufN4w17jJSbizdBTCF
-fixture-words: N_CARD = mr1q2qy9ter2sl4czpgzqq3latmxgqyppqqxppsg2z7zf5639szhfcsdmqnxcpdkujnal54
-fixture-arg: N_SEEDS = bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon,zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra
-fixture-words: N_SC = --seat-check e15321706aebd949:@0=sc:31df-7a06-abc3-5fdf-d1e3-fdfa-4d61-c2ba --seat-check e15321706aebd949:@1=sc:95fc-5700-4fcc-55d2-9993-17af-b5d0-b548
-fixture-words: T_CARD = mr1q2qyzgq7zvuqzqqgl74anyqyppqqxpxpgnxjak66f6gqqhsjdx5fvq46wyrwcv33p3tuxx5va5
-fixture-arg: T_SEEDS = bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon,zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra
-fixture-words: T_SC = --seat-check 0065dd9c317c7232:@0=sc:cb1d-3dc5-9dee-8e84-a172-8c7c-2693-f54a --seat-check 0065dd9c317c7232:@1=sc:633a-b378-2019-c2fb-61e7-7e83-22d1-024a
+fixture-words: N_CARD = mr1ppgqs40yd2r7hqg9qgqz8l40veqpqggqpsgvzzshsjdx5fvq46wyrwc809en3c4njpee
+fixture-stdin: N_SEEDS = bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon|zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra|
+fixture-words: N_SC = --seat-check 33acc959c90c0af1:@0=sc:8d39-15b3-6c15-4763-96c0-9429-96ce-1682 --seat-check 33acc959c90c0af1:@1=sc:1db3-c6a4-1e6c-49f5-dd85-7d2e-e733-184d
+fixture-words: T_CARD = mr1ppgqsfqrcfnsqgqprl6hkvspqggqpsfs2ye5hdkkjwjqq9uynf4ztq9wn3qmkl630h9nmtxmp2
+fixture-stdin: T_SEEDS = bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon|zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra|
+fixture-words: T_SC = --seat-check eb6924e94b3e6c01:@0=sc:c05b-eb62-e8b3-e087-09d6-ee16-f980-d94b --seat-check eb6924e94b3e6c01:@1=sc:43c8-db03-5950-6179-5346-5db9-9eab-1631
 file: B_SHAPES
 template wsh(pk(@0))
 slots none
@@ -887,61 +887,70 @@ deterministic):
 
 ```text
 row: make_A
-cmd: mr create --network signet --template-preset owner-heir --delta-blocks 52560 --preset classic --role alice=creator:B --role bob=heir:P --seat-map B,P --height 330000 --time 1794268800 --no-other-cards-on-these-paths A_KEYS --seeds A_SEEDS
+cmd: mr create --network signet --template-preset owner-heir --delta-blocks 52560 --preset classic --role alice=creator:B --role bob=heir:P --seat-map B,P --height 330000 --time 1794268800 --no-other-cards-on-these-paths A_KEYS --seeds -
+stdin: A_SEEDS
 exit: 0
-stdout-has: set id: 20ff6d4daf365b43
+stdout-has: set id: eacef72a84913ab7
 stdout-words: A_CARD
 
 row: make_B
-cmd: mr create --network signet --shapes B_SHAPES --role alice=creator:B --role carol=cosigner:F --role dan=cosigner:G --role bob=heir:P --seat-map B,F,G,P --height 330000 --time 1794268800 --no-other-cards-on-these-paths B_KEYS --seeds B_SEEDS
+cmd: mr create --network signet --shapes B_SHAPES --role alice=creator:B --role carol=cosigner:F --role dan=cosigner:G --role bob=heir:P --seat-map B,F,G,P --height 330000 --time 1794268800 --no-other-cards-on-these-paths B_KEYS --seeds -
+stdin: B_SEEDS
 exit: 0
-stdout-has: set id: 93f0764514af303c
+stdout-has: set id: 9ebd5d9f7ed60b59
 stdout-words: B_CARD
 
 row: make_C
-cmd: mr create --network signet --shapes C_SHAPES --role alice=creator:B --role bob=cosigner:P --seat-map B,P --height 330000 --time 1794268800 --no-other-cards-on-these-paths C_KEYS --seeds C_SEEDS
+cmd: mr create --network signet --shapes C_SHAPES --role alice=creator:B --role bob=cosigner:P --seat-map B,P --height 330000 --time 1794268800 --no-other-cards-on-these-paths C_KEYS --seeds -
+stdin: C_SEEDS
 exit: 0
-stdout-has: set id: b2b67d85ca0db6dc
+stdout-has: set id: e901e3d640e53189
 stdout-words: C_CARD
 stdout-has: earliest epoch the tool will hand out (≥ 30 days): 1
 
 row: make_D
-cmd: mr create --network signet --addendum-to A_CARD --no-other-addenda --no-other-cards-on-these-paths --shapes D_SHAPES --role alice=creator:B --role bob=heir:P --height 330000 --time 1794268800 A_KEYS --seeds A_SEEDS
+cmd: mr create --network signet --addendum-to A_CARD --no-other-addenda --no-other-cards-on-these-paths --shapes D_SHAPES --role alice=creator:B --role bob=heir:P --height 330000 --time 1794268800 --hot-cold-seed A_KEYS --seeds -
+stdin: A_SEEDS
 exit: 0
-stdout-has: set id: 1c2ce1260fa3b10d
-stdout-has: card digest: 210bcc29b8e5662b
+stdout-has: set id: c652bf2f42c56497
+stdout-has: card digest: f17e7fb74e4b5deb
 stdout-words: D_CARD
 
 row: make_S
-cmd: mr create --network signet --supersedes A_CARD --no-other-addenda --replace @1 --word1 @1=flag --role alice=creator:B --role bob=heir:F --height 330000 --time 1794268800 --no-other-cards-on-these-paths S_KEYS --seeds S_SEEDS
+cmd: mr create --network signet --supersedes A_CARD --no-other-addenda --replace @1 --word1 @1=flag --role alice=creator:B --role bob=heir:F --height 330000 --time 1794268800 --no-other-cards-on-these-paths S_KEYS --seeds -
+stdin: S_SEEDS
 exit: 0
-stdout-has: set id: d1a7f4fd9c6bc373
-stdout-has: card digest: 01adf5b910d2351e
+stdout-has: set id: 93555976a70c30e4
+stdout-has: card digest: 338381cf18602798
 stdout-words: S_CARD
 stdout-has: earliest epoch the tool will hand out (≥ 30 days): 0
 
 row: make_N
-cmd: mr create --network signet wsh(multi(2,@0,@1)) --preset none --delta-blocks 52560 --anchor-height 340000 --epochs --role alice=creator:B --role bob=cosigner:P --seat-map B,P --height 330000 --time 1794268800 --no-other-cards-on-these-paths C_KEYS --seeds C_SEEDS
+cmd: mr create --network signet wsh(multi(2,@0,@1)) --preset none --delta-blocks 52560 --anchor-height 340000 --epochs --role alice=creator:B --role bob=cosigner:P --seat-map B,P --height 330000 --time 1794268800 --no-other-cards-on-these-paths C_KEYS --seeds -
+stdin: C_SEEDS
 exit: 0
-stdout-has: set id: e15321706aebd949
+stdout-has: set id: 33acc959c90c0af1
 stdout-words: N_CARD
 stdout-has: earliest epoch the tool will hand out (≥ 30 days): 0
 
 row: make_N (at 335,681: create's number is 1)
-cmd: mr create --network signet wsh(multi(2,@0,@1)) --preset none --delta-blocks 52560 --anchor-height 340000 --epochs --role alice=creator:B --role bob=cosigner:P --seat-map B,P --height 335681 --time 1797677400 --no-other-cards-on-these-paths C_KEYS --seeds C_SEEDS
+cmd: mr create --network signet wsh(multi(2,@0,@1)) --preset none --delta-blocks 52560 --anchor-height 340000 --epochs --role alice=creator:B --role bob=cosigner:P --seat-map B,P --height 335681 --time 1797677400 --no-other-cards-on-these-paths C_KEYS --seeds -
+stdin: C_SEEDS
 exit: 0
 stdout-words: N_CARD
 stdout-has: earliest epoch the tool will hand out (≥ 30 days): 1
 
 row: make_T
-cmd: mr create --network signet wsh(or_d(pk(@0),and_v(v:pkh(@1),after(1800000000)))) --preset none --delta-seconds 31536000 --role alice=creator:B --role bob=heir:P --seat-map B,P --height 330000 --time 1794268800 --no-other-cards-on-these-paths C_KEYS --seeds C_SEEDS
+cmd: mr create --network signet wsh(or_d(pk(@0),and_v(v:pkh(@1),after(1800000000)))) --preset none --delta-seconds 31536000 --role alice=creator:B --role bob=heir:P --seat-map B,P --height 330000 --time 1794268800 --no-other-cards-on-these-paths C_KEYS --seeds -
+stdin: C_SEEDS
 exit: 0
-stdout-has: set id: 0065dd9c317c7232
+stdout-has: set id: eb6924e94b3e6c01
 stdout-words: T_CARD
 stdout-has: earliest epoch the tool will hand out (≥ 30 days): 0
 
 row: make_T (at time 1,797,408,001: create's number is 1)
-cmd: mr create --network signet wsh(or_d(pk(@0),and_v(v:pkh(@1),after(1800000000)))) --preset none --delta-seconds 31536000 --role alice=creator:B --role bob=heir:P --seat-map B,P --height 335000 --time 1797408001 --no-other-cards-on-these-paths C_KEYS --seeds C_SEEDS
+cmd: mr create --network signet wsh(or_d(pk(@0),and_v(v:pkh(@1),after(1800000000)))) --preset none --delta-seconds 31536000 --role alice=creator:B --role bob=heir:P --seat-map B,P --height 335000 --time 1797408001 --no-other-cards-on-these-paths C_KEYS --seeds -
+stdin: C_SEEDS
 exit: 0
 stdout-words: T_CARD
 stdout-has: earliest epoch the tool will hand out (≥ 30 days): 1
@@ -954,58 +963,59 @@ what the call returns. The last two columns are the real `mr address`
 runs at the value and at the value − 1, this command with E the epoch, K
 the shape when it is `Some(K)` and L the `min_lead` when it is not the
 default (the gate runs every one). At the value − 1 it is refused on
-the deadline (`exit 1`) on every card but N, where it hands out (`exit
+the deadline (`exit 8`) on every card but N, where it hands out (`exit
 0` and that epoch's member line):
 
 ```text
-template: mr address CARD_CARD --seeds CARD_SEEDS --network signet --epoch E --slot 0 --index 0 --height H --time T [--shape K] [--min-lead L] CARD_SC
+template: mr address CARD_CARD --seeds - --network signet --epoch E --slot 0 --index 0 --height H --time T [--shape K] [--min-lead L] CARD_SC
+template-stdin: CARD_SEEDS
 ```
 
 <!-- gate:value-rows -->
 | Row | Card | `shape` | `tip.height` | `tip.time` | `min_lead` | Value | `address` at the value | `address` at the value − 1 |
 |---|---|---|---|---|---|---|---|---|
-| `api_first_epoch_outcome_lines` | A | `None` | 330000 | 1794268800 | 30 (default) | `Some(0)` | exit 0, "member (0, 0): chain 0, receive chain; shape 0 (id e147e6c5)" | — |
-| `api_first_epoch_one_refuge_sweep` | A | `None` | 1255000 | 2349268800 | 30 (default) | `Some(0)` | exit 0, "member (0, 0): chain 0, receive chain; shape 0 (id e147e6c5)" | — |
-| `api_first_epoch_one_refuge_sweep` | A | `None` | 1255199 | 2349388200 | 30 (default) | `Some(0)` | exit 0, "member (0, 0): chain 0, receive chain; shape 0 (id e147e6c5)" | — |
-| `api_first_epoch_one_refuge_sweep` | A | `None` | 1255200 | 2349388800 | 30 (default) | `Some(0)` | exit 0, "member (0, 0): chain 0, receive chain; shape 0 (id e147e6c5)" | — |
-| `api_first_epoch_one_refuge_sweep` | A | `None` | 1255500 | 2349568800 | 30 (default) | `Some(0)` | exit 0, "member (0, 0): chain 0, receive chain; shape 0 (id e147e6c5)" | — |
-| `api_first_epoch_one_refuge_sweep` | A | `None` | 1255680 | 2349676800 | 30 (default) | `Some(0)` | exit 0, "member (0, 0): chain 0, receive chain; shape 0 (id e147e6c5)" | — |
-| `api_first_epoch_one_refuge_sweep` | A | `None` | 1255681 | 2349677400 | 30 (default) | `Some(1)` | exit 0, "member (1, 0): chain 66, receive chain; shape 0 (id e147e6c5)" | exit 1, "mr: deadline: height 1,260,000 (estimated between 2044-07-14 and 2044-07-17): closer than --min-lead to the tip" |
-| `api_first_epoch_one_refuge_sweep` | A | `None` | 1259999 | 2352268200 | 30 (default) | `Some(1)` | exit 0, "member (1, 0): chain 66, receive chain; shape 0 (id e147e6c5)" | exit 1, "mr: deadline: height 1,260,000 (estimated between 2044-07-16 and 2044-07-16): closer than --min-lead to the tip" |
-| `api_first_epoch_one_refuge_sweep` | A | `None` | 1260000 | 2352268800 | 30 (default) | `Some(1)` | exit 0, "member (1, 0): chain 66, receive chain; shape 0 (id e147e6c5)" | exit 1, "mr: deadline: height 1,260,000 (reached): already past" |
-| `api_first_epoch_one_refuge_sweep` | A | `None` | 1260001 | 2352269400 | 30 (default) | `Some(1)` | exit 0, "member (1, 0): chain 66, receive chain; shape 0 (id e147e6c5)" | exit 1, "mr: deadline: height 1,260,000 (reached): already past" |
-| `api_first_epoch_late_start_sweep` | C | `None` | 330000 | 1794268800 | 30 (default) | `Some(1)` | exit 0, "member (1, 0): chain 36, receive chain; shape 0 (id fe8adba2)" | exit 1, "mr: deadline: height 330,001 (estimated between 2026-11-10 and 2026-11-10): closer than --min-lead to the tip" |
-| `api_first_epoch_late_start_sweep` | C | `Some(0)` | 377561 | 1822805400 | 30 (default) | `Some(1)` | exit 0, "member (1, 0): chain 36, receive chain; shape 0 (id fe8adba2)" | exit 1, "mr: deadline: height 330,001 (reached): already past" |
-| `api_first_epoch_late_start_sweep` | C | `Some(0)` | 377760 | 1822924800 | 30 (default) | `Some(1)` | exit 0, "member (1, 0): chain 36, receive chain; shape 0 (id fe8adba2)" | exit 1, "mr: deadline: height 330,001 (reached): already past" |
-| `api_first_epoch_late_start_sweep` | C | `Some(0)` | 377761 | 1822925400 | 30 (default) | `Some(1)` | exit 0, "member (1, 0): chain 36, receive chain; shape 0 (id fe8adba2)" | exit 1, "mr: deadline: height 330,001 (reached): already past" |
-| `api_first_epoch_late_start_sweep` | C | `Some(0)` | 378061 | 1823105400 | 30 (default) | `Some(1)` | exit 0, "member (1, 0): chain 36, receive chain; shape 0 (id fe8adba2)" | exit 1, "mr: deadline: height 330,001 (reached): already past" |
-| `api_first_epoch_late_start_sweep` | C | `Some(0)` | 378241 | 1823213400 | 30 (default) | `Some(1)` | exit 0, "member (1, 0): chain 36, receive chain; shape 0 (id fe8adba2)" | exit 1, "mr: deadline: height 330,001 (reached): already past" |
-| `api_first_epoch_late_start_sweep` | C | `Some(0)` | 378242 | 1823214000 | 30 (default) | `Some(2)` | exit 0, "member (2, 0): chain 72, receive chain; shape 0 (id fe8adba2)" | exit 1, "mr: deadline: height 382,561 (estimated between 2027-11-08 and 2027-11-11): closer than --min-lead to the tip" |
-| `api_first_epoch_late_start_sweep` | C | `Some(0)` | 382560 | 1825804800 | 30 (default) | `Some(2)` | exit 0, "member (2, 0): chain 72, receive chain; shape 0 (id fe8adba2)" | exit 1, "mr: deadline: height 382,561 (estimated between 2027-11-10 and 2027-11-10): closer than --min-lead to the tip" |
-| `api_first_epoch_late_start_sweep` | C | `Some(0)` | 382561 | 1825805400 | 30 (default) | `Some(2)` | exit 0, "member (2, 0): chain 72, receive chain; shape 0 (id fe8adba2)" | exit 1, "mr: deadline: height 382,561 (reached): already past" |
-| `api_first_epoch_late_start_sweep` | C | `Some(0)` | 382562 | 1825806000 | 30 (default) | `Some(2)` | exit 0, "member (2, 0): chain 72, receive chain; shape 0 (id fe8adba2)" | exit 1, "mr: deadline: height 382,561 (reached): already past" |
-| `api_first_epoch_second_refuge_sweep` | B | `Some(1)` | 430120 | 1854340800 | 30 (default) | `Some(0)` | exit 0, "member (0, 0): chain 2, receive chain; shape 1 (id 5d5343e5)" | — |
-| `api_first_epoch_second_refuge_sweep` | B | `Some(1)` | 430319 | 1854460200 | 30 (default) | `Some(0)` | exit 0, "member (0, 0): chain 2, receive chain; shape 1 (id 5d5343e5)" | — |
-| `api_first_epoch_second_refuge_sweep` | B | `Some(1)` | 430320 | 1854460800 | 30 (default) | `Some(0)` | exit 0, "member (0, 0): chain 2, receive chain; shape 1 (id 5d5343e5)" | — |
-| `api_first_epoch_second_refuge_sweep` | B | `Some(1)` | 430620 | 1854640800 | 30 (default) | `Some(0)` | exit 0, "member (0, 0): chain 2, receive chain; shape 1 (id 5d5343e5)" | — |
-| `api_first_epoch_second_refuge_sweep` | B | `Some(1)` | 430800 | 1854748800 | 30 (default) | `Some(0)` | exit 0, "member (0, 0): chain 2, receive chain; shape 1 (id 5d5343e5)" | — |
-| `api_first_epoch_second_refuge_sweep` | B | `Some(1)` | 430801 | 1854749400 | 30 (default) | `Some(1)` | exit 0, "member (1, 0): chain 38, receive chain; shape 1 (id 5d5343e5)" | exit 1, "mr: deadline: height 435,120 (estimated between 2028-11-07 and 2028-11-10): closer than --min-lead to the tip" |
-| `api_first_epoch_second_refuge_sweep` | B | `Some(1)` | 435119 | 1857340200 | 30 (default) | `Some(1)` | exit 0, "member (1, 0): chain 38, receive chain; shape 1 (id 5d5343e5)" | exit 1, "mr: deadline: height 435,120 (estimated between 2028-11-08 and 2028-11-09): closer than --min-lead to the tip" |
-| `api_first_epoch_second_refuge_sweep` | B | `Some(1)` | 435120 | 1857340800 | 30 (default) | `Some(1)` | exit 0, "member (1, 0): chain 38, receive chain; shape 1 (id 5d5343e5)" | exit 1, "mr: deadline: height 435,120 (reached): already past" |
-| `api_first_epoch_second_refuge_sweep` | B | `Some(1)` | 435121 | 1857341400 | 30 (default) | `Some(1)` | exit 0, "member (1, 0): chain 38, receive chain; shape 1 (id 5d5343e5)" | exit 1, "mr: deadline: height 435,120 (reached): already past" |
-| `api_first_epoch_shapes` | B | `None` | 330000 | 1794268800 | 30 (default) | `Some(0)` | exit 0, "member (0, 0): chain 0, receive chain; shape 0 (id 3fb05f4e)" | — |
-| `api_first_epoch_shapes` | B | `Some(0)` | 330000 | 1794268800 | 30 (default) | `Some(0)` | exit 0, "member (0, 0): chain 0, receive chain; shape 0 (id 3fb05f4e)" | — |
-| `api_first_epoch_shapes` | B | `Some(1)` | 330000 | 1794268800 | 30 (default) | `Some(0)` | exit 0, "member (0, 0): chain 2, receive chain; shape 1 (id 5d5343e5)" | — |
-| `api_first_epoch_shapes` | C | `Some(1)` | 330000 | 1794268800 | 30 (default) | `Some(0)` | exit 0, "member (0, 0): chain 2, receive chain; shape 1 (id 43b0fd23)" | — |
-| `api_first_epoch_min_lead` | A | `None` | 1252000 | 2347468800 | 30 (default) | `Some(0)` | exit 0, "member (0, 0): chain 0, receive chain; shape 0 (id e147e6c5)" | — |
-| `api_first_epoch_min_lead` | A | `None` | 1252000 | 2347468800 | 60 | `Some(1)` | exit 0, "member (1, 0): chain 66, receive chain; shape 0 (id e147e6c5)" | exit 1, "mr: deadline: height 1,260,000 (estimated between 2044-07-13 and 2044-07-19): closer than --min-lead to the tip" |
-| `api_first_epoch_min_lead` | A | `None` | 1260000 | 2352268800 | 0 | `Some(1)` | exit 0, "member (1, 0): chain 66, receive chain; shape 0 (id e147e6c5)" | exit 1, "mr: deadline: height 1,260,000 (reached): already past" |
-| `api_first_epoch_min_lead` | A | `None` | 1260001 | 2352269400 | 0 | `Some(1)` | exit 0, "member (1, 0): chain 66, receive chain; shape 0 (id e147e6c5)" | exit 1, "mr: deadline: height 1,260,000 (reached): already past" |
-| `api_first_epoch_anchor_only` | N | `None` | 335680 | 1797676800 | 30 (default) | `Some(0)` | exit 0, "member (0, 0): chain 0, receive chain; shape 0 (id 248fedcf)" | — |
-| `api_first_epoch_anchor_only` | N | `None` | 335681 | 1797677400 | 30 (default) | `Some(1)` | exit 0, "member (1, 0): chain 34, receive chain; shape 0 (id 248fedcf)" | exit 0, "member (0, 0): chain 0, receive chain; shape 0 (id 248fedcf)" |
-| `api_first_epoch_anchor_only` | N | `None` | 338000 | 1799068800 | 30 (default) | `Some(1)` | exit 0, "member (1, 0): chain 34, receive chain; shape 0 (id 248fedcf)" | exit 0, "member (0, 0): chain 0, receive chain; shape 0 (id 248fedcf)" |
-| `api_first_epoch_time_lock` | T | `None` | 335000 | 1797408000 | 30 (default) | `Some(0)` | exit 0, "member (0, 0): chain 0, receive chain; shape 0 (id 0a1b5436)" | — |
-| `api_first_epoch_time_lock` | T | `None` | 335000 | 1797408001 | 30 (default) | `Some(1)` | exit 0, "member (1, 0): chain 34, receive chain; shape 0 (id 0a1b5436)" | exit 1, "mr: deadline: time 1,800,000,000 (≈ 2027-01-15): closer than --min-lead to the tip" |
+| `api_first_epoch_outcome_lines` | A | `None` | 330000 | 1794268800 | 30 (default) | `Some(0)` | exit 0, "member (0, 0): chain 0, receive chain; shape 0 (id f1209f83)" | — |
+| `api_first_epoch_one_refuge_sweep` | A | `None` | 1255000 | 2349268800 | 30 (default) | `Some(0)` | exit 0, "member (0, 0): chain 0, receive chain; shape 0 (id f1209f83)" | — |
+| `api_first_epoch_one_refuge_sweep` | A | `None` | 1255199 | 2349388200 | 30 (default) | `Some(0)` | exit 0, "member (0, 0): chain 0, receive chain; shape 0 (id f1209f83)" | — |
+| `api_first_epoch_one_refuge_sweep` | A | `None` | 1255200 | 2349388800 | 30 (default) | `Some(0)` | exit 0, "member (0, 0): chain 0, receive chain; shape 0 (id f1209f83)" | — |
+| `api_first_epoch_one_refuge_sweep` | A | `None` | 1255500 | 2349568800 | 30 (default) | `Some(0)` | exit 0, "member (0, 0): chain 0, receive chain; shape 0 (id f1209f83)" | — |
+| `api_first_epoch_one_refuge_sweep` | A | `None` | 1255680 | 2349676800 | 30 (default) | `Some(0)` | exit 0, "member (0, 0): chain 0, receive chain; shape 0 (id f1209f83)" | — |
+| `api_first_epoch_one_refuge_sweep` | A | `None` | 1255681 | 2349677400 | 30 (default) | `Some(1)` | exit 0, "member (1, 0): chain 66, receive chain; shape 0 (id f1209f83)" | exit 8, "mr: deadline: height 1,260,000 (estimated between 2044-07-14 and 2044-07-17): closer than --min-lead to the tip" |
+| `api_first_epoch_one_refuge_sweep` | A | `None` | 1259999 | 2352268200 | 30 (default) | `Some(1)` | exit 0, "member (1, 0): chain 66, receive chain; shape 0 (id f1209f83)" | exit 8, "mr: deadline: height 1,260,000 (estimated between 2044-07-16 and 2044-07-16): closer than --min-lead to the tip" |
+| `api_first_epoch_one_refuge_sweep` | A | `None` | 1260000 | 2352268800 | 30 (default) | `Some(1)` | exit 0, "member (1, 0): chain 66, receive chain; shape 0 (id f1209f83)" | exit 8, "mr: deadline: height 1,260,000 (reached): already past" |
+| `api_first_epoch_one_refuge_sweep` | A | `None` | 1260001 | 2352269400 | 30 (default) | `Some(1)` | exit 0, "member (1, 0): chain 66, receive chain; shape 0 (id f1209f83)" | exit 8, "mr: deadline: height 1,260,000 (reached): already past" |
+| `api_first_epoch_late_start_sweep` | C | `None` | 330000 | 1794268800 | 30 (default) | `Some(1)` | exit 0, "member (1, 0): chain 36, receive chain; shape 0 (id 9a9ab377)" | exit 8, "mr: deadline: height 330,001 (estimated between 2026-11-10 and 2026-11-10): closer than --min-lead to the tip" |
+| `api_first_epoch_late_start_sweep` | C | `Some(0)` | 377561 | 1822805400 | 30 (default) | `Some(1)` | exit 0, "member (1, 0): chain 36, receive chain; shape 0 (id 9a9ab377)" | exit 8, "mr: deadline: height 330,001 (reached): already past" |
+| `api_first_epoch_late_start_sweep` | C | `Some(0)` | 377760 | 1822924800 | 30 (default) | `Some(1)` | exit 0, "member (1, 0): chain 36, receive chain; shape 0 (id 9a9ab377)" | exit 8, "mr: deadline: height 330,001 (reached): already past" |
+| `api_first_epoch_late_start_sweep` | C | `Some(0)` | 377761 | 1822925400 | 30 (default) | `Some(1)` | exit 0, "member (1, 0): chain 36, receive chain; shape 0 (id 9a9ab377)" | exit 8, "mr: deadline: height 330,001 (reached): already past" |
+| `api_first_epoch_late_start_sweep` | C | `Some(0)` | 378061 | 1823105400 | 30 (default) | `Some(1)` | exit 0, "member (1, 0): chain 36, receive chain; shape 0 (id 9a9ab377)" | exit 8, "mr: deadline: height 330,001 (reached): already past" |
+| `api_first_epoch_late_start_sweep` | C | `Some(0)` | 378241 | 1823213400 | 30 (default) | `Some(1)` | exit 0, "member (1, 0): chain 36, receive chain; shape 0 (id 9a9ab377)" | exit 8, "mr: deadline: height 330,001 (reached): already past" |
+| `api_first_epoch_late_start_sweep` | C | `Some(0)` | 378242 | 1823214000 | 30 (default) | `Some(2)` | exit 0, "member (2, 0): chain 72, receive chain; shape 0 (id 9a9ab377)" | exit 8, "mr: deadline: height 382,561 (estimated between 2027-11-08 and 2027-11-11): closer than --min-lead to the tip" |
+| `api_first_epoch_late_start_sweep` | C | `Some(0)` | 382560 | 1825804800 | 30 (default) | `Some(2)` | exit 0, "member (2, 0): chain 72, receive chain; shape 0 (id 9a9ab377)" | exit 8, "mr: deadline: height 382,561 (estimated between 2027-11-10 and 2027-11-10): closer than --min-lead to the tip" |
+| `api_first_epoch_late_start_sweep` | C | `Some(0)` | 382561 | 1825805400 | 30 (default) | `Some(2)` | exit 0, "member (2, 0): chain 72, receive chain; shape 0 (id 9a9ab377)" | exit 8, "mr: deadline: height 382,561 (reached): already past" |
+| `api_first_epoch_late_start_sweep` | C | `Some(0)` | 382562 | 1825806000 | 30 (default) | `Some(2)` | exit 0, "member (2, 0): chain 72, receive chain; shape 0 (id 9a9ab377)" | exit 8, "mr: deadline: height 382,561 (reached): already past" |
+| `api_first_epoch_second_refuge_sweep` | B | `Some(1)` | 430120 | 1854340800 | 30 (default) | `Some(0)` | exit 0, "member (0, 0): chain 2, receive chain; shape 1 (id eeb896d7)" | — |
+| `api_first_epoch_second_refuge_sweep` | B | `Some(1)` | 430319 | 1854460200 | 30 (default) | `Some(0)` | exit 0, "member (0, 0): chain 2, receive chain; shape 1 (id eeb896d7)" | — |
+| `api_first_epoch_second_refuge_sweep` | B | `Some(1)` | 430320 | 1854460800 | 30 (default) | `Some(0)` | exit 0, "member (0, 0): chain 2, receive chain; shape 1 (id eeb896d7)" | — |
+| `api_first_epoch_second_refuge_sweep` | B | `Some(1)` | 430620 | 1854640800 | 30 (default) | `Some(0)` | exit 0, "member (0, 0): chain 2, receive chain; shape 1 (id eeb896d7)" | — |
+| `api_first_epoch_second_refuge_sweep` | B | `Some(1)` | 430800 | 1854748800 | 30 (default) | `Some(0)` | exit 0, "member (0, 0): chain 2, receive chain; shape 1 (id eeb896d7)" | — |
+| `api_first_epoch_second_refuge_sweep` | B | `Some(1)` | 430801 | 1854749400 | 30 (default) | `Some(1)` | exit 0, "member (1, 0): chain 38, receive chain; shape 1 (id eeb896d7)" | exit 8, "mr: deadline: height 435,120 (estimated between 2028-11-07 and 2028-11-10): closer than --min-lead to the tip" |
+| `api_first_epoch_second_refuge_sweep` | B | `Some(1)` | 435119 | 1857340200 | 30 (default) | `Some(1)` | exit 0, "member (1, 0): chain 38, receive chain; shape 1 (id eeb896d7)" | exit 8, "mr: deadline: height 435,120 (estimated between 2028-11-08 and 2028-11-09): closer than --min-lead to the tip" |
+| `api_first_epoch_second_refuge_sweep` | B | `Some(1)` | 435120 | 1857340800 | 30 (default) | `Some(1)` | exit 0, "member (1, 0): chain 38, receive chain; shape 1 (id eeb896d7)" | exit 8, "mr: deadline: height 435,120 (reached): already past" |
+| `api_first_epoch_second_refuge_sweep` | B | `Some(1)` | 435121 | 1857341400 | 30 (default) | `Some(1)` | exit 0, "member (1, 0): chain 38, receive chain; shape 1 (id eeb896d7)" | exit 8, "mr: deadline: height 435,120 (reached): already past" |
+| `api_first_epoch_shapes` | B | `None` | 330000 | 1794268800 | 30 (default) | `Some(0)` | exit 0, "member (0, 0): chain 0, receive chain; shape 0 (id db2033ce)" | — |
+| `api_first_epoch_shapes` | B | `Some(0)` | 330000 | 1794268800 | 30 (default) | `Some(0)` | exit 0, "member (0, 0): chain 0, receive chain; shape 0 (id db2033ce)" | — |
+| `api_first_epoch_shapes` | B | `Some(1)` | 330000 | 1794268800 | 30 (default) | `Some(0)` | exit 0, "member (0, 0): chain 2, receive chain; shape 1 (id eeb896d7)" | — |
+| `api_first_epoch_shapes` | C | `Some(1)` | 330000 | 1794268800 | 30 (default) | `Some(0)` | exit 0, "member (0, 0): chain 2, receive chain; shape 1 (id 6cf3888d)" | — |
+| `api_first_epoch_min_lead` | A | `None` | 1252000 | 2347468800 | 30 (default) | `Some(0)` | exit 0, "member (0, 0): chain 0, receive chain; shape 0 (id f1209f83)" | — |
+| `api_first_epoch_min_lead` | A | `None` | 1252000 | 2347468800 | 60 | `Some(1)` | exit 0, "member (1, 0): chain 66, receive chain; shape 0 (id f1209f83)" | exit 8, "mr: deadline: height 1,260,000 (estimated between 2044-07-13 and 2044-07-19): closer than --min-lead to the tip" |
+| `api_first_epoch_min_lead` | A | `None` | 1260000 | 2352268800 | 0 | `Some(1)` | exit 0, "member (1, 0): chain 66, receive chain; shape 0 (id f1209f83)" | exit 8, "mr: deadline: height 1,260,000 (reached): already past" |
+| `api_first_epoch_min_lead` | A | `None` | 1260001 | 2352269400 | 0 | `Some(1)` | exit 0, "member (1, 0): chain 66, receive chain; shape 0 (id f1209f83)" | exit 8, "mr: deadline: height 1,260,000 (reached): already past" |
+| `api_first_epoch_anchor_only` | N | `None` | 335680 | 1797676800 | 30 (default) | `Some(0)` | exit 0, "member (0, 0): chain 0, receive chain; shape 0 (id fc90dae8)" | — |
+| `api_first_epoch_anchor_only` | N | `None` | 335681 | 1797677400 | 30 (default) | `Some(1)` | exit 0, "member (1, 0): chain 34, receive chain; shape 0 (id fc90dae8)" | exit 0, "member (0, 0): chain 0, receive chain; shape 0 (id fc90dae8)" |
+| `api_first_epoch_anchor_only` | N | `None` | 338000 | 1799068800 | 30 (default) | `Some(1)` | exit 0, "member (1, 0): chain 34, receive chain; shape 0 (id fc90dae8)" | exit 0, "member (0, 0): chain 0, receive chain; shape 0 (id fc90dae8)" |
+| `api_first_epoch_time_lock` | T | `None` | 335000 | 1797408000 | 30 (default) | `Some(0)` | exit 0, "member (0, 0): chain 0, receive chain; shape 0 (id b217f4b7)" | — |
+| `api_first_epoch_time_lock` | T | `None` | 335000 | 1797408001 | 30 (default) | `Some(1)` | exit 0, "member (1, 0): chain 34, receive chain; shape 0 (id b217f4b7)" | exit 8, "mr: deadline: time 1,800,000,000 (≈ 2027-01-15): closer than --min-lead to the tip" |
 <!-- /gate:value-rows -->
 
 **Other rows** (the gate runs each command; the call's expected outcome is
@@ -1013,97 +1023,113 @@ in the test list below):
 
 ```text
 row: api_first_epoch_outcome_lines (address's first lines on A at 330,000)
-cmd: mr address A_CARD --seeds A_SEEDS --network signet --epoch 0 --slot 0 --index 0 --height 330000 --time 1794268800 A_SC
+cmd: mr address A_CARD --seeds - --network signet --epoch 0 --slot 0 --index 0 --height 330000 --time 1794268800 A_SC
+stdin: A_SEEDS
 exit: 0
 stdout-has: tip = 330,000, ≈ 2026-11-10; this must be the current tip
-stderr-has: this set may have addenda: 16 slots of room are free; an addendum card, if one exists, names set 20ff6d4daf365b43; keep every card of this set together in every kit and give each to `mr` with `--card`
+stderr-has: this set may have addenda: 16 slots of room are free; an addendum card, if one exists, names set eacef72a84913ab7; keep every card of this set together in every kit and give each to `mr` with `--card`
 
 row: api_first_epoch_none (largest lead: the last epoch refused on its deadline)
-cmd: mr address A_CARD --seeds A_SEEDS --network signet --epoch 9488 --slot 0 --index 0 --height 330000 --time 1794268800 --min-lead 4294967295 A_SC
-exit: 1
+cmd: mr address A_CARD --seeds - --network signet --epoch 9488 --slot 0 --index 0 --height 330000 --time 1794268800 --min-lead 4294967295 A_SC
+stdin: A_SEEDS
+exit: 8
 stderr-has: mr: deadline: height 499,949,280 (estimated after the year 9999): closer than --min-lead to the tip
 
 row: api_first_epoch_none (largest lead: no epoch after the last)
-cmd: mr address A_CARD --seeds A_SEEDS --network signet --epoch 9489 --slot 0 --index 0 --height 330000 --time 1794268800 --min-lead 4294967295 A_SC
-exit: 1
+cmd: mr address A_CARD --seeds - --network signet --epoch 9489 --slot 0 --index 0 --height 330000 --time 1794268800 --min-lead 4294967295 A_SC
+stdin: A_SEEDS
+exit: 2
 stderr-has: mr: epoch 9489 does not exist on this card: the last valid epoch is 9,488 (spec §5)
 
 row: api_first_epoch_none (tip past the last deadline: epoch 0 refused)
-cmd: mr address A_CARD --seeds A_SEEDS --network signet --epoch 0 --slot 0 --index 0 --height 499950000 --time 4294967295 A_SC
-exit: 1
+cmd: mr address A_CARD --seeds - --network signet --epoch 0 --slot 0 --index 0 --height 499950000 --time 4294967295 A_SC
+stdin: A_SEEDS
+exit: 8
 stderr-has: mr: deadline: height 1,260,000 (reached): already past
 
 row: api_first_epoch_none (tip past the last deadline: the last epoch refused)
-cmd: mr address A_CARD --seeds A_SEEDS --network signet --epoch 9488 --slot 0 --index 0 --height 499950000 --time 4294967295 A_SC
-exit: 1
+cmd: mr address A_CARD --seeds - --network signet --epoch 9488 --slot 0 --index 0 --height 499950000 --time 4294967295 A_SC
+stdin: A_SEEDS
+exit: 8
 stderr-has: mr: deadline: height 499,949,280 (reached): already past
 
 row: api_first_epoch_shape_past_last
-cmd: mr address B_CARD --seeds B_SEEDS --network signet --epoch 0 --slot 0 --index 0 --height 330000 --time 1794268800 --shape 2 B_SC
+cmd: mr address B_CARD --seeds - --network signet --epoch 0 --slot 0 --index 0 --height 330000 --time 1794268800 --shape 2 B_SC
+stdin: B_SEEDS
 exit: 2
-stderr-has: this set may have addenda: 16 slots of room are free; an addendum card, if one exists, names set 93f0764514af303c; keep every card of this set together in every kit and give each to `mr` with `--card`
+stderr-has: this set may have addenda: 16 slots of room are free; an addendum card, if one exists, names set 9ebd5d9f7ed60b59; keep every card of this set together in every kit and give each to `mr` with `--card`
 stderr-has: mr: this card has 2 shapes: give `--shape` 0 … 1
-stderr-has: shape 0 (id 3fb05f4e): seats @0
-stderr-has: shape 1 (id 5d5343e5): seats @1, @2, @3
+stderr-has: shape 0 (id db2033ce): seats @0
+stderr-has: shape 1 (id eeb896d7): seats @1, @2, @3
 
-row: api_first_epoch_card_refused (A's string, last character k made q)
-cmd: mr address mr1q2qgyter2sc5zz8l40veqyppqqxpxpgnxjakqqn88sqhsjdx5fvq46wyrwc3e9cfazdr2smq --seeds A_SEEDS --network signet --epoch 0 --slot 0 --index 0 --height 330000 --time 1794268800
-exit: 1
-stderr-has: mr: the mr1 checksum does not verify (mr repair corrects up to 4 substituted characters); the string has 75 characters, `mr1` included: a character left out or added fails the checksum and `mr repair` cannot correct it, so count the engraved characters and compare them with 75, and with the card length on your kit notes' digest line, where it has one (the `card length` line `mr create` or `mr upgrade` printed)
+row: api_first_epoch_card_refused (A's string, last character c made q)
+cmd: mr address mr1ppgpq30yd2rzsggl74anyqpqggqpsfs2ye5hdsqyeeuq9uynf4ztq9wn3qmkg9yptw4vm6maq --seeds - --network signet --epoch 0 --slot 0 --index 0 --height 330000 --time 1794268800
+stdin: A_SEEDS
+exit: 2
+stderr-has: mr: the mr1 checksum does not verify (mr repair corrects up to 4 substituted characters); the string has 76 characters, `mr1` included: a character left out or added fails the checksum and `mr repair` cannot correct it, so count the engraved characters and compare them with 76, and with the card length on your kit notes' digest line, where it has one (the `card length` line `mr create` or `mr upgrade` printed)
 
 row: api_first_epoch_tip_refused (height)
-cmd: mr address A_CARD --seeds A_SEEDS --network signet --epoch 0 --slot 0 --index 0 --height 500000000 --time 4294967295 A_SC
-exit: 1
+cmd: mr address A_CARD --seeds - --network signet --epoch 0 --slot 0 --index 0 --height 500000000 --time 4294967295 A_SC
+stdin: A_SEEDS
+exit: 2
 stderr-has: mr: tip height 500,000,000 is not a block height: a block height is below 500,000,000, and a value from 500,000,000 on is a unix time; did you swap `--height` and `--time`? give the tip's block height as `--height` and its median time past as `--time`
 
 row: api_first_epoch_tip_refused (time)
-cmd: mr address A_CARD --seeds A_SEEDS --network signet --epoch 0 --slot 0 --index 0 --height 330000 --time 0 A_SC
-exit: 1
+cmd: mr address A_CARD --seeds - --network signet --epoch 0 --slot 0 --index 0 --height 330000 --time 0 A_SC
+stdin: A_SEEDS
+exit: 2
 stderr-has: mr: tip time 0 (1970-01-01) is before this network's genesis block (2020-09-01, time 1,598,918,400): did you swap `--height` and `--time`? give the tip's median time past, unix seconds, as `--time`
 
 row: api_first_epoch_none (mr create at the largest lead)
-cmd: mr create --network signet --template-preset owner-heir --delta-blocks 52560 --preset classic --role alice=creator:B --role bob=heir:P --seat-map B,P --height 330000 --time 1794268800 --min-lead 4294967295 --no-other-cards-on-these-paths A_KEYS --seeds A_SEEDS
-exit: 1
+cmd: mr create --network signet --template-preset owner-heir --delta-blocks 52560 --preset classic --role alice=creator:B --role bob=heir:P --seat-map B,P --height 330000 --time 1794268800 --min-lead 4294967295 --no-other-cards-on-these-paths A_KEYS --seeds -
+stdin: A_SEEDS
+exit: 8
 stderr-has: mr: no epoch of this set is receivable at this tip: every deadline is past or within --min-lead
 
 row: api_first_epoch_none (mr create at a tip past the last deadline)
-cmd: mr create --network signet --template-preset owner-heir --delta-blocks 52560 --preset classic --role alice=creator:B --role bob=heir:P --seat-map B,P --height 499950000 --time 4294967295 --no-other-cards-on-these-paths A_KEYS --seeds A_SEEDS
-exit: 1
+cmd: mr create --network signet --template-preset owner-heir --delta-blocks 52560 --preset classic --role alice=creator:B --role bob=heir:P --seat-map B,P --height 499950000 --time 4294967295 --no-other-cards-on-these-paths A_KEYS --seeds -
+stdin: A_SEEDS
+exit: 8
 stderr-has: mr: no epoch of this set is receivable at this tip: every deadline is past or within --min-lead
 
 row: api_first_epoch_chain_cards (D first: AT3 without its digest)
-cmd: mr address D_CARD --card A_CARD --seeds A_SEEDS --network signet --epoch 0 --slot 0 --index 0 --height 330000 --time 1794268800 D_SC A_SC
-exit: 1
-stderr-has: this set may have more addenda: 15 slots of room are free; an additional addendum card, if one exists, names set 20ff6d4daf365b43; keep every card of this set together in every kit and give each to `mr` with `--card`
-stderr-has: mr: every kit must hold the card with digest 210bcc29b8e5662b before an address is taken from it: an heir whose kit lacks it never finds these funds. Give `--kits-updated 210bcc29b8e5662b` only after every holder has told you that `mr verify --digest 210bcc29b8e5662b` passed at their kit; mailing the card is not enough. To register this card on a signer to sign, run `mr member` with `--for-spend --as policy` instead: it needs no `--kits-updated`. To watch this card's funds, import the descriptors `mr export` prints, given every card of this set with `--card`: your node hands out no address from them, so that needs no `--kits-updated`
+cmd: mr address D_CARD --card A_CARD --seeds - --network signet --epoch 0 --slot 0 --index 0 --height 330000 --time 1794268800 D_SC A_SC
+stdin: A_SEEDS
+exit: 8
+stderr-has: this set may have more addenda: 15 slots of room are free; an additional addendum card, if one exists, names set eacef72a84913ab7; keep every card of this set together in every kit and give each to `mr` with `--card`
+stderr-has: mr: every kit must hold the card with digest f17e7fb74e4b5deb before an address is taken from it: an heir whose kit lacks it never finds these funds. Give `--kits-updated f17e7fb74e4b5deb` only after every holder has told you that `mr verify --digest f17e7fb74e4b5deb` passed at their kit; mailing the card is not enough. To register this card on a signer to sign, run `mr member` with `--for-spend --as policy` instead: it needs no `--kits-updated`. To watch this card's funds, import the descriptors `mr export` prints, given every card of this set with `--card`: your node hands out no address from them, so that needs no `--kits-updated`
 
 row: api_first_epoch_chain_cards (D first, its digest given)
-cmd: mr address D_CARD --card A_CARD --kits-updated 210bcc29b8e5662b --seeds A_SEEDS --network signet --epoch 0 --slot 0 --index 0 --height 330000 --time 1794268800 D_SC A_SC
+cmd: mr address D_CARD --card A_CARD --kits-updated f17e7fb74e4b5deb --seeds - --network signet --epoch 0 --slot 0 --index 0 --height 330000 --time 1794268800 D_SC A_SC
+stdin: A_SEEDS
 exit: 0
-stdout-has: address (receive, index 0, shape 0 (id 43b0fd23)): tb1qej85d8aq6m2mmmxc2ughhfsa4h84f460hs4n6skd9x5cwaqvcpwq52kq9u
+stdout-has: address (receive, index 0, shape 0 (id 6cf3888d)): tb1qej85d8aq6m2mmmxc2ughhfsa4h84f460hs4n6skd9x5cwaqvcpwq52kq9u
 
 row: api_first_epoch_chain_cards (S first: AT3 without its digest)
-cmd: mr address S_CARD --card A_CARD --seeds S_SEEDS --network signet --epoch 0 --slot 0 --index 0 --height 330000 --time 1794268800 S_SC A_SC
-exit: 1
-stderr-has: this set may have addenda: 16 slots of room are free; an addendum card, if one exists, names set d1a7f4fd9c6bc373; keep every card of this set together in every kit and give each to `mr` with `--card`
-stderr-has: mr: every kit must hold the card with digest 01adf5b910d2351e before an address is taken from it: an heir whose kit lacks it never finds these funds. Give `--kits-updated 01adf5b910d2351e` only after every holder has told you that `mr verify --digest 01adf5b910d2351e` passed at their kit; mailing the card is not enough. To register this card on a signer to sign, run `mr member` with `--for-spend --as policy` instead: it needs no `--kits-updated`. To watch this card's funds, import the descriptors `mr export` prints, given every card of this set with `--card`: your node hands out no address from them, so that needs no `--kits-updated`
+cmd: mr address S_CARD --card A_CARD --seeds - --network signet --epoch 0 --slot 0 --index 0 --height 330000 --time 1794268800 S_SC A_SC
+stdin: S_SEEDS
+exit: 8
+stderr-has: this set may have addenda: 16 slots of room are free; an addendum card, if one exists, names set 93555976a70c30e4; keep every card of this set together in every kit and give each to `mr` with `--card`
+stderr-has: mr: every kit must hold the card with digest 338381cf18602798 before an address is taken from it: an heir whose kit lacks it never finds these funds. Give `--kits-updated 338381cf18602798` only after every holder has told you that `mr verify --digest 338381cf18602798` passed at their kit; mailing the card is not enough. To register this card on a signer to sign, run `mr member` with `--for-spend --as policy` instead: it needs no `--kits-updated`. To watch this card's funds, import the descriptors `mr export` prints, given every card of this set with `--card`: your node hands out no address from them, so that needs no `--kits-updated`
 
 row: api_first_epoch_chain_cards (S first, its digest given)
-cmd: mr address S_CARD --card A_CARD --kits-updated 01adf5b910d2351e --seeds S_SEEDS --network signet --epoch 0 --slot 0 --index 0 --height 330000 --time 1794268800 S_SC A_SC
+cmd: mr address S_CARD --card A_CARD --kits-updated 338381cf18602798 --seeds - --network signet --epoch 0 --slot 0 --index 0 --height 330000 --time 1794268800 S_SC A_SC
+stdin: S_SEEDS
 exit: 0
-stdout-has: address (receive, index 0, shape 0 (id 9fd91b74)): tb1q00sj2s2qm0v8u6pehm30rc2395chp8x9jdzv6pm6ezrq4afnz0xssn4084
+stdout-has: address (receive, index 0, shape 0 (id d1df8ac7)): tb1q00sj2s2qm0v8u6pehm30rc2395chp8x9jdzv6pm6ezrq4afnz0xssn4084
 
 row: api_first_epoch_chain_cards (A retired by S: AT6)
-cmd: mr address A_CARD --card S_CARD_ARG --kits-updated 2b69ebdc6a83abfc --seeds A_SEEDS --network signet --epoch 0 --slot 0 --index 0 --height 330000 --time 1794268800 A_SC S_SC
-exit: 1
-stderr-has: this set may have addenda: 16 slots of room are free; an addendum card, if one exists, names set d1a7f4fd9c6bc373; keep every card of this set together in every kit and give each to `mr` with `--card`
-stderr-has: mr: card 2b69ebdc6a83abfc is retired: successor 01adf5b910d2351e replaces it; take addresses from the successor (`--kits-updated 01adf5b910d2351e`)
+cmd: mr address A_CARD --card S_CARD_ARG --kits-updated 56f815161d05da0a --seeds - --network signet --epoch 0 --slot 0 --index 0 --height 330000 --time 1794268800 A_SC S_SC
+stdin: A_SEEDS
+exit: 2
+stderr-has: this set may have addenda: 16 slots of room are free; an addendum card, if one exists, names set 93555976a70c30e4; keep every card of this set together in every kit and give each to `mr` with `--card`
+stderr-has: mr: card 56f815161d05da0a is retired: successor 338381cf18602798 replaces it; take addresses from the successor (`--kits-updated 338381cf18602798`)
 ```
 
 **Code the section quotes** (the gate checks each text is on that line):
 
 ```text
-quote: crates/mr-codec/src/eval.rs:970 = pub fn try_first_receivable_epoch(&self, tip: Tip, lead: Lead) -> Result<Option<u64>, Error> {
+quote: crates/mr-codec/src/eval.rs:968 = pub fn try_first_receivable_epoch(&self, tip: Tip, lead: Lead) -> Result<Option<u64>, Error> {
 quote: crates/mr-codec/src/guard.rs:104 = pub fn from_days(days: u32) -> Lead {
 quote: crates/mr-codec/src/app/handout.rs:63 = Lead::from_days(self.min_lead)
 quote: crates/mr-codec/src/app/create/policy.rs:244 = "earliest epoch the tool will hand out (≥ {} days): {first}",
@@ -1128,9 +1154,9 @@ quote: crates/mr-codec/src/error.rs:4408 = "the {kind} tip {} plus the lead {} o
 quote: crates/mr-codec/src/error.rs:3247 = "epoch {epoch} does not exist on this card: the last valid epoch is {} (spec §5)",
 quote: crates/mr-codec/src/chain_text.rs:105 = "this set may have addenda: {room} slots of room are free; an addendum card, if one exists, names set {set_id}; keep every card of this set together in every kit and give each to `mr` with `--card`"
 quote: crates/mr-codec/src/tip.rs:94 = "tip = {}, ≈ {}; this must be the current tip",
-quote: crates/mr-codec/src/guard.rs:2369 = "deadline: height {} ({})",
-quote: crates/mr-codec/src/guard.rs:2392 = format!("{text}: already past")
-quote: crates/mr-codec/src/guard.rs:2395 = format!("{text}: closer than --min-lead to the tip")
+quote: crates/mr-codec/src/guard.rs:2368 = "deadline: height {} ({})",
+quote: crates/mr-codec/src/guard.rs:2387 = format!("{text}: already past")
+quote: crates/mr-codec/src/guard.rs:2390 = format!("{text}: closer than --min-lead to the tip")
 quote: crates/mr-codec/src/error.rs:4335 = "no epoch of this set is receivable at this tip: every deadline is past or within --min-lead"
 quote: crates/mr-codec/src/guard.rs:660 = .ok_or(Error::NoReceivableEpoch)?;
 quote: crates/mr-codec/src/app/common.rs:510 = if !handout {
@@ -1187,13 +1213,13 @@ the call is empty;
 line as a whole line (it names the shape, so `address`'s "shape k: "
 prefix leaves it as it is); and, where the
 last column is not "—", `addr` at the value − 1 has that column's exit
-code, and on `exit 1` its `stderr()` holds that column's `mr:` line as a
+code, and on `exit 8` its `stderr()` holds that column's `mr:` line as a
 whole line, on `exit 0` (card N) its `stdout()` that column's member
 line.
 
 | Test (= TRACE row) | What it checks |
 |---|---|
-| `api_first_epoch_outcome_lines` | Checks its value row (A at 330,000); also `stdout()` is exactly "tip = 330,000, ≈ 2026-11-10; this must be the current tip\n" and `stderr()` exactly the AT1 note for set 20ff6d4daf365b43 and "\n", as the row `api_first_epoch_outcome_lines` of *Other rows* prints them. |
+| `api_first_epoch_outcome_lines` | Checks its value row (A at 330,000); also `stdout()` is exactly "tip = 330,000, ≈ 2026-11-10; this must be the current tip\n" and `stderr()` exactly the AT1 note for set eacef72a84913ab7 and "\n", as the row `api_first_epoch_outcome_lines` of *Other rows* prints them. |
 | `api_first_epoch_one_refuge_sweep` | Checks each of its 9 value rows (A, `shape` `None`). |
 | `api_first_epoch_late_start_sweep` | Checks each of its 10 value rows (C: at Mint, `Some(1)` with `shape` `None`; the sweep with `Some(0)`). |
 | `api_first_epoch_second_refuge_sweep` | Checks each of its 9 value rows (B, `Some(1)`). |
@@ -1202,13 +1228,13 @@ line.
 | `api_first_epoch_anchor_only` | Checks each of its 3 value rows (N, `shape` `None`): `Some(0)` at 335,680; `Some(1)` at 335,681 and 338,000, where `addr` at 0 also hands out (the value is the anchor's deadline, as `create` prints it). |
 | `api_first_epoch_time_lock` | Checks each of its 2 value rows (T at height 335,000): `Some(0)` at time 1,797,408,000 (the deadline 30 days on), `Some(1)` at 1,797,408,001. |
 | `api_first_epoch_shape_past_last` | B, `shape` `Some(2)`, tip (330,000, 1,794,268,800): `code()` 2; `stdout()` empty; `stderr()` exactly the four `stderr-has` lines of its *Other rows* row in that order, the last three with `mr: ` on the first only, each followed by "\n"; and equal to `addr`'s `stderr()` for the same card, shape and tip at epoch 0; `ScriptedIo` stderr empty. |
-| `api_first_epoch_card_refused` | `card` the one string of its *Other rows* row, tip (330,000, 1,794,268,800): `code()` 1, `stdout()` empty, `stderr()` exactly its `mr:` line and "\n", equal to `addr`'s. |
-| `api_first_epoch_tip_refused` | A at (500,000,000, 4,294,967,295) and at (330,000, 0): each `code()` 1, `stdout()` empty, `stderr()` the AT1 note for set 20ff6d4daf365b43, "\n", the row's `mr:` line and "\n", equal to `addr`'s. |
-| `api_first_epoch_none` | A at (330,000, 1,794,268,800) with `min_lead` 4,294,967,295, and A at (499,950,000, 4,294,967,295) with the default: each `result` `Ok((0, None))` (errata E89), `code()` 0, `stdout()` the tip line and "\n", `stderr()` beginning with the AT1 note for set 20ff6d4daf365b43 and "\n", with no `mr:` line (at the first tip exactly that line; at the second the tip check's two `warning: ` lines after it), `ScriptedIo` stderr empty; and `addr` at epoch 9,488 refused on its deadline and at 9,489 refused as "does not exist", as its *Other rows* rows print. |
+| `api_first_epoch_card_refused` | `card` the one string of its *Other rows* row, tip (330,000, 1,794,268,800): `code()` 2, `stdout()` empty, `stderr()` exactly its `mr:` line and "\n", equal to `addr`'s. |
+| `api_first_epoch_tip_refused` | A at (500,000,000, 4,294,967,295) and at (330,000, 0): each `code()` 2, `stdout()` empty, `stderr()` the AT1 note for set eacef72a84913ab7, "\n", the row's `mr:` line and "\n", equal to `addr`'s. |
+| `api_first_epoch_none` | A at (330,000, 1,794,268,800) with `min_lead` 4,294,967,295, and A at (499,950,000, 4,294,967,295) with the default: each `result` `Ok((0, None))` (errata E89), `code()` 0, `stdout()` the tip line and "\n", `stderr()` beginning with the AT1 note for set eacef72a84913ab7 and "\n", with no `mr:` line (at the first tip exactly that line; at the second the tip check's two `warning: ` lines after it), `ScriptedIo` stderr empty; and `addr` at epoch 9,488 refused on its deadline and at 9,489 refused as "does not exist", as its *Other rows* rows print. |
 | `api_first_epoch_chain_cards` | At (330,000, 1,794,268,800), `card` D with `chain` A, S with `chain` A, and A with `chain` S (A retired): each `code()` 0, value `Some(0)`, `stdout()` exactly "tip = 330,000, ≈ 2026-11-10; this must be the current tip\n", `stderr()` exactly the `stderr-has` room note of its *Other rows* row and "\n" (D: "this set may have more addenda: …"), `ScriptedIo` stderr empty; and `addr` on the same cards at epoch 0 with `kits_updated` `None`, code 1, its `stderr()` holding the row's AT3 or AT6 `mr:` line as a whole line, and on D and S with `kits_updated` its digest, code 0. |
 | `api_first_epoch_card_warning` | Card F217 (the four strings of the vector `m6_pay_vec_f217_decode`: two seats on one origin path) at (330,000, 1,794,268,800): `code()` 0, value `Some(0)`, `stderr()` holds as a whole line "warning: @0 and @1 share the origin path m/48'/1'/0'/2': mk1 plates cannot be told apart by path, so seating needs fingerprints or seeds (spec §4)" (step 4). |
 | `api_first_epoch_chain_value_follows_first_card` | At height 1,255,681, time 2,349,677,400: `card` D with `chain` A gives value `Some(0)`, `card` A with `chain` D gives `Some(1)` (the value is card 0's evaluator over the set, step 7). |
-| `api_first_epoch_chain_warning_refused` | `card` S with `chain` A and S2 (S2: a second successor of A, made by `mr create --supersedes A_CARD --no-other-addenda --replace @1 --word1 @1=gas` with seeds bacon and gas, set id d6db4b065f4eefa8, card digest 8cd2d65c637947e5; `Chain::warnings()` holds AT7 and `Chain::read` succeeds) at (330,000, 1,794,268,800): `result` is `Err`, `code()` 1, value `None`, `stderr()` holds as a whole line "mr: two successors of card 2b69ebdc6a83abfc: 01adf5b910d2351e and 8cd2d65c637947e5; a set has one live chain: give only the cards of this set's chain, and ask the creator which successor is live"; `addr` on the same cards has the same failure code, message and `stderr()`; `ScriptedIo` stderr empty. |
+| `api_first_epoch_chain_warning_refused` | `card` S with `chain` A and S2 (S2: a second successor of A, made by `mr create --supersedes A_CARD --no-other-addenda --replace @1 --word1 @1=gas` with seeds bacon and gas, set id d6db4b065f4eefa8, card digest 8cd2d65c637947e5; `Chain::warnings()` holds AT7 and `Chain::read` succeeds) at (330,000, 1,794,268,800): `result` is `Err`, `code()` 2, value `None`, `stderr()` holds as a whole line "mr: two successors of card 56f815161d05da0a: 338381cf18602798 and 8cd2d65c637947e5; a set has one live chain: give only the cards of this set's chain, and ask the creator which successor is live"; `addr` on the same cards has the same failure code, message and `stderr()`; `ScriptedIo` stderr empty. |
 
 **TRACE rows** (the build copies them into `design/TRACE_mr_v0_1.md`, a
 new sub-block *First receivable epoch* after the *Typed results* block,
@@ -1241,13 +1267,13 @@ The rows:
 | API §3.10 | — | (API first receivable epoch: anchor-only) | N's 3 tips: the anchor's deadline, as `create` prints it; `address` at value − 1 also hands out | A | APIFE | api_first_epoch_anchor_only | |
 | API §3.10 | — | (API first receivable epoch: time lock) | T at time 1,797,408,000 `Some(0)`, at 1,797,408,001 `Some(1)`: the lead's time half | A | APIFE | api_first_epoch_time_lock | |
 | API §3.10 | — | (API first receivable epoch: shape past the last) | B `Some(2)`: code 2, T14's lines, as `address` | A | APIFE | api_first_epoch_shape_past_last | |
-| API §3.10 | — | (API first receivable epoch: card refused) | a string with a bad checksum: code 1, `read_card`'s text, as `address` | A | APIFE | api_first_epoch_card_refused | |
-| API §3.10 | — | (API first receivable epoch: tip refused) | height 500,000,000 and time 0: code 1, the tip check's texts, as `address` | A | APIFE | api_first_epoch_tip_refused | |
+| API §3.10 | — | (API first receivable epoch: card refused) | a string with a bad checksum: code 2, `read_card`'s text, as `address` | A | APIFE | api_first_epoch_card_refused | |
+| API §3.10 | — | (API first receivable epoch: tip refused) | height 500,000,000 and time 0: code 2, the tip check's texts, as `address` | A | APIFE | api_first_epoch_tip_refused | |
 | API §3.10 | — | (API first receivable epoch: none left) | the largest lead and a tip past the last deadline: `Ok((0, None))`, code 0, no `mr:` line (errata E89) | A | APIFE | api_first_epoch_none | |
 | API §3.10 | — | (API first receivable epoch: later and retired cards) | D and S first, A retired by S: `Some(0)`, code 0, no AT3/AT6; `address` refuses them without the digest | A | APIFE | api_first_epoch_chain_cards | |
 | API §3.10 | — | (API first receivable epoch: card warnings) | the outcome's sentence "the card's warnings and the tip check's warnings (each `warning: …`)": card F217 at 330,000 gives `Some(0)`, code 0 and its shared-origin-path warning line | A | APIFE | api_first_epoch_card_warning | |
 | API §3.10 | — | (API first receivable epoch: the first card's evaluator) | "(`set_evaluator`)" at step 7, card 0: at 1,255,681 / 2,349,677,400 D first with A gives `Some(0)`, A first with D `Some(1)` | A | APIFE | api_first_epoch_chain_value_follows_first_card | |
-| API §3.10 | — | (API first receivable epoch: chain warning refused) | step 2's outcome, "the code and text `address` gives for the same card, chain, shape and tip": S with A and S2 (two successors of A, an AT7 warning, not a read error): code 1, value `None`, and the failure's code and text equal `address`'s | A | APIFE | api_first_epoch_chain_warning_refused | |
+| API §3.10 | — | (API first receivable epoch: chain warning refused) | step 2's outcome, "the code and text `address` gives for the same card, chain, shape and tip": S with A and S2 (two successors of A, an AT7 warning, not a read error): code 2, value `None`, and the failure's code and text equal `address`'s | A | APIFE | api_first_epoch_chain_warning_refused | |
 
 **RED rows.** The RED commit adds the test file, the `all.rs` line, the
 request and the call with body `unimplemented!("api::first_receivable_epoch")`
@@ -1321,7 +1347,7 @@ at least one seat at its path is minted as before. A seat that declares no finge
 its path, so a card without fingerprints checks nothing. A record that satisfies none of them is refused (code 1),
 with no plate for any key, and the records are checked one at a time in the order given, each against the off-seat rule, then the seats at its
 path, then its `@i=` seat, so the first record any check refuses decides the message; a record bound `@i=` is checked
-against seat @i: where the card has no seat @i it is refused (code 1) with `record k: it is bound to seat
+against seat @i: where the card has no seat @i it is refused (code 2) with `record k: it is bound to seat
 @i, but this card has no seat @i`, and where it does not satisfy seat @i (spec §4) it is refused (code 1) with `record
 k: it is bound to seat @i, but it does not satisfy seat @i (<why>)`, where <why> is the `why` field of the
 `Error::BindingNotSatisfying` that `plates::check_satisfies_in(k, <seat @i's slot>, <every slot>, None)` returns (its
@@ -1593,10 +1619,10 @@ each a row below:
 | Case | Code | `mr:` line (at `da1115c1`) | Row |
 |---|---|---|---|
 | no keys and no seeds on a card that does not key every seat | 2 | `mr: member needs the keys: --keys MK1_PLATES or --seeds -` (`crates/mr-cli/src/member.rs:114-118`) | `api_member_policy_needs_keys` |
-| `compromised` | 1 | `mr: ` and `handout::COMPROMISED_MEMBER` (`crates/mr-codec/src/handout.rs:874`) | `api_member_policy_refuses_compromised` |
-| a record given as a key (records confirm a seat; only a seed or a plate fills one) | 1 | begins `mr: seat @0, letter B: no seed and no plate given (record 1 at its path confirms a seat a seed fills, and never supplies its key here): ` | `api_member_policy_refuses_records` |
-| a deadline closer than `guards.min_lead` days to the tip | 1 | `mr: deadline: <deadline>: closer than --min-lead to the tip`, then the guardrail's lines and `deadline_current_line`'s (`crates/mr-cli/src/member.rs:238-264`) | `api_member_policy_refuses_deadline_within_min_lead`, `api_parity_member_policy_deadline_refused` |
-| a later card without `kits_updated` | 1 | begins `mr: every kit must hold the card with digest <digest> before an address is taken from it` | `api_member_policy_kits_updated_either_case` |
+| `compromised` | 8 | `mr: ` and `handout::COMPROMISED_MEMBER` (`crates/mr-codec/src/handout.rs:874`) | `api_member_policy_refuses_compromised` |
+| a record given as a key (records confirm a seat; only a seed or a plate fills one) | 2 | begins `mr: seat @0, letter B: no seed and no plate given (record 1 at its path confirms a seat a seed fills, and never supplies its key here): ` | `api_member_policy_refuses_records` |
+| a deadline closer than `guards.min_lead` days to the tip | 8 | `mr: deadline: <deadline>: closer than --min-lead to the tip`, then the guardrail's lines and `deadline_current_line`'s (`crates/mr-cli/src/member.rs:238-264`) | `api_member_policy_refuses_deadline_within_min_lead`, `api_parity_member_policy_deadline_refused` |
+| a later card without `kits_updated` | 8 | begins `mr: every kit must hold the card with digest <digest> before an address is taken from it` | `api_member_policy_kits_updated_either_case` |
 
 A plate nothing ties (no `seat_checks`) is refused too (measured:
 `mr: seat @0: filled by plate 1, but nothing on this card ties this key to
@@ -1614,7 +1640,7 @@ section adds nothing for it: the guards are the request's, applied as
 `mr member` applies its flags (`a.guards.lead()` and `a.guards.consents()`,
 `crates/mr-cli/src/member.rs:224-235`). With `min_lead` 180 an epoch whose
 first deadline is under 180 days and over 30 days from the tip is refused
-(code 1, value `None`); at `min_lead` 30 the same epoch gives the policy.
+(code 8, value `None`); at `min_lead` 30 the same epoch gives the policy.
 
 **Fixtures** (signet; the rw Mint card and keys of
 `crates/mr-codec/tests/api_record_plates.rs`, mr-gui's owner-heir preset
@@ -1622,19 +1648,19 @@ Mint; `D_CARD`, `A_CARD`, `A_SEEDS` and `D_THEN_A_SC` of
 `crates/mr-codec/tests/api_first_epoch.rs`, verbatim):
 
 ```text
-fixture-arg: GCARD = mr1q2qyyter2scsqz8l40veqyppqqxpxpgnxjakqqn88sqhsjdx5fvq46wyrwcc7fysh2jx3q0s
+fixture-arg: GCARD = mr1ppgqs30yd2rzqqgl74anyqpqggqpsfs2ye5hdsqyeeuq9uynf4ztq9wn3qmkjra00f9wjrukv
 fixture-arg: REC0 = @0=[9a6a2580/270028h/1h/0h]tpubDCCa6we38HRkaGX8Xt358NCHb2rmXZumb67Bh7JUP2nikAVaWnc6cQ4Ko2raVGuYmYTuQi7PiuvmvPPTdrsyWLydUyRuopMRyBXG3UCUZmZ
 fixture-arg: REC1 = @1=[5d388376/270028h/1h/1h]tpubDCNt3mHoq5qgWM9DZioZUvebRTzW5HAC1fuYdGa81eKEkJvKjgcJqyY4SuxpQKE2SZ3LeUCLPvC5euRZLT8vzhLSHNLRQthM3h8gUvAJthn
 fixture-arg: PLATE0 = @0=mk1ppftf6pqpjdx5fvqlcpue0vssqygrqyqsqygpqyqsqyqgdv8eutaeecz7qknq3hrhwuhnmh73lskjz9v2ghy7sunj7vf7rlrrece3ewtw3r0 mk1ppftf6ppqnymu87dk285xpcr597g4eyzh29tyvrw9ejqgqhkrlw43s0dmzrjhavp078mwhgwft5545atav44dek2qrxugr48k
 fixture-arg: PLATE1 = @1=mk1ppys35pqp3wn3qmklcpue0vssqygrqyqsqygrqyqsqyqgdv8eucqhdw0x6u65620g08tmhcu86w4a6jz8xu7j2jq4ujh5zq5mwuqjcx7faql mk1ppys35ppc2shapn4vlvfgzszmv90fvh5r8gzfckx099fg9pwrdc7szuznkqum7msg7m4pgqsmv3jgg6wf52zy0s8apt506v4d
-fixture-arg: GSC0 = 881b843e8775d317:@0=sc:f671-b294-bc16-fe0e-ecbb-5400-debe-d917
-fixture-arg: GSC1 = 881b843e8775d317:@1=sc:8d6b-b835-09b9-3411-13e5-e3be-dcd7-a193
-fixture-arg: DCARD = mr1q6zplmdfkhnvk6rzyqzqzpqqgqggl74anyqyppqqxppsg2z7zf5639szhfcsdmq582gh67nvy4ll
-fixture-arg: ACARD = mr1q2qgyter2sc5zz8l40veqyppqqxpxpgnxjakqqn88sqhsjdx5fvq46wyrwc3e9cfazdr2smk
-fixture-arg: DSC0 = 1c2ce1260fa3b10d:@0=sc:31c0-fc80-2f24-c545-cddf-da09-abc5-5615
-fixture-arg: DSC1 = 1c2ce1260fa3b10d:@1=sc:48a3-96b8-da2a-da7e-c99d-23cb-0543-0b68
-fixture-arg: ASC0 = 20ff6d4daf365b43:@0=sc:19fe-7dcb-19e4-0e41-65f8-027c-e55e-b8cb
-fixture-arg: ASC1 = 20ff6d4daf365b43:@1=sc:507d-f9c7-8e8b-a853-c32e-5f86-16cd-105e
+fixture-arg: GSC0 = d4b55973d663a7a1:@0=sc:8c9f-1fd4-c9cf-b12d-3f25-c97f-8c2e-fde1
+fixture-arg: GSC1 = d4b55973d663a7a1:@1=sc:a63b-8905-6a60-0b1a-aad8-f6b0-3712-bd7f
+fixture-arg: DCARD = mr1prf6kw7u4gfyf6kugsqgqgyqpqpprl6hkvspqggqpsgvzzshsjdx5fvq46wyrwchytumlzqlq9dy
+fixture-arg: ACARD = mr1ppgpq30yd2rzsggl74anyqpqggqpsfs2ye5hdsqyeeuq9uynf4ztq9wn3qmkg9yptw4vm6mac
+fixture-arg: DSC0 = c652bf2f42c56497:@0=sc:4261-1bb3-cdc1-1dd1-078b-deab-496c-c3c5
+fixture-arg: DSC1 = c652bf2f42c56497:@1=sc:9096-a545-746d-59e9-7fd0-bdf9-7ac5-285e
+fixture-arg: ASC0 = eacef72a84913ab7:@0=sc:46f3-3e69-f0e6-098d-fb2b-0d32-6683-d4a5
+fixture-arg: ASC1 = eacef72a84913ab7:@1=sc:01ed-9fb1-c905-eada-ea53-0d3e-4620-a428
 fixture-stdin: ASEEDS = bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon bacon|zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra zebra|
 ```
 
@@ -1666,14 +1692,14 @@ stdout-has: policy key @1: [5d388376/270028'/1'/1']tpubDCNt3mHoq5qgWM9DZioZUvebR
 
 row: cli_deadline_180
 cmd: mr --network signet member GCARD --keys PLATE0 PLATE1 --seat-check GSC0 --seat-check GSC1 --epoch 0 --slot 0 --height 1245000 --time 2343165704 --min-lead 180 --as policy
-exit: 1
+exit: 8
 stdout-is-empty
-stderr-is: this set may have addenda: 16 slots of room are free; an addendum card, if one exists, names set 881b843e8775d317; keep every card of this set together in every kit and give each to `mr` with `--card`
+stderr-is: this set may have addenda: 16 slots of room are free; an addendum card, if one exists, names set d4b55973d663a7a1; keep every card of this set together in every kit and give each to `mr` with `--card`
 stderr-is: mr: deadline: height 1,260,000 (estimated between 2044-07-09 and 2044-07-20): closer than --min-lead to the tip
 stderr-is: to spend from this member rather than hand it out, run `mr member` with `--for-spend`, which skips this guardrail
 stderr-is: why: a deadline already past or this close protects nothing
 stderr-is: override: --accept-deadline
-stderr-is: to hand out a member of this slot, take its epoch from `mr current mr1q2qyyter2scsqz8l40veqyppqqxpxpgnxjakqqn88sqhsjdx5fvq46wyrwcc7fysh2jx3q0s --network signet --height 1245000 --time 2343165704 --lead L --slot 0 --min-lead 180`
+stderr-is: to hand out a member of this slot, take its epoch from `mr current mr1ppgqs30yd2rzqqgl74anyqpqggqpsfs2ye5hdsqyeeuq9uynf4ztq9wn3qmkjra00f9wjrukv --network signet --height 1245000 --time 2343165704 --lead L --slot 0 --min-lead 180`
 
 row: cli_deadline_30
 cmd: mr --network signet member GCARD --keys PLATE0 PLATE1 --seat-check GSC0 --seat-check GSC1 --epoch 0 --slot 0 --height 1245000 --time 2343165704 --min-lead 30 --as policy
@@ -1683,19 +1709,19 @@ stdout-has: slot 0 at epoch 0: deadline height 1,260,000 (estimated between 2044
 
 row: cli_records
 cmd: mr --network signet member GCARD --keys REC0 REC1 --seat-check GSC0 --seat-check GSC1 --epoch 0 --slot 0 --height 324700 --time 1790985704 --min-lead 180 --as policy
-exit: 1
+exit: 2
 stdout-is-empty
 stderr-starts: mr: seat @0, letter B: no seed and no plate given (record 1 at its path confirms a seat a seed fills, and never supplies its key here): 
 
 row: cli_untied_plates
 cmd: mr --network signet member GCARD --keys PLATE0 PLATE1 --epoch 0 --slot 0 --height 324700 --time 1790985704 --min-lead 180 --as policy
-exit: 1
+exit: 2
 stdout-is-empty
 stderr-starts: mr: seat @0: filled by plate 1, but nothing on this card ties this key to this wallet: 
 
 row: cli_compromised
 cmd: mr --network signet member GCARD --keys PLATE0 PLATE1 --seat-check GSC0 --seat-check GSC1 --epoch 0 --slot 0 --height 324700 --time 1790985704 --min-lead 180 --as policy --compromised
-exit: 1
+exit: 8
 stdout-is-empty
 stderr-has: mr: this card is compromised: its members are sources to sweep, never wallets to register or fund; §7a: to sweep one, rerun with `--for-spend`
 
@@ -1706,7 +1732,7 @@ stdout-is-empty
 stderr-has: mr: member needs the keys: --keys MK1_PLATES or --seeds -
 
 row: cli_kits_updated_upper
-cmd: mr member DCARD --card ACARD --kits-updated 210BCC29B8E5662B --seeds - --network signet --epoch 0 --slot 0 --height 330000 --time 1794268800 --min-lead 180 --as policy --seat-check DSC0 --seat-check DSC1 --seat-check ASC0 --seat-check ASC1
+cmd: mr member DCARD --card ACARD --kits-updated F17E7FB74E4B5DEB --seeds - --network signet --epoch 0 --slot 0 --height 330000 --time 1794268800 --min-lead 180 --as policy --seat-check DSC0 --seat-check DSC1 --seat-check ASC0 --seat-check ASC1
 stdin: ASEEDS
 exit: 0
 stdout-has: policy template: wsh(multi(2,@0/<34;35>/*,@1/<34;35>/*))
@@ -1716,9 +1742,9 @@ stdout-has: policy key @1: [5d388376/270028'/1'/1']tpubDCNt3mHoq5qgWM9DZioZUvebR
 row: cli_kits_updated_none
 cmd: mr member DCARD --card ACARD --seeds - --network signet --epoch 0 --slot 0 --height 330000 --time 1794268800 --min-lead 180 --as policy --seat-check DSC0 --seat-check DSC1 --seat-check ASC0 --seat-check ASC1
 stdin: ASEEDS
-exit: 1
+exit: 8
 stdout-is-empty
-stderr-starts: mr: every kit must hold the card with digest 210bcc29b8e5662b before an address is taken from it: 
+stderr-starts: mr: every kit must hold the card with digest f17e7fb74e4b5deb before an address is taken from it: 
 ```
 
 (`stdout-has`/`stderr-has`: a whole line of that stream; `stderr-is`: the
@@ -1784,20 +1810,20 @@ at once). Filter: `'test(/(^|::)api_(member_policy|parity_member_policy)(_|$)/)'
 |---|---|---|---|
 | `api_member_policy_registration_value` | codec | the test binary does not compile: ``error[E0432]: unresolved imports `mr_codec::api::MemberRequest`, `mr_codec::api::RegistrationPolicy` `` and ``error[E0425]: cannot find function `member_policy` in module `api` `` (measured at `da1115c1` with this row's imports and call) | `R1`: `code()` 0; the value `Some(V1)`; `stdout()` has the whole lines `policy template: ` + `V1.desc_template` and `policy key @<i>: ` + `V1.keys_info[i]`, i = 0, 1 |
 | `api_member_policy_from_record_plates` | codec | the same | `R1` with `keys.keys` = `api::record_plates([GCARD], [REC0, REC1], Signet)`'s value: `code()` 0, the value `Some(V1)` |
-| `api_member_policy_refuses_records` | codec | the same | `R1` with `keys.keys: [REC0, REC1]`: `code()` 1, value `None`, `stdout()` empty, the failure's message begins `seat @0, letter B: no seed and no plate given (record 1 at its path confirms a seat a seed fills, and never supplies its key here): ` |
-| `api_member_policy_refuses_deadline_within_min_lead` | codec | the same | `R1` at `tip: T2`: `code()` 1, value `None`, `stdout()` empty, `stderr()` exactly row `cli_deadline_180`'s six `stderr-is` lines, each ended by a newline; the same request with `guards.min_lead: 30`: `code()` 0, value `Some(V1)` |
-| `api_member_policy_refuses_compromised` | codec | the same | `R1` with `compromised: true`: `code()` 1, value `None`, `stdout()` empty, the failure's message equal to `mr_codec::handout::COMPROMISED_MEMBER` |
+| `api_member_policy_refuses_records` | codec | the same | `R1` with `keys.keys: [REC0, REC1]`: `code()` 2, value `None`, `stdout()` empty, the failure's message begins `seat @0, letter B: no seed and no plate given (record 1 at its path confirms a seat a seed fills, and never supplies its key here): ` |
+| `api_member_policy_refuses_deadline_within_min_lead` | codec | the same | `R1` at `tip: T2`: `code()` 8, value `None`, `stdout()` empty, `stderr()` exactly row `cli_deadline_180`'s six `stderr-is` lines, each ended by a newline; the same request with `guards.min_lead: 30`: `code()` 0, value `Some(V1)` |
+| `api_member_policy_refuses_compromised` | codec | the same | `R1` with `compromised: true`: `code()` 8, value `None`, `stdout()` empty, the failure's message equal to `mr_codec::handout::COMPROMISED_MEMBER` |
 | `api_member_policy_needs_keys` | codec | the same | `R1` with no keys and no seat checks: `code()` 2, value `None`, `stdout()` empty, the failure's message `member needs the keys: --keys MK1_PLATES or --seeds -` |
-| `api_member_policy_kits_updated_either_case` | codec | the same | `card: D_CARD`, `chain.card: [A_CARD]`, `seeds.seeds: [A_SEEDS]`, `seat_checks: D_THEN_A_SC`, `tip: T3`, `guards.min_lead: 180`, epoch 0, slot 0: with `kits_updated` `Some("210BCC29B8E5662B")` and `Some("210bcc29b8e5662b")` each `code()` 0 with equal `stdout()`, equal `stderr()` and the value `Some(RegistrationPolicy { desc_template: "wsh(multi(2,@0/<34;35>/*,@1/<34;35>/*))", keys_info: V1.keys_info })`; with `None`, `code()` 1, value `None`, the failure's message begins `every kit must hold the card with digest 210bcc29b8e5662b before an address is taken from it: ` |
+| `api_member_policy_kits_updated_either_case` | codec | the same | `card: D_CARD`, `chain.card: [A_CARD]`, `seeds.seeds: [A_SEEDS]`, `seat_checks: D_THEN_A_SC`, `tip: T3`, `guards.min_lead: 180`, epoch 0, slot 0: with `kits_updated` `Some("F17E7FB74E4B5DEB")` and `Some("f17e7fb74e4b5deb")` each `code()` 0 with equal `stdout()`, equal `stderr()` and the value `Some(RegistrationPolicy { desc_template: "wsh(multi(2,@0/<34;35>/*,@1/<34;35>/*))", keys_info: V1.keys_info })`; with `None`, `code()` 8, value `None`, the failure's message begins `every kit must hold the card with digest f17e7fb74e4b5deb before an address is taken from it: ` |
 | `api_parity_member_policy` | parity | the same (the `mr-cli` test binary) | row `cli_value`'s argv, no stdin, against `R1`: exit 0 both; the three equalities; value `Some(V1)` |
-| `api_parity_member_policy_deadline_refused` | parity | the same | row `cli_deadline_180`'s argv against `R1` at `tip: T2`: exit 1 both; the three equalities; value `None` |
+| `api_parity_member_policy_deadline_refused` | parity | the same | row `cli_deadline_180`'s argv against `R1` at `tip: T2`: exit 8 both; the three equalities; value `None` |
 | `api_member_policy_shape_one_matches_cli` | `fi4_shapes.rs` | the same | `member(Some(1), j4_card(), &["--as", "policy"])` (that file's helper: tip `TIP`, seeds B and D, network testnet) against the request `card: j4_card()`, `shape: Some(1)`, `epoch: 0`, `slot: 0`, `tip` (1,000,000, 1,900,000,000), `seeds.seeds: [<seed B's words>,<seed D's words>]` (`seeds_bd()`'s value), guards default, network `Testnet`: exit 0 both; `mr`'s stdout equals `stdout()`; `mr`'s stderr (the harness drops the prompt line) equals `stderr()`; the value's `desc_template` is `wsh(or_d(pk(@0/<2;3>/*),or_i(and_v(v:pkh(@1/<2;3>/*),older(52560)),pk(@2/<2;3>/*))))` and its three `keys_info` are the run's `policy key @0:` to `@2:` texts |
-| `api_member_policy_refuses_beyond_horizon` | codec | the same | `R1` with `epoch: 1`: `code()` 1, value `None`, `stdout()` empty, the message begins `epoch 1 is beyond the heir's default scan: ` |
-| `api_parity_member_policy_refuses_open_slot` | parity | the same | fj3 fixture RVR (`m_rvr("keep open", "", &[])`, testnet, tip `TIP`, seeds B, C, F) at `--shape 1 --epoch 1 --slot 1` with `accept_deadline` true: exit 1 both; the three equalities; the value `None`; stderr holds `the @1 path opens within the short-delay threshold of the deposit` |
-| `api_parity_member_policy_refuses_accept_clamped` | parity | the same | RVR `"keep shift:-30"` (created with `--accept-deadline`) at the same place with `open_slot` and `accept_deadline` true: exit 1 both; the equalities; the value `None`; stderr holds `the @1 path has a lock clamped at its minimum` |
-| `api_parity_member_policy_refuses_reorder_slot` | parity | the same | RVR `"off keep"` (created with `--reorder-slot --lockup-slot`) at the same place with `lockup_slot` true: exit 1 both; the equalities; the value `None`; stderr holds `the row removes every path opening before the @1 path at slot 0` |
-| `api_parity_member_policy_refuses_lockup_slot` | parity | the same | the same card with `reorder_slot` true: exit 1 both; the equalities; the value `None`; stderr holds `the @1 path is estimated to open between` |
-| `api_parity_member_policy_refuses_lockup_no_window` | parity | the same | RVR `"add-deadline-height:0 keep"` (created with `--lockup-slot --lockup-no-window --reorder-slot`) at the same place with `lockup_slot` and `reorder_slot` true: exit 1 both; the equalities; the value `None`; stderr holds `does not open --min-lead before the @1 path for a deposit at the tip` |
+| `api_member_policy_refuses_beyond_horizon` | codec | the same | `R1` with `epoch: 1`: `code()` 8, value `None`, `stdout()` empty, the message begins `epoch 1 is beyond the heir's default scan: ` |
+| `api_parity_member_policy_refuses_open_slot` | parity | the same | fj3 fixture RVR (`m_rvr("keep open", "", &[])`, testnet, tip `TIP`, seeds B, C, F) at `--shape 1 --epoch 1 --slot 1` with `accept_deadline` true: exit 8 both; the three equalities; the value `None`; stderr holds `the @1 path opens within the short-delay threshold of the deposit` |
+| `api_parity_member_policy_refuses_accept_clamped` | parity | the same | RVR `"keep shift:-30"` (created with `--accept-deadline`) at the same place with `open_slot` and `accept_deadline` true: exit 8 both; the equalities; the value `None`; stderr holds `the @1 path has a lock clamped at its minimum` |
+| `api_parity_member_policy_refuses_reorder_slot` | parity | the same | RVR `"off keep"` (created with `--reorder-slot --lockup-slot`) at the same place with `lockup_slot` true: exit 8 both; the equalities; the value `None`; stderr holds `the row removes every path opening before the @1 path at slot 0` |
+| `api_parity_member_policy_refuses_lockup_slot` | parity | the same | the same card with `reorder_slot` true: exit 8 both; the equalities; the value `None`; stderr holds `the @1 path is estimated to open between` |
+| `api_parity_member_policy_refuses_lockup_no_window` | parity | the same | RVR `"add-deadline-height:0 keep"` (created with `--lockup-slot --lockup-no-window --reorder-slot`) at the same place with `lockup_slot` and `reorder_slot` true: exit 8 both; the equalities; the value `None`; stderr holds `does not open --min-lead before the @1 path for a deposit at the tip` |
 
 The RED of every row is one compile failure of its test binary (the rows
 cannot run before `member_policy`, `MemberRequest` and `RegistrationPolicy`
@@ -2783,7 +2809,7 @@ Each name is its test function's.
 - **T4 `api_scripted_ask_secret_is_ask`**: stdin `"pw\n"`;
   `ask_secret("p:")` gives `Some("pw")`, `stderr()` `"p: \n"`.
 - **T5 `api_scripted_heir_file_refused`**: `heir_file_check` and
-  `heir_file_write` give `Err` with code 1 and message `NO_HEIR_FILE`.
+  `heir_file_write` give `Err` with code 32 and message `NO_HEIR_FILE`.
 - **T6 `api_report_printed_order`**: a report with one seed print (through
   `Report::take_seed_prints`), notes `["n"]`, warnings `["w"]`, out `["o"]`
   and trailer `["t"]` gives `printed()` texts, in order, the seed print,
@@ -2794,15 +2820,15 @@ Each name is its test function's.
   `"<the seed print>\nn\nwarning: w\nt\nmr: no\n"` and `code()` 1.
 - **T8 `api_create_owner_heir`**: PAR-1's request through `api::create`:
   `code()` 0 and value
-  `Some(MintedCard { strings: vec!["mr1q2qgytesqqs2pprl6hkvsyppqqxpxpgnxjakqqn88sqhsjdx5fvq46wyrwc8kym3hjfgx6uc"], set_id: "2137a84b584e5429", digest: "688c769b7ed82cee" })`.
+  `Some(MintedCard { strings: vec!["mr1ppgpq30yd2rzsggl74anyqpqggqpsfs2ye5hdsqyeeuq9uynf4ztq9wn3qmkg9yptw4vm6mac"], set_id: "eacef72a84913ab7", digest: "56f815161d05da0a" })`.
 - **T9 `api_export_owner_heir`**: PAR-3's request: 34 descriptors, 17 with
   `change` false; the first is section 8.3's first descriptor, with label
-  `member (0, 0) [card 688c769b]: chain 0, change chain 1; @0 any time; @1 from height 1,260,000 (≈ 2042-10-04); shape 0 (id bba93cf8)`
+  `member (0, 0) [card 0af3092e]: chain 0, change chain 1; @0 any time; @1 from height 1,260,000 (estimated between 2043-08-25 and 2045-06-04); shape 0 (id 41a87051)`
   and `change` false; the second has label `""` and `change` true.
 - **T10 `api_address_owner_heir`**: PAR-4's request: value
   `Some("tb1qpa9tgjmjwlauwrnny0c5g5am9xgxmcznk4pgyx5pav2gavml3tlstfsw2n")`.
 - **T11 `api_export_heir_file_refused`**: PAR-3's request with
-  `heir_file: Some("x".into())`: `Err` with code 1 and message
+  `heir_file: Some("x".into())`: `Err` with code 32 and message
   `NO_HEIR_FILE`; `stdout()` empty.
 - **T12** two doc tests in `api.rs`'s module doc (the stub's text), the
   same setup in both. The first, fenced `` ```no_run ``, must compile:
@@ -2819,7 +2845,7 @@ Each name is its test function's.
   fail).
 
 - **T13 `api_verify_digest_upper_case`** (MD-13 (a)): PAR-2's request with
-  `digest: Some("688C769B7ED82CEE".into())` (the restore set's own digest,
+  `digest: Some("0AF3092ECC3E776C".into())` (the restore set's own digest,
   upper case) through `api::verify`: `code()` 0 and `stdout()`'s last line
   `verify: passed`.
 
@@ -2849,35 +2875,42 @@ and
 | PAR-1 `api_parity_create_owner_heir` | `--network signet create --template-preset owner-heir --preset classic --height 324700 --time 1790985704 --keys REC0 REC1 --role owner=creator:B --role heir=heir:P --seat-map B,P --no-other-cards-on-these-paths` | none | exit 0; the `MintedCard` of T8 |
 | PAR-2 `api_parity_verify_restore` | `--network signet verify CARD --keys @0=PLATE0 @1=PLATE1 --seat-check SC0 --seat-check SC1` | none | exit 0; stdout's last line `verify: passed` |
 | PAR-3 `api_parity_export_restore` | `--network signet export CARD --keys @0=PLATE0 @1=PLATE1 --seat-check SC0 --seat-check SC1 --height 324700 --time 1790985704` | none | exit 0; the descriptors of T9 |
-| PAR-4 `api_parity_address_restore` | `--network signet address CARD --keys @0=PLATE0 @1=PLATE1 --seat-check SC0 --seat-check SC1 --epoch 0 --slot 0 --index 0 --height 324700 --time 1790985704` | none | exit 0; the address of T10, and the stdout line `address (receive, index 0, shape 0 (id bba93cf8)): tb1qpa9tgjmjwlauwrnny0c5g5am9xgxmcznk4pgyx5pav2gavml3tlstfsw2n` |
-| PAR-5 `api_parity_create_hot_child` | `create --template-preset owner-heir --network signet --height 324700 --time 1790985704 --keys REC1 --preset none --no-other-cards-on-these-paths --role alice=creator:B --role bob=heir:P --hot @0 --hot-child B:24 --first-hot-child B --seeds "BACON24,ZEBRA24"` | `Alice's phone\n` | exit 0; set id `530887a2d19dbcfb`, digest `8540d23559e6ee6a`; `io.stderr()` is `name of the device that will hold child 24/0 of seed B (a free label such as "Alice's phone", never on the card): \n` |
-| PAR-6 `api_parity_create_needs_keys` | `--network signet create --template-preset owner-heir --preset classic --height 324700 --time 1790985704 --seeds "BACON24,ZEBRA24" --role owner=creator:B --role heir=heir:P --no-other-cards-on-these-paths` | none | exit 1; stderr's last line starts `mr: create needs a key for every seat: --keys @j=KEY` |
+| PAR-4 `api_parity_address_restore` | `--network signet address CARD --keys @0=PLATE0 @1=PLATE1 --seat-check SC0 --seat-check SC1 --epoch 0 --slot 0 --index 0 --height 324700 --time 1790985704` | none | exit 0; the address of T10, and the stdout line `address (receive, index 0, shape 0 (id 41a87051)): tb1qpa9tgjmjwlauwrnny0c5g5am9xgxmcznk4pgyx5pav2gavml3tlstfsw2n` |
+| PAR-5 `api_parity_create_hot_child` | `create --template-preset owner-heir --network signet --height 324700 --time 1790985704 --keys REC1 --preset none --no-other-cards-on-these-paths --role alice=creator:B --role bob=heir:P --hot @0 --hot-child B:24 --first-hot-child B --seeds -` | `BACON24\nZEBRA24\n\nAlice's phone\n` | exit 0; set id `8cb7e9698b2658a4`, digest `89994a842d7d0cc7`; `io.stderr()` is `name of the device that will hold child 24/0 of seed B (a free label such as "Alice's phone", never on the card): \n` |
+| PAR-6 `api_parity_create_needs_keys` | `--network signet create --template-preset owner-heir --preset classic --height 324700 --time 1790985704 --seeds - --role owner=creator:B --role heir=heir:P --no-other-cards-on-these-paths` | `BACON24\nZEBRA24\n\n` | exit 2; stderr's last line starts `mr: create needs a key for every seat: --keys @j=KEY` |
 | PAR-7 `api_parity_verify_against_empty` | `--network signet verify CARD --against ""` | none | exit 2; stderr ends `mr: --against needs an md1 card\n` |
-| PAR-8 `api_parity_verify_plates_swapped` | `--network signet verify CARD --keys @0=PLATE1 @1=PLATE0` | none | exit 1; stderr's last line starts ``mr: `@0=`: plate 1 is at m/270028'/1'/1', not at seat @0's path`` |
-| PAR-9 `api_parity_verify_wrong_digest` | `--network signet verify CARD --digest 0000000000000000` | none | exit 1; stderr ends `mr: the card digest is 688c769b7ed82cee, not 0000000000000000: this is not that engraving\n` |
+| PAR-8 `api_parity_verify_plates_swapped` | `--network signet verify CARD --keys @0=PLATE1 @1=PLATE0` | none | exit 2; stderr's last line starts ``mr: `@0=`: plate 1 is at m/270028'/1'/1', not at seat @0's path`` |
+| PAR-9 `api_parity_verify_wrong_digest` | `--network signet verify CARD --digest 0000000000000000` | none | exit 1; stderr ends `mr: the card digest is 0af3092ecc3e776c, not 0000000000000000: this is not that engraving\n` |
 
 A request field takes a flag's value as `mr`'s parser hands it over: a
 `--seat-check` value through `mr_codec::seatcheck::parse`, a `--keys` value
 as the string typed (`@0=` and the plate's strings separated by spaces),
-`--seeds` as one `String` per value typed.
+`--seeds` as one `String` per value typed. `mr` takes seeds only as
+`--seeds -` (errata E92): where the argv has it, the stdin column gives `mr`
+the seeds, one per line, then an empty line; the API request holds them as
+one value, `BACON24,ZEBRA24`, and the prompt's line on `mr`'s stderr is left
+out of the comparison.
 
 ### 8.3 The restore set (signet; the test wallets bacon and zebra)
 
-PAR-1's card, its plates (`mk encode` of PAR-1's two `kit mk1 plate for
+PAR-1's card as it is made with `--delta-blocks 65536`
+(without that flag the preset gives Δ 52,560: T8's card), its plates (`mk encode` of PAR-1's two `kit mk1 plate for
 seat` lines with `mk` 0.13.0, the pinned `/scratch/cache/ci-tools/bin/mk`
 and `~/.cargo/bin/mk` giving the same strings; a plate's two strings joined
 by one space) and
 its kit notes' seat checks:
 
-- `CARD` = `mr1q2qgytesqqs2pprl6hkvsyppqqxpxpgnxjakqqn88sqhsjdx5fvq46wyrwc8kym3hjfgx6uc`
+- `CARD` = `mr1ppgpq30xqqzpgyy0l27ejqpqggqpsfs2ye5hdsqyeeuq9uynf4ztq9wn3qmk8ftvxvvlyll7l`
 - `PLATE0` = `mk1ppftf6pqpjdx5fvqlcpue0vssqygrqyqsqygpqyqsqyqgdv8eutaeecz7qknq3hrhwuhnmh73lskjz9v2ghy7sunj7vf7rlrrece3ewtw3r0 mk1ppftf6ppqnymu87dk285xpcr597g4eyzh29tyvrw9ejqgqhkrlw43s0dmzrjhavp078mwhgwft5545atav44dek2qrxugr48k`
 - `PLATE1` = `mk1ppys35pqp3wn3qmklcpue0vssqygrqyqsqygrqyqsqyqgdv8eucqhdw0x6u65620g08tmhcu86w4a6jz8xu7j2jq4ujh5zq5mwuqjcx7faql mk1ppys35ppc2shapn4vlvfgzszmv90fvh5r8gzfckx099fg9pwrdc7szuznkqum7msg7m4pgqsmv3jgg6wf52zy0s8apt506v4d`
-- `SC0` = `2137a84b584e5429:@0=sc:c400-b6d1-75c8-f0f0-9bec-abd1-8fe8-c6f5`
-- `SC1` = `2137a84b584e5429:@1=sc:14cb-7623-adb1-8ddd-d0b4-4567-a689-5f7a`
-- export's first descriptor: `wsh(or_d(pk([9a6a2580/270028h/1h/0h]tpubDC2Q4xK4XH72JKVBAK3TByTBZaHs6VMAtazc5UGtnz8zz3RfFngGQx7NYUd1Tvu373KsA469TZntaq858s3xiL2VTps6cT78Z8GXaPXYXNR/0/*),and_v(v:pkh([5d388376/270028h/1h/1h]tpubDC2Q4xK4XH72K2DzzKR2Doj973o13cDUp8PDy7iJtmdnHkSERXiYW2SEAhJ3nT3znNqThDPrijiWgEa7G44FXYE5zEpGfuopv4ZYaJfRU4N/0/*),after(1260000))))#pgrskta0`
+- `SC0` = `52f7710efc8c50c5:@0=sc:c0f3-5a95-fdc4-ec4b-442a-5ae6-1848-91e8`
+- `SC1` = `52f7710efc8c50c5:@1=sc:c6f0-01a3-fdf9-223b-2add-585d-e558-1757`
+- export's first descriptor: `wsh(or_d(pk([9a6a2580/270028h/1h/0h]tpubDCCa6we38HRkaGX8Xt358NCHb2rmXZumb67Bh7JUP2nikAVaWnc6cQ4Ko2raVGuYmYTuQi7PiuvmvPPTdrsyWLydUyRuopMRyBXG3UCUZmZ/0/*),and_v(v:pkh([5d388376/270028h/1h/1h]tpubDCNt3mHoq5qgWM9DZioZUvebRTzW5HAC1fuYdGa81eKEkJvKjgcJqyY4SuxpQKE2SZ3LeUCLPvC5euRZLT8vzhLSHNLRQthM3h8gUvAJthn/0/*),after(1260000))))#fzpap682`
 
-Every value in sections 8.1 to 8.3 was printed by the base binary on
-2026-10-18 (section 11). A test that finds another value at RED is a STOP.
+Every value in sections 8.1 to 8.3 is what `mr` 0.1.0-alpha.8 (commit
+`c1cd4f4f`) and its API tests give, from the same published test seeds and
+keys as at the first draft (section 11 records that draft's run). A test
+that finds another value at RED is a STOP.
 
 ## 9. Provenance
 
@@ -2994,7 +3027,7 @@ three source-scan tests' helpers, every assertion kept.**
   request by value (`req: VerifyRequest`); `api::verify` and `api::address`
   lower-case the three fields in place before the run; T13
   `api_verify_digest_upper_case` (PAR-2's request with
-  `digest: Some("688C769B7ED82CEE")`: code 0, stdout's last line
+  `digest: Some("0AF3092ECC3E776C")`: code 0, stdout's last line
   `verify: passed`); `run_args` passes `a.take_request()`; (b) the same with
   `&mut` requests (the caller's request is lower-cased in place); (c) no
   code change: section 3.6's precondition (the caller lower-cases) stands,
