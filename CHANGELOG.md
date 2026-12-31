@@ -1,6 +1,10 @@
 # Changelog
 
-## mr [Unreleased, after 0.1.0-alpha.8]
+## mr [0.1.0-alpha.9] — @@E6-DATE@@
+
+Pre-release; not v0.1.0. This is unfinished alpha software and not for use: never give it a real seed phrase, private
+key or passphrase, and never keep bitcoin with what it makes. It has not been audited and it has known, unfixed
+defects (see the caution in the README).
 
 **Key plates (`mk1`) made by earlier releases do not read any more, and earlier releases do not read the new ones.** The
 key card format has a new version. Cut the plates of a test wallet again with the lines of a new `mr create`.
