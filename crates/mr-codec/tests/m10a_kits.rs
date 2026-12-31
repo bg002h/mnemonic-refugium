@@ -193,7 +193,10 @@ fn m10a_kit_role_grammar() {
     for (bad, why) in [
         ("alice", "no `=` after the name"),
         ("=creator:A", "the name is empty"),
-        ("al ice=creator:A", "the name holds ` `"),
+        (
+            "al+ice=creator:A",
+            "the name holds `+`; a name begins with a letter or a digit and holds only the letters A to Z and a to z, the digits 0 to 9, spaces, hyphens, underscores and periods, with no space last and no two in a row",
+        ),
         (
             "alice=owner:A",
             "unknown role `owner` (creator, heir, cosigner, executor or helper)",

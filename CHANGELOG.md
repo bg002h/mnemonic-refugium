@@ -13,6 +13,14 @@ command again, with the new card in place of the old one. Cards without keys do 
 
 What guards money:
 
+- **A name typed for a new card begins with a letter or a digit and holds only the letters A to Z and a to z, the
+  digits 0 to 9, spaces, hyphens, underscores and periods, with no space last and no two in a row.** `mr create` and
+  `mr upgrade` refuse any other `--role` name, exit status 2, and name the first such character: `O'Brien` and `Zoë` are
+  now refused, and `Mary Jane` and `J. Smith` are now taken. Cards and kits already made read as before. A later card of
+  such a set takes its names typed again, in the new form.
+- The values that the kit's re-mint note prints (`--role`, `--heir-card`, `--seat-map`, `--round`, the hot child's
+  inputs) are each one shell word, so a pasted line reads them back whole; so are the values that a refusal of `--role`
+  tells you to write. A value of letters, digits and `_./,:@+-=#` only prints as before.
 - **A key plate now names the wallet that it was made for, or no wallet.** Before, it carried four bytes of the template,
   which every wallet of that template has: the plates of another Refugium with the same template, at the same seat paths,
   passed `mr verify` with no word about it. The name is worked out from every key of the wallet. It is a name and no

@@ -3229,7 +3229,8 @@ pub enum Error {
     /// A creator, heir or co-signer role without letters (spec §5c: "letters
     /// mandatory").
     #[error(
-        "role {name}={role} lists no seed: its letters are mandatory (`{name}={role}:LETTERS`)"
+        "role {name}={role} lists no seed: its letters are mandatory (`{}`)",
+        crate::shell::word(&format!("{name}={role}:LETTERS"))
     )]
     RoleLettersMandatory {
         /// The participant.

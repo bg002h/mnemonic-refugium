@@ -17245,7 +17245,14 @@ the header cleaner than a must-be-0 flag would. With it goes
   uses and no bundle entry names when the card has no `held` entry (a
   `held` entry covers every listed seed, r21 M7), and a run without a
   creator. **Role grammar and refusal order** (*default*, E29): a
-  name is non-empty, without whitespace, `,`, `:`, `#` or `=`; the role
+  name is non-empty, begins with an ASCII letter or digit, and holds only
+  ASCII letters, digits, spaces, hyphens, underscores and periods (Brian
+  2026-12-31); no space is last and no two stand in a row. Any other name
+  is refused, exit status 2, the refusal naming the first such character
+  (by its code point when it is not printable ASCII) and the rule. A
+  card or kit that was made with another name is read as before. Where
+  `mr` prints a value that holds a name inside something to paste or to
+  type again, it is one shell word; the role
   is `creator`, `heir`, `cosigner` (or `co-signer`), `executor`
   or `helper` (W-14 stage 2; errata E62 item 1), else "unknown role
   `<role>` (creator, heir, cosigner, executor or helper)", in
@@ -28727,8 +28734,8 @@ Under that ruling, the build's bounds and mechanisms are adopted as
   can hold 12 3-letter words each with one letter wrong or cut to its
   first 3 letters. Either needs the user to type the phrase in as a
   name. The spec fixes no other length or form for either label (§5c's
-  device name, §7's `--role <name>=…`, whose grammar refuses a space,
-  `,`, `:`, `#` or `=` in a role name).
+  device name, §7's `--role <name>=…`, whose grammar is §5c's *Role
+  grammar*).
 - **One writer.** Every byte `mr` prints goes through one writer, and
   every route into the exceptions above is fixed in one place, so a
   new message cannot reach a stream around the allowlist. A panic

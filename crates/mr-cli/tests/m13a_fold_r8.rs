@@ -137,16 +137,15 @@ fn m13a_fold_r8_label_token_over_twelve_refused() {
         "{}",
         text(&o)
     );
-    // 12 characters in a token, NFD accents counted as their letters, and
-    // 40 characters in tokens of at most 12 are within the bound.
-    let nfd = "Jose\u{301}-Mu\u{308}llerhausen";
-    for name in [
-        "kkkkkkkkkkkk",
-        "kkkkkkkkkk-mmmmmmmmmm-nnnnnnnnnn-ppppppp",
-        nfd,
-    ] {
+    // 12 characters in a token and 40 characters in tokens of at most 12
+    // are within the bound; so are NFD accents counted as their letters, in
+    // a device's name (a `--role` name holds no accent).
+    for name in ["kkkkkkkkkkkk", "kkkkkkkkkk-mmmmmmmmmm-nnnnnnnnnn-ppppppp"] {
         role_taken(name);
     }
+    let nfd = "Jose\u{301}-Mu\u{308}llerhausen";
+    let o = hot().run_in(&format!("{nfd}\n"));
+    assert_eq!(o.status.code(), Some(0), "{}", text(&o));
 }
 
 // ---- r8-m-1: a glued run with a stray character counts its list words -----------
@@ -178,18 +177,11 @@ fn m13a_fold_r8_label_glued_stray_counts_words() {
 
 #[test]
 fn m13a_fold_r8_label_realistic_names_kept() {
-    let nfd = "Jose\u{301}-Mu\u{308}ller";
     for name in [
-        "Müller-Haus",
+        "Muller-Haus",
         "bank-box-7",
-        "北京办公室",
-        "张伟的手机",
-        "田中さんのiPhone",
-        "サムスンギャラクシー",
-        "김민준의폰",
         "cold_storage_2024",
-        "Ñandú-2",
-        nfd,
+        "Nandu-2",
         "a-b-c-d-e",
         "coldcard-mk4-basement",
         "office-laptop-2024",
@@ -243,12 +235,15 @@ fn m13a_fold_r8_label_bound_kept() {
     }
     // Five words, glued in tokens of at most 12 characters, five Chinese
     // words, and 40 characters are within the bound.
-    let zh5: String = words(SeedLanguage::ChineseSimplified, 16, 1)[..5].concat();
     for name in [
         "ableabout-aboveabsent-zebra",
-        zh5.as_str(),
         "kkkkkkkkkk-mmmmmmmmmm-nnnnnnnnnn-ppppppp",
     ] {
         role_taken(name);
     }
+    // Five Chinese words are within the bound too: a device takes them (a
+    // `--role` name holds ASCII letters and digits only).
+    let zh5: String = words(SeedLanguage::ChineseSimplified, 16, 1)[..5].concat();
+    let o = hot().run_in(&format!("{zh5}\n"));
+    assert_eq!(o.status.code(), Some(0), "{}", text(&o));
 }

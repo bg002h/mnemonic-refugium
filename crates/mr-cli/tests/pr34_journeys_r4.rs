@@ -709,40 +709,178 @@ fn pr34_j5_shift_minus_one_refused_at_first_receivable_epoch() {
     code(&o, 0);
 }
 
-/// The roles of the re-mint note are one shell word each: a holder's name
-/// such as `O'Brien` or `Olga;id` comes back whole from a pasted line, and
-/// a name that would change how the line reads is refused.
+/// Every backticked "`<flag> <value>`" of the note, as printed.
+fn printed_words(note: &str, flag: &str) -> Vec<String> {
+    note.split('`')
+        .filter(|w| w.starts_with(flag) && w[flag.len()..].starts_with(' '))
+        .map(str::to_owned)
+        .collect()
+}
+
+/// What `sh` and `bash` read back from a pasted `<flag> <value>`: the flag
+/// and then the value, one line each.
+#[cfg(unix)]
+fn read_back(printed: &str, flag: &str, value: &str) {
+    for shell in ["sh", "bash"] {
+        let back = std::process::Command::new(shell)
+            .args(["-c", &format!("printf '%s\\n' {printed}")])
+            .output()
+            .unwrap();
+        assert_eq!(
+            String::from_utf8_lossy(&back.stdout),
+            format!("{flag}\n{value}\n"),
+            "{shell}: {printed}"
+        );
+    }
+}
+
+/// The values of the re-mint note are one shell word each: a name with a
+/// space, and a seat map typed with one, come back whole from a pasted line;
+/// a plain value prints as it is.
 #[test]
 #[cfg(unix)]
 fn remint_note_roles_are_shell_words() {
-    for name in ["O'Brien", "Olga;id", "a$HOME", "Zoë"] {
-        let role = format!("{name}=creator:A,B");
-        let o = c13::Cr::preset("owner-heir").roles(&[&role]).run();
-        code(&o, 0);
-        let note = remint_line(&o);
-        let from = note.find("`--role ").expect("a role") + 1;
-        let printed = &note[from..from + note[from..].find('`').unwrap()];
-        for shell in ["sh", "bash"] {
-            let back = std::process::Command::new(shell)
-                .args(["-c", &format!("printf '%s\\n' {printed}")])
-                .output()
-                .unwrap();
-            assert_eq!(
-                String::from_utf8_lossy(&back.stdout),
-                format!("--role\n{role}\n"),
-                "{shell}: {printed}"
-            );
+    let roles = [
+        "Mary Jane=creator:A",
+        "Uncle-Bob 2=heir:B",
+        "Aunt Sue=helper",
+    ];
+    let heir_card = "Uncle-Bob 2=executor:Aunt Sue";
+    let o = c13::Cr::preset("owner-heir")
+        .roles(&roles)
+        .with(&["--heir-card", heir_card])
+        .run();
+    code(&o, 0);
+    let note = remint_line(&o);
+    for (flag, values) in [("--role", &roles[..]), ("--heir-card", &[heir_card][..])] {
+        let printed = printed_words(&note, flag);
+        assert_eq!(printed.len(), values.len(), "{flag}: {note}");
+        for (p, v) in printed.iter().zip(values) {
+            read_back(p, flag, v);
         }
     }
-    for name in ["Bob\u{1b}[2K", "Bob\u{202e}x"] {
-        let role = format!("{name}=creator:A,B");
-        let o = c13::Cr::preset("owner-heir").roles(&[&role]).run();
+    assert!(
+        note.contains("`--role 'Mary Jane=creator:A'`"),
+        "quoted: {note}"
+    );
+
+    let mut cr = c13::Cr::preset("owner-heir");
+    cr.seat_map_off = true;
+    let o = cr.with(&["--seat-map", "A, B"]).run();
+    code(&o, 0);
+    let note = remint_line(&o);
+    let printed = printed_words(&note, "--seat-map");
+    assert_eq!(printed.len(), 1, "{note}");
+    read_back(&printed[0], "--seat-map", "A, B");
+    assert!(note.contains("`--role alice=creator:A,B`"), "plain: {note}");
+}
+
+/// A name typed for a new card begins with a letter or a digit and holds only
+/// ASCII letters, digits, spaces, hyphens, underscores and periods (no space
+/// last, nor two in a row): anything else is refused, exit 2, naming the
+/// first such character and the rule.
+#[test]
+fn a_new_name_holds_letters_digits_spaces_and_three_marks() {
+    const SET: &str = "a name begins with a letter or a digit and holds only the letters A to Z and a to z, the digits 0 to 9, spaces, hyphens, underscores and periods, with no space last and no two in a row";
+    for (name, why) in [
+        ("O'Brien", "the name holds `'`"),
+        ("Zoë", "the name holds U+00EB"),
+        ("Olga;id", "the name holds `;`"),
+        ("a$HOME", "the name holds `$`"),
+        ("-bob", "the name starts with a hyphen"),
+        (".bob", "the name starts with a period"),
+        ("Bob\u{1b}[2K", "the name holds U+001B"),
+        ("Bob\u{202e}x", "the name holds U+202E"),
+        ("Bob\u{200c}x", "the name holds U+200C"),
+        ("a\tb", "the name holds U+0009"),
+        (" Bob", "the name starts with a space"),
+        ("_bob", "the name starts with an underscore"),
+        ("-", "the name starts with a hyphen"),
+        ("Bob ", "the name ends with a space"),
+        ("Mary  Jane", "the name holds two spaces in a row"),
+    ] {
+        // The `=` form: `--role -bob=…` is read as an option.
+        let role = format!("--role={name}=creator:A,B");
+        let mut cr = c13::Cr::preset("owner-heir").with(&[&role]);
+        cr.roles = Some(Vec::new());
+        let o = cr.run();
         code(&o, 2);
-        assert!(
-            all(&o).contains("the name holds a control character or one that turns"),
-            "{}",
-            all(&o)
-        );
-        assert!(!all(&o).contains(name), "{name:?} is printed raw");
+        let text = all(&o);
+        assert!(text.contains(&format!("{why}; {SET}")), "{name:?}: {text}");
+        if !name.is_ascii() || name.contains(|c: char| c.is_ascii_control()) {
+            assert!(!text.contains(name), "{name:?} is printed raw");
+        }
+    }
+    for name in [
+        "Mary Jane 2",
+        "Bob-Jr",
+        "Anne-Marie Smith-2",
+        "Bob-",
+        "J. Smith",
+        "family_vault",
+        "7 b._",
+    ] {
+        let o = c13::Cr::preset("owner-heir")
+            .roles(&[&format!("{name}=creator:A,B")])
+            .run();
+        code(&o, 0);
+    }
+}
+
+/// The advice to write a value that holds a name prints it as a shell word.
+#[test]
+fn advice_to_write_a_name_is_a_shell_word() {
+    let o = c13::Cr::preset("owner-heir")
+        .roles(&["alice=creator:A,B", "Aunt Sue=helper:"])
+        .run();
+    code(&o, 2);
+    assert!(all(&o).contains("write `'Aunt Sue=helper'`"), "{}", all(&o));
+}
+
+/// A kit made before this rule, whose holder was named `O'Brien`, is still
+/// read: the strings below are the card of a `create --role
+/// "O'Brien=creator:A,B"` run of 0.1.0-alpha.8 (refugium 23d06caf). Only the
+/// making of a new one refuses the name.
+#[test]
+fn a_card_made_with_a_name_now_refused_is_still_read() {
+    const CARD: &str = "mr1pp2qs30yd2rzq840veqpqggqpsfs2ye5hdsqyeeuq9uy7s3tt099hnktfwrr8jrvxfcjtr";
+    let keys = [
+        "--keys",
+        "@0=[f422b5bc/270028'/1'/0']tpubDCDUUaCzmJGyctuK4uyBnXxisFq32rYLtwnuGFekBSQAzfBk5C8KtvjctpLTKWr4o8yGXRb5cbcdN6LGrH5eftHezZGjGB9bA3A45CpBgrm",
+        "@1=[4b79d969/270028'/1'/1']tpubDCMLKeDRw9ZHEdtWZU5LmBbqM3BeBcndjqrhbXkepvygEhjtsMBeTge65woiXGLVfLCkviFrB8sruz7puaUmNkSNzwA9fndwufx5L35kNo1",
+    ];
+    // The plates of the same two seats, which `address` needs, with the seat
+    // checks that alpha.8 printed for them.
+    let cr = c13::Cr::preset("owner-heir");
+    let plates: Vec<String> = (0..2)
+        .map(|j| {
+            let seed = cr.owners[j as usize].seed().expect("seed");
+            let path: bitcoin::bip32::DerivationPath = cr.path(j).parse().expect("path");
+            let xpub = seed.xpub_at(&path, Network::Testnet).expect("xpub");
+            let kc =
+                mk_codec::KeyCard::new(Vec::new(), Some(seed.master_fingerprint()), path, xpub);
+            mk_codec::encode(&kc).expect("mk1").join(" ")
+        })
+        .collect();
+    let verify = [&["verify", CARD, "--network", "testnet"][..], &keys].concat();
+    let address = [
+        &["address", CARD, "--network", "testnet"][..],
+        &["--keys", &plates[0], &plates[1]],
+        &[
+            "--seat-check",
+            "@0=sc:d66f-88d7-a6c4-04da-719b-ab0f-2aa3-32d9",
+        ],
+        &[
+            "--seat-check",
+            "@1=sc:565a-8a4c-5413-8169-1b9d-14b2-9b84-7e8e",
+        ],
+        &["--epoch", "0", "--slot", "0", "--index", "0"],
+        &["--height", "1000000", "--time", "1900000000"],
+    ]
+    .concat();
+    for args in [verify, address] {
+        let args: Vec<String> = args.iter().map(|s| (*s).to_owned()).collect();
+        let o = mr(&args);
+        code(&o, 0);
     }
 }
