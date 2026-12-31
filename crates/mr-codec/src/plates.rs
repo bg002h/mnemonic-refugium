@@ -1552,6 +1552,33 @@ pub fn seat_keys_in(
     Ok(out)
 }
 
+/// `own` with the parent fingerprint of `other`, the same key from another
+/// source, where `own` states none: a known parent goes before `00000000`
+/// (errata E157, *Two sources*).
+pub fn known_parent(mut own: Xpub, other: &Xpub) -> Xpub {
+    if own.parent_fingerprint == Fingerprint::default() {
+        own.parent_fingerprint = other.parent_fingerprint;
+    }
+    own
+}
+
+/// Whether two sources of one key state two known parent fingerprints that
+/// differ.
+pub fn parents_differ(a: &Xpub, b: &Xpub) -> bool {
+    let (a, b) = (a.parent_fingerprint, b.parent_fingerprint);
+    a != b && a != Fingerprint::default() && b != Fingerprint::default()
+}
+
+/// The warning for [`parents_differ`]: `from` names the source of `used`,
+/// whose parent fingerprint is the one written or printed, and `rest` that of
+/// `other` (errata E157, *Two sources*).
+pub fn two_parents_text(seat: u8, from: &str, used: &Xpub, rest: &str, other: &Xpub) -> String {
+    format!(
+        "seat @{seat}: {from} states the parent fingerprint {}, {rest} states {}: the key and the addresses are the same, but only one of the two xpub texts is the signer's own: compare them with the signer; {from}'s is used",
+        used.parent_fingerprint, other.parent_fingerprint
+    )
+}
+
 /// Why `xpub` cannot be the key at origin `path` of a master with
 /// fingerprint `master` in `network` (render's seat check, spec §5c): another
 /// network; with a non-empty path, a depth other than its length or a child

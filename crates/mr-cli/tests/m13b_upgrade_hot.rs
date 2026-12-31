@@ -675,3 +675,49 @@ fn m13b_upgrade_accept_disproved_card() {
     lacks(&o, "card:");
     ok(&mk(&["--accept-disproved-card", &id]));
 }
+
+/// Errata E157, *Two sources*: at the hot seat too the card and its
+/// `mk encode` line state the md1's parent fingerprint, or the line the hot
+/// child's where the md1 states none; two known ones that differ are named.
+#[test]
+fn upgrade_hot_seat_prints_the_md1_cards_parent() {
+    let u = oh_hot().fully_keyed();
+    let key = u.xpub(0);
+    let own = key.parent_fingerprint.to_bytes();
+    let (none, other) = ([0; 4], [0x0b, 0xad, 0xca, 0xfe]);
+    for (md1, printed, warns) in [(own, own, 0), (none, own, 0), (other, other, 1)] {
+        let mut d = u.descriptor();
+        d.tlv.pubkeys.as_mut().expect("a Pubkeys TLV")[0]
+            .1
+            .parent_fingerprint = md1;
+        let mut args = u.args();
+        args.splice(1..1 + u.md1().len(), md1_strings(&d));
+        let o = crate::m13a_common::run_with_stdin(&args, DEV);
+        code(&o, 0);
+        let keys = minted(&o, Network::Testnet)
+            .descriptor()
+            .tlv
+            .pubkeys
+            .clone();
+        assert_eq!(keys.expect("a Pubkeys TLV")[0].1.parent_fingerprint, md1);
+        let (stdout, stderr) = (
+            String::from_utf8_lossy(&o.stdout),
+            String::from_utf8_lossy(&o.stderr),
+        );
+        for p in [own, none, other] {
+            let mut x = key;
+            x.parent_fingerprint = p.into();
+            let line = format!("mk encode --xpub {x}");
+            assert_eq!(stdout.contains(&line), p == printed, "{md1:?} {p:?}");
+        }
+        let want = format!(
+            "warning: seat @0: the md1 card states the parent fingerprint 0badcafe, the hot child's key states {}: the key and the addresses are the same, but only one of the two xpub texts is the signer's own: compare them with the signer; the md1 card's is used; if the signer shows the other one, make the md1 card again with the signer's own xpub before you engrave",
+            key.parent_fingerprint
+        );
+        assert_eq!(stderr.lines().filter(|l| *l == want).count(), warns);
+        assert_eq!(
+            stderr.matches("states the parent fingerprint").count(),
+            warns
+        );
+    }
+}
