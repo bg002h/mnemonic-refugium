@@ -3218,3 +3218,52 @@ fn xrkk_hot_seat_key_other_kind() {
         "mr: seat @0: record 1's xpub is for mainnet, but `--network` is signet: export each key named again with its signer set to a test network (a tpub, at the same path), then rerun"
     );
 }
+
+/// Spec §5c (a0): at a hot seat whose key the card holds, the seat's plate and
+/// the seed of the hot child's parent are read together: the child derives the
+/// key, so the seed is used and never called a wrong parent.
+#[test]
+fn hot_seat_plate_beside_its_parent_seed_is_read() {
+    let mut u = Up::new(m13b_common::OH)
+        .hot(0, SeedSpec::tag(0, m13b_common::TAG))
+        .roles(&["alice=creator:A", "bob=heir:B"]);
+    u.keyed = vec![0, 1];
+    let o = run_with_stdin(&u.args(), DEV);
+    ok(&o);
+    let card = card_strings(&o);
+    let xpub = u.xpub(0).to_string();
+    let plate = crate::fj1_common::plate_of(&format!(
+        "mk encode --xpub {xpub} --origin-fingerprint {} --origin-path \"{}\" --untied",
+        u.seed(0).master_fingerprint(),
+        mr_codec::plates::show_path(&u.path(0))
+    ));
+    let parent = seeds_arg(&[&SeedSpec::tag(0, m13b_common::TAG)]);
+    let (height, time) = (u.tip.0.to_string(), u.tip.1.to_string());
+    let tip = ["--height", &height, "--time", &time];
+    let member = ["--epoch", "0", "--slot", "0"];
+    for (verb, extra) in [
+        ("verify", vec![]),
+        ("export", tip.to_vec()),
+        (
+            "member",
+            [&tip[..], &member, &["--as", "descriptor"]].concat(),
+        ),
+        ("address", [&tip[..], &member, &["--index", "0"]].concat()),
+    ] {
+        let mut v = vec![verb.to_owned()];
+        v.extend(card.clone());
+        v.extend(["--network", "testnet", "--keys", &plate].map(str::to_owned));
+        v.extend(["--seeds", &parent].map(str::to_owned));
+        v.extend(extra.into_iter().map(str::to_owned));
+        let o = run_with_stdin(&v, "");
+        ok(&o);
+        let (stdout, stderr) = (
+            String::from_utf8_lossy(&o.stdout),
+            String::from_utf8_lossy(&o.stderr),
+        );
+        assert!(!stderr.contains("a wrong parent"), "{verb}: {stderr}");
+        if matches!(verb, "export" | "member") {
+            assert!(stdout.contains(&xpub), "{verb}: {stdout}");
+        }
+    }
+}

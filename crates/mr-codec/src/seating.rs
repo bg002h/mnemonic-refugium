@@ -3290,6 +3290,8 @@ impl<'c, 'i> Seater<'c, 'i> {
                             fill.master_fingerprint,
                             Some(sup),
                         )?;
+                        self.used.insert(kid.source);
+                        self.seed_seat(kid.position, iu, Some("the card's xpub".into()), true);
                     }
                 }
             }
