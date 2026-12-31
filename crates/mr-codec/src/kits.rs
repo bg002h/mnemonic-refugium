@@ -85,7 +85,7 @@ pub const PRIVACY_NOTE: &str = "whoever holds this kit can see every address and
 
 /// The kit note of every kit (spec §7 `create` L6475, stress-2 RECOVERY
 /// M6).
-pub const READ_BY_MR_NOTE: &str = "this card is read by `mr`; its format is the `mr1` specification: keep a copy of both with the kits";
+pub const READ_BY_MR_NOTE: &str = "this card is read by `mr`, a computer program (https://github.com/bg002h/mnemonic-refugium); its format is the `mr1` specification, kept there too: that address can be gone when this kit is needed, so keep a copy of both with the kits";
 
 /// What `create` prints for a set whose only kit is the creator's (spec §7
 /// `create`, r18 M5).
@@ -291,6 +291,42 @@ impl RoleDecl {
     }
 }
 
+/// Why `name` cannot be typed for a new kit or card (Brian's rulings
+/// 2026-12-31): it begins with an ASCII letter or digit, holds only ASCII
+/// letters, digits, spaces, hyphens, underscores and periods, has no space
+/// last and no two in a row. A first hyphen would make `mr` read a value such
+/// as `--role -bob=helper` as an option. The text names the first character
+/// outside that set, by its code point when it is not printable ASCII, so
+/// nothing is printed raw. A kit or card already made is read whatever its
+/// names are.
+pub fn name_why(name: &str) -> Option<String> {
+    let outside = |c: &char| !c.is_ascii_alphanumeric() && !matches!(c, ' ' | '-' | '_' | '.');
+    let why = if let Some(c) = name.chars().find(outside) {
+        if c.is_ascii_graphic() {
+            format!("the name holds `{c}`")
+        } else {
+            format!("the name holds U+{:04X}", u32::from(c))
+        }
+    } else if let Some(c) = name.chars().next().filter(|c| !c.is_ascii_alphanumeric()) {
+        let first = match c {
+            ' ' => "a space",
+            '-' => "a hyphen",
+            '_' => "an underscore",
+            _ => "a period",
+        };
+        format!("the name starts with {first}")
+    } else if name.ends_with(' ') {
+        "the name ends with a space".to_owned()
+    } else if name.contains("  ") {
+        "the name holds two spaces in a row".to_owned()
+    } else {
+        return None;
+    };
+    Some(format!(
+        "{why}; a name begins with a letter or a digit and holds only the letters A to Z and a to z, the digits 0 to 9, spaces, hyphens, underscores and periods, with no space last and no two in a row (a card holds no names: for a card made with another name, type the name in this form, and the card stays the same)"
+    ))
+}
+
 /// Parses one `--role <name>=<role>[:<letters>]` (spec §5c L3055). The
 /// letters are comma-separated: a letter `A` … `P`, `L#<8 hex>` for a
 /// shared letter, or `hot`. A creator, heir, co-signer role needs
@@ -306,11 +342,8 @@ pub fn parse_role(s: &str) -> Result<RoleDecl, Error> {
     if name.is_empty() {
         return Err(bad("the name is empty".into()));
     }
-    if let Some(c) = name
-        .chars()
-        .find(|c| c.is_whitespace() || matches!(c, ',' | ':' | '#' | '='))
-    {
-        return Err(bad(format!("the name holds `{c}`")));
+    if let Some(why) = name_why(name) {
+        return Err(bad(why));
     }
     let (role, letters) = match rest.split_once(':') {
         Some((r, l)) => (r, Some(l)),
@@ -330,12 +363,14 @@ pub fn parse_role(s: &str) -> Result<RoleDecl, Error> {
     };
     if role == Role::Helper && letters == Some("") {
         return Err(bad(format!(
-            "a trailing `:` with no letters (a helper lists none: write `{name}=helper`)"
+            "a trailing `:` with no letters (a helper lists none: write `{}`)",
+            crate::shell::word(&format!("{name}=helper"))
         )));
     }
     if role == Role::Executor && letters == Some("") {
         return Err(bad(format!(
-            "a trailing `:` with no letters (an executor without letters lists none: write `{name}=executor`)"
+            "a trailing `:` with no letters (an executor without letters lists none: write `{}`)",
+            crate::shell::word(&format!("{name}=executor"))
         )));
     }
     // A creator who holds no seed of the card (W-14 stage 2, spec §5c *A
@@ -343,7 +378,9 @@ pub fn parse_role(s: &str) -> Result<RoleDecl, Error> {
     // the trailing colon stays refused, in its own words.
     if role == Role::Creator && letters == Some("") {
         return Err(Error::RoleDuplicate(format!(
-            "role {name}=creator: a trailing `:` with no letters: write `{name}=creator:LETTERS` for the seeds {name}'s kit holds, or, when `--root` or `--root-letters` lets {name} regrow a spending path of every refuge, `{name}=creator`"
+            "role {name}=creator: a trailing `:` with no letters: write `{}` for the seeds {name}'s kit holds, or, when `--root` or `--root-letters` lets {name} regrow a spending path of every refuge, `{}`",
+            crate::shell::word(&format!("{name}=creator:LETTERS")),
+            crate::shell::word(&format!("{name}=creator"))
         )));
     }
     let letters = letters.unwrap_or("");
@@ -2707,8 +2744,10 @@ fn check_roles(card: &KitCard, roles: &[RoleDecl]) -> Result<(), Error> {
     {
         let n = &a.name;
         return Err(Error::RoleDuplicate(format!(
-            "role {n}={}: {n} is the creator, and the creator holds no other role: give {n} one `--role` value, `{n}=creator:LETTERS` with every seed {n}'s kit holds, or, when `--root` or `--root-letters` lets {n} regrow a spending path of every refuge, `{n}=creator`",
-            other.role.token()
+            "role {n}={}: {n} is the creator, and the creator holds no other role: give {n} one `--role` value, `{}` with every seed {n}'s kit holds, or, when `--root` or `--root-letters` lets {n} regrow a spending path of every refuge, `{}`",
+            other.role.token(),
+            crate::shell::word(&format!("{n}=creator:LETTERS")),
+            crate::shell::word(&format!("{n}=creator"))
         )));
     }
     // Two values for one name and one token are refused (spec §5c): a name
@@ -5137,7 +5176,10 @@ fn remint_note(
         None => (inputs.roles.clone(), inputs.heir_cards.clone()),
     };
     if !roles.is_empty() {
-        let roles: Vec<String> = roles.iter().map(|r| format!("`--role {r}`")).collect();
+        let roles: Vec<String> = roles
+            .iter()
+            .map(|r| format!("`--role {}`", crate::shell::word(r)))
+            .collect();
         have.push(format!("the roles ({})", roles.join(", ")));
     }
     // The heir card modes (journeys r5 R5-8(a)): without them a re-mint
@@ -5148,7 +5190,7 @@ fn remint_note(
         } else {
             let modes: Vec<String> = heir_cards
                 .iter()
-                .map(|m| format!("`--heir-card {m}`"))
+                .map(|m| format!("`--heir-card {}`", crate::shell::word(m)))
                 .collect();
             format!(
                 "the heir card modes ({}; an heir role not named is sealed)",
@@ -5173,7 +5215,10 @@ fn remint_note(
                 .join(","),
             None => m.clone(),
         };
-        have.push(format!("the seat map (`--seat-map {m}`)"));
+        have.push(format!(
+            "the seat map (`--seat-map {}`)",
+            crate::shell::word(&m)
+        ));
     }
     if let (Some(marks), false, None) = (&card.own_wallet, shapes, later) {
         let own: Vec<String> = marks
@@ -5190,7 +5235,7 @@ fn remint_note(
         let rounds: Vec<String> = inputs
             .rounds
             .iter()
-            .map(|r| format!("`--round {r}`"))
+            .map(|r| format!("`--round {}`", crate::shell::word(r)))
             .collect();
         have.push(format!("the seats' rounds ({})", rounds.join(", ")));
     }

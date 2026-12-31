@@ -265,15 +265,8 @@ pub fn role_why(s: &str) -> String {
     if name.is_empty() {
         return "the name is empty".into();
     }
-    if let Some(c) = name
-        .chars()
-        .find(|c| c.is_whitespace() || matches!(c, ',' | ':' | '#' | '='))
-    {
-        return if c.is_whitespace() {
-            "the name holds a space".into()
-        } else {
-            format!("the name holds `{c}`")
-        };
+    if let Some(why) = crate::kits::name_why(name) {
+        return why;
     }
     let (role, letters) = match rest.split_once(':') {
         Some((r, l)) => (r, Some(l)),
@@ -287,12 +280,14 @@ pub fn role_why(s: &str) -> String {
     }
     if role == "helper" && letters == Some("") {
         return format!(
-            "a trailing `:` with no letters (a helper lists none: write `{name}=helper`)"
+            "a trailing `:` with no letters (a helper lists none: write `{}`)",
+            crate::shell::word(&format!("{name}=helper"))
         );
     }
     if role == "executor" && letters == Some("") {
         return format!(
-            "a trailing `:` with no letters (an executor without letters lists none: write `{name}=executor`)"
+            "a trailing `:` with no letters (an executor without letters lists none: write `{}`)",
+            crate::shell::word(&format!("{name}=executor"))
         );
     }
     let mut seen: Vec<String> = Vec::new();
@@ -6141,7 +6136,11 @@ fn remint_inputs(
             ("--compromised", &a.compromised),
             ("--accept-disproved-card", &a.accept_disproved_card),
         ] {
-            hot_history.extend(values.iter().map(|v| format!("`{flag} {}`", v.trim())));
+            hot_history.extend(
+                values
+                    .iter()
+                    .map(|v| format!("`{flag} {}`", crate::shell::word(v.trim()))),
+            );
         }
         if !a.sibling.is_empty() || !a.bundle_card.is_empty() {
             hot_history.push(
@@ -6168,7 +6167,7 @@ fn remint_inputs(
                 consents.extend(
                     a.accept_typed_letter
                         .iter()
-                        .map(|j| format!("{flag} {}", j.trim())),
+                        .map(|j| format!("{flag} {}", crate::shell::word(j.trim()))),
                 );
                 false
             }

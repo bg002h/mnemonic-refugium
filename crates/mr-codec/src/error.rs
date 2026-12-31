@@ -859,7 +859,7 @@ pub fn heir_plate_check_chain(
     set_id: &str,
     chain: &[Vec<String>],
 ) -> String {
-    let up = name.to_uppercase();
+    let up = name.to_uppercase().replace([' ', '-', '.'], "_");
     let cards = if chain.is_empty() {
         String::new()
     } else {
@@ -3229,7 +3229,8 @@ pub enum Error {
     /// A creator, heir or co-signer role without letters (spec §5c: "letters
     /// mandatory").
     #[error(
-        "role {name}={role} lists no seed: its letters are mandatory (`{name}={role}:LETTERS`)"
+        "role {name}={role} lists no seed: its letters are mandatory (`{}`)",
+        crate::shell::word(&format!("{name}={role}:LETTERS"))
     )]
     RoleLettersMandatory {
         /// The participant.

@@ -603,6 +603,10 @@ fn g_unstage_words(name: &str, text: &str) -> String {
     let mut t = text.to_owned();
     for (now, base) in [
         (
+            "this card is read by `mr`, a computer program (https://github.com/bg002h/mnemonic-refugium); its format is the `mr1` specification, kept there too: that address can be gone when this kit is needed, so keep a copy of both with the kits",
+            "this card is read by `mr`; its format is the `mr1` specification: keep a copy of both with the kits",
+        ),
+        (
             "destroy nothing until the root check (`mr child --check`) has passed on each",
             "destroy nothing until T8 has passed on each",
         ),

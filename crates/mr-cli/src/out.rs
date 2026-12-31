@@ -263,7 +263,7 @@ pub fn shell_word(path: &std::path::Path) -> Option<String> {
     if plain {
         Some(s)
     } else {
-        Some(format!("'{}'", s.replace('\'', "'\\''")))
+        Some(mr_codec::shell::single_quoted(&s))
     }
 }
 

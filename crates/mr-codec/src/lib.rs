@@ -57,6 +57,7 @@ pub mod seatcheck;
 pub mod seating;
 pub mod seatkey;
 pub mod seeds;
+pub mod shell;
 pub mod sitting;
 mod spending;
 pub mod template;

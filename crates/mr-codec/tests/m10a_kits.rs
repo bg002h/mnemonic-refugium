@@ -193,7 +193,10 @@ fn m10a_kit_role_grammar() {
     for (bad, why) in [
         ("alice", "no `=` after the name"),
         ("=creator:A", "the name is empty"),
-        ("al ice=creator:A", "the name holds ` `"),
+        (
+            "al+ice=creator:A",
+            "the name holds `+`; a name begins with a letter or a digit and holds only the letters A to Z and a to z, the digits 0 to 9, spaces, hyphens, underscores and periods, with no space last and no two in a row (a card holds no names: for a card made with another name, type the name in this form, and the card stays the same)",
+        ),
         (
             "alice=owner:A",
             "unknown role `owner` (creator, heir, cosigner, executor or helper)",
@@ -3151,7 +3154,7 @@ fn m10a_kitnote_cheap_wallet_helper_no_clause() {
 /// The line every kit's notes carry (spec §7 `create` L6471).
 const PRIVACY: &str = "whoever holds this kit can see every address and balance of this set, now and in future, as with the heir file";
 /// See [`PRIVACY`] (L6475).
-const READ_BY_MR: &str = "this card is read by `mr`; its format is the `mr1` specification: keep a copy of both with the kits";
+const READ_BY_MR: &str = "this card is read by `mr`, a computer program (https://github.com/bg002h/mnemonic-refugium); its format is the `mr1` specification, kept there too: that address can be gone when this kit is needed, so keep a copy of both with the kits";
 
 /// Spec §7 `create` L7693 "**Placement in a kit's notes**" (r50 M-3, r51
 /// M-2; build items (8), (11)): anchored on the block table in every kit.
@@ -3327,7 +3330,14 @@ fn m10a_kitnote_seat_origin_paths() {
 /// Spec §7 `create` L6475 (stress-2 RECOVERY M6): in every kit.
 #[test]
 fn m10a_kitnote_read_by_mr() {
-    let k = run(&t3(&["alice=creator:A,B", "bob=heir:H", "carol=helper"]));
+    // A creator's, an heir's, a co-signer's and a helper's kit.
+    let k = run(&t3(&[
+        "alice=creator:A,B",
+        "bob=heir:H",
+        "carol=cosigner:B",
+        "dan=helper",
+    ]));
+    assert_eq!(k.kits.len(), 4);
     for kit in &k.kits {
         assert_has(&kit.notes, READ_BY_MR);
     }
