@@ -29,6 +29,8 @@ Status: pre-release 0.1.0-alpha.8; not v0.1.0. The design is
 original idea (F-682, copied from mnemonic-engrave). Plans, follow-ups and
 review reports that comments name are not published.
 
+Known open bugs are listed in [docs/OPEN_BUGS.md](docs/OPEN_BUGS.md). Bugs that touch security and are not fixed yet are left out of that list.
+
 The Rust workspace has three crates:
 
 - `crates/mr-codec`: the reference library (no CLI dependencies).
