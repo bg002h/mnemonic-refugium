@@ -2543,7 +2543,7 @@ fn filter_seatings(
             if n_all == 1 {
                 if let Some(v) = single {
                     let lines = if v.key.is_empty() { v.wallet } else { v.key };
-                    return Err(Failure::invalid(lines.join("\n")));
+                    return Err(Failure::no(lines.join("\n")));
                 }
             }
             let tail = if dropped_by_key.iter().all(|&k| k) {

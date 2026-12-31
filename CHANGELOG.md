@@ -26,6 +26,8 @@ What guards money:
 - `mr` no longer tells you to make a plate again when it names another wallet: the name of whatever the keys make, right
   or wrong, would then stand on it.
 - On a pass one line says how many of the plates name this wallet, or that they name none.
+- `mr export --seat-check` with only one seating left, and a value that does not match it, exits with status 1 (a "no"
+  answer), not 2. The text is unchanged.
 - **The kit notes say how many keys a path needs.** The line "the first receivable at this run's tip" in every kit, and
   the lines of `mr create` and `mr upgrade` that say when a path opens, listed the keys of a path and left out the count:
   a 2-of-3 that decays to 1 read "@0, @1, @2" for both paths, as if all three were needed. They now read "2 of @0, @1,
