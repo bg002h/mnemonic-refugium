@@ -323,7 +323,7 @@ pub fn name_why(name: &str) -> Option<String> {
         return None;
     };
     Some(format!(
-        "{why}; a name begins with a letter or a digit and holds only the letters A to Z and a to z, the digits 0 to 9, spaces, hyphens, underscores and periods, with no space last and no two in a row"
+        "{why}; a name begins with a letter or a digit and holds only the letters A to Z and a to z, the digits 0 to 9, spaces, hyphens, underscores and periods, with no space last and no two in a row (a card holds no names: for a card made with another name, type the name in this form, and the card stays the same)"
     ))
 }
 
