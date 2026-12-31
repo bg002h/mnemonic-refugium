@@ -2573,3 +2573,60 @@ fn a_later_card_takes_the_parent_from_the_card_that_states_it() {
     let want = two_parents("record 1", "0badcafe", &card, &own_parent());
     assert_eq!(count_line(&err(&o), &want), 1, "{}", err(&o));
 }
+
+/// Errata E157, *Two sources* (d): where a chain's cards state two known
+/// parents of one kept key and no key is given for its seat, the new card takes
+/// the parent of the first card read (`--supersedes`, then `--card`). A first
+/// card that states `00000000` leaves it to the later one.
+#[test]
+fn of_two_known_parents_the_first_cards_is_taken() {
+    const NONE: [u8; 4] = [0; 4];
+    let own = account_key(&rec('B', 0, 0)).parent_fingerprint;
+    // (the first card's parent, the later card's, the new card's)
+    for (first, later, taken) in [
+        (own, OTHER_PARENT, own),
+        (OTHER_PARENT, own, OTHER_PARENT),
+        (NONE, OTHER_PARENT, OTHER_PARENT),
+    ] {
+        let (o, uk) = uk_of(first, None);
+        exit(&o, 0);
+        let given = with_parent(&key('B', 0, 0), later);
+        let a = create(&swap(a_args(&uk, &[]), &key('B', 0, 0), &given));
+        assert_eq!((parent_at_0(&uk), parent_at_0(&a)), (first, later));
+
+        let args: Vec<String> = sa_args(&uk, &a, &[])
+            .into_iter()
+            .filter(|x| *x != key('B', 0, 0))
+            .collect();
+        let new = create(&args);
+        lacks(&new.stderr, "states the parent fingerprint");
+
+        // Judged by the text of the new card's md1.
+        let o = Cmd::new("member")
+            .card(&new)
+            .net()
+            .tip()
+            .with(&["--epoch", "0", "--slot", "0", "--as", "md1"])
+            .with(&["--kits-updated", &new.digest])
+            .go();
+        exit(&o, 0);
+        let text = out(&o);
+        let md1: Vec<&str> = text
+            .lines()
+            .map(str::trim)
+            .filter(|l| l.starts_with("md1") && !l.contains(' '))
+            .collect();
+        let keys = md_codec::chunk::reassemble(&md1)
+            .expect("the member's md1")
+            .tlv
+            .pubkeys
+            .expect("a Pubkeys TLV");
+        let entry = pubkey_of(&keys, 0);
+        let key_b = account_key(&rec('B', 0, 0));
+        assert_eq!(entry.key, key_b.key, "seat @0 is B's key");
+        assert_eq!(
+            entry.parent_fingerprint, taken,
+            "first {first:?}, later {later:?}"
+        );
+    }
+}
