@@ -1394,24 +1394,39 @@ fn ms_eos_strict_l3_verify_stop() {
     assert!(samples.iter().all(Vec::is_empty), "unlocked: {samples:?}");
 }
 
-/// L3, `sit` (FIX_mr_daybreak_d2): strict mode, the lock held, the sitting outgrows the limit (its
-/// own VmLck at the Start screen plus 1 MiB): ST-HARD-07 with the strict `<next>`, exit 32.
+/// L3, `sit`: after strict mode has locked the sitting, give that process no room to grow.
+/// The next growth beyond its locked pages must lead to ST-HARD-07, strict advice and exit 32.
 #[test]
 #[ignore = "needs the strict-memory marker and a 536870912-byte lock limit (CI job strict-memory)"]
 fn ms_eos_strict_l3_sit_stop() {
     marked();
-    let (_rt, _seam, mut m) = tty_sit("plan-root-e.txt", &[]);
-    assert!(m.wait_tui_or_end(), "the TUI did not start");
-    wait_all_locked(m.pid());
-    let limit = vmlck_bytes(m.pid()) + (1 << 20);
-    // SAFETY: a signal to the child this test started.
-    unsafe { libc::kill(i32::try_from(m.pid()).expect("pid"), libc::SIGTERM) };
-    let _ = m.finish();
-    eprintln!("L3 sit: limit {limit} bytes");
-    // SAFETY: nextest runs this test alone in its process.
-    unsafe { std::env::set_var("W1B_MEMLOCK", limit.to_string()) };
     let (_rt, _seam, mut p) = tty_sit("plan-root-e.txt", &[]);
     assert!(p.wait_tui_or_end(), "the TUI did not start");
+    p.settle();
+    wait_all_locked(p.pid());
+    // A different sitting can start with a different footprint. Even a spare MiB can
+    // cover the entire drive. Lower only this child's limit while it waits for input.
+    let limit = vmlck_bytes(p.pid());
+    assert!(limit > 0, "the sitting has no locked pages");
+    let status = std::process::Command::new("prlimit")
+        .args(["--pid", &p.pid().to_string(), &format!("--memlock={limit}")])
+        .status()
+        .expect("run prlimit");
+    assert!(
+        status.success(),
+        "setting the sitting's lock limit: {status}"
+    );
+    eprintln!("L3 sit: limit {limit} bytes");
+    // Grow the frame itself, before any worker starts. A refused thread stack
+    // follows a different path. At 24 bytes per cell plus 8192, the new frame
+    // needs 728192 bytes, more than the initial 200 × 50 frame but less than
+    // the locked 1 MiB reserve that lets the allocator report the stop.
+    p.resize(100, 300);
+    p.wait_for("\x1b[100;1H");
+    // Restore the dimensions the driver reads. Continue through the next
+    // input boundary, where the sitting acts on the allocator's stop mark.
+    p.resize(common::Term::ROWS as u16, common::Term::COLS as u16);
+    p.wait_for(&format!("\x1b[{};1H", common::Term::ROWS));
     drive_let_go(&mut p, &common::drive::Drive::c().bounded(60));
     p.wait_for(ST_HARD_07_HEAD);
     let code = p.finish();

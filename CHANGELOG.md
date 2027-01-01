@@ -1,6 +1,10 @@
 # Changelog
 
-## mr [Unreleased, after 0.1.0-alpha.9]
+## mr [0.1.0-alpha.10] — 2027-01-01
+
+Pre-release. This is unfinished alpha software. Never give it a real seed phrase, private key or passphrase,
+and never keep bitcoin with what it makes. It has not been audited and has known, unfixed defects (see the
+caution in the README).
 
 What guards money:
 
@@ -10,9 +14,12 @@ What guards money:
   part of your passphrase, give `--passphrase-exact`, new on the first four; the commands that `mr` prints carry it where
   they need it. The parentage check in the closing checklist, and `mr verify`'s refusal of `--passphrase`, ask for a
   parent's passphrase but cannot carry the flag for you: they now say to add it if the passphrase begins or ends with a
-  space. A passphrase of spaces only is refused, exit status 8. With the flag, the commands that make something
+  space. Without the flag, a nonempty passphrase made only of spaces, tabs or byte-order marks is refused
+  with exit status 8. With the flag, the commands that make something
   print a note: every command that reads the passphrase needs it too. `mr-sitting verify`, `mr-sitting
   kit-seed` and `mr-sitting restore-sheet` do the same at their passphrase questions, and have the flag.
+- If a passphrase fails in `mr-sitting kit-seed`, the prompt reminds you that capitals and spaces inside
+  the passphrase matter. Press Enter to give up.
 
 ## mr [0.1.0-alpha.9] — 2026-12-31
 
