@@ -1,5 +1,19 @@
 # Changelog
 
+## mr [Unreleased, after 0.1.0-alpha.9]
+
+What guards money:
+
+- **`mr verify`, `mr member`, `mr address`, `mr export` and `mr child --check` remove spaces, tabs and a byte-order mark
+  at the ends of a passphrase, and say so.** Before, one space typed by accident was another passphrase: the run was
+  refused with no word of the space, or, on a card without fingerprints, went on with another wallet. If the space is
+  part of your passphrase, give `--passphrase-exact`, new on the first four; the commands that `mr` prints carry it where
+  they need it. The parentage check in the closing checklist, and `mr verify`'s refusal of `--passphrase`, ask for a
+  parent's passphrase but cannot carry the flag for you: they now say to add it if the passphrase begins or ends with a
+  space. A passphrase of spaces only is refused, exit status 8. With the flag, the commands that make something
+  print a note: every command that reads the passphrase needs it too. `mr-sitting verify`, `mr-sitting
+  kit-seed` and `mr-sitting restore-sheet` do the same at their passphrase questions, and have the flag.
+
 ## mr [0.1.0-alpha.9] — 2026-12-31
 
 Pre-release; not v0.1.0. This is unfinished alpha software and not for use: never give it a real seed phrase, private

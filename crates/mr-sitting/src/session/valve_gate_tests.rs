@@ -737,7 +737,7 @@ fn mismatched_phone_block_has_no_success_banner() {
         }),
     };
     let mut ui = Script::tui(&[&plate, ""]);
-    let result = crate::verify::run(&p, &h, Some(crate::verify::Selector::Hot), &mut ui);
+    let result = crate::verify::run(&p, &h, Some(crate::verify::Selector::Hot), false, &mut ui);
     assert!(
         matches!(result, Err(crate::verify::Stop(t,1)) if t.contains("it records 24 words, and this plate has 12"))
     );

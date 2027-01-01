@@ -690,3 +690,38 @@ fn child_terminal_questions_follow_the_plate() {
         }
     }
 }
+
+/// Errata E196: the question for a grown seed's own passphrase removes the
+/// characters at the answer's ends, with and without `--check`, unless
+/// `--passphrase-exact` is given; an answer that holds nothing else is
+/// refused.
+#[test]
+fn edge_space_grown_seed_question_strips() {
+    let card = card_own(false);
+    let note = "mr: the passphrase from the prompt began or ended with spaces, tabs or a byte-order mark; they were removed. If they are part of the passphrase, give --passphrase-exact; it then keeps them on every passphrase of this command.";
+    let spaced = child_stdin(&format!("{OWN_D} \n"));
+    for flags in [
+        &["--check", "--letters", "B,D"][..],
+        &["--letters", "B,D"][..],
+    ] {
+        let plain = child(&card, flags, &child_stdin(&format!("{OWN_D}\n")));
+        code(&plain, 0);
+        lacks(&err(&plain), "began or ended with");
+        let o = child(&card, flags, &spaced);
+        code(&o, 0);
+        assert_eq!(out(&o), out(&plain), "{flags:?}");
+        assert_eq!(count(&err(&o), note), 1, "{flags:?}:\n{}", err(&o));
+        no_secret(&o);
+        let mut exact = flags.to_vec();
+        exact.push("--passphrase-exact");
+        let o = child(&card, &exact, &spaced);
+        code(&o, 1);
+        lacks(&err(&o), "began or ended with");
+        let o = child(&card, flags, &child_stdin("  \n"));
+        code(&o, 8);
+        holds(
+            &err(&o),
+            "mr: the passphrase from the prompt held only spaces, tabs or a byte-order mark. To use them as the passphrase, give --passphrase-exact; for no passphrase, answer with an empty line.",
+        );
+    }
+}

@@ -7,6 +7,7 @@ use crate::net::{UI_GO_ON, Ui, matches_rule};
 use crate::picotool::Runner;
 use crate::sealed_io::{self, Erased, PlatesKey};
 use crate::wipe::{self, Ram};
+use mr_codec::app::root::EMPTY_LINE;
 use mr_codec::seeds::{Seed, SeedLanguage};
 use mr_codec::sitting::blob::SealPlate;
 use mr_codec::sitting::kit_files::{self as kf, KitRequest, KitSeed};
@@ -164,7 +165,7 @@ fn say_err(text: &str) {
 }
 
 /// The command: spec 4.1 in its order, then the run.
-pub(crate) fn command(request: &Path, check: &Path) -> u8 {
+pub(crate) fn command(request: &Path, check: &Path, exact: bool) -> u8 {
     // As `verify` (4.1 item 2): the signal set before anything.
     wipe::install_signals_bare();
     let mut found = Vec::new();
@@ -175,13 +176,13 @@ pub(crate) fn command(request: &Path, check: &Path) -> u8 {
             return code;
         }
     };
-    let code = locked(request, check, &found);
+    let code = locked(request, check, exact, &found);
     // The lock is held until here, the end of the run.
     drop(lock);
     code
 }
 
-fn locked(request: &Path, check: &Path, found: &[String]) -> u8 {
+fn locked(request: &Path, check: &Path, exact: bool, found: &[String]) -> u8 {
     use std::io::IsTerminal as _;
     if !found.is_empty() {
         for text in found {
@@ -220,7 +221,7 @@ fn locked(request: &Path, check: &Path, found: &[String]) -> u8 {
     }
     let env = Env::real();
     let mut tui = crate::tui::Tui::start(true);
-    let code = run(&r, check, &mut tui, &env);
+    let code = run(&r, check, exact, &mut tui, &env);
     drop(tui);
     wipe::wipe_texts_shown();
     code
@@ -326,10 +327,15 @@ struct Run<'a> {
     asked: bool,
     /// KS-32 was said.
     no_marker_said: bool,
+    /// `--passphrase-exact`.
+    exact: bool,
+    /// The refusal of a passphrase that holds only spaces (errata E196); it
+    /// ends the run, exit 8.
+    refused: Option<String>,
 }
 
 /// Runs the steps of 4.2 on `ui`; every ending text goes to `say_final`. The exit code.
-pub(crate) fn run(r: &Request, check: &Path, ui: &mut dyn Ui, env: &Env) -> u8 {
+pub(crate) fn run(r: &Request, check: &Path, exact: bool, ui: &mut dyn Ui, env: &Env) -> u8 {
     let mut run = Run {
         ui: StopUi(ui),
         r,
@@ -345,6 +351,8 @@ pub(crate) fn run(r: &Request, check: &Path, ui: &mut dyn Ui, env: &Env) -> u8 {
         done: None,
         asked: false,
         no_marker_said: false,
+        exact,
+        refused: None,
     };
     run.ui.screen();
     let result = run.steps(check);
@@ -373,10 +381,12 @@ impl<'a> Run<'a> {
             mr_cli::exit_codes::IO
         } else if ok {
             0
+        } else if self.refused.is_some() {
+            mr_cli::exit_codes::REFUSED
         } else {
             wipe::stop_code()
         };
-        let mut last = Vec::new();
+        let mut last: Vec<String> = self.refused.take().into_iter().collect();
         if stopping {
             last.push(crate::valve::st_hard_11_now(false));
         }
@@ -441,11 +451,27 @@ impl<'a> Run<'a> {
             crate::hardening::Consent::EndOfInput => Err(Stop),
         }
     }
+    /// `text`, then a passphrase, as a reading verb takes it (errata E196).
     fn hidden(&mut self, text: &str) -> R<Zeroizing<String>> {
         self.gate()?;
         self.say(text);
         let a = self.ui.ask_hidden();
-        Self::got(a)
+        let pass = Self::got(a)?;
+        if self.exact {
+            return Ok(pass);
+        }
+        match mr_cli::passphrase::read_with_note("the prompt", EMPTY_LINE, pass, &mut false) {
+            Ok((pass, note)) => {
+                if let Some(note) = note {
+                    self.say(&note);
+                }
+                Ok(pass)
+            }
+            Err(f) => {
+                self.refused = Some(format!("mr-sitting: {}", f.message));
+                Err(Stop)
+            }
+        }
     }
     /// ST-UI-01 and one line.
     fn go_on(&mut self) -> R<()> {

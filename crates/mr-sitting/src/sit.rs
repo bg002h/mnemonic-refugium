@@ -897,14 +897,14 @@ pub fn verify(a: &VerifyArgs) -> u8 {
         if terminal {
             let mut tui = crate::tui::Tui::start(true);
             net::Ui::screen(&mut tui);
-            let r = crate::verify::run(&p, &h, sel, &mut tui);
+            let r = crate::verify::run(&p, &h, sel, a.passphrase_exact, &mut tui);
             drop(tui);
             return finish_verification(r);
         }
         if std::io::stdin().is_terminal() {
             say(mr_codec::error::HISTORY_OFF_LINE);
         }
-        finish_verification(crate::verify::run(&p, &h, sel, &mut ui))
+        finish_verification(crate::verify::run(&p, &h, sel, a.passphrase_exact, &mut ui))
     };
     match run() {
         Ok(c) => c,

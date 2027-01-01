@@ -1461,7 +1461,7 @@ impl HotRun {
             // The prompt first (spec PR 51, item 1; review r206 M-4, r207
             // M-4): it keeps the passphrase off the command line.
             gloss.push_str(&format!(
-                "; give seed {l}'s passphrase when `mr` asks for it, twice"
+                "; give seed {l}'s passphrase when `mr` asks for it, twice; if it begins or ends with a space, add `--passphrase-exact`"
             ));
         }
         Ok(Some(format!(

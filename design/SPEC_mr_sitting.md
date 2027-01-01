@@ -84,8 +84,8 @@ module except `payload.rs`'s ms1 strings, held in `Zeroizing<String>`.
   plan-driven session (W2 spawns it, I6). `--closing-in` and `--closing-out` are required exactly
   when the plan has a `hot` block (ST-START-08, exit 2, before any secret); given without one,
   they are a usage error (clap-style, exit 2, ST-START-09). Either of the two without the other is clap's `requires` error (exit 2), before any file is read.
-- `mr-sitting verify --plan <I1> --hand-back <I2> [--key <L> | --root <n> | --hot]` — §12 (B38,
-  B40). At most one selector (clap's conflict error, exit 2).
+- `mr-sitting verify --plan <I1> --hand-back <I2> [--key <L> | --root <n> | --hot] [--passphrase-exact]` — §12 (B38,
+  B40). At most one selector (clap's conflict error, exit 2). `--passphrase-exact`: §10 (E196).
 - `mr-sitting root --network <net> --letters <L,…|none> --from coins|dice|pills|dice-hand` —
   `mr root`'s job (§13.1).
 - `mr-sitting child [--check] --network <net> [--letters <L,…>] [MR1_CARD]... [--card <mr1> …]` —
@@ -107,6 +107,7 @@ any file read (exit 64, §6j J2). Name a literal dash file as `./-`.
 | 0 | `sit`: the session ended at ST-END-02. `verify`: exactly one block matched in full. `root`, `child`: as `mr root`, `mr child`. |
 | 1 | A refusal of holder material or a check, or the holder stopped: `sit` stopped (ST-END-03, ST-END-04), a mainnet refusal not overridden (ST-NET-06), a brought-seed refusal that ends the session (ST-BR-07, ST-BR-09); `verify` mismatch (ST-V-04, ST-V-05, ST-V-06), a hand-back that does not cover its plan (ST-V-10), a hand-back whose phone wallet block disagrees with a matching plate or the plan (ST-V-11), or stopped (ST-V-09). |
 | 2 | End of input at a memory-risk prompt (including ST-HARD-13 mid-session), a malformed argument value; a refused I1, I2 or argument (ST-PLAN-…, ST-FILE-…, ST-HB-02, ST-START-02, ST-START-03, ST-START-04, ST-START-07, ST-START-08, ST-START-09, ST-START-11, ST-V-07, ST-V-08). Input file checks precede secret entry. |
+| 8 | Refused, as `mr`'s 8. Among others, `verify`, `kit-seed` or `restore-sheet` reading a passphrase that holds only spaces, tabs or a byte-order mark (§10, E196). |
 | 32 | Memory that cannot be locked: input not from a terminal without --best-effort-memory (ST-HARD-09), the mr-sitting-stick's lock (ST-HARD-08), or a run that needs more locked memory than the limit (ST-HARD-07 in `sit` and `practice`, ST-HARD-11 in `verify`, `root`, `child` and `restore-sheet`) (E-SIT-71), its locked reserve included, or memory that runs out past the reserve or after the unlock in a best-effort session (the emergency stop, E-OS-1.3). |
 | 64 | Command syntax error. |
 | 130 | Typed stop at a memory-lock or mainnet consent prompt (ST-HARD-05/09/13/14/15; E-SIT-63, E-SIT-69, E-OS-1.2). |
@@ -240,7 +241,8 @@ passphrase's do not), Backspace removes the last, Enter ends the line, and an em
 In the TUI a screen that shows a text after its last answer (K11 and the K12 line, ST-PP-06, ST-BR-06, ST-BR-10; a
 refusal is not one, its prompt follows) ends with ST-UI-01 before the next screen; line mode has no such wait (E-SIT-33).
 The texts so followed are, in full (E-SIT-36): those, ST-HOT-03, ST-HOT-04 (on `hot <L>`'s screen too, which takes no answer
-before it), ST-PL-04, ST-PL-05 and ST-PL-06. From ST-HB-W1 (or the first ST-HB-W2) to ST-END-01 is one screen, unnamed: ST-HB-W2's
+before it), ST-PL-04, ST-PL-05 and ST-PL-06, and the note on removed spaces (§10, E196) after `verify`'s last passphrase answer,
+before the result clears the screen. From ST-HB-W1 (or the first ST-HB-W2) to ST-END-01 is one screen, unnamed: ST-HB-W2's
 retries, E-SIT-46's ST-LINK-01 with its ST-UI-01, the closing check (ST-CL-01, ST-CI-…, the parentage form's lines, ST-CL-02 … ST-CL-07) and ST-END-01 follow on it,
 with no clear and no other ST-UI-01.
 TUI screens (E-SIT-39): a screen starts with `ESC[2J ESC[H`; line 1 is its ST-NAME when it has one (§15's last paragraph
@@ -742,7 +744,12 @@ These strings are the test fixtures (§18); none is in `PUBLISHED_TEST_TAILS` (r
 - Asked for every seed made or read in the session, but the seeds the second bullet exempts, twice (ST-PP-01 or, for a brought seed,
   ST-PP-02; then ST-PP-03), never shown; empty = none; two that differ: ST-PP-04 and both again.
 - A first entry that begins or ends with a space, a tab or a byte-order mark, or holds nothing else (`mr1` spec errata E120): ST-PP-10
-  and another read (the prompt sentence is repeated except for a brought seed), unless `sit --passphrase-exact` was given. `root` and `child` refuse it as `mr` does (exit 8), with the same flag.
+  and another read (the prompt sentence is repeated except for a brought seed), unless `sit --passphrase-exact` was given. `root` and `child` refuse it as `mr` does (exit 8), with the same flag;
+  `child --check` removes such characters, with a note, unless the flag is given (E196).
+- `verify` (§12), `kit-seed` and `restore-sheet` read passphrases that were made elsewhere (E196). An answer that begins or ends with a space,
+  a tab or a byte-order mark loses them, with a note, once for each question: ``mr-sitting: the passphrase from the prompt began or ended with spaces, tabs or a byte-order mark; they were removed. If they are part of the passphrase, give --passphrase-exact; it then keeps them on every passphrase of this command.``
+  An answer of nothing else ends the run, exit 8: ``mr-sitting: the passphrase from the prompt held only spaces, tabs or a byte-order mark. To use them as the passphrase, give --passphrase-exact; for no passphrase, answer with an empty line.``
+  (`kit-seed` then prints the endings it prints after any stop). An empty answer means what it meant. `--passphrase-exact` takes every answer as typed.
 - A grown seed whose role is `creator` and whose person is its root's `person`: ST-PP-05 first (B29). The root holder's grown emergency key (§8.4): the same (E-W2-9).
   Every other grown seed and the phone wallet seed: no passphrase is asked (none) (B51).
 - After the two that match (E-SIT-52): ST-PP-07 for an empty one, ST-PP-08 for a non-empty one, on every seed's passphrase
@@ -831,7 +838,7 @@ ST-V-05, ST-V-06 and ST-V-07 ask none.
 
 ### 12.3 Compare
 
-Passphrases as §11.2 step 3 (ST-PL-15/16 with the block's names). Key: fingerprint equals I2's and
+Passphrases as §11.2 step 3 (ST-PL-15/16 with the block's names), each read as §10 says (E196). Key: fingerprint equals I2's and
 each `record`'s xpub equals the derived one at its path. Root: per `child` line, walk 2b at the
 letter gives that index, and the child with its own passphrase gives that fingerprint and its key
 block's records. Hot: the child gives `hot-key`'s fingerprint and each xpub; on that match, I2's `hot` block must also
@@ -1142,7 +1149,9 @@ built in this phase too).
    stderr, read as the root's passphrase is read (K69 `ask_secret`: echo off on a terminal, its
    warning first when the echo cannot be turned off; one line of stdin; the end of input reads as
    empty). Asked once: no repeat, no second chance, and no warning (T22's forms, ST-PP-06) after
-   it. A piped run gives `ROOT`, an empty line, `PASS`, `PASS`, then one line per asked letter in
+   it. (E196: an answer that begins or ends with a space, a tab or a byte-order mark loses them,
+   with a note, and one of nothing else is refused, exit 8, unless `--passphrase-exact` is given.)
+   A piped run gives `ROOT`, an empty line, `PASS`, `PASS`, then one line per asked letter in
    that order (Q33's "nothing else is read" holds for a run that asks nothing); `--check` reads the
    same. The typed passphrase is printed and written nowhere, and
    is zeroised after its check.
@@ -1726,6 +1735,14 @@ under `/dev/shm` (tmpfs).
 | ms_sit_passphrase_prompts | §10, W-walk-12 | the C answers with `a` then `b` | ST-PP-01 `Only bob types it; bob will need it`; ST-PP-04 then the prompt again |
 | ms_sit_passphrase_edge_space | §10 | the C answers with `x` and a space, then `x` twice | ST-PP-10, then the prompt again; I2 key C fingerprint = with `x` |
 | ms_sit_passphrase_edge_space_stop_then_exact | §10 | the C answers with `x` and a space; Ctrl-C, `y`; the same plan and hand-back path with `sit --passphrase-exact`, then `x` and a space twice | ST-PP-10; exit 130, no hand-back; then exit 0, I2 key C fingerprint = with `x` and a space |
+| ms_verify_passphrase_edge | §10, §12.3, E196 | plan-root.txt's session (root passphrase `r`, key B's `bb`) and plan-c.txt's: `verify` with a space, tab or byte-order mark at an answer's ends; the same with `--passphrase-exact`; empty; only spaces at a root's, a grown seed's and a key's question | removed: exit 0, the clean run's stdout, the note once per question; kept: mismatch, exit 1, no note; empty: as before; only spaces: exit 8, the refusal, no result |
+| ms_verify_passphrase_edge_held | §3.7, §10, E196 | unit: `verify::run` as the TUI and as line mode, plan-c-main's key C, the answer with spaces, without, and only spaces | TUI: the note, ST-UI-01, then the result; no wait without a note, none in line mode; only spaces: exit 8, no result |
+| ms_kit_seed_passphrase_edge | §10, E196 | unit: `kit-seed` with spaces at KS-11, KS-12, KS-10 and the root's retry; with `--passphrase-exact`; empty; only spaces at each of the four | removed: the note once per question, the seed matches; kept: KS-12; empty: KS-13; only spaces: exit 8, the refusal, then KS-34 and KS-45, no check file |
+| ms_kit_seed_passphrase_edge_terminal | §10, E196 | the built binary on a terminal, plan of the kit request with bob's passphrase: spaces at KS-11, without and with `--passphrase-exact`; only spaces; `kit-seed --help` and `verify --help` | the note stands beside KS-14; KS-12 with the flag; exit 8 with the refusal; both helps name the flag |
+| ms_restore_sheet_reads_a_passphrase_as_verify_does | §10, E196 | the built binary on a terminal, `restore-sheet --scan`: a one-seed card whose passphrase is `TREZOR`, then `TREZOR` and a space, each typed with the space, without and with `--passphrase-exact` | without the flag: the note, and the card of `TREZOR` opens; with it: no note, and the card of `TREZOR` and a space opens |
+| ms_restore_sheet_refuses_a_passphrase_of_only_spaces | §10, E196 | the same, the answer two spaces | exit 8, the refusal |
+| ms_restore_sheet_older_creator_sheet_reads_a_passphrase_as_verify_does | §10, E196 | the built binary on a terminal, `restore-sheet --scan`: an older creator sheet of a one-seed wallet whose passphrase is `TREZOR`, typed with a space at its end | the note, and the sheet verifies |
+| ms_restore_sheet_older_holder_sheet_reads_a_passphrase_as_verify_does | §10, E196 | the same with `--holder` and the holder's sheet of that seed | the note, and the packet is read |
 | ms_sit_brought_24 | §8.2 | plan-k.txt, the §9.6 brought 24 | ST-BR-06 `its letter is K`; ST-PP-02; I2 `key K`, fingerprint of that seed |
 | ms_sit_brought_12_yes | §8.2, AW 13 | brought 12, `y` | ST-BR-08 with Q4's text; I2 `key M`; I3 ms1 of 16 bytes |
 | ms_sit_brought_12_no | §8.2, B44 | brought 12, `n` | ST-BR-09; exit 1; no I2; no `refugium-sitting` |

@@ -5595,6 +5595,7 @@ fn run_numbered(
             closed_holder: holder_kinds(x).0,
             loose_holder: holder_kinds(x).1,
             zero_seats: Vec::new(),
+            exact: x.passphrase_has_edge(),
             hot_seat: hot_seat.filter(|_| {
                 seed_set.iter().flat_map(|set| set.seeds.iter()).any(|c| {
                     c.child_of()

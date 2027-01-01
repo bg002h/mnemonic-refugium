@@ -790,6 +790,19 @@ fn hot_from(pass: &str) -> (Vec<String>, Output) {
 /// The parentage form on `hot` with seed A given `pass`, the child's records
 /// derived from seed A with `child_pass`, and the cold card as `--sibling`.
 fn parentage(cold: &[String], hot: &[String], pass: &str, child_pass: &str) -> Output {
+    // `verify` takes no `--passphrase` (errata E91): its prompt asks twice.
+    parentage_typed(cold, hot, &format!("{pass}\n{pass}\n"), &[], child_pass)
+}
+
+/// [`parentage`] with the prompt's two answers as the lines `typed`, and the
+/// flags `extra`.
+fn parentage_typed(
+    cold: &[String],
+    hot: &[String],
+    typed: &str,
+    extra: &[&str],
+    child_pass: &str,
+) -> Output {
     let parent = SeedSpec::with_passphrase(0, c13::TAG, child_pass)
         .seed()
         .expect("seed");
@@ -813,8 +826,46 @@ fn parentage(cold: &[String], hot: &[String], pass: &str, child_pass: &str) -> O
     v.extend(records);
     v.extend(["--hot-parent-passphrase", "yes", "--first-hot-child", "A"].map(str::to_owned));
     v.extend(["--sibling".to_owned(), cold.join(" ")]);
-    // `verify` takes no `--passphrase` (errata E91): its prompt asks twice.
-    c13::run_with_stdin(&v, &format!("{pass}\n{pass}\n"))
+    v.extend(extra.iter().map(|s| (*s).to_owned()));
+    c13::run_with_stdin(&v, typed)
+}
+
+/// Errata E196: the parentage prompt's two entries lose the characters at
+/// their ends before they are compared, unless `--passphrase-exact` is given;
+/// an entry that holds nothing else is refused.
+#[test]
+fn edge_space_parentage_prompt_strips() {
+    let p = "jf8e-edge";
+    let (cold, hot) = hot_from(p);
+    let hot = c13::card_strings(&hot);
+    let note = "mr: the passphrase from the prompt began or ended with spaces, tabs or a byte-order mark; they were removed. If they are part of the passphrase, give --passphrase-exact; it then keeps them on every passphrase of this command.";
+    let plain = parentage(&cold, &hot, p, p);
+    code(&plain, 0);
+    lacks(&plain, "began or ended with");
+    let o = parentage_typed(&cold, &hot, &format!("{p} \n{p}\n"), &[], p);
+    code(&o, 0);
+    assert_eq!(out(&o), out(&plain));
+    assert_eq!(all(&o).matches(note).count(), 1, "{}", all(&o));
+    assert!(!all(&o).contains(p), "the passphrase is echoed");
+    let o = parentage_typed(&cold, &hot, "  \n  \n", &[], p);
+    code(&o, 8);
+    has(
+        &o,
+        "mr: the passphrase from the prompt held only spaces, tabs or a byte-order mark. To use them as the passphrase, give --passphrase-exact; for no passphrase, give `--hot-parent-passphrase no`.",
+    );
+    let o = parentage_typed(
+        &cold,
+        &hot,
+        &format!("{p} \n{p} \n"),
+        &["--passphrase-exact"],
+        p,
+    );
+    code(&o, 1);
+    has(
+        &o,
+        "hot child 24/0 of seed A does not match this card and its record",
+    );
+    lacks(&o, "began or ended with");
 }
 
 #[test]

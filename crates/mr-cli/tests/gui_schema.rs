@@ -268,12 +268,13 @@ fn gs_root_child_excluded() {
 }
 
 /// The snapshot, plus the file it is pinned to: the body and one line feed
-/// are the 21,257 bytes of `design/gui-schema-mr-expected.json` (20,799
+/// are the 21,573 bytes of `design/gui-schema-mr-expected.json` (20,799
 /// before errata E113 added `--accept-disproved-card` to `create` and
 /// `upgrade`, 20,961 before errata E120 added `--passphrase-exact` there,
 /// 21,119 before errata E128 added `--next` to `member`, 21,185 before errata
 /// E153 named `--accept-tie-mismatch`, 21,181 before errata E163 added
-/// `--accept-kept-seed` to `create`).
+/// `--accept-kept-seed` to `create`, 21,257 before errata E196 added
+/// `--passphrase-exact` to `verify`, `member`, `address` and `export`).
 #[test]
 fn gs_output_snapshot() {
     let out = raw();
@@ -287,7 +288,7 @@ fn gs_output_snapshot() {
         &file[..],
         "design/gui-schema-mr-expected.json"
     );
-    assert_eq!(file.len(), 21_257);
+    assert_eq!(file.len(), 21_573);
     insta::assert_snapshot!(out.trim_end_matches('\n'));
 }
 
@@ -388,7 +389,7 @@ fn gs_seed_language_rows() {
     }
 }
 
-/// The 28 public flags of §19 item 8, written out by verb.
+/// The 36 public flags of §19 item 8, written out by verb.
 fn public_flags() -> BTreeSet<(String, String)> {
     let mut s = BTreeSet::new();
     let mut add = |v: &str, fs: &[&str]| {
@@ -425,7 +426,14 @@ fn public_flags() -> BTreeSet<(String, String)> {
             "--hot-cold-seed",
         ],
     );
-    add("verify", &["--seed-language", "--accept-seed-language"]);
+    add(
+        "verify",
+        &[
+            "--seed-language",
+            "--accept-seed-language",
+            "--passphrase-exact",
+        ],
+    );
     for v in ["member", "address", "export"] {
         add(
             v,
@@ -433,6 +441,7 @@ fn public_flags() -> BTreeSet<(String, String)> {
                 "--seed-language",
                 "--accept-seed-language",
                 "--accept-unconfirmed-seeds",
+                "--passphrase-exact",
             ],
         );
     }
@@ -460,7 +469,7 @@ fn looks_secret(name: &str, help: &str) -> bool {
 
 #[test]
 fn gs_secret_word_guard() {
-    assert_eq!(public_flags().len(), 32);
+    assert_eq!(public_flags().len(), 36);
     let d = doc();
     let root = mr_cli::Cli::command();
     let mut emitted_all = BTreeSet::new();

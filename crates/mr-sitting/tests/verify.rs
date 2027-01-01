@@ -301,6 +301,58 @@ fn ms_verify_root_mismatch() {
     assert!(!v.out.contains("verify code"), "{v:?}");
 }
 
+/// Errata E196: T1, the note on a passphrase whose ends were removed.
+const EDGE_NOTE: &str = "mr-sitting: the passphrase from the prompt began or ended with spaces, tabs or a byte-order mark; they were removed. If they are part of the passphrase, give --passphrase-exact; it then keeps them on every passphrase of this command.";
+/// T2, the refusal of one that holds nothing else.
+const EDGE_ONLY: &str = "mr-sitting: the passphrase from the prompt held only spaces, tabs or a byte-order mark. To use them as the passphrase, give --passphrase-exact; for no passphrase, answer with an empty line.";
+
+#[test]
+fn ms_verify_passphrase_edge() {
+    let s = root_session("r", "bb");
+    assert_eq!(s.run.code, 0, "{:?}", s.run);
+    let plan = common::fixture("plan-root.txt");
+    let go = |sel: &[&str], root: &str, grown: &str| {
+        let stdin = script(&[root_words(), "", root, grown]);
+        verify(&s.rt.0, &plan, &s.hb, sel, &stdin)
+    };
+    let noted = |v: &Run| v.err_lines().iter().filter(|l| *l == EDGE_NOTE).count();
+    let clean = go(&[], "r", "bb");
+    assert_eq!((clean.code, noted(&clean)), (0, 0), "{clean:?}");
+    // Removed and said, once for each question; the result is the clean run's.
+    let v = go(&[], " r\t", "\u{feff}bb ");
+    assert_eq!((v.code, noted(&v)), (0, 2), "{v:?}");
+    assert_eq!(v.out, clean.out, "{v:?}");
+    // Kept under the flag: other seeds, and no note.
+    let v = go(&["--passphrase-exact"], " r", "bb");
+    assert_eq!((v.code, noted(&v)), (1, 0), "{v:?}");
+    let v = go(&["--passphrase-exact"], "r", "bb ");
+    assert_eq!((v.code, noted(&v)), (1, 0), "{v:?}");
+    let v = go(&["--passphrase-exact"], "r", "bb");
+    assert_eq!((v.code, v.out.as_str()), (0, clean.out.as_str()), "{v:?}");
+    // An empty answer is an empty passphrase, as before.
+    let v = go(&[], "", "bb");
+    assert_eq!((v.code, noted(&v)), (1, 0), "{v:?}");
+    assert!(!v.err.contains("held only"), "{v:?}");
+    // Nothing but spaces: refused at the root's question and at a grown
+    // seed's own.
+    for (root, grown) in [("  ", "bb"), ("r", "\t")] {
+        let v = go(&[], root, grown);
+        assert_eq!(v.code, 8, "{v:?}");
+        assert!(v.out.is_empty(), "{v:?}");
+        assert!(v.err_lines().iter().any(|l| l == EDGE_ONLY), "{v:?}");
+    }
+    // A key's question.
+    let c = c_session();
+    let key = |p: &str| {
+        let stdin = script(&[&common::c_words(), "", p]);
+        verify(&c.rt.0, &plan_c(), &c.hb, &[], &stdin)
+    };
+    let v = key("   ");
+    assert_eq!(v.code, 8, "{v:?}");
+    assert!(v.out.is_empty(), "{v:?}");
+    assert!(v.err_lines().iter().any(|l| l == EDGE_ONLY), "{v:?}");
+}
+
 #[test]
 fn ms_verify_selector_disagrees() {
     let (s, _) = full_session(&plan_text("plan-full.txt"));

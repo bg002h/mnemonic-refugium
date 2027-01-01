@@ -1,7 +1,9 @@
 //! Kits plan A, row T-15: `kit-seed`'s exit codes, on the built binary (signet, published test
 //! seeds, the fake picotool).
 use crate::common::{self, Lock, Opts, Pty, RuntimeDir};
+use mr_codec::Network;
 use mr_codec::corpus_m10a::test_entropy;
+use mr_codec::seeds::{Seed, SeedLanguage};
 use mr_codec::sitting::kit_files as kf;
 use std::path::{Path, PathBuf};
 
@@ -358,4 +360,81 @@ fn ms_kit_seed_wrong_plate_is_seen() {
     shows(&mut p, "Do not throw the plate away.");
     p.send("stop\r");
     assert_eq!(p.finish(), 130, "{:?}", p.term().used());
+}
+
+/// Errata E196 on a terminal, the built binary: the note stands on the screen beside the next
+/// text; `--passphrase-exact` keeps the spaces; only spaces end the run, exit 8. Both verbs'
+/// help names the flag.
+#[test]
+fn ms_kit_seed_passphrase_edge_terminal() {
+    let t = T::new();
+    // Bob's seed now takes a passphrase.
+    let e = test_entropy(5, "m13a", 32);
+    let seed = Seed::from_entropy(SeedLanguage::English, &e, "open sesame").expect("a seed");
+    let at = "m/270028'/1'/2'";
+    let key = format!(
+        "key @2 {} {at} {}",
+        seed.master_fingerprint(),
+        seed.xpub_at(&at.parse().expect("a path"), Network::Signet)
+            .expect("an xpub")
+    );
+    let line = REQUEST
+        .lines()
+        .find(|l| l.starts_with("key @2 "))
+        .expect("bob's key line");
+    std::fs::write(t.request(), REQUEST.replace(line, &key)).expect("write");
+    let ms1 = mr_codec::root::entropy_plate_string(&e).expect("ms1");
+    let to_the_question = |p: &mut Pty| {
+        shows(p, "Whose kit?");
+        p.send("bob\r");
+        shows(p, "How do you want the second copy");
+        p.send("have\r");
+        shows(p, "out of your backup box");
+        p.send(&format!("{ms1}\r\r"));
+        shows(p, "Type the passphrase bob uses with this seed");
+    };
+    let mut p = t.pty(true, &[]);
+    to_the_question(&mut p);
+    p.send(" open sesame \r");
+    shows(&mut p, "Type away when it is done");
+    shows(
+        &mut p,
+        "mr-sitting: the passphrase from the prompt began or ended with spaces, tabs or a byte-order mark; they were removed.",
+    );
+    p.send("stop\r");
+    assert_eq!(p.finish(), 130, "{:?}", p.term().used());
+    let (req, chk) = (t.request(), t.check());
+    let mut args = t.args(&req, &chk).to_vec();
+    args.push("--passphrase-exact");
+    let mut p = Pty::start(&common::sitting_bin(), &args, &t.opts(true));
+    to_the_question(&mut p);
+    p.send(" open sesame \r");
+    shows(&mut p, "That passphrase does not match.");
+    p.send("\r");
+    shows(&mut p, "Do not throw the plate away.");
+    p.send("stop\r");
+    assert_eq!(p.finish(), 130, "{:?}", p.term().used());
+    let mut p = t.pty(true, &[]);
+    to_the_question(&mut p);
+    p.send("   \r");
+    assert_eq!(p.finish(), 8, "{:?}", p.term().used());
+    shows(
+        &mut p,
+        "mr-sitting: the passphrase from the prompt held only spaces, tabs or a byte-order mark. To use them as the passphrase, give --passphrase-exact; for no passphrase, answer with an empty line.",
+    );
+    for verb in ["kit-seed", "verify"] {
+        let r = common::run(
+            &common::sitting_bin(),
+            &[verb, "--help"],
+            "",
+            &t.opts(false),
+        );
+        let help = common::unbroken(&r.out);
+        for s in [
+            "--passphrase-exact",
+            "Take every passphrase of this command exactly as given, a space or tab at its start or end included (without this, those characters are removed, with a note)",
+        ] {
+            assert!(help.contains(s), "{s:?} in {help}");
+        }
+    }
 }
