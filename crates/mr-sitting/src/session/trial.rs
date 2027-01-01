@@ -361,7 +361,7 @@ fn wallet_keys(records: &[String], h: &HandBack) -> Vec<String> {
 /// Each seat's name before any seed is made.
 fn seat_names(p: &Plan, o: &Offline) -> BTreeMap<u8, String> {
     let mut out = BTreeMap::new();
-    // A person who brings more than one seed brings each in another role.
+    // Two brought seeds of one person and role are told apart by their number in the plan.
     let brings_more = |person: &str| {
         p.keys
             .iter()
@@ -369,7 +369,7 @@ fn seat_names(p: &Plan, o: &Offline) -> BTreeMap<u8, String> {
             .count()
             > 1
     };
-    for k in &p.keys {
+    for (ix, k) in p.keys.iter().enumerate() {
         let person = o.name(&k.person);
         for s in &k.seats {
             if let Ok(i) = u8::try_from(s.seat) {
@@ -377,6 +377,13 @@ fn seat_names(p: &Plan, o: &Offline) -> BTreeMap<u8, String> {
                     i,
                     match k.letter {
                         Some(l) => format!("seed {l} ({person})"),
+                        None if p.seed_number(ix).is_some() => {
+                            format!(
+                                "brought seed{} ({person}, {})",
+                                crate::sit::seed_suffix(p, ix),
+                                k.role
+                            )
+                        }
                         None if brings_more(person) => {
                             format!("the seed {person} brings as {}", k.role)
                         }
@@ -572,6 +579,22 @@ mod tests {
             [
                 format!("the seed {a} brings as {r}"),
                 format!("the seed {a} brings as {t}")
+            ]
+        );
+    }
+
+    /// Two brought seeds of one person and role are told apart too.
+    #[test]
+    fn ms_trial_names_two_brought_seeds_of_one_role() {
+        let (p, _) = plan("plan-two-brought.txt");
+        let (_dir, o) = approval(&p, RELAY);
+        let names: Vec<String> = seat_names(&p, &o).into_values().collect();
+        assert_eq!(
+            names,
+            [
+                "brought seed 1 (CREATOR, creator)",
+                "brought seed 2 (CREATOR, creator)",
+                "the seed CREATOR brings as creator",
             ]
         );
     }

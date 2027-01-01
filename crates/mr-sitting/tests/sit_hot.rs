@@ -547,3 +547,19 @@ fn ms_sit_hot_brought_parent_passphrase() {
     let fp = c.master_fingerprint().to_string();
     assert!(hot.keys.iter().all(|k| k.starts_with(&format!("[{fp}/"))));
 }
+
+/// A drawn key of the same person and role comes first in the plan: the brought one is the parent.
+#[test]
+fn ms_sit_hot_brought_beside_a_drawn_key() {
+    let plan = plan_text("plan-hotq.txt").replacen(
+        "key ?",
+        "key C\nperson dave\nrole cosigner\nmake draws\nseat @0 m/270028h/1h/0h\n\nkey ?",
+        1,
+    );
+    let c5 = c5();
+    let s = hotq_ap(&plan, "", "n", &[c5.as_str()]);
+    let r = &s.run;
+    assert_eq!(r.code, 0, "{r:?}");
+    let hot = hand_back(&s).hot.expect("a hot block");
+    assert_eq!((hot.letter, hot.index), ('B', 5));
+}

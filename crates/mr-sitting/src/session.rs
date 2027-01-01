@@ -3937,6 +3937,25 @@ impl Session<'_, '_> {
         self.say(&format!(
             "its letter is {letter} (read from its words): it is seed {letter} from now on"
         ));
+        // The same words again: nothing is wrong with the seed, so no advice to replace it.
+        if let Some(j) = (0..self.brought.len()).find(|j| {
+            *j != ix
+                && self.brought[*j]
+                    .as_ref()
+                    .is_some_and(|b| b.entropy == entropy)
+        }) {
+            let name = |i: usize| {
+                crate::sit::brought_name(plan, i, self.person_name(&plan.keys[i].person))
+            };
+            let text = format!(
+                "mr-sitting: these are the words already typed for {}: {} must be a different seed. The session ends here. Keep both seeds as they are, start a new sitting, and type each seed's own words at its prompt",
+                name(j),
+                name(ix)
+            );
+            self.ui.say_final(&text);
+            self.ended = Some(mr_cli::exit_codes::INVALID);
+            return Err(Stop);
+        }
         let other = plan
             .keys
             .iter()
@@ -4045,8 +4064,16 @@ impl Session<'_, '_> {
                     .expect("a brought seed");
                 let fp = seed.master_fingerprint().to_string();
                 let shown = self.person_name(&person).to_owned();
+                // Nothing in the plan tells two brought seeds of one person and role apart (§8.2).
+                let place = match self.inp.plan.seed_number(key_ix) {
+                    Some(_) => format!(
+                        "It is used as {}: mr-sitting cannot tell if it was exchanged with another seed of this person. ",
+                        crate::sit::brought_name(self.inp.plan, key_ix, &shown)
+                    ),
+                    None => String::new(),
+                };
                 let q = format!(
-                    "Seed {letter} with the passphrase just typed has fingerprint {fp}. If {shown}'s existing wallet or signer shows a fingerprint for this seed and passphrase, it must be this one. Is this the right seed? (y = yes, n = type the seed and its passphrase again)"
+                    "Seed {letter} with the passphrase just typed has fingerprint {fp}. If {shown}'s existing wallet or signer shows a fingerprint for this seed and passphrase, it must be this one. {place}Is this the right seed? (y = yes, n = type the seed and its passphrase again)"
                 );
                 let blabel = format!("brought {person}");
                 self.hint(crate::practice_ui::Hint::Fp { label: &blabel });
