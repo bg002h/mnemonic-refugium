@@ -350,6 +350,8 @@ struct Box1 {
     write: fn(&mut File, &[u8]) -> std::io::Result<()>,
     program: PathBuf,
     runtime: Option<Result<PathBuf, String>>,
+    /// `--passphrase-exact`.
+    exact: bool,
 }
 impl Box1 {
     fn new() -> Box1 {
@@ -362,6 +364,7 @@ impl Box1 {
             write,
             program: fake_script(),
             runtime: None,
+            exact: false,
         }
     }
     fn p(&self, s: &str) -> PathBuf {
@@ -407,7 +410,7 @@ impl Box1 {
     fn run_ui(&self, r: &Request, mut ui: Ui1) -> (u8, Ui1) {
         crate::wipe::clear_stop_for_test();
         crate::valve::clear_stopping_for_test();
-        let code = run(r, &self.check(), &mut ui, &self.env());
+        let code = run(r, &self.check(), self.exact, &mut ui, &self.env());
         assert!(
             !self.p("rt/refugium-sitting").exists(),
             "the RAM folder is left"
@@ -853,6 +856,79 @@ fn ms_kit_seed_from_root() {
     assert!(b.check_text().unwrap().contains("\npassphrase typed\n"));
 }
 
+/// Errata E196: T1 less the program's name, and T2.
+const EDGE_NOTE: &str = ": the passphrase from the prompt began or ended with spaces, tabs or a byte-order mark; they were removed. If they are part of the passphrase, give --passphrase-exact; it then keeps them on every passphrase of this command.";
+const EDGE_ONLY: &str = "mr-sitting: the passphrase from the prompt held only spaces, tabs or a byte-order mark. To use them as the passphrase, give --passphrase-exact; for no passphrase, answer with an empty line.";
+
+#[test]
+fn ms_kit_seed_passphrase_edge() {
+    let e = bob();
+    let own = req_of(&[block('F', "bob", 2, &e, "open sesame")]);
+    let r = root();
+    let child = grown(&r, "rootpw", 'F');
+    let grown_req = req_of(&[block('F', "bob", 2, &child, "")]);
+    // `typed` is the plate read, `copy` the second copy typed back.
+    let go = |req: &Request, typed: &[u8], copy: &[u8], exact: bool, hidden: &[&str]| {
+        let mut b = Box1::new();
+        b.exact = exact;
+        let mut a = lines(&["1", "have"]);
+        a.extend([l(&ms1(typed)), l("")]);
+        a.extend(lines(hidden));
+        a.push(l("away"));
+        a.extend([l(&ms1(copy)), l("")]);
+        a.push(l("{code}"));
+        let (code, ui) = b.run(req, &a);
+        (b, code, ui)
+    };
+    let noted = |ui: &Ui1| ui.said.iter().filter(|s| s.ends_with(EDGE_NOTE)).count();
+    // Removed and said: the seed's own passphrase (KS-11).
+    let (b, code, ui) = go(&own, &e, &e, false, &[" open sesame\t"]);
+    assert_eq!(
+        (code, noted(&ui), ui.count("KS-12")),
+        (0, 1, 0),
+        "{:#?}",
+        ui.said
+    );
+    assert!(b.check_text().unwrap().contains("\npassphrase typed\n"));
+    sweep(&b, &ui, &["open sesame".into()], &[]);
+    // Once for each question (KS-11, then KS-12).
+    let (_, code, ui) = go(&own, &e, &e, false, &["wrong one ", "open sesame\u{a0}"]);
+    assert_eq!((code, noted(&ui), ui.count("KS-12")), (0, 2, 1));
+    // Kept under the flag.
+    let (_, code, ui) = go(&own, &e, &e, true, &["open sesame ", "open sesame"]);
+    assert_eq!((code, noted(&ui), ui.count("KS-12")), (0, 0, 1));
+    // An empty answer gives up, as before.
+    let (b, _, ui) = go(&own, &e, &e, false, &[""]);
+    assert!(ui.has("KS-13") && noted(&ui) == 0 && b.check_text().is_none());
+    // The root's passphrase (KS-10), and its retry.
+    let (_, code, ui) = go(&grown_req, &r, &child, false, &[" rootpw "]);
+    assert_eq!((code, noted(&ui)), (0, 1), "{:#?}", ui.said);
+    let retry = ["wrong", "", "\trootpw"];
+    let (_, code, ui) = go(&grown_req, &r, &child, false, &retry);
+    assert_eq!((code, noted(&ui)), (0, 1), "{:#?}", ui.said);
+    // Nothing but spaces: refused at each of the four questions, exit 8.
+    let refusals: [(&Request, &[u8], &[&str]); 4] = [
+        (&own, &e, &["  "]),
+        (&own, &e, &["wrong one", "\t"]),
+        (&grown_req, &r, &["\u{feff} "]),
+        (&grown_req, &r, &["wrong", "", "   "]),
+    ];
+    for (req, typed, hidden) in refusals {
+        let (b, code, ui) = go(req, typed, &e, false, hidden);
+        assert_eq!(code, 8, "{hidden:?}: {:#?}", ui.said);
+        assert_eq!(
+            ui.finals.first().map(String::as_str),
+            Some(EDGE_ONLY),
+            "{:#?}",
+            ui.finals
+        );
+        assert!(ui.finals.iter().any(|s| id_of(s) == Some("KS-34")));
+        assert!(ui.finals.iter().any(|s| id_of(s) == Some("KS-45")));
+        assert!(b.check_text().is_none());
+        assert!(!ui.has("KS-13") && noted(&ui) == 0);
+    }
+}
+
 #[test]
 fn ms_kit_seed_passphrase() {
     let e = bob();
@@ -1184,7 +1260,7 @@ fn ms_kit_seed_paper_and_have() {
     std::fs::write(b.p("rt/refugium-sitting"), "a file").unwrap();
     let mut ui = Ui1::new(&lines(&["1", "steel"]));
     crate::wipe::clear_stop_for_test();
-    run(&req, &b.check(), &mut ui, &b.env());
+    run(&req, &b.check(), false, &mut ui, &b.env());
     let os = std::io::Error::from_raw_os_error(libc::EEXIST);
     assert_eq!(
         ui.text("KS-05"),
@@ -1810,6 +1886,8 @@ fn retry_root_password_without_reentering_plate() {
         done: None,
         asked: false,
         no_marker_said: false,
+        exact: false,
+        refused: None,
     };
     let Ok(Some((actual, kf::From::Root, kf::Passphrase::None))) =
         run.judge(Zeroizing::new(entropy))
@@ -1853,6 +1931,8 @@ fn dr_root_without_letters_is_tried() {
         done: None,
         asked: false,
         no_marker_said: false,
+        exact: false,
+        refused: None,
     };
     let got = run.judge(Zeroizing::new(entropy));
     assert!(

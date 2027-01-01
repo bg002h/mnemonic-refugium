@@ -192,9 +192,25 @@ pub fn as_read(
     pass: Zeroizing<String>,
     said: &mut bool,
 ) -> Result<Zeroizing<String>, Failure> {
+    let (pass, note) = read_with_note(source, remedy, pass, said)?;
+    if let Some(note) = note {
+        Sink::stderr().line(format_args!("{note}"));
+    }
+    Ok(pass)
+}
+
+/// [`as_read`] for a caller that says the note itself (`mr-sitting`, whose
+/// screen is not stderr): the passphrase, and the note when this entry earned
+/// it.
+pub fn read_with_note(
+    source: &str,
+    remedy: &str,
+    pass: Zeroizing<String>,
+    said: &mut bool,
+) -> Result<(Zeroizing<String>, Option<String>), Failure> {
     let (line, kept) = mr_codec::seeds::passphrase_ends(&pass);
     if kept.len() == line.len() {
-        return Ok(pass);
+        return Ok((pass, None));
     }
     if kept.is_empty() {
         return Err(Failure::refused(mr_codec::app::root::passphrase_only_line(
@@ -202,18 +218,18 @@ pub fn as_read(
             Some(remedy),
         )));
     }
-    if !*said {
+    let note = (!*said).then(|| {
         *said = true;
-        Sink::stderr().line(format_args!(
+        format!(
             "{}: the passphrase from {source} began or ended with spaces, tabs or a byte-order mark; they were removed. If they are part of the passphrase, give --passphrase-exact; it then keeps them on every passphrase of this command.",
             crate::out::program()
-        ));
-    }
+        )
+    });
     let ends = &pass[line.len()..];
     let mut out = Zeroizing::new(String::with_capacity(kept.len() + ends.len()));
     out.push_str(kept);
     out.push_str(ends);
-    Ok(out)
+    Ok((out, note))
 }
 
 /// One line of stdin, up to and including the first LF or to the end of input.

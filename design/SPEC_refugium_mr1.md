@@ -41211,8 +41211,8 @@ it reads a secret and is not reviewed: a flag whose long name holds
 `seed`, `pass`, `root` or `secret`, or whose clap help or long help holds
 `stdin`, `prompt` or `passphrase` (any case), must be in
 `SECRET_FILE_FLAGS` or in the test's list of public flags, exactly these
-31 and, from E196, `--passphrase-exact` on `verify`, `member`, `address`
-and `export` (35 in all): `create` `--root-record`, `--root-label-set-id`, `--root-first-card`,
+32 and, from E196, `--passphrase-exact` on `verify`, `member`, `address`
+and `export` (36 in all): `create` `--root-record`, `--root-label-set-id`, `--root-first-card`,
 `--root-letters`, `--same-seed`, `--accept-kept-seed` (errata E163),
 `--seed-language`, `--accept-seed-language`, `--hot-parent-passphrase`,
 `--hot-parent-fp`, `--hot-cold-seed`, `--passphrase-exact`; `upgrade`
@@ -41221,7 +41221,7 @@ and `export` (35 in all): `create` `--root-record`, `--root-label-set-id`, `--ro
 `--passphrase-exact`; `verify` `--seed-language`, `--accept-seed-language`;
 `member`, `address` and `export` each `--seed-language`,
 `--accept-seed-language`, `--accept-unconfirmed-seeds`;
-`lost-or-stolen` `--root-letters`. A listed flag the schema does not emit
+`lost-or-stolen` `--root-letters`, `--held`. A listed flag the schema does not emit
 fails it too.
 
 **9. The manual.** A hidden verb is in no `Commands:` list, so the

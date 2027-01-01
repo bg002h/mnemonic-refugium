@@ -129,12 +129,15 @@ fn ms_closing_pair_is_transfer_destination() {
 }
 
 /// W1b R2: a session whose heap outgrows the lock limit after the lock
-/// (5.2 MB: the trial of the approval has grown the heap before it) finishes, in best-effort mode: memory is unlocked, ST-HARD-06
+/// (5.3 MB: the trial of the approval has grown the heap before it) finishes, in best-effort mode: memory is unlocked, ST-HARD-06
 /// (`no longer locked in RAM`) shows on one run of screens, the check passes, exit 0.
+/// The row sees the unlock only inside a narrow window of limits, which a change to the binary moves. Measured in steps of
+/// 100,000: it passes from 5,200,000 to 5,400,000 with the passphrase edge rules (E196) in, and from 5,000,000 to 5,300,000
+/// without them (22727ee). 5,300,000 is in both.
 #[test]
 fn ms_w1b_valve_unlocks() {
     // SAFETY: nextest runs this test alone in its process.
-    unsafe { std::env::set_var("W1B_MEMLOCK", "5200000") };
+    unsafe { std::env::set_var("W1B_MEMLOCK", "5300000") };
     let (_rt, _seam, mut p) = full_tty(&["--best-effort-memory"]);
     assert!(p.wait_tui_or_end(), "the TUI did not start");
     let bodies = common::drive::drive(&mut p, &full_drive().bounded(300));

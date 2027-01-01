@@ -389,7 +389,7 @@ fn gs_seed_language_rows() {
     }
 }
 
-/// The 34 public flags of §19 item 8, written out by verb.
+/// The 36 public flags of §19 item 8, written out by verb.
 fn public_flags() -> BTreeSet<(String, String)> {
     let mut s = BTreeSet::new();
     let mut add = |v: &str, fs: &[&str]| {

@@ -206,6 +206,9 @@ mod cli {
             /// The check file to write; it must not exist
             #[arg(long, value_name = "NEW_FILE")]
             check: PathBuf,
+            /// Take every passphrase of this command exactly as given, a space or tab at its start or end included (without this, those characters are removed, with a note)
+            #[arg(long)]
+            passphrase_exact: bool,
             /// Go on even if mr-sitting's memory cannot be locked in RAM
             #[arg(long)]
             best_effort_memory: bool,
@@ -286,6 +289,9 @@ mod cli {
         /// Check the phone wallet seed.
         #[arg(long, group = "selector")]
         pub hot: bool,
+        /// Take every passphrase of this command exactly as given, a space or tab at its start or end included (without this, those characters are removed, with a note)
+        #[arg(long)]
+        pub passphrase_exact: bool,
         /// Go on even if mr-sitting's memory cannot be locked in RAM: this computer can then write the seeds in its memory to its disk (swap).
         #[arg(long)]
         pub best_effort_memory: bool,
@@ -629,8 +635,9 @@ fn run_main() -> u8 {
         cli::Command::KitSeed {
             request,
             check,
+            passphrase_exact,
             best_effort_memory: _,
-        } => return kit_seed::command(&request, &check),
+        } => return kit_seed::command(&request, &check, passphrase_exact),
     };
     // §3.3 steps 5 and 6: the network test, then the logging terminal. The
     // signal set is installed first and a signal is the stop (E-SIT-70): the

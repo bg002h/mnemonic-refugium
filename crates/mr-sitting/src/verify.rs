@@ -4,6 +4,7 @@
 
 use crate::net::Ui;
 use mr_codec::Network;
+use mr_codec::app::root::EMPTY_LINE;
 use mr_codec::seeds::{Seed, SeedLanguage};
 use mr_codec::sitting::handback::{HandBack, Record};
 use mr_codec::sitting::plan::{Make, Plan};
@@ -177,14 +178,32 @@ fn gate(ui: &mut dyn Ui) -> Option<()> {
 /// The comparison's passphrase questions and result.
 struct Ask<'a> {
     ui: &'a mut dyn Ui,
+    /// `--passphrase-exact`.
+    exact: bool,
+    /// The last answer earned the note on removed spaces.
+    noted: bool,
 }
 
 impl Ask<'_> {
-    /// ST-PL-15 / ST-PL-16 text answered; `None` at the end of input.
-    fn pass(&mut self, text: &str) -> Option<Zeroizing<String>> {
-        gate(self.ui)?;
+    /// ST-PL-15 / ST-PL-16 text answered, as a reading verb takes it (errata
+    /// E196); the stop at the end of input.
+    fn pass(&mut self, text: &str) -> Result<Zeroizing<String>, Stop> {
+        let stopped = || Stop(ST_V_09.into(), crate::wipe::stop_code());
+        gate(self.ui).ok_or_else(stopped)?;
         self.ui.say(text);
-        self.ui.ask_hidden()
+        let pass = self.ui.ask_hidden().ok_or_else(stopped)?;
+        self.noted = false;
+        if self.exact {
+            return Ok(pass);
+        }
+        let (pass, note) =
+            mr_cli::passphrase::read_with_note("the prompt", EMPTY_LINE, pass, &mut false)
+                .map_err(|f| Stop(format!("mr-sitting: {}", f.message), f.code))?;
+        if let Some(note) = note {
+            self.ui.say(&note);
+            self.noted = true;
+        }
+        Ok(pass)
     }
 }
 
@@ -350,6 +369,7 @@ pub fn run(
     p: &Plan,
     h: &HandBack,
     sel: Option<Selector>,
+    exact: bool,
     ui: &mut dyn Ui,
 ) -> Result<(u8, String), Stop> {
     let network: Network = p.network.parse().expect("the plan's network is valid");
@@ -398,7 +418,11 @@ pub fn run(
         }
         None => cands[0].clone(),
     };
-    let mut ask = Ask { ui };
+    let mut ask = Ask {
+        ui,
+        exact,
+        noted: false,
+    };
     let stopped = || Stop(ST_V_09.into(), crate::wipe::stop_code());
     let (matched, title, id, fp_field) = match &block {
         Block::Key(l) => {
@@ -420,8 +444,7 @@ pub fn run(
                 ask.pass(&format!(
                     "{name}: its passphrase, as {} types it to sign (empty for none; not shown):",
                     key.person
-                ))
-                .ok_or_else(stopped)?
+                ))?
             } else {
                 Zeroizing::new(String::new())
             };
@@ -441,12 +464,10 @@ pub fn run(
                 .expect("a candidate");
             let proot = p.roots.iter().find(|r| r.number == *n).expect("plan root");
             let rname = format!("Root {n} ({}, {})", proot.person, proot.role);
-            let rpass = ask
-                .pass(&format!(
-                    "{rname}: its passphrase, as {} types it to sign (empty for none; not shown):",
-                    proot.person
-                ))
-                .ok_or_else(stopped)?;
+            let rpass = ask.pass(&format!(
+                "{rname}: its passphrase, as {} types it to sign (empty for none; not shown):",
+                proot.person
+            ))?;
             let mut ok = true;
             for c in &root.children {
                 let (ent, index) = regrow(&typed, &rpass, c.letter, network);
@@ -459,8 +480,7 @@ pub fn run(
                         );
                         ask.pass(&format!(
                             "{name}: its own passphrase, if it was given one (empty for none; not shown):"
-                        ))
-                        .ok_or_else(stopped)?
+                        ))?
                     }
                     _ => Zeroizing::new(String::new()),
                 };
@@ -531,7 +551,13 @@ pub fn run(
             (matched, format!("HOT SEED {lc}"), "hot".to_owned(), want_fp)
         }
     };
+    let Ask { ui, noted, .. } = ask;
     if ui.is_tui() {
+        // The result clears the screen: a note on the last answer is read
+        // first (E-SIT-33).
+        if noted {
+            ui.hold().ok_or_else(stopped)?;
+        }
         ui.result_banner(
             matched,
             if matched {
@@ -667,7 +693,7 @@ mod valve_gate_tests {
         crate::valve::fire_for_test(12);
         let (p, h) = fixtures();
         let mut ui = Script(Vec::new(), ["no".to_owned(), "plate".to_owned()].into());
-        let Err(Stop(text, code)) = run(&p, &h, None, &mut ui) else {
+        let Err(Stop(text, code)) = run(&p, &h, None, false, &mut ui) else {
             panic!("a refusal ends verify")
         };
         assert_eq!((text.as_str(), code), (ST_V_09, 130));
@@ -682,7 +708,7 @@ mod valve_gate_tests {
         crate::valve::fire_for_test(12);
         let (p, h) = fixtures();
         let mut ui = Script(Vec::new(), [PHRASE.to_owned()].into());
-        let r = run(&p, &h, None, &mut ui);
+        let r = run(&p, &h, None, false, &mut ui);
         assert!(r.is_err(), "the end of input at the plate stops verify");
         assert_eq!(ui.0, [ST_HARD_13, ST_V_01]);
     }
@@ -715,7 +741,7 @@ mod valve_gate_tests {
 
     /// plan-c-main's hand-back with its key block C, and the two lines of a
     /// plate whose letter is C.
-    fn key_c_fixtures() -> (Plan, HandBack, [String; 2]) {
+    pub(super) fn key_c_fixtures() -> (Plan, HandBack, [String; 2]) {
         let (p, mut h) = fixtures();
         h.keys.push(mr_codec::sitting::handback::Key {
             letter: 'C',
@@ -749,7 +775,7 @@ mod valve_gate_tests {
         crate::hardening::note_network("main");
         let (p, h, [l1, l2]) = key_c_fixtures();
         let mut ui = fire(&[&l1, &l2, "", "no", "the passphrase"], 3);
-        let Err(Stop(text, code)) = run(&p, &h, None, &mut ui) else {
+        let Err(Stop(text, code)) = run(&p, &h, None, false, &mut ui) else {
             panic!("a refusal ends verify")
         };
         assert_eq!((text.as_str(), code), (ST_V_09, 130), "{:?}", ui.said);
@@ -773,7 +799,7 @@ mod valve_gate_tests {
         crate::hardening::note_network("main");
         let (p, h, [l1, l2]) = key_c_fixtures();
         let mut ui = fire(&[&l1, "no", &l2, ""], 1);
-        let Err(Stop(text, code)) = run(&p, &h, None, &mut ui) else {
+        let Err(Stop(text, code)) = run(&p, &h, None, false, &mut ui) else {
             panic!("a refusal ends verify")
         };
         assert_eq!((text.as_str(), code), (ST_V_09, 130), "{:?}", ui.said);
@@ -783,6 +809,77 @@ mod valve_gate_tests {
             [l2.as_str(), ""],
             "the second line was not read"
         );
+    }
+}
+
+/// Errata E196: on the TUI the result clears the screen, so a note on the last
+/// answer is held first. Line mode has no wait.
+#[cfg(test)]
+mod passphrase_edge_tests {
+    use super::valve_gate_tests::key_c_fixtures;
+    use super::*;
+
+    struct Screen {
+        events: Vec<String>,
+        answers: std::collections::VecDeque<String>,
+        tui: bool,
+    }
+
+    impl Ui for Screen {
+        fn say(&mut self, text: &str) {
+            self.events.push(text.to_owned());
+        }
+        fn ask(&mut self) -> Option<String> {
+            self.answers.pop_front()
+        }
+        fn is_tui(&self) -> bool {
+            self.tui
+        }
+        fn hold(&mut self) -> Option<()> {
+            self.events.push("HOLD".into());
+            Some(())
+        }
+        fn result_banner(&mut self, _positive: bool, heading: &str) {
+            self.events.push(format!("BANNER {heading}"));
+        }
+    }
+
+    #[test]
+    fn ms_verify_passphrase_edge_held() {
+        crate::hardening::note_network("main");
+        let (p, h, [l1, l2]) = key_c_fixtures();
+        let go = |tui: bool, pass: &str| {
+            let mut ui = Screen {
+                events: Vec::new(),
+                answers: [l1.as_str(), l2.as_str(), "", pass]
+                    .iter()
+                    .map(|a| (*a).to_owned())
+                    .collect(),
+                tui,
+            };
+            let r = run(&p, &h, None, false, &mut ui);
+            (r, ui.events)
+        };
+        let noted = |e: &str| e.contains(": the passphrase from the prompt began or ended");
+        let (r, ev) = go(true, " x ");
+        assert!(matches!(r, Err(Stop(_, 1))), "{ev:#?}");
+        assert!(noted(&ev[2]), "{ev:#?}");
+        assert_eq!(ev[3], "HOLD", "{ev:#?}");
+        assert!(ev[4].starts_with("BANNER "), "{ev:#?}");
+        // No note: the result follows the answer.
+        let (r, ev) = go(true, "x");
+        assert!(matches!(r, Err(Stop(_, 1))), "{ev:#?}");
+        assert!(ev[2].starts_with("BANNER "), "{ev:#?}");
+        let (r, ev) = go(false, " x ");
+        assert!(matches!(r, Err(Stop(_, 1))), "{ev:#?}");
+        assert!(noted(&ev[2]), "{ev:#?}");
+        assert!(!ev.iter().any(|e| e == "HOLD"), "{ev:#?}");
+        // Refused: no result, on either.
+        for tui in [true, false] {
+            let (r, ev) = go(tui, "  ");
+            assert!(matches!(r, Err(Stop(_, 8))), "{ev:#?}");
+            assert!(!ev.iter().any(|e| e.starts_with("BANNER ")), "{ev:#?}");
+        }
     }
 }
 
