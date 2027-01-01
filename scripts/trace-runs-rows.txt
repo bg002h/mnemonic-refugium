@@ -1210,3 +1210,7 @@
 ["e165_the_heirs_own_seat_was_the_one_replaced", "printed"]
 ["e165_an_open_heirs_own_seat_was_the_one_replaced", "printed"]
 ["e165_the_heirs_own_seat_replaced_with_two_older_cards", "printed"]
+["pp_rv_exact_printed_commands_open_the_wallet", "printed"]
+["pp_rv_checklist_exact_step", "printed"]
+["edge_space_checklist_parentage_step_runs", "printed"]
+["edge_space_verify_passphrase_refusal_runs", "printed"]

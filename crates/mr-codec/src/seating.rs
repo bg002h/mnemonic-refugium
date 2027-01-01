@@ -1990,11 +1990,14 @@ pub fn seat_checks_in(
 /// --for-spend`'s and `export`'s wording of the harm. `with_passphrase` holds
 /// the input positions of the seeds item 1 gave a passphrase, in ascending
 /// order: the `mr verify` command carries `--passphrase-stdin <n>` for each
-/// and its gloss names them (spec §18 item 7 (i)).
+/// and its gloss names them (spec §18 item 7 (i)). `exact`: the passphrase of
+/// one of them begins or ends with a space, a tab or a byte-order mark, so
+/// the command carries `--passphrase-exact` too (errata E196).
 pub fn unconfirmed_seeds_warning(
     spend: bool,
     network: Network,
     with_passphrase: &[usize],
+    exact: bool,
 ) -> String {
     let harm = if spend {
         "a wrong seed or passphrase gives descriptors that find nothing"
@@ -2004,6 +2007,9 @@ pub fn unconfirmed_seeds_warning(
     let mut flags = String::new();
     for n in with_passphrase {
         flags.push_str(&format!(" --passphrase-stdin {n}"));
+    }
+    if exact {
+        flags.push_str(" --passphrase-exact");
     }
     let gloss = if with_passphrase.is_empty() {
         String::new()
@@ -5192,6 +5198,7 @@ impl<'c, 'i> Seater<'c, 'i> {
                     spend,
                     self.card.network,
                     &self.passphrase_positions(),
+                    self.seeds.iter().any(|s| s.passphrase_has_edge()),
                 ));
             }
         }

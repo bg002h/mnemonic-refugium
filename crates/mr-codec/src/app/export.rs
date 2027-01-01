@@ -60,17 +60,29 @@ fn given_clause(given: bool) -> &'static str {
     }
 }
 
-/// The input positions of the given seeds that were given a passphrase, in
-/// ascending order (spec section 18 item 7 (i)).
-fn passphrase_positions(seeds: Option<&SeedSet>) -> Vec<usize> {
-    let mut v: Vec<usize> = seeds
-        .into_iter()
-        .flat_map(|s| s.seeds.iter())
-        .filter(|s| s.has_passphrase())
-        .map(Seed::position)
-        .collect();
-    v.sort_unstable();
-    v
+/// The input positions of the given seeds that were given a passphrase
+/// (spec section 18 item 7 (i)), and of those whose passphrase begins or ends
+/// with a space, a tab or a byte-order mark (errata E196); both ascending.
+struct GivenPassphrases {
+    given: Vec<usize>,
+    edge: Vec<usize>,
+}
+
+fn passphrase_positions(seeds: Option<&SeedSet>) -> GivenPassphrases {
+    let positions = |wanted: fn(&Seed) -> bool| {
+        let mut v: Vec<usize> = seeds
+            .into_iter()
+            .flat_map(|s| s.seeds.iter())
+            .filter(|s| wanted(s))
+            .map(Seed::position)
+            .collect();
+        v.sort_unstable();
+        v
+    };
+    GivenPassphrases {
+        given: positions(Seed::has_passphrase),
+        edge: positions(Seed::passphrase_has_edge),
+    }
 }
 
 /// Whether any shape of `card` has an epoch axis (spec §3 *Shapes*: each
@@ -976,7 +988,7 @@ pub fn run(
                         command.len(),
                         child,
                         !bound.is_empty(),
-                        &passphrase_names(&used, &pp_positions, seed_total),
+                        &passphrase_names(&used, &pp_positions.given, seed_total),
                     ));
                     spend.push(command);
                 }
@@ -2263,7 +2275,7 @@ fn seatings(
     declared: &[Declared],
     shapes: usize,
     accept_unconfirmed: bool,
-    with_passphrase: &[usize],
+    with_passphrase: &GivenPassphrases,
     next: &str,
     r: &mut Report,
 ) -> Result<Vec<Choice>, Failure> {
@@ -2329,7 +2341,8 @@ fn seatings(
         r.warn(mr_codec::seating::unconfirmed_seeds_warning(
             true,
             sc.network,
-            with_passphrase,
+            &with_passphrase.given,
+            !with_passphrase.edge.is_empty(),
         ));
     }
     r.lines(seating.confirmation_report().into_iter().map(|l| {
@@ -2732,10 +2745,19 @@ fn stem_inputs(e: &Enumerated, seed_seats: &[SeedSeat]) -> (Vec<usize>, Vec<(usi
 /// ascending input positions) that item 1 gave a passphrase (`with`), `<m>`
 /// the seed's position among the seeds the line types, ascending (spec
 /// section 18 item 7 (i)): never `--passphrase-file`, a path or a value.
-fn passphrase_flags(seeds: &[usize], with: &[usize]) -> String {
+/// Then ` --passphrase-exact`, once, where one of those passphrases begins or
+/// ends with a space, a tab or a byte-order mark (errata E196).
+fn passphrase_flags(seeds: &[usize], with: &GivenPassphrases) -> String {
     let mut out = String::new();
-    for (m, _) in seeds.iter().enumerate().filter(|(_, n)| with.contains(n)) {
+    for (m, _) in seeds
+        .iter()
+        .enumerate()
+        .filter(|(_, n)| with.given.contains(n))
+    {
         out.push_str(&format!(" --passphrase-stdin {}", m + 1));
+    }
+    if seeds.iter().any(|n| with.edge.contains(n)) {
+        out.push_str(" --passphrase-exact");
     }
     out
 }
@@ -2788,7 +2810,7 @@ fn stem(
     keys: &Keys,
     network: mr_codec::Network,
     shape: Option<usize>,
-    with_passphrase: &[usize],
+    with_passphrase: &GivenPassphrases,
 ) -> String {
     let (seeds, bound) = stem_inputs(e, seed_seats);
     let mut s = format!(
@@ -2912,7 +2934,7 @@ fn spend_command(
     checks: &mr_codec::seatcheck::CardChecks,
     shape: Option<usize>,
     sc: &SeatingCard,
-    with_passphrase: &[usize],
+    with_passphrase: &GivenPassphrases,
 ) -> String {
     let (seeds, bound) = stem_inputs(e, seed_seats);
     let mut s = format!(

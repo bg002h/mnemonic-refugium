@@ -8,6 +8,9 @@
 //! `--passphrase-stdin` line, each `--passphrase-file`, then the byte rule over
 //! the values in that order. The seed-naming refusals (item 3 (h) to (j)) are the
 //! library's, on the entries this module hands it.
+//!
+//! [`as_read`] is errata E196's step 6 (e): a reading verb takes a passphrase
+//! without the spaces at its ends, unless `--passphrase-exact` is given.
 
 use crate::common::Failure;
 use crate::out::Sink;
@@ -43,6 +46,8 @@ pub fn note_order(m: &clap::ArgMatches) {
 pub struct Plan {
     stdin: Vec<String>,
     file: Vec<(String, String)>,
+    /// `--passphrase-exact`: every value is taken as given (errata E196).
+    exact: bool,
 }
 
 /// A seed's key as typed: a position (digits) or a letter A to P, upper-cased.
@@ -62,8 +67,16 @@ fn key_of(v: &str) -> Option<String> {
 
 impl Plan {
     /// Item 2 step 1 (item 3 (a), (b): exit 2, errata E105 class `invalid`) and step 2 (item 3 (c): exit 1).
-    pub fn check(stdin: &[String], file: &[String], seeds_given: bool) -> Result<Plan, Failure> {
-        let mut plan = Plan::default();
+    pub fn check(
+        stdin: &[String],
+        file: &[String],
+        seeds_given: bool,
+        exact: bool,
+    ) -> Result<Plan, Failure> {
+        let mut plan = Plan {
+            exact,
+            ..Plan::default()
+        };
         for (k, v) in stdin.iter().enumerate() {
             match key_of(v) {
                 Some(key) => plan.stdin.push(key),
@@ -106,8 +119,8 @@ impl Plan {
         Ok(plan)
     }
 
-    /// Item 2 steps 4 to 6: the stdin lines, the files, then the byte rule over
-    /// the values in that order. Pushes `<key>=<passphrase>` entries onto
+    /// Item 2 steps 4 to 6: the stdin lines, the files, then the byte rule and
+    /// [`as_read`] over the values in that order. Pushes `<key>=<passphrase>` entries onto
     /// `entries` and the flag that gave each onto `flags`.
     pub fn read(
         self,
@@ -133,7 +146,11 @@ impl Plan {
             raw.push((key.clone(), FILE, bytes));
         }
         for (key, flag, bytes) in raw {
-            let pass = byte_rule(&bytes, flag, &key)?;
+            let mut pass = byte_rule(&bytes, flag, &key)?;
+            if !self.exact {
+                let name = format!("`{flag} {key}`");
+                pass = as_read(&name, &format!("leave out {name}"), pass, &mut false)?;
+            }
             let mut entry = Zeroizing::new(String::with_capacity(key.len() + 1 + pass.len()));
             entry.push_str(&key);
             entry.push('=');
@@ -145,8 +162,9 @@ impl Plan {
     }
 }
 
-/// Item 2 step 6: UTF-8, one trailing line end dropped, not empty. Any other
-/// passphrase is taken: an existing card may have been made on it.
+/// Item 2 step 6 (a) to (d): UTF-8, one trailing line end dropped, not empty.
+/// Any other passphrase is taken: an existing card may have been made on it.
+/// Step 6 (e) is [`as_read`].
 fn byte_rule(bytes: &[u8], flag: &'static str, key: &str) -> Result<Zeroizing<String>, Failure> {
     let name = format!("`{flag} {key}`");
     let text = std::str::from_utf8(bytes)
@@ -161,6 +179,41 @@ fn byte_rule(bytes: &[u8], flag: &'static str, key: &str) -> Result<Zeroizing<St
         )));
     }
     Ok(Zeroizing::new(text.to_owned()))
+}
+
+/// Errata E196: `pass` as a reading verb takes it, without the spaces, tabs
+/// and byte-order marks at its ends; the line ends left at its end are put
+/// back. The note goes out once (`said`), and a passphrase that holds nothing
+/// else is refused (exit 8). `source` names where it came from, `remedy` how
+/// to give none. Neither text shows anything of the passphrase.
+pub fn as_read(
+    source: &str,
+    remedy: &str,
+    pass: Zeroizing<String>,
+    said: &mut bool,
+) -> Result<Zeroizing<String>, Failure> {
+    let (line, kept) = mr_codec::seeds::passphrase_ends(&pass);
+    if kept.len() == line.len() {
+        return Ok(pass);
+    }
+    if kept.is_empty() {
+        return Err(Failure::refused(mr_codec::app::root::passphrase_only_line(
+            source,
+            Some(remedy),
+        )));
+    }
+    if !*said {
+        *said = true;
+        Sink::stderr().line(format_args!(
+            "{}: the passphrase from {source} began or ended with spaces, tabs or a byte-order mark; they were removed. If they are part of the passphrase, give --passphrase-exact; it then keeps them on every passphrase of this command.",
+            crate::out::program()
+        ));
+    }
+    let ends = &pass[line.len()..];
+    let mut out = Zeroizing::new(String::with_capacity(kept.len() + ends.len()));
+    out.push_str(kept);
+    out.push_str(ends);
+    Ok(out)
 }
 
 /// One line of stdin, up to and including the first LF or to the end of input.

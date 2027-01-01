@@ -742,7 +742,8 @@ These strings are the test fixtures (§18); none is in `PUBLISHED_TEST_TAILS` (r
 - Asked for every seed made or read in the session, but the seeds the second bullet exempts, twice (ST-PP-01 or, for a brought seed,
   ST-PP-02; then ST-PP-03), never shown; empty = none; two that differ: ST-PP-04 and both again.
 - A first entry that begins or ends with a space, a tab or a byte-order mark, or holds nothing else (`mr1` spec errata E120): ST-PP-10
-  and another read (the prompt sentence is repeated except for a brought seed), unless `sit --passphrase-exact` was given. `root` and `child` refuse it as `mr` does (exit 8), with the same flag.
+  and another read (the prompt sentence is repeated except for a brought seed), unless `sit --passphrase-exact` was given. `root` and `child` refuse it as `mr` does (exit 8), with the same flag;
+  `child --check` removes such characters, with a note, unless the flag is given (E196).
 - A grown seed whose role is `creator` and whose person is its root's `person`: ST-PP-05 first (B29). The root holder's grown emergency key (§8.4): the same (E-W2-9).
   Every other grown seed and the phone wallet seed: no passphrase is asked (none) (B51).
 - After the two that match (E-SIT-52): ST-PP-07 for an empty one, ST-PP-08 for a non-empty one, on every seed's passphrase
@@ -1142,7 +1143,9 @@ built in this phase too).
    stderr, read as the root's passphrase is read (K69 `ask_secret`: echo off on a terminal, its
    warning first when the echo cannot be turned off; one line of stdin; the end of input reads as
    empty). Asked once: no repeat, no second chance, and no warning (T22's forms, ST-PP-06) after
-   it. A piped run gives `ROOT`, an empty line, `PASS`, `PASS`, then one line per asked letter in
+   it. (E196: an answer that begins or ends with a space, a tab or a byte-order mark loses them,
+   with a note, and one of nothing else is refused, exit 8, unless `--passphrase-exact` is given.)
+   A piped run gives `ROOT`, an empty line, `PASS`, `PASS`, then one line per asked letter in
    that order (Q33's "nothing else is read" holds for a run that asks nothing); `--check` reads the
    same. The typed passphrase is printed and written nowhere, and
    is zeroised after its check.

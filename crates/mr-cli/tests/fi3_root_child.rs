@@ -549,8 +549,8 @@ fn fi_mr_root_passphrase_never_from_a_draws_line() {
     assert!(!err(&o).contains(&fp_if_read), "{}", err(&o));
 }
 
-/// Errata E120's two sentences.
-const EDGE: &str = "the passphrase from the prompt begins or ends with spaces, tabs or a byte-order mark, so it was not used. Remove them; or, if they are part of the passphrase, give --passphrase-exact.";
+/// Errata E120's two sentences, the first with E196's end.
+const EDGE: &str = "the passphrase from the prompt begins or ends with spaces, tabs or a byte-order mark, so it was not used. Remove them; or, if they are part of the passphrase, give --passphrase-exact, here and every time this passphrase is read.";
 const EDGE_ONLY: &str = "the passphrase from the prompt held only spaces, tabs or a byte-order mark. To use them as the passphrase, give --passphrase-exact; for no passphrase, answer with an empty line.";
 
 #[test]
@@ -608,6 +608,9 @@ fn edge_space_root_and_child_refuse() {
     );
     code(&o, 0);
     assert!(err(&o).contains(&root_fp(&e, "TREZOR ")), "{}", err(&o));
+    // Errata E196: each says once that every reader needs the flag too.
+    let note = "note: root 1's passphrase begins or ends with spaces, tabs or a byte-order mark. Write that down with it. Every mr command that reads it needs --passphrase-exact; without that flag mr removes those characters, and another wallet opens.";
+    assert_eq!(err(&o).matches(note).count(), 1, "{}", err(&o));
     let o = child_run(
         &["--letters", "B", "--passphrase-exact"],
         &root_stdin(FX1.words, "TREZOR "),
@@ -615,6 +618,7 @@ fn edge_space_root_and_child_refuse() {
     code(&o, 0);
     let x = read_root(1, FX1.words).expect("FX1");
     assert!(err(&o).contains(&root_fp(&x, "TREZOR ")), "{}", err(&o));
+    assert_eq!(err(&o).matches(note).count(), 1, "{}", err(&o));
 }
 
 /// `mr root` makes a new root, so it refuses a passphrase outside 1 to 100
@@ -659,7 +663,7 @@ fn passphrase_limit_root_refuses_child_warns() {
             let o = child_run(&a, &root_stdin(FX1.words, p));
             code(&o, 0);
             let line = format!(
-                "warning: the root's passphrase {why}, so it cannot go on a plate or into a new kit (those take 1 to 100 printable ASCII characters); this run uses it as given"
+                "warning: the root's passphrase {why}, so it cannot go on a plate or into a new kit (those take 1 to 100 printable ASCII characters); this run uses it all the same"
             );
             assert_eq!(err(&o).matches(&line).count(), 1, "{p:?}: {}", err(&o));
             assert!(err(&o).contains(&root_fp(&x, p)), "{}", err(&o));

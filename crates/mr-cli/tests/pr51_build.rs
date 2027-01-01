@@ -105,8 +105,13 @@ fn first_hot_child(extra: &[&str]) -> Vec<String> {
 /// `--hot-parent-passphrase yes`, `--first-hot-child A` (see
 /// [`first_hot_child`]), and `extra`.
 fn mint_yes(i: u32, extra: &[&str]) -> Output {
+    mint_of(&seed_a_pw(), i, extra)
+}
+
+/// [`mint_yes`] for seed A as `parent`.
+fn mint_of(parent: &Seed, i: u32, extra: &[&str]) -> Output {
     let c = oh_hot();
-    let child = child_of(&seed_a_pw(), i);
+    let child = child_of(parent, i);
     let mut a = first_hot_child(extra);
     a.extend([
         "--hot-record".to_owned(),
@@ -232,7 +237,7 @@ fn pr51_record_mint_passphrase_yes_mints() {
         "{step}"
     );
     assert!(
-        step.ends_with(" (MR1_CARD this card; SEEDS_YOU_HOLD, typed at its seeds prompt, seed A and every other seed your role lists that has no passphrase of its own, one seed per line, a seed with its own passphrase given by its seat's plate or record in `--keys`; KEY_1, KEY_2 and so on the plate or record of each seat your kit holds one for, the hot seat's mk1 plate included, one quoted value each; give seed A's passphrase when `mr` asks for it, twice)"),
+        step.ends_with(" (MR1_CARD this card; SEEDS_YOU_HOLD, typed at its seeds prompt, seed A and every other seed your role lists that has no passphrase of its own, one seed per line, a seed with its own passphrase given by its seat's plate or record in `--keys`; KEY_1, KEY_2 and so on the plate or record of each seat your kit holds one for, the hot seat's mk1 plate included, one quoted value each; give seed A's passphrase when `mr` asks for it, twice; if it begins or ends with a space, add `--passphrase-exact`)"),
         "{step}"
     );
     assert!(!all(&o).contains(PW), "the passphrase is never printed");
@@ -264,6 +269,72 @@ fn pr51_checklist_gloss_no_has_no_passphrase_clause() {
         "{step}"
     );
     assert!(!step.contains("`--passphrase"), "{step}");
+}
+
+/// A record mint of a hot child of seed A with parent passphrase `pw`, and
+/// its closing checklist's parentage step as printed with only the
+/// placeholders filled: the command's arguments, the child index, seed A's
+/// fingerprint with `pw` and the step's line.
+fn printed_parentage(pw: &str) -> (Vec<String>, u32, String, String) {
+    let parent = SeedSpec::with_passphrase(0, m13a_common::TAG, pw)
+        .seed()
+        .expect("seed");
+    // A child whose letter is neither seat's (A, B).
+    let i = (0..16)
+        .find(|&i| ![0, 1].contains(&child_of(&parent, i).letter()))
+        .expect("a free index");
+    let fp = parent.master_fingerprint().to_string();
+    let minted = mint_of(&parent, i, &["--hot-parent-fp", &fp]);
+    let card = card_strings(&minted);
+    let step = line_starting(&minted, "  - before the first deposit, check hot child");
+    let cmd = step.split('`').nth(1).expect("the command");
+    let mut v: Vec<String> = Vec::new();
+    for w in &crate::jf8_pr64::sh_words(cmd).expect("words")[1..] {
+        match w.as_str() {
+            "MR1_CARD" => v.extend(card.iter().cloned()),
+            // At the seeds prompt: seed A, the one the creator holds.
+            "-" if v.last().map(String::as_str) == Some("--seeds") => {
+                v.push(seeds_of_letters(&[0]));
+            }
+            "KEY_1" => v.push(oh_hot().record(1)),
+            "KEY_2" => {}
+            _ => v.push(w.clone()),
+        }
+    }
+    (v, i, fp, step)
+}
+
+/// The flag `text` says to add for a passphrase with a space at an end.
+fn named_flag(text: &str) -> String {
+    text.split_once("if it begins or ends with a space, add `")
+        .and_then(|(_, t)| t.split('`').next())
+        .unwrap_or_else(|| panic!("the text names no flag:\n{text}"))
+        .to_owned()
+}
+
+#[test]
+fn edge_space_checklist_parentage_step_runs() {
+    // Errata E196: the closing checklist's parentage step types no seed
+    // itself, so its gloss says when to add the flag. Run what is printed:
+    // the step with only its placeholders filled, then, for a passphrase
+    // with a space at an end, with the flag the gloss names.
+    for (pw, edge) in [("pr51-pass ", true), (" pr51-pass", true), (PW, false)] {
+        let (mut v, i, fp, step) = printed_parentage(pw);
+        let typed = format!("{pw}\n{pw}\n");
+        let pass = format!("verify: passed for hot child 24/{i}'s parentage");
+        let mut o = run_with_stdin(&v, &typed);
+        if edge {
+            no(
+                &o,
+                "If they are part of the passphrase, give --passphrase-exact",
+            );
+            no(&o, &format!("not `--hot-parent-fp {fp}`"));
+            v.push(named_flag(&step));
+            o = run_with_stdin(&v, &typed);
+        }
+        ok(&o);
+        has(&o, &pass);
+    }
 }
 
 // ---------------------------------------------------------------------
@@ -902,7 +973,7 @@ fn m11_verify_flag_passphrase() {
     pp_refused(&v, PW);
 }
 
-const PP_V1: &str = "`verify` takes no `--passphrase`: give seed A's passphrase with `--passphrase-stdin A` or `--passphrase-file A=PATH`, or type it at the prompt `--hot-parent-passphrase yes` asks with when neither is given; a passphrase is never typed on the command line";
+const PP_V1: &str = "`verify` takes no `--passphrase`: give seed A's passphrase with `--passphrase-stdin A` or `--passphrase-file A=PATH`, or type it at the prompt `--hot-parent-passphrase yes` asks with when neither is given; if it begins or ends with a space, add `--passphrase-exact`; a passphrase is never typed on the command line";
 
 /// `verify` given a `--passphrase` value: the refusal (exit 8, errata E105), no
 /// question asked, the value never printed.
@@ -928,6 +999,39 @@ fn fix_pp_verify_passphrase_refused() {
         has(&o, PP_V1);
         assert_eq!(asked(&o, Q1), 0);
         assert!(!all(&o).contains(PW));
+    }
+}
+
+#[test]
+fn edge_space_verify_passphrase_refusal_runs() {
+    // Errata E196: `verify`'s refusal of `--passphrase` says where to give
+    // the passphrase, so it says when to add the flag. Run what it says:
+    // `--passphrase-stdin A`, then, for a passphrase with a space at an end,
+    // with the flag it names.
+    for (pw, edge) in [("pr51-pass ", true), (" pr51-pass", true), (PW, false)] {
+        let (v, i, fp, _) = printed_parentage(pw);
+        let mut refused = v.clone();
+        refused.extend(["--passphrase".to_owned(), format!("A={pw}")]);
+        let r = run_with_stdin(&refused, "");
+        code(&r, 8);
+        has(&r, "give seed A's passphrase with `--passphrase-stdin A`");
+
+        let mut v = v;
+        v.extend(["--passphrase-stdin".to_owned(), "A".to_owned()]);
+        let typed = format!("{pw}\n");
+        let pass = format!("verify: passed for hot child 24/{i}'s parentage");
+        let mut o = run_with_stdin(&v, &typed);
+        if edge {
+            no(
+                &o,
+                "If they are part of the passphrase, give --passphrase-exact",
+            );
+            no(&o, &format!("not `--hot-parent-fp {fp}`"));
+            v.push(named_flag(&err(&r)));
+            o = run_with_stdin(&v, &typed);
+        }
+        ok(&o);
+        has(&o, &pass);
     }
 }
 
@@ -1043,7 +1147,7 @@ fn pp_rv_parentage_warn_once() {
         "",
     );
     code(&v, 1);
-    let w = "warning: seed 1's passphrase is longer than 100 characters, so it cannot go on a plate or into a new kit (those take 1 to 100 printable ASCII characters); this run uses it as given";
+    let w = "warning: seed 1's passphrase is longer than 100 characters, so it cannot go on a plate or into a new kit (those take 1 to 100 printable ASCII characters); this run uses it all the same";
     assert_eq!(err(&v).matches(w).count(), 1, "{}", err(&v));
     let r = "seed A as given here has master fingerprint";
     has(&v, r);

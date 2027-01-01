@@ -5288,7 +5288,9 @@
 > `--passphrase <L>=PASSPHRASE`, PASSPHRASE its passphrase, which then
 > stays in the shell's history, and type it again if `mr` asks"
 > (*default*: the prompt first, as before this fold, now that the form has
-> one, review r206 M-4, r207 M-4). §7 `create`'s per-seed checklist line
+> one, review r206 M-4, r207 M-4; since errata E196 the gloss is "; give
+> seed <L>'s passphrase when `mr` asks for it, twice; if it begins or
+> ends with a space, add `--passphrase-exact`"). §7 `create`'s per-seed checklist line
 > and §9 Q44 say that only `mr verify`'s card form takes no passphrase
 > (review r207 N-2, N-4), the checklist line an erratum to the printed
 > text (review r208 M-1), and §5c's sealed-heir bag note and seat-key line
@@ -17515,16 +17517,28 @@ the header cleaner than a must-be-0 flag would. With it goes
   the second entry it prints §18 item 12's warning of "the root's
   passphrase", and goes on; `child --check` makes nothing and says nothing
   of it. A verb that reads a card takes every passphrase but an empty one
-  (§18 items 2 and 12). An answer at a prompt is one line without its line
+  and, without `--passphrase-exact`, one that holds only spaces, tabs or a
+  byte-order mark (§18 items 2 and 12). An answer at a prompt is one line without its line
   end: a second newline is the second entry, an empty one, which differs
   from the first; two empty entries are no passphrase.
   **A passphrase with a space at an end** (E120): `create`, `upgrade`,
   `root` and `child` (not `child --check`) refuse a seed's or root's
   passphrase that begins or ends with a space, a tab or a byte-order
   mark, or holds nothing else (exit 8), before its second entry, unless
-  `--passphrase-exact` is given; every other verb takes it as typed. The
+  `--passphrase-exact` is given; `verify`, `member`, `address`, `export`
+  and `child --check` remove those characters, with a note, unless the
+  flag is given (E196; §18 item 2). The
   rule above comes first: a tab or a byte-order mark is refused by it in
-  `create`, `upgrade` and `root`, with the flag too.
+  `create`, `upgrade` and `root`, with the flag too. The refusal ends
+  "give --passphrase-exact, here and every time this passphrase is read."
+  With the flag, such a passphrase draws one note on stderr after its
+  second entry: "note: <whose> passphrase begins or ends with spaces, tabs
+  or a byte-order mark. Write that down with it. Every mr command that
+  reads it needs --passphrase-exact; without that flag mr removes those
+  characters, and another wallet opens.", <whose> "seed <n>'s" (<n> as
+  `--passphrase <n>=-` gives it) or "root <n>'s". `child`'s question for a
+  grown seed's own passphrase removes them too, with and without
+  `--check`.
   **Passphrases are keyed by input position** (r19 M3): `--passphrase
   <n>=-` for the n-th seed given (from 1), its passphrase then asked on stdin, twice (E91);
   `--passphrase <letter>=-` is accepted only when exactly one given seed
@@ -30839,7 +30853,7 @@ register the `-tr` members
   `--sibling-keys`" (the seeds' clause, *default*, build readings of
   PRs 45 and 47, item 1, review r206 I-2), and, with
   `--hot-parent-passphrase yes` only, "; give seed <L>'s passphrase
-  when `mr` asks for it, twice" before the closing quote (r175 N-6; the
+  when `mr` asks for it, twice; if it begins or ends with a space, add `--passphrase-exact`" before the closing quote (r175 N-6; the
   prompt first, *default*, item 1, review r206 M-4, r207 M-4: §7 *Input
   and output*'s prompt keeps a passphrase off the command line),
   SIBLING_CARDS and its gloss left out when the run was given no
@@ -31741,7 +31755,7 @@ register the `-tr` members
   seat the card lacks, AT79, the hot-seat item, AT86, AT87).
 - `mr verify <mr1> [--set-id ID] [--digest D] [--against <md1>] [--keys <mk1…|records>]
   [--seeds … [--seed-language <n>=<lang> …] [--accept-seed-language
-  <n> …] [--passphrase-stdin <n> …] [--passphrase-file <n>=<path> …]] [--seat-check [<set-id>:]@<i>=sc:<32 hex> …] [--card <mr1> …]` —
+  <n> …] [--passphrase-stdin <n> …] [--passphrase-file <n>=<path> …] [--passphrase-exact]] [--seat-check [<set-id>:]@<i>=sc:<32 hex> …] [--card <mr1> …]` —
   **later cards** (fold J, slice J1, §5d): `--card` gives the other
   cards of the chain; AT11 on every run with `--seeds` or `--keys`;
   AT12, the not-linked refusal, AT7, AT74, the chain checks and the
@@ -32152,7 +32166,7 @@ register the `-tr` members
   adds none of these lines: no xpub is left unchecked there (the seats no
   plate, record or seed was compared at are named as above).
 - `mr verify --network <net> --seat-lines <lines> --seeds …
-  [--seed-language <n>=<lang> …] [--accept-seed-language <n> …] [--passphrase-stdin <n> …] [--passphrase-file <n>=<path> …]` (no
+  [--seed-language <n>=<lang> …] [--accept-seed-language <n> …] [--passphrase-stdin <n> …] [--passphrase-file <n>=<path> …] [--passphrase-exact]` (no
   card; the passphrase flags, §18) — the seat-key check of a sealed or executor-mode heir's kit
   (owner, 2026-10-04, §5c *Heir card modes*; its form and the rules
   below *default*). A card, `--keys`, `--digest`, `--set-id`,
@@ -32238,7 +32252,7 @@ register the `-tr` members
 - `mr verify <mr1> --network <net> --hot-record
   <letter>/<12|24>/<i>[=<word>] --hot-key <record> …
   --hot-parent-passphrase yes|no [--hot-parent-fp <fp>] --seeds …
-  [--passphrase-stdin <L> | --passphrase-file <L>=<path>] (seed L's only, §18 item 11)
+  [--passphrase-stdin <L> | --passphrase-file <L>=<path>] [--passphrase-exact] (seed L's only, §18 item 11)
   [--keys <mk1…|records>] [--against <md1>] [--sibling <mr1|md1>
   [--sibling-keys …] …] [--bundle-card <mr1|md1> [--sibling-keys …]
   …] [--retire-child …] [--compromised …] [--first-hot-child …]
@@ -32554,7 +32568,7 @@ register the `-tr` members
   corrects (§3 string layer, r26 M3).
 - `mr member <mr1> --epoch E --slot S [(--keys <mk1…> [@i=…] | --seeds … [--keys <mk1…|records>]
   [--seed-language <n>=<lang> …] [--accept-seed-language <n> …]
-  [--passphrase-stdin <n> …] [--passphrase-file <n>=<path> …])] --height H --time T
+  [--passphrase-stdin <n> …] [--passphrase-file <n>=<path> …] [--passphrase-exact])] --height H --time T
   [--as descriptor|md1|policy] [--open-slot] [--accept-deadline]
   [--beyond-horizon] [--for-spend [--next <k>]] [--min-lead L] [--accept-tie-mismatch]
   [--accept-clamped] [--lockup-slot] [--lockup-no-window]
@@ -33081,7 +33095,7 @@ register the `-tr` members
 - `mr address <mr1> --epoch E --slot S --index I [(--keys <mk1…> [@i=…] |
   --seeds … [--keys <mk1…|records>]
   [--seed-language <n>=<lang> …] [--accept-seed-language <n> …]
-  [--passphrase-stdin <n> …] [--passphrase-file <n>=<path> …])] --height H
+  [--passphrase-stdin <n> …] [--passphrase-file <n>=<path> …] [--passphrase-exact])] --height H
   --time T [--change] [--open-slot] [--accept-clamped] [--lockup-slot]
   [--lockup-no-window] [--min-lead L] [--accept-deadline]
   [--beyond-horizon] [--accept-tie-mismatch]
@@ -33542,7 +33556,7 @@ at slot 0 draws none (*default*, E53 M-v, batch N3 choice 3). Without
   ("off: unit 3 = `pk(@6)` `after(…)`") before issuing.
 - `mr export <mr1> [--card <mr1> …] [(--keys … | --seeds …
   [--seed-language <n>=<lang> …] [--accept-seed-language <n> …]
-  [--passphrase-stdin <n> …] [--passphrase-file <n>=<path> …])] [--height H
+  [--passphrase-stdin <n> …] [--passphrase-file <n>=<path> …] [--passphrase-exact])] [--height H
   --time T [--horizon D] | --epochs a..b | --exhaustive] [--history]
   [--next <k>[:<target>] …] [--child <n>=<letter>/<12|24>/<i> …]
   [--try-seatings [K]] [--no-child-discovery] [--heir-file <file>]
@@ -40011,6 +40025,14 @@ which the manual's flag tables copy):
   from a file: give `<n>=<path>` (`<n>` its input position) or
   `<letter>=<path>` (a letter one given seed has); one line end at the
   file's end is dropped. `-` reads stdin; a file named `-` is `./-`."
+- `--passphrase-exact` (E196; a flag of all four verbs, for every
+  passphrase of the command): "Take every passphrase of this command
+  exactly as given, a space or tab at its start or end included (without
+  this, those characters are removed, with a note)"
+- `child`'s `--passphrase-exact`: "Take the passphrase exactly as typed, a
+  space or tab at its start or end included (without this, such a root
+  passphrase is refused; with `--check`, and at the question for a grown
+  seed's own passphrase, those characters are removed, with a note)"
 - `export`'s `--accept-unconfirmed-seeds`: "Use seeds nothing on the
   card confirms" (`member`'s and `address`'s text).
 
@@ -40029,13 +40051,17 @@ printed):
    file (a file that cannot be read: item 3 (g)); a value `<n>=-` reads one line from stdin here, as step 4 does.
 6. Each value read, in that order, by the convention's byte rule (rule
    3): (a) it must be UTF-8 (item 3 (d)); (b) exactly one trailing
-   `\n`, or one trailing `\r\n`, is removed, and nothing else (spaces
-   are kept: " TREZOR" is another passphrase than "TREZOR"); (c) what
-   is left is the passphrase as given, whatever characters it holds and
-   however many, a tab, a byte order mark, a file's second line end and a
+   `\n`, or one trailing `\r\n`, is removed; (c) what
+   is left, after (e), is the passphrase, whatever characters it holds and
+   however many, a tab, a file's second line end and a
    letter outside ASCII too: an existing card may have been made on it,
    and item 12 warns; (d) it must not be empty (rule 4; item 3 (f)); the
-   end of input before the line is the same refusal.
+   end of input before the line is the same refusal; (e) E196: unless
+   `--passphrase-exact` is given, at each end every tab, every byte order
+   mark and every character whose NFKD form is exactly U+0020 is removed,
+   in any order, judged before NFKD and without the line ends still left at
+   its end, which are put back after it. If that removed something, `mr`
+   prints item 3 (k)'s note; if it left nothing, item 3 (l) refuses.
 7. The seeds the values name: item 3 (h) to (j).
 8. Item 12's warning, once for each seed whose value is due one, in
    seed-position order.
@@ -40068,12 +40094,23 @@ upper-cased; no text quotes a value's passphrase or path.
 | (b) | a `--passphrase-file` value with no `=`, an empty path, or a key that is not a position or a letter A to P | 2 | ``--passphrase-file` value <k>: give KEY=PATH, KEY the seed's position in `--seeds` (from 1) or its letter (A to P) and PATH the file that holds its passphrase, never the passphrase itself`` |
 | (c) | either flag without `--seeds` | 64 | ``<flag>`: no --seeds given; a passphrase belongs to a seed given with --seeds`` (<flag> the first such flag on the command line) |
 | (d) | a value that is not UTF-8 | 2 | ``--passphrase-stdin <n>`: the passphrase is not UTF-8 text`` (or `` `--passphrase-file <n>` ``) |
-| (e) | a character outside printable ASCII, or more than 100 characters, after step 6 (b) | - | no refusal: item 12's warning, and the run goes on with the passphrase as given |
+| (e) | a character outside printable ASCII, or more than 100 characters, after step 6 | - | no refusal: item 12's warning, and the run goes on with it |
 | (f) | an empty value, or the end of input before the line | 2 | ``--passphrase-stdin <n>`: the passphrase is empty: to use no passphrase, leave out `--passphrase-stdin`/`--passphrase-file`` (or `` `--passphrase-file <n>` ``) |
 | (g) | a file that cannot be read (absent, no permission, a directory) | 32 | ``--passphrase-file <n>`: cannot read the file: <the system's error>`` (as `--keys-file`) |
 | (h) | a position past the seeds given, or 0 | 2 | ``<flag> <n>`: there is no seed <n> (<m> given)`` |
 | (i) | a letter that no given seed, or more than one, has | 2 | ``<flag> <L>`: <c> given seeds have letter <L>; give it by position, `--passphrase-stdin N`` (for `--passphrase-file`, ``give it by position, `--passphrase-file N=PATH``) |
 | (j) | one seed named twice, by any mix of keys and flags | 2 | `seed <n> is given two passphrases` (`create`'s text; <n> the position) |
+| (k) | step 6 (e) removed something | - | no refusal, one line on stderr: `the passphrase from <source> began or ended with spaces, tabs or a byte-order mark; they were removed. If they are part of the passphrase, give --passphrase-exact; it then keeps them on every passphrase of this command.` |
+| (l) | step 6 (e) left nothing | 8 | `the passphrase from <source> held only spaces, tabs or a byte-order mark. To use them as the passphrase, give --passphrase-exact; for no passphrase, <remedy>.` |
+
+In (k) and (l) <source> is the flag with its key in backquotes
+(`` `--passphrase-stdin <n>` ``, `` `--passphrase-file <n>` ``, never the
+path) and <remedy> "leave out" and the same; at a prompt <source> is "the
+prompt", and <remedy> "answer with an empty line" (`child`) or "give
+`--hot-parent-passphrase no`" (item 11 (d)). At a prompt asked twice the two
+entries are compared after step 6 (e); (k) is printed once, right after the
+first entry it is due for, also when the entries then differ, and (l) comes
+right after the entry it is due for.
 
 A letter of a seed that fills no seat (an extra seed) is valid: the
 passphrase is that seed's. `verify`'s `--passphrase` stays refused
@@ -40249,7 +40286,7 @@ other text is unchanged.
   <L>` or `--passphrase-file <L>=PATH`, <L> the letter of
   `--hot-record`, or type it at the prompt
   `--hot-parent-passphrase yes` asks with when neither is given; a
-  passphrase is never typed on the command line"; and the help line of
+  passphrase is never typed on the command line" (since errata E196 "; if it begins or ends with a space, add `--passphrase-exact`" stands after "when neither is given"); and the help line of
   `verify`'s `--passphrase` (`verify.rs:65-66`), "Refused (exit 2): seed
   L's passphrase is asked on stdin when `--hot-parent-passphrase yes`",
   becomes "Refused (exit 2): give a seed's passphrase with
@@ -40271,6 +40308,9 @@ other text is unchanged.
   flags are), in ascending <m>, right after its `--seeds -` and the
   `--seed-language` and `--accept-seed-language` flags that follow it;
   never `--passphrase-file`, a path or a value, whichever flag gave it.
+  Where the passphrase of one of them begins or ends with a character of
+  item 2 step 6 (e), ` --passphrase-exact` follows the last of these flags,
+  once (E196).
   A spend line that carries one also carries each `--seat-check` value the run applied (item 6) that confirmed a seat a
   seed it types fills, once each and as the run gave it, in the form a bound seat's value takes there
   (`--seat-check <set id>:@<j>=<value>`, `app/export.rs:2421-2425`@725d131d8), after its `--keys` values and their
@@ -40325,11 +40365,11 @@ the new flags), and its `passphrase` becomes `Vec<Zeroizing<String>>`
 too, no field added. The clap twins
 (`ExportArgs`, `AddressArgs`, `MemberArgs`, `VerifyArgs`) gain the parsed
 fields `passphrase_stdin: Vec<String>` and `passphrase_file:
-Vec<String>`, which stay in `mr-cli` (no request field), and the first
+Vec<String>` and, from E196, `passphrase_exact: bool`, which stay in `mr-cli` (no request field), and the first
 three gain `passphrase`, and all four `passphrase_flag`, as
 `#[arg(skip)]` fields that `mr` fills after
 item 2's steps 4 to 6, as it fills `card_order`; §3.6's same-fields rule
-names the two parsed fields as its only exceptions, and
+names the three parsed fields as its only exceptions, and
 `scripts/api-items --fields` and `scripts/api-stub-check.sh` are taught
 so. A library caller that gives no passphrase gets item 4's
 "(no passphrase was given)" and items 5 and 6's refusals.
@@ -40345,7 +40385,7 @@ what becomes of the parentage prompt under the convention's rule 6 (no
 verb asks for a passphrase it was given no channel for) and Brian's
 2026-11-23 ruling that an existing passphrase is typed once; this unit
 changes neither the prompt nor its texts. No verb here refuses a
-passphrase for its length or characters: item 12 warns, and the
+passphrase for its length or characters, but for item 3 (l): item 12 warns, and the
 refusal of such a passphrase where one is created or engraved is not in
 this unit.
 
@@ -40364,7 +40404,7 @@ section quotes and which now read as the row says.
 |---|---|---|---|
 | (a) | §6 *Unengraved sets*, "this set is unrecoverable until …" (`guard.rs:3257-3259`; spec `SPEC_refugium_mr1.md:L26462-26466`) | ", SEEDS_YOU_HOLD every seed your role lists that has no passphrase of its own, one seed per line (a seed with its own passphrase is given by its seat's record or plate in `--keys`), and" | ", SEEDS_YOU_HOLD every seed your role lists, one seed per line (the clause), and" |
 | (b) | §7 `create` *Root mode: day-0 checks*, T20's line (`error.rs:808`, and the two spans `error.rs:1096-1097` cut from it; spec `SPEC_refugium_mr1.md:L28259-28263`) | "SEEDS_YOU_HOLD every word set `mr child` printed for this card, and every other seed your role lists that has no passphrase of its own: its ms1 plate or its words, one seed per line, and KEY_1, KEY_2 and so on those fresh records and plates, one quoted value each (a seed with its own passphrase is given by its seat's record in `--keys`):" | "SEEDS_YOU_HOLD every word set `mr child` printed for this card, and every other seed your role lists: its ms1 plate or its words, one seed per line, and KEY_1, KEY_2 and so on those fresh records and plates, one quoted value each (the clause):"; the spans read "SEEDS_YOU_HOLD every word set `mr child` printed for this card, and every other seed your role lists" and "SEEDS_YOU_HOLD every seed your role lists" |
-| (c) | §6, the closing checklist's step for each seed given `--passphrase` (`guard.rs:3417-3460`, `passphrase_seed_lines`; spec `SPEC_refugium_mr1.md:L26539-26561`) | "seed <n> (letter <L>) has a passphrase, which `mr verify`'s card form cannot take yet: …", with its seat, device-record, seat-key-line, hot-parent and `00000000` clauses | one line per such seed, where the step printed: "seed <n> (letter <L>) has a passphrase: each `mr verify` run above that types seed <n>, and each run of its holder's at their kit, adds `--passphrase-stdin N`, N its position among the seeds that run types, and takes its passphrase on the line after the empty line that ends the seeds"; no other clause (a `00000000` seat keeps §6's own line for every seed; the hot child derives from its parent given with the passphrase); the sentence "the step goes when the prompt lands" no longer applies |
+| (c) | §6, the closing checklist's step for each seed given `--passphrase` (`guard.rs:3417-3460`, `passphrase_seed_lines`; spec `SPEC_refugium_mr1.md:L26539-26561`) | "seed <n> (letter <L>) has a passphrase, which `mr verify`'s card form cannot take yet: …", with its seat, device-record, seat-key-line, hot-parent and `00000000` clauses | one line per such seed, where the step printed: "seed <n> (letter <L>) has a passphrase: each `mr verify` run above that types seed <n>, and each run of its holder's at their kit, adds `--passphrase-stdin N`, N its position among the seeds that run types, and takes its passphrase on the line after the empty line that ends the seeds" (E196: "adds `--passphrase-stdin N` and `--passphrase-exact`, N its position …" where its passphrase begins or ends with a character of item 2 step 6 (e)); no other clause (a `00000000` seat keeps §6's own line for every seed; the hot child derives from its parent given with the passphrase); the sentence "the step goes when the prompt lands" no longer applies |
 | (d) | §5c *Heir card modes*, the seat-key check of a sealed or executor-mode heir's kit notes (`kits.rs:3111`; spec `SPEC_refugium_mr1.md:L16725-16729`) | "; for a seed with a passphrase, leave it out and compare the xpub your signer shows at each line's origin path with that line" | "; the clause" |
 | (e) | §5c *Heir card modes*, a sealed heir's bag label and an open heir's kit notes (`kits.rs:4372-4378`, `passphrase_clause`; spec `SPEC_refugium_mr1.md:L16436-16448`) | "(a seed with a passphrase cannot fill its seats in `export` yet, as `mr` takes no passphrase: leave it out of `--seeds`, and drop `--seeds` when every seed you hold has one[; this bag holds no mk1 plate of seat @<i>…: … until `mr` takes passphrases])" | "(the clause)"; the bracketed tail is no longer printed (a seed given with its passphrase fills its seats) |
 | (f) | §5c *Heir card modes*, an executor-mode heir's kit notes (`kits.rs:3344`; spec `SPEC_refugium_mr1.md:L16621-16625`) | "(a seed with a passphrase cannot fill its seats in `export` yet, as `mr` takes no passphrase: leave it out of `--seeds`, since that kit's plates fill its seats; when every seed you hold has one, give no `--seeds`: the plates still find this set's funds, and you spend them with your signer)" | "(the clause)" |
@@ -40395,8 +40435,9 @@ with its `--passphrase-stdin` flag and its header's passphrase clause
 (item 7 (i)). `verify`'s parentage line in
 `create`'s closing checklist (§6, "; give seed <L>'s passphrase when
 `mr` asks for it, twice", and its SEEDS_YOU_HOLD gloss, `hotrun.rs:1403`)
-is unchanged: the prompt stays (item 9), and the form takes seed L's
-passphrase only (item 11).
+is unchanged by this unit: the prompt stays (item 9), and the form takes seed L's
+passphrase only (item 11). Since errata E196 that gloss ends "; if it
+begins or ends with a space, add `--passphrase-exact`".
 
 **11. `verify`'s parentage form** (`--hot-record`; Brian 2026-11-24,
 ruling (2)). It takes both flags for seed L only, where §7 `verify`
@@ -40440,7 +40481,7 @@ the flags in the request value's places:
   (`parentage.rs:321-332`), so an in-process caller's value is also
   read once.
 - (d) With `yes` and no flag naming seed L, the prompt is asked as today
-  (E91: twice, its texts and refusals unchanged; item 9).
+  (E91: twice; item 9), each entry read by item 2 step 6 (e) (E196).
 - (e) Every check after the passphrase (step (1)'s
   `--hot-parent-passphrase` and fingerprint checks, steps (2) to (5))
   runs as today with seed L and the value; where the value came from a
@@ -40462,7 +40503,7 @@ on stderr, through the library's `Io` warning (so an in-process caller
 gets it too), and then go on as without it (no exit code changes):
 "warning: seed <n>'s passphrase <why>, so it cannot go on a plate or
 into a new kit (those take 1 to 100 printable ASCII characters); this
-run uses it as given". <n> is the seed's position in `--seeds`; <why>
+run uses it all the same". <n> is the seed's position in `--seeds`; <why>
 is "is longer than 100 characters", "holds a character at place
 <k> that is not printable ASCII", <k> the first such character's place
 from 1, or, when both hold, "is longer than 100 characters and holds a
@@ -40537,7 +40578,8 @@ printf text ({A} and {Z} the seeds' words), and a check is `rc=N`,
 | pp_rv_file_empty_refused | member CARD_FP --seeds - TIPA --epoch 0 --slot 0 --passphrase-file 1=F_EMPTY | {A}\n{Z}\n\n | rc=2 ;; err~unexpected argument | rc=2 ;; err~mr: `--passphrase-file 1`: the passphrase is empty: to use no passphrase, leave out `--passphrase-stdin`/`--passphrase-file` |
 | pp_rv_file_newline_only_refused | member CARD_FP --seeds - TIPA --epoch 0 --slot 0 --passphrase-file 1=F_NL | {A}\n{Z}\n\n | rc=2 ;; err~unexpected argument | rc=2 ;; err~mr: `--passphrase-file 1`: the passphrase is empty |
 | pp_rv_file_two_newlines_refused | member CARD_FP --seeds - TIPA --epoch 0 --slot 0 --passphrase-file 1=F_TREZOR_2NL | {A}\n{Z}\n\n | rc=2 ;; err~unexpected argument | rc=1 ;; err1~warning: seed 1's passphrase holds a character at place 7 that is not printable ASCII (a line end), so it cannot go on a plate or into a new kit ;; err~check the seed words and its passphrase (a passphrase was given) ;; err!~a passphrase holds none |
-| pp_rv_file_bom_refused | member CARD_FP --seeds - TIPA --epoch 0 --slot 0 --passphrase-file 1=F_BOM | {A}\n{Z}\n\n | rc=2 ;; err~unexpected argument | rc=1 ;; err1~warning: seed 1's passphrase holds a character at place 1 that is not printable ASCII (a byte order mark), so it cannot go on a plate or into a new kit ;; err~check the seed words and its passphrase (a passphrase was given) ;; err!~a passphrase holds none |
+| pp_rv_file_bom_refused | member CARD_FP --seeds - TIPA --epoch 0 --slot 0 --passphrase-file 1=F_BOM | {A}\n{Z}\n\n | rc=2 ;; err~unexpected argument | rc=0 ;; err1~mr: the passphrase from `--passphrase-file 1` began or ended with spaces, tabs or a byte-order mark; they were removed. If they are part of the passphrase, give --passphrase-exact; it then keeps them on every passphrase of this command. ;; err!~cannot go on a plate |
+| pp_rv_file_bom_exact | member CARD_FP --seeds - TIPA --epoch 0 --slot 0 --passphrase-file 1=F_BOM --passphrase-exact | {A}\n{Z}\n\n | rc=2 ;; err~unexpected argument | rc=1 ;; err1~warning: seed 1's passphrase holds a character at place 1 that is not printable ASCII (a byte order mark), so it cannot go on a plate or into a new kit ;; err~check the seed words and its passphrase (a passphrase was given) ;; err!~a passphrase holds none |
 | pp_rv_file_not_utf8_refused | member CARD_FP --seeds - TIPA --epoch 0 --slot 0 --passphrase-file 1=F_NOTUTF8 | {A}\n{Z}\n\n | rc=2 ;; err~unexpected argument | rc=2 ;; err~mr: `--passphrase-file 1`: the passphrase is not UTF-8 text |
 | pp_rv_file_unreadable | member CARD_FP --seeds - TIPA --epoch 0 --slot 0 --passphrase-file 1=F_MISSING | {A}\n{Z}\n\n | rc=2 ;; err~unexpected argument | rc=32 ;; err~mr: `--passphrase-file 1`: cannot read the file: No such file or directory (os error 2) |
 | pp_rv_stdin_tab_refused | member CARD_FP --seeds - TIPA --epoch 0 --slot 0 --passphrase-stdin 1 | {A}\n{Z}\n\nTRE\tZOR\n | rc=2 ;; err~unexpected argument | rc=1 ;; err1~warning: seed 1's passphrase holds a character at place 4 that is not printable ASCII (a tab), so it cannot go on a plate or into a new kit ;; err~check the seed words and its passphrase (a passphrase was given) ;; err!~a passphrase holds none |
@@ -40552,8 +40594,8 @@ printf text ({A} and {Z} the seeds' words), and a check is `rc=N`,
 | pp_rv_verify_seat_lines_passphrase_stdin | verify --seeds - --seat-lines SL_A --passphrase-stdin 1 | {A}\n\nTREZOR\n | rc=2 ;; err~unexpected argument | rc=0 ;; out~verify: passed for the seeds these lines name |
 | pp_rv_verify_seat_lines_text | verify --seeds - --seat-lines SL_A | {A}\n\n | rc=1 ;; err~(`verify` takes no passphrase: if your seed has one, compare the xpub your signer shows at the line's origin path with the line) | rc=1 ;; err~mr: seat @0: no given seed of letter A has the line's fingerprint 88bca92b: a wrong seed or passphrase, or a line copied wrong (check the seed words and its passphrase (no passphrase was given)) |
 | pp_rv_verify_hot_record_flag_taken | verify CARD_FP --seeds - --hot-record A/24/0 --hot-key K0 --hot-parent-passphrase yes --passphrase-stdin A | {A}\n{Z}\n\nTREZOR\n | rc=2 ;; err~unexpected argument | rc=2 ;; err~mr: this card has no child entry: the parentage form checks the hot child a card names ;; err!~unexpected argument |
-| pp_rv_verify_hot_record_passphrase_text | verify CARD_FP --seeds - --hot-record A/24/0 --hot-key K0 --hot-parent-passphrase yes --passphrase 1=- | {A}\n{Z}\n\n | rc=2 ;; err~it asks for the hot child's parent's passphrase on stdin, twice | rc=8 ;; err~mr: `verify` takes no `--passphrase`: give seed A's passphrase with `--passphrase-stdin A` or `--passphrase-file A=PATH`, or type it at the prompt `--hot-parent-passphrase yes` asks with when neither is given; a passphrase is never typed on the command line |
-| pp_rv_warn_long_passphrase | member CARD_FP --seeds - TIPA --epoch 0 --slot 0 --passphrase-stdin 1 --passphrase-file 2=F_LONG | {A}\n{Z}\n\nTREZOR\n | rc=2 ;; err~unexpected argument | rc=1 ;; err1~warning: seed 2's passphrase is longer than 100 characters, so it cannot go on a plate or into a new kit (those take 1 to 100 printable ASCII characters); this run uses it as given ;; err~(a passphrase was given) |
+| pp_rv_verify_hot_record_passphrase_text | verify CARD_FP --seeds - --hot-record A/24/0 --hot-key K0 --hot-parent-passphrase yes --passphrase 1=- | {A}\n{Z}\n\n | rc=2 ;; err~it asks for the hot child's parent's passphrase on stdin, twice | rc=8 ;; err~mr: `verify` takes no `--passphrase`: give seed A's passphrase with `--passphrase-stdin A` or `--passphrase-file A=PATH`, or type it at the prompt `--hot-parent-passphrase yes` asks with when neither is given; if it begins or ends with a space, add `--passphrase-exact`; a passphrase is never typed on the command line |
+| pp_rv_warn_long_passphrase | member CARD_FP --seeds - TIPA --epoch 0 --slot 0 --passphrase-stdin 1 --passphrase-file 2=F_LONG | {A}\n{Z}\n\nTREZOR\n | rc=2 ;; err~unexpected argument | rc=1 ;; err1~warning: seed 2's passphrase is longer than 100 characters, so it cannot go on a plate or into a new kit (those take 1 to 100 printable ASCII characters); this run uses it all the same ;; err~(a passphrase was given) |
 | pp_rv_warn_non_ascii | export CARD_FP --seeds - TIP --passphrase-stdin 1 --passphrase-file 2=F_NONASCII | {A}\n{Z}\n\nTREZOR\n | rc=2 ;; err~unexpected argument | rc=1 ;; err1~warning: seed 2's passphrase holds a character at place 3 that is not printable ASCII, so it cannot go on a plate or into a new kit ;; err~(a passphrase was given) ;; out!~wsh( |
 | pp_rv_warn_two_seeds_once_each | address CARD_FP --seeds - TIPA --epoch 0 --slot 0 --index 0 --passphrase-file 2=F_LONG_NONASCII --passphrase-file 1=F_LONG | {A}\n{Z}\n\n | rc=2 ;; err~unexpected argument | rc=1 ;; err1~warning: seed 1's passphrase is longer than 100 characters, so ;; err1~warning: seed 2's passphrase is longer than 100 characters and holds a character at place 1 that is not printable ASCII, so |
 | pp_rv_warn_none_at_100 | member CARD_FP --seeds - TIPA --epoch 0 --slot 0 --passphrase-stdin 1 --passphrase-file 2=F_100 | {A}\n{Z}\n\nTREZOR\n | rc=2 ;; err~unexpected argument | rc=1 ;; err!~cannot go on a plate ;; err~(a passphrase was given) |
@@ -40574,7 +40616,8 @@ printf text ({A} and {Z} the seeds' words), and a check is `rc=N`,
 | pp_rv_order_key_before_no_seeds | export CARD_FP TIP --passphrase-stdin hunter2 |  | rc=2 ;; err~unexpected argument | rc=2 ;; err~mr: `--passphrase-stdin` value 1: give the seed's position in `--seeds` (from 1) or its letter (A to P), never the passphrase itself ;; err!~no --seeds given ;; err!~hunter2 |
 | pp_rv_order_file_read_before_byte_rule | member CARD_FP --seeds - TIPA --epoch 0 --slot 0 --passphrase-stdin 1 --passphrase-file 2=F_MISSING | {A}\n{Z}\n\nTRE\tZOR\n | rc=2 ;; err~unexpected argument | rc=32 ;; err~mr: `--passphrase-file 2`: cannot read the file: No such file or directory (os error 2) ;; err!~control character |
 | pp_rv_order_stdin_values_checked_first | member CARD_FP --seeds - TIPA --epoch 0 --slot 0 --passphrase-file 1=F_NL --passphrase-stdin 2 | {A}\n{Z}\n\n\377\n | rc=2 ;; err~unexpected argument | rc=2 ;; err~mr: `--passphrase-stdin 2`: the passphrase is not UTF-8 text ;; err!~the passphrase is empty |
-| pp_rv_file_leading_space_kept | member CARD_FP --seeds - TIPA --epoch 0 --slot 0 --passphrase-file 1=F_SP_TREZOR | {A}\n{Z}\n\n | rc=2 ;; err~unexpected argument | rc=1 ;; err~not the card's 88bca92b: a wrong seed or a wrong passphrase? check the seed words and its passphrase (a passphrase was given) ;; err!~the passphrase has |
+| pp_rv_file_leading_space_kept | member CARD_FP --seeds - TIPA --epoch 0 --slot 0 --passphrase-file 1=F_SP_TREZOR | {A}\n{Z}\n\n | rc=2 ;; err~unexpected argument | rc=0 ;; err1~mr: the passphrase from `--passphrase-file 1` began or ended with spaces, tabs or a byte-order mark; they were removed. If they are part of the passphrase, give --passphrase-exact; it then keeps them on every passphrase of this command. ;; err!~given seed has its fingerprint |
+| pp_rv_file_leading_space_exact | member CARD_FP --seeds - TIPA --epoch 0 --slot 0 --passphrase-file 1=F_SP_TREZOR --passphrase-exact | {A}\n{Z}\n\n | rc=2 ;; err~unexpected argument | rc=1 ;; err~not the card's 88bca92b: a wrong seed or a wrong passphrase? check the seed words and its passphrase (a passphrase was given) ;; err!~the passphrase has |
 | pp_rv_extra_seed_letter_valid | export CARD_FP --seeds - TIP --passphrase-stdin A --passphrase-stdin H | {L}\n{A}\n{Z}\n\nTREZOR\nx\n | rc=2 ;; err~unexpected argument | rc=0 ;; out~[88bca92b/ ;; out!~5436d724 ;; err!~given seeds have letter H |
 | pp_rv_export_fp_letter_order | export CARD_PA --seeds - TIP | {Z}\n{A}\n\n | rc=0 ;; out~candidate: seat @1, letter A: seed 2 (fp 5436d724) is tried there ;; out~candidate: seat @0, letter P: seed 1 (fp 244c267a) is tried there | rc=1 ;; err~mr: seat @1, letter A: no given seed has its fingerprint; seed 2 has this letter but fp 5436d724, not the card's 88bca92b: a wrong seed or a wrong passphrase? check the seed words and its passphrase (no passphrase was given) ;; err!~seat @0, letter P: no given seed ;; out!~wsh( |
 | pp_rv_export_fp_before_zero_same_letter | export CARD_AZ --seeds - TIP | {A}\n{AB}\n\n | rc=0 ;; out~candidate: seat @0, letter A: the card's fingerprint for this seat is 00000000 (none is known) ;; out~candidate: seat @1, letter A: seeds 1 (fp 5436d724), 2 (fp 73c5da0a) are tried there | rc=1 ;; err~mr: seat @1, letter A: no given seed has its fingerprint ;; err!~is unconfirmed ;; out!~wsh( |
@@ -40792,7 +40835,8 @@ closed by its GREEN commit):
    `pp_rv_order_key_before_no_seeds`,
    `pp_rv_order_file_read_before_byte_rule` and
    `pp_rv_order_stdin_values_checked_first`,
-   `pp_rv_file_leading_space_kept`, `pp_rv_extra_seed_letter_valid`,
+   `pp_rv_file_leading_space_kept`, `pp_rv_file_leading_space_exact`,
+   `pp_rv_file_bom_exact`, `pp_rv_extra_seed_letter_valid`,
    `pp_rv_export_child_takes_passphrase` and
    `pp_rv_lib_entry_without_flag_names_passphrase`, RED
    then GREEN.
@@ -41092,7 +41136,9 @@ nested verb today.
   rules (the file of the first draft, 14 verbs and 262 flags, with the
   `root` and `child` objects removed). Where this
   file and the rules above disagree, the rules decide and the file is the
-  defect.
+  defect. (E196 adds `--passphrase-exact` to `verify`, `member`, `address`
+  and `export`; the file and its byte count in `gs_output_snapshot` change
+  with it.)
 
 **3. No secret in the schema.** `mr`'s schema carries no secret source:
 no flag or positional object has a `secret` key, and no subcommand has
@@ -41165,7 +41211,8 @@ it reads a secret and is not reviewed: a flag whose long name holds
 `seed`, `pass`, `root` or `secret`, or whose clap help or long help holds
 `stdin`, `prompt` or `passphrase` (any case), must be in
 `SECRET_FILE_FLAGS` or in the test's list of public flags, exactly these
-31: `create` `--root-record`, `--root-label-set-id`, `--root-first-card`,
+31 and, from E196, `--passphrase-exact` on `verify`, `member`, `address`
+and `export` (35 in all): `create` `--root-record`, `--root-label-set-id`, `--root-first-card`,
 `--root-letters`, `--same-seed`, `--accept-kept-seed` (errata E163),
 `--seed-language`, `--accept-seed-language`, `--hot-parent-passphrase`,
 `--hot-parent-fp`, `--hot-cold-seed`, `--passphrase-exact`; `upgrade`

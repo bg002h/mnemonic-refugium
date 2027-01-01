@@ -1,6 +1,7 @@
 use crate::app::common::Failure;
 use crate::app::io::Io;
 use mr_codec::error::T22_ROOT_FORM;
+use mr_codec::seeds::passphrase_ends;
 use zeroize::Zeroizing;
 
 /// The warning `--letters none` prints first (spec W-14 stage 3 section 3.1).
@@ -48,7 +49,10 @@ pub enum OutsideLimit<'a> {
 /// passphrase: one outside a new card's limit goes as `outside` says, before
 /// `exact` is looked at, since `--passphrase-exact` does not lift the limit;
 /// then, unless `exact`, one that begins or ends with a space is
-/// refused after its first entry ([`passphrase_edge_line`]; exit 8).
+/// refused after its first entry ([`passphrase_edge_line`]; exit 8). Unless
+/// `outside` is [`OutsideLimit::Take`], which only a verb that makes nothing
+/// passes, one with such a space that was taken draws its note
+/// ([`passphrase_edge_note`]).
 pub fn ask_new_root_passphrase(
     io: &mut dyn Io,
     root: usize,
@@ -97,6 +101,11 @@ pub fn ask_new_root_passphrase(
     if !p.is_empty() {
         io.stderr_line(T22_ROOT_FORM);
     }
+    if !matches!(outside, OutsideLimit::Take) {
+        if let Some(note) = passphrase_edge_note(&format!("root {root}'s"), &p) {
+            io.stderr_line(&note);
+        }
+    }
     Ok(p)
 }
 
@@ -104,13 +113,29 @@ pub fn ask_new_root_passphrase(
 pub const EMPTY_LINE: &str = "answer with an empty line";
 
 /// The part remaining after excluding only the edge characters covered by
-/// the passphrase warning. Never use this for key derivation.
+/// the passphrase warning, and the line ends at the end
+/// ([`passphrase_ends`]). Never use this for key derivation.
 pub fn passphrase_edge_interior(pass: &str) -> &str {
-    pass.trim_matches(|c| {
-        matches!(
-            c,
-            '\t' | ' ' | '\u{a0}' | '\u{2000}'
-                ..='\u{200a}' | '\u{202f}' | '\u{205f}' | '\u{3000}' | '\u{feff}'
+    passphrase_ends(pass).1
+}
+
+/// The refusal of a passphrase from `source` that holds only spaces, tabs or
+/// a byte-order mark; `none` says how to give no passphrase, where the
+/// question allows that.
+pub fn passphrase_only_line(source: &str, none: Option<&str>) -> String {
+    let none = none.map_or(String::new(), |n| format!("; for no passphrase, {n}"));
+    format!(
+        "the passphrase from {source} held only spaces, tabs or a byte-order mark. To use them as the passphrase, give --passphrase-exact{none}."
+    )
+}
+
+/// The note on a passphrase with a space at an end that goes into something
+/// made (errata E196); `whose` is `seed 1's` or `root 1's`. `None` for every
+/// other one. The line shows nothing of the passphrase.
+pub fn passphrase_edge_note(whose: &str, pass: &str) -> Option<String> {
+    mr_codec::seeds::passphrase_has_edge(pass).then(|| {
+        format!(
+            "note: {whose} passphrase begins or ends with spaces, tabs or a byte-order mark. Write that down with it. Every mr command that reads it needs --passphrase-exact; without that flag mr removes those characters, and another wallet opens."
         )
     })
 }
@@ -123,17 +148,14 @@ pub fn passphrase_edge_interior(pass: &str) -> &str {
 /// NFKD form is exactly U+0020, judged before NFKD, so a leading U+00B4 is
 /// none. The line shows nothing of the passphrase.
 pub fn passphrase_edge_line(pass: &str, none: Option<&str>) -> Option<String> {
-    let kept = passphrase_edge_interior(pass);
-    if kept.len() == pass.len() {
+    let (line, kept) = passphrase_ends(pass);
+    if kept.len() == line.len() {
         None
     } else if kept.is_empty() {
-        let none = none.map_or(String::new(), |n| format!("; for no passphrase, {n}"));
-        Some(format!(
-            "the passphrase from the prompt held only spaces, tabs or a byte-order mark. To use them as the passphrase, give --passphrase-exact{none}."
-        ))
+        Some(passphrase_only_line("the prompt", none))
     } else {
         Some(
-            "the passphrase from the prompt begins or ends with spaces, tabs or a byte-order mark, so it was not used. Remove them; or, if they are part of the passphrase, give --passphrase-exact."
+            "the passphrase from the prompt begins or ends with spaces, tabs or a byte-order mark, so it was not used. Remove them; or, if they are part of the passphrase, give --passphrase-exact, here and every time this passphrase is read."
                 .to_owned(),
         )
     }

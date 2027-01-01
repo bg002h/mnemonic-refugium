@@ -1200,7 +1200,8 @@ pub fn passphrase_on_argv(k: usize) -> Failure {
 /// becomes `KEY=<answer>` in memory only. Unless `exact`
 /// (`--passphrase-exact`), a first answer that begins or ends with a space
 /// is refused (exit 8); one outside a new card's limit is refused with or
-/// without it.
+/// without it. One with such a space that `--passphrase-exact` let through
+/// draws its note after the second entry (errata E196).
 pub fn ask_passphrases(
     values: &mut [String],
     seeds_given: bool,
@@ -1282,6 +1283,13 @@ fn ask_passphrase_values(
             return Err(Failure::no(format!(
                 "seed {key}'s passphrase, typed a second time, differs from the first: give it again"
             )));
+        }
+        // Errata E196: taken with `--passphrase-exact`, so every verb that
+        // reads it needs the flag too.
+        if let Some(note) =
+            mr_codec::app::root::passphrase_edge_note(&format!("seed {key}'s"), &first)
+        {
+            Sink::stderr().line(format_args!("{note}"));
         }
         let mut new = String::with_capacity(key.len() + 1 + first.len());
         new.push_str(&key);

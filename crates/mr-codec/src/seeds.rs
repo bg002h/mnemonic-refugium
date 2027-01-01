@@ -850,6 +850,11 @@ impl Seed {
         sentence(self.language, &self.entropy).unwrap_or_default()
     }
 
+    /// [`passphrase_has_edge`] of this seed's passphrase.
+    pub fn passphrase_has_edge(&self) -> bool {
+        passphrase_has_edge(&self.passphrase)
+    }
+
     /// The same entropy and passphrase read in another list (another seed,
     /// spec §1a), for the recovery hint.
     pub fn in_language(&self, language: SeedLanguage) -> Result<Seed, Error> {
@@ -1454,6 +1459,33 @@ pub fn read_seeds(inputs: &[&str], opts: &SeedOptions) -> Result<SeedSet, Error>
     Ok(SeedSet { seeds, prints })
 }
 
+/// The uniformity spec §6j J4 (errata E196): `pass` without the line ends
+/// at its end, and that without the spaces, tabs and byte-order marks at both
+/// ends. A space is U+0009 or a character whose NFKD form is exactly U+0020,
+/// judged before NFKD. Neither part is for key derivation: a caller puts the
+/// line ends, the rest of `pass`, back after the second.
+pub fn passphrase_ends(pass: &str) -> (&str, &str) {
+    let mut line = pass;
+    while let Some(s) = line.strip_suffix('\n') {
+        line = s.strip_suffix('\r').unwrap_or(s);
+    }
+    let kept = line.trim_matches(|c| {
+        matches!(
+            c,
+            '\t' | ' ' | '\u{a0}' | '\u{2000}'
+                ..='\u{200a}' | '\u{202f}' | '\u{205f}' | '\u{3000}' | '\u{feff}'
+        )
+    });
+    (line, kept)
+}
+
+/// Whether `pass` begins or ends with a character that [`passphrase_ends`]
+/// takes off both ends.
+pub fn passphrase_has_edge(pass: &str) -> bool {
+    let (line, kept) = passphrase_ends(pass);
+    kept.len() != line.len()
+}
+
 /// The passphrase warning (spec section 18 item 12) for seed `n`'s `value`
 /// (after item 2's step 6, before NFKD), without its "warning: ": none for 1
 /// to 100 printable ASCII characters (U+0020 to U+007E), else its one line,
@@ -1490,7 +1522,7 @@ pub fn outside_limit_warning(whose: &str, value: &str) -> Option<String> {
         (true, Some(odd)) => format!("is longer than 100 characters and {odd}"),
     };
     Some(format!(
-        "{whose} {why}, so it cannot go on a plate or into a new kit (those take 1 to 100 printable ASCII characters); this run uses it as given"
+        "{whose} {why}, so it cannot go on a plate or into a new kit (those take 1 to 100 printable ASCII characters); this run uses it all the same"
     ))
 }
 
@@ -1811,4 +1843,48 @@ pub fn check_word1(
 pub fn mask_of(entropy: &[u8]) -> u16 {
     let b = |i: usize| u16::from(entropy.get(i).copied().unwrap_or(0));
     ((b(0) & 0x0f) << 11) | (b(1) << 3) | (b(2) >> 5)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Errata E196: every vector of the uniformity spec §6j J4, by whether
+    /// the passphrase has an edge and what is left of it without the line
+    /// ends at its end and the characters at both ends.
+    #[test]
+    fn passphrase_ends_vectors() {
+        for (pass, edge, kept) in [
+            ("TREZOR", false, "TREZOR"),
+            ("TREZOR ", true, "TREZOR"),
+            (" TREZOR", true, "TREZOR"),
+            ("\tTREZOR\t", true, "TREZOR"),
+            ("\u{feff} TREZOR", true, "TREZOR"),
+            ("TREZOR\u{feff}", true, "TREZOR"),
+            (" \u{3000}\u{a0}TREZOR\u{2009} ", true, "TREZOR"),
+            ("a b", false, "a b"),
+            (" a  b ", true, "a  b"),
+            ("\u{b4}TREZOR", false, "\u{b4}TREZOR"),
+            ("\u{200b}TREZOR", false, "\u{200b}TREZOR"),
+            ("TREZOR\n", false, "TREZOR"),
+            ("TREZOR \n", true, "TREZOR"),
+            ("TREZOR \r\n", true, "TREZOR"),
+            ("TREZOR \r", false, "TREZOR \r"),
+            ("", false, ""),
+            ("\n", false, ""),
+            ("   ", true, ""),
+            (" \n", true, ""),
+            ("\u{feff}", true, ""),
+        ] {
+            assert_eq!(passphrase_ends(pass).1, kept, "{pass:?}");
+            assert_eq!(passphrase_has_edge(pass), edge, "{pass:?}");
+            // The line ends set aside are the rest of `pass`.
+            let line = passphrase_ends(pass).0;
+            assert!(pass.starts_with(line), "{pass:?}");
+            assert!(
+                pass[line.len()..].chars().all(|c| c == '\r' || c == '\n'),
+                "{pass:?}"
+            );
+        }
+    }
 }

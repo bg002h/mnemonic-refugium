@@ -321,8 +321,9 @@ let descriptors = o.result.unwrap().1; // 34 WatchDescriptor
 One request per verb and per flag group, each the twin of a clap struct of
 `mr-cli`, with **the same field names and types**, so the moved code reads
 `a.<field>` exactly as before, except that the twins of the four read verbs
-(`ExportArgs`, `AddressArgs`, `MemberArgs`, `VerifyArgs`) also hold two parsed
-fields, `passphrase_stdin` and `passphrase_file` (each `Vec<String>`), which stay
+(`ExportArgs`, `AddressArgs`, `MemberArgs`, `VerifyArgs`) also hold three parsed
+fields, `passphrase_stdin` and `passphrase_file` (each `Vec<String>`) and
+`passphrase_exact` (`bool`, errata E196), which stay
 in `mr-cli` and have no request field (spec §18 item 8):
 
 | Request (`app/request.rs`) | Twin (stays in `mr-cli`) | Fields | Derives | `Default` | `Drop` scrubs |
@@ -2028,7 +2029,11 @@ without braces). These also serve step 3's renamed moved code.
 ### 4.2 `TerminalIo` (`crates/mr-cli/src/terminal.rs`, B2)
 
 The whole file, which `mod terminal;` in `main.rs` (name order, after
-`mod seat;`) declares:
+`mod seat;`) declares. (Errata E196 adds a private field `edge` and the
+constructor `TerminalIo::reading`: `verify` and `child --check` use it, and
+their `ask_secret` answers then lose the spaces at their ends as spec §18
+item 2 step 6 (e) says. `TerminalIo::default()` stays as here. The library
+strips nothing: another `Io` hands on the passphrase it means.)
 
 ```rust
 //! `mr`'s `Io` (design/SPEC_mr_codec_api.md section 4.2): the terminal

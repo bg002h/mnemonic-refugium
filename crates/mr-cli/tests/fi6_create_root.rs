@@ -2109,7 +2109,12 @@ fn edge_space_create_root_refuses() {
         err(&o)
     );
     assert!(!out(&o).contains("mr1"), "no card minted: {}", out(&o));
-    code(&create_edge(&["--passphrase-exact"]), 0);
+    let o = create_edge(&["--passphrase-exact"]);
+    code(&o, 0);
+    // Errata E196: every reader needs the flag too, which the run says.
+    let e = err(&o);
+    assert_eq!(e.matches(EDGE_MADE_WORDS).count(), 1, "{e}");
+    assert!(e.contains(&edge_made("root 1's")), "{e}");
 }
 
 /// `create --root -` takes a passphrase of 1 to 100 printable ASCII
@@ -2146,19 +2151,73 @@ fn passphrase_limit_create_root_refuses() {
     assert!(!err(&o).contains("cannot go on a plate"), "{}", err(&o));
 }
 
-/// Errata E120: `child --check` makes nothing, so it reads the passphrase as
-/// typed, with no flag.
+/// The words of errata E196's note on a passphrase that is made.
+const EDGE_MADE_WORDS: &str = "passphrase begins or ends with spaces";
+
+/// Errata E196's note on a passphrase that is made, for `whose`.
+fn edge_made(whose: &str) -> String {
+    format!(
+        "note: {whose} passphrase begins or ends with spaces, tabs or a byte-order mark. Write that down with it. Every mr command that reads it needs --passphrase-exact; without that flag mr removes those characters, and another wallet opens."
+    )
+}
+
+/// Errata E196's note on a passphrase read at a prompt, after `mr: `.
+const EDGE_REMOVED: &str = "mr: the passphrase from the prompt began or ended with spaces, tabs or a byte-order mark; they were removed. If they are part of the passphrase, give --passphrase-exact; it then keeps them on every passphrase of this command.";
+
+/// `child --check` of `card` with `flags` and the root's passphrase typed as
+/// `first` and `again`.
+fn child_check(card: &[String], flags: &[&str], first: &str, again: &str) -> Output {
+    let mut a: Vec<String> = ["child", "--check", "--network", "signet"]
+        .map(str::to_owned)
+        .to_vec();
+    a.extend(flags.iter().map(|s| (*s).to_owned()));
+    a.extend(card.iter().cloned());
+    run_with_stdin(&a, &format!("{}\n\n{first}\n{again}\n", FX1.words))
+}
+
+/// Errata E196, superseding E120 here: `child --check` takes the passphrase
+/// as typed only with `--passphrase-exact`; without it the space is removed,
+/// with a note, and the root is then another one.
 #[test]
 fn edge_space_child_check_reads_as_typed() {
     let o = create_edge(&["--passphrase-exact"]);
     code(&o, 0);
-    let mut a: Vec<String> = ["child", "--check", "--network", "signet"]
-        .map(str::to_owned)
-        .to_vec();
-    a.extend(card_strings(&o));
-    let o = run_with_stdin(&a, &format!("{}\n\nTREZOR \nTREZOR \n", FX1.words));
+    let card = card_strings(&o);
+    let o = child_check(&card, &["--passphrase-exact"], "TREZOR ", "TREZOR ");
     code(&o, 0);
     assert!(out(&o).contains("letter B: matched"), "{}", out(&o));
+    assert!(!err(&o).contains("began or ended with"), "{}", err(&o));
+    assert!(!err(&o).contains(EDGE_MADE_WORDS), "{}", err(&o));
+    let o = child_check(&card, &[], "TREZOR ", "TREZOR ");
+    code(&o, 1);
+    assert_eq!(err(&o).matches(EDGE_REMOVED).count(), 1, "{}", err(&o));
+    assert!(!err(&o).contains("TREZOR"), "{}", err(&o));
+}
+
+/// Errata E196: the root's two entries of `child --check` lose the characters
+/// at their ends before they are compared; one that holds nothing else is
+/// refused.
+#[test]
+fn edge_space_child_check_strips() {
+    let mut j = root_fixtures::j1();
+    j.keys_from_children(Network::Signet, "TREZOR");
+    let o = run_with_stdin(
+        &j.create_args("signet", true),
+        &format!("{}\n\nTREZOR\nTREZOR\n", FX1.words),
+    );
+    code(&o, 0);
+    let card = card_strings(&o);
+    let o = child_check(&card, &[], "TREZOR ", "TREZOR");
+    code(&o, 0);
+    assert!(out(&o).contains("letter B: matched"), "{}", out(&o));
+    assert_eq!(err(&o).matches(EDGE_REMOVED).count(), 1, "{}", err(&o));
+    let o = child_check(&card, &[], "  ", "  ");
+    code(&o, 8);
+    assert!(
+        err(&o).contains("mr: the passphrase from the prompt held only spaces, tabs or a byte-order mark. To use them as the passphrase, give --passphrase-exact; for no passphrase, answer with an empty line."),
+        "{}",
+        err(&o)
+    );
 }
 
 /// EOF at root 1’s passphrase prompt exits 2 and mints no card.

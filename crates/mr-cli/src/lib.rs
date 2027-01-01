@@ -1262,6 +1262,7 @@ fn seeds_from_stdin(c: &mut Command) -> Result<(), Failure> {
                 &a.passphrase_stdin,
                 &a.passphrase_file,
                 !a.seeds.seeds.is_empty() || !a.seeds.seeds_file.is_empty(),
+                a.passphrase_exact,
             )?;
             (&mut a.seeds, false)
         }
@@ -1271,6 +1272,7 @@ fn seeds_from_stdin(c: &mut Command) -> Result<(), Failure> {
                 &a.passphrase_stdin,
                 &a.passphrase_file,
                 !a.seeds.seeds.is_empty() || !a.seeds.seeds_file.is_empty(),
+                a.passphrase_exact,
             )?;
             (&mut a.seeds, false)
         }
@@ -1280,6 +1282,7 @@ fn seeds_from_stdin(c: &mut Command) -> Result<(), Failure> {
                 &a.passphrase_stdin,
                 &a.passphrase_file,
                 !a.seeds.seeds.is_empty() || !a.seeds.seeds_file.is_empty(),
+                a.passphrase_exact,
             )?;
             (&mut a.seeds, false)
         }
@@ -1289,6 +1292,7 @@ fn seeds_from_stdin(c: &mut Command) -> Result<(), Failure> {
                 &a.passphrase_stdin,
                 &a.passphrase_file,
                 !a.seeds.seeds.is_empty() || !a.seeds.seeds_file.is_empty(),
+                a.passphrase_exact,
             )?;
             (&mut a.seeds, false)
         }

@@ -710,7 +710,7 @@ fn pr45_record_passphrase_yes_refused() {
     has(&o, " --hot-parent-passphrase yes ");
     has(
         &o,
-        "; give seed A's passphrase when `mr` asks for it, twice)",
+        "; give seed A's passphrase when `mr` asks for it, twice; if it begins or ends with a space, add `--passphrase-exact`)",
     );
 }
 
@@ -2444,7 +2444,7 @@ fn m13b_upgrade_flag_hot_parent_passphrase() {
     has(&o, " --hot-parent-passphrase yes ");
     has(
         &o,
-        "; give seed A's passphrase when `mr` asks for it, twice)",
+        "; give seed A's passphrase when `mr` asks for it, twice; if it begins or ends with a space, add `--passphrase-exact`)",
     );
 }
 

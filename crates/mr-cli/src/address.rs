@@ -45,6 +45,9 @@ pub struct AddressArgs {
     /// A seed's BIP-39 passphrase, read from a file: give `<n>=<path>` (`<n>` its input position) or `<letter>=<path>` (a letter one given seed has); one line end at the file's end is dropped. `-` reads stdin; a file named `-` is `./-`.
     #[arg(long, value_name = "n>=<path", allow_hyphen_values = true)]
     pub passphrase_file: Vec<String>,
+    /// Take every passphrase of this command exactly as given, a space or tab at its start or end included (without this, those characters are removed, with a note)
+    #[arg(long)]
+    pub passphrase_exact: bool,
     /// The `<n>=<passphrase>` entries `mr` read from those flags (never a flag).
     #[arg(skip)]
     pub passphrase: Vec<zeroize::Zeroizing<String>>,
@@ -97,6 +100,7 @@ impl crate::address::AddressArgs {
             seeds,
             passphrase_stdin: _,
             passphrase_file: _,
+            passphrase_exact: _,
             passphrase,
             passphrase_flag,
             tip,
