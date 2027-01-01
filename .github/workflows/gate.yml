@@ -27,7 +27,7 @@ jobs:
         run: |
           [[ "$GITHUB_REF_TYPE" == branch && -n "$DEFAULT_BRANCH" && "$GITHUB_REF_NAME" != "$DEFAULT_BRANCH" && "$GITHUB_REF_NAME" != master ]]
           python3 -I - <<'PY'
-          import json, os, subprocess
+          import json, os, subprocess, time
 
           env = os.environ
           sha, run = env["GITHUB_SHA"], int(env["GITHUB_RUN_ID"])
@@ -38,15 +38,21 @@ jobs:
                   raise SystemExit("Incomplete run history")
               return doc[key]
 
-          seen = False
-          for item in records(f"?head_sha={sha}&per_page=100", "workflow_runs"):
-              if item["head_sha"] != sha:
-                  raise SystemExit("Unexpected run history")
-              if item["id"] == run:
-                  seen = True
-              elif item["path"].split("@")[0] in {".github/workflows/" + f for f in ("gate.yml", "ci.yml", "trace.yml")}:
-                  raise SystemExit("This commit already has a run. Re-run failed jobs there.")
-          if not seen:
+          # The SHA-filtered list can lag a new dispatch. Check every row on each poll.
+          for poll in range(6):
+              if poll:
+                  time.sleep(2)
+              seen = False
+              for item in records(f"?head_sha={sha}&per_page=100", "workflow_runs"):
+                  if item["head_sha"] != sha:
+                      raise SystemExit("Unexpected run history")
+                  if item["id"] == run:
+                      seen = True
+                  elif item["path"].split("@")[0] in {".github/workflows/" + f for f in ("gate.yml", "ci.yml", "trace.yml")}:
+                      raise SystemExit("This commit already has a run. Re-run failed jobs there.")
+              if seen:
+                  break
+          else:
               raise SystemExit("This run is missing from its history")
           for n in range(1, int(env["GITHUB_RUN_ATTEMPT"])):
               jobs = records(f"/{run}/attempts/{n}/jobs?per_page=100", "jobs")
@@ -362,7 +368,8 @@ jobs:
       - *previous
       - run: |
           source "$RUNNER_TEMP/once.sh"
-          set -euo pipefail; pin=$(grep -vE '^[[:space:]]*(#|$)' ci/toolkit-manual.rev); [[ "$pin" =~ ^[0-9a-f]{40}$ ]] || { echo "ci/toolkit-manual.rev must hold exactly one full 40-hex commit sha, got: $pin" >&2; exit 1; }; t=$(mktemp -d -p "$RUNNER_TEMP"); git clone -q --shared --no-checkout toolkit "$t/toolkit"; git -C "$t/toolkit" rev-list --first-parent HEAD > "$t/fp.txt"; grep -qxF -- "$pin" "$t/fp.txt" || { echo "ci/toolkit-manual.rev ($pin) is not on toolkit master's first-parent history" >&2; exit 1; }; git -C "$t/toolkit" checkout -q --detach "$pin"; RUSTFLAGS='-D warnings' cargo build --locked --bin mr; mr_bin="$PWD/target/debug/mr"; test -x "$mr_bin"; manual="$t/toolkit/docs/manual"; tests="$t/tests"; mkdir "$tests"; log="$tests/lint.log"; cp -R "$manual/tests/." "$tests/"; grep -E '^mr( |$)' "$manual/tests/cli-subcommands.list" > "$tests/cli-subcommands.list"; (cd "$t/toolkit" && bash "$manual/tests/lint.sh" SRC_DIR="$manual/src" TESTS_DIR="$tests" MNEMONIC_BIN=true MD_BIN=true MS_BIN=true MK_BIN=true MR_BIN="$mr_bin" 2>&1) | tee "$log"; if grep -q 'MR_BIN unset' "$log"; then echo "the lint skipped the mr lines (MR_BIN unset): nothing was checked" >&2; exit 1; fi
+          set -euo pipefail; pin=$(grep -vE '^[[:space:]]*(#|$)' ci/toolkit-manual.rev); [[ "$pin" =~ ^[0-9a-f]{40}$ ]] || { echo "ci/toolkit-manual.rev must hold exactly one full 40-hex commit sha, got: $pin" >&2; exit 1; }; t=$(mktemp -d -p "$RUNNER_TEMP"); git clone -q --shared --no-checkout toolkit "$t/toolkit"; git -C "$t/toolkit" rev-list --first-parent HEAD > "$t/fp.txt"; grep -qxF -- "$pin" "$t/fp.txt" || { echo "ci/toolkit-manual.rev ($pin) is not on toolkit master's first-parent history" >&2; exit 1; }; git -C "$t/toolkit" checkout -q --detach "$pin"; RUSTFLAGS='-D warnings' cargo build --locked --bin mr --bin mr-sitting; mr_bin="$PWD/target/debug/mr"; test -x "$mr_bin"; manual="$t/toolkit/docs/manual"; tests="$t/tests"; mkdir "$tests"; log="$tests/lint.log"; cp -R "$manual/tests/." "$tests/"; grep -E '^mr( |$)' "$manual/tests/cli-subcommands.list" > "$tests/cli-subcommands.list"; (cd "$t/toolkit" && bash "$manual/tests/lint.sh" SRC_DIR="$manual/src" TESTS_DIR="$tests" MNEMONIC_BIN=true MD_BIN=true MS_BIN=true MK_BIN=true MR_BIN="$mr_bin" 2>&1) | tee "$log"; if grep -q 'MR_BIN unset' "$log"; then echo "the lint skipped the mr lines (MR_BIN unset): nothing was checked" >&2; exit 1; fi
+          python3 ci/check-manual.py target/debug "$t/toolkit/docs/manual/src/40-cli-reference"
           python3 -I "$evidence" pass "$GITHUB_JOB"
       - *save
 
