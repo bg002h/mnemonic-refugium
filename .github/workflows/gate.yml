@@ -1,0 +1,509 @@
+name: Full gate
+on:
+  workflow_dispatch:
+
+# Run once on a fresh branch head. Use Re-run failed jobs on this run to retry.
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: gate-${{ github.sha }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  eligible:
+    name: eligible
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check branch and run history
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [[ "$GITHUB_REF_TYPE" == branch && -n "$DEFAULT_BRANCH" && "$GITHUB_REF_NAME" != "$DEFAULT_BRANCH" && "$GITHUB_REF_NAME" != master ]]
+          python3 -I - <<'PY'
+          import json, os, subprocess
+
+          env = os.environ
+          sha, run = env["GITHUB_SHA"], int(env["GITHUB_RUN_ID"])
+          base = "repos/" + env["GITHUB_REPOSITORY"] + "/actions/runs"
+          def records(path, key):
+              doc = json.loads(subprocess.check_output(["gh", "api", base + path]))
+              if len(doc[key]) != doc["total_count"]:
+                  raise SystemExit("Incomplete run history")
+              return doc[key]
+
+          seen = False
+          for item in records(f"?head_sha={sha}&per_page=100", "workflow_runs"):
+              if item["head_sha"] != sha:
+                  raise SystemExit("Unexpected run history")
+              if item["id"] == run:
+                  seen = True
+              elif item["path"].split("@")[0] in {".github/workflows/" + f for f in ("gate.yml", "ci.yml", "trace.yml")}:
+                  raise SystemExit("This commit already has a run. Re-run failed jobs there.")
+          if not seen:
+              raise SystemExit("This run is missing from its history")
+          for n in range(1, int(env["GITHUB_RUN_ATTEMPT"])):
+              jobs = records(f"/{run}/attempts/{n}/jobs?per_page=100", "jobs")
+              if not jobs or any(j["conclusion"] == "success" for j in jobs):
+                  raise SystemExit("Re-run failed jobs only")
+          PY
+
+  part-1:
+    name: tests 1/4
+    needs: eligible
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps: &test-steps
+      - &checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - &rust
+        name: Install Rust
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31
+        with:
+          toolchain: 1.85.0
+          components: rustfmt, clippy
+      - &nextest
+        name: Install cargo-nextest
+        uses: taiki-e/install-action@9983c65e42da123ff25d1f78505eb6de315aa172 # v2.87.20
+        with:
+          tool: cargo-nextest@0.9.146
+          fallback: none
+      - name: Install shells and enable test namespaces
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y fish zsh
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          sudo systemctl daemon-reload
+      - &previous
+        name: Read previous results
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 -I - <<'PY'
+          import io, json, os, subprocess, zipfile
+          from pathlib import Path
+
+          env = os.environ
+          tmp = Path(env["RUNNER_TEMP"])
+          run, sha, job = (env["GITHUB_" + k] for k in ("RUN_ID", "SHA", "JOB"))
+          attempt = int(env["GITHUB_RUN_ATTEMPT"])
+          base = "repos/" + env["GITHUB_REPOSITORY"] + "/actions/"
+          passed, failed = set(), []
+          for n in range(1, attempt):
+              name = f"{job}-{n}"
+              url = f"runs/{run}/artifacts?name={name}&per_page=100"
+              listing = json.loads(subprocess.check_output(["gh", "api", base + url]))
+              if listing["total_count"] != len(listing["artifacts"]) or listing["total_count"] > 1:
+                  raise SystemExit("Ambiguous artifact list")
+              if not listing["artifacts"]:
+                  continue
+              item, = listing["artifacts"]
+              if item["name"] != name or item["expired"]:
+                  raise SystemExit("Previous evidence unavailable")
+              data = subprocess.check_output(["gh", "api", base + f'artifacts/{int(item["id"])}/zip'])
+              with zipfile.ZipFile(io.BytesIO(data)) as z:
+                  if z.namelist() != ["evidence.json"] or z.getinfo("evidence.json").file_size > 16000000:
+                      raise SystemExit("Unexpected evidence file")
+                  row = json.loads(z.read("evidence.json"))
+              if (row["run"], row["sha"], row["job"], row["attempt"]) != (run, sha, job, n):
+                  raise SystemExit("Wrong evidence identity")
+              for command in row["passed"]:
+                  if command in passed:
+                      raise SystemExit("Duplicate pass")
+                  passed.add(command)
+              if n == attempt - 1:
+                  failed = row.get("tests", {}).get("failed", [])
+          (tmp / "prior.json").write_text(json.dumps(dict(passed=sorted(passed), failed=failed)))
+          # An interrupted job can report a prefix of its commands. A new attempt
+          # records only new successes, even when all it has left to do is upload.
+          (tmp / "evidence.json").write_text(json.dumps(dict(
+              run=run, sha=sha, job=job, attempt=attempt, passed=[])))
+          PY
+          cat > "$RUNNER_TEMP/evidence.py" <<'PY'
+          import json, os, re, sys
+          from pathlib import Path
+          from xml.etree import ElementTree
+
+          env = os.environ
+          tmp = Path(env["RUNNER_TEMP"])
+          job = env["GITHUB_JOB"]
+          out = tmp / "evidence.json"
+          prior = json.loads((tmp / "prior.json").read_text())
+          row = json.loads(out.read_text())
+          mode = sys.argv[1]
+          if mode == "skip":
+              print("yes" if sys.argv[2] in prior["passed"] else "no")
+              sys.exit(0)
+          if mode == "select":
+              suites = json.loads((tmp / "list.json").read_text())["rust-suites"]
+              full, other = set(), set()
+              for binary, suite in suites.items():
+                  for name, case in suite["testcases"].items():
+                      match = case["filter-match"]
+                      if match["status"] == "matches":
+                          full.add((binary, name))
+                      elif match["reason"] == "partition":
+                          other.add((binary, name))
+              wanted = [tuple(pair) for pair in prior["failed"]]
+              if not full or len(wanted) != len(set(wanted)) or not set(wanted) <= full:
+                  raise SystemExit("Invalid partition or retry selection")
+              if not wanted and row["attempt"] > 1:
+                  print("No failed test list from preceding attempt. Running the entire part.")
+              with (tmp / "filters").open("w") as f:
+                  for binary, name in wanted:
+                      if not all(re.fullmatch(r"[A-Za-z0-9_.:/-]+", v) for v in (binary, name)):
+                          raise SystemExit("Cannot express exact test filter")
+                      print(f"binary_id(={binary}) & test(={name})", file=f)
+                      print("Retry", binary, name)
+              print("Selected", len(wanted or full), "of", len(full))
+              (tmp / "suite.json").write_text(json.dumps(dict(full=sorted(full), other=sorted(other))))
+              sys.exit(0)
+          if mode == "finish":
+              tests = json.loads((tmp / "suite.json").read_text())
+              selected = prior["failed"] or tests["full"]
+              root = ElementTree.parse("target/nextest/default/results.xml")
+              ran, failed = [], []
+              for test in root.iter("testcase"):
+                  pair = [test.attrib["classname"], test.attrib["name"]]
+                  if test.find("skipped") is None:
+                      ran.append(pair)
+                  if test.find("failure") is not None or test.find("error") is not None:
+                      failed.append(pair)
+              if sorted(ran) != sorted(selected):
+                  raise SystemExit("Test names or count disagree with the selection")
+              row["tests"] = dict(tests, ran=sorted(ran), failed=sorted(failed))
+              if failed or int(sys.argv[2]):
+                  out.write_text(json.dumps(row))
+                  raise SystemExit("Test command failed")
+              command = job
+          elif mode == "pass":
+              command = sys.argv[2]
+          else:
+              raise SystemExit("Unknown action")
+          if command in row["passed"] or command in prior["passed"]:
+              raise SystemExit("Repeated successful command")
+          row["passed"].append(command)
+          out.write_text(json.dumps(row))
+          PY
+          cat > "$RUNNER_TEMP/once.sh" <<'SH'
+          evidence="$RUNNER_TEMP/evidence.py"
+          skip=$(python3 -I "$evidence" skip "$GITHUB_JOB")
+          if [[ "$skip" == yes ]]; then
+            echo "Already passed in this run, skipping $GITHUB_JOB"
+            exit 0
+          fi
+          SH
+      - name: Run selected tests
+        run: |
+          source "$RUNNER_TEMP/once.sh"
+          cp .config/nextest.toml "$RUNNER_TEMP/nextest.toml"
+          printf '\n[profile.default.junit]\npath = "results.xml"\n' >> "$RUNNER_TEMP/nextest.toml"
+          if [[ "$GITHUB_JOB" == residue-row ]]; then
+            scope=(-p mr-sitting --features residue-row --test residue)
+          else
+            scope=(--workspace --all-targets --partition "hash:${GITHUB_JOB#part-}/4")
+          fi
+          RUSTFLAGS='-D warnings' cargo nextest list --locked "${scope[@]}" --message-format json > "$RUNNER_TEMP/list.json"
+          python3 -I "$evidence" select
+          filters=()
+          while IFS= read -r expr; do filters+=(-E "$expr"); done < "$RUNNER_TEMP/filters"
+          set +e
+          case "$GITHUB_JOB" in
+            part-1)
+              unshare -rnm true && MR_REQUIRE_SHELLS=fish,zsh RUSTFLAGS='-D warnings' cargo nextest run --locked --workspace --all-targets --no-fail-fast --partition hash:1/4 --config-file "$RUNNER_TEMP/nextest.toml" "${filters[@]}"
+              ;;
+            part-2)
+              unshare -rnm true && MR_REQUIRE_SHELLS=fish,zsh RUSTFLAGS='-D warnings' cargo nextest run --locked --workspace --all-targets --no-fail-fast --partition hash:2/4 --config-file "$RUNNER_TEMP/nextest.toml" "${filters[@]}"
+              ;;
+            part-3)
+              unshare -rnm true && MR_REQUIRE_SHELLS=fish,zsh RUSTFLAGS='-D warnings' cargo nextest run --locked --workspace --all-targets --no-fail-fast --partition hash:3/4 --config-file "$RUNNER_TEMP/nextest.toml" "${filters[@]}"
+              ;;
+            part-4)
+              unshare -rnm true && MR_REQUIRE_SHELLS=fish,zsh RUSTFLAGS='-D warnings' cargo nextest run --locked --workspace --all-targets --no-fail-fast --partition hash:4/4 --config-file "$RUNNER_TEMP/nextest.toml" "${filters[@]}"
+              ;;
+            residue-row)
+              RUSTFLAGS='-D warnings' cargo nextest run --locked -p mr-sitting --features residue-row --test residue --no-fail-fast --config-file "$RUNNER_TEMP/nextest.toml" "${filters[@]}"
+              ;;
+            *) exit 1 ;;
+          esac
+          rc=$?
+          set -e
+          python3 -I "$evidence" finish "$rc"
+      - &save
+        name: Save command and test names
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.job }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/evidence.json
+          if-no-files-found: warn
+          retention-days: 30
+
+  part-2:
+    name: tests 2/4
+    needs: eligible
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps: *test-steps
+
+  part-3:
+    name: tests 3/4
+    needs: eligible
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps: *test-steps
+
+  part-4:
+    name: tests 4/4
+    needs: eligible
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps: *test-steps
+
+  residue-row:
+    name: residue-row
+    needs: eligible
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps: *test-steps
+
+  all-features:
+    name: all-features
+    needs: eligible
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - *checkout
+      - *rust
+      - *nextest
+      - *previous
+      - name: Check all features
+        run: |
+          evidence="$RUNNER_TEMP/evidence.py"
+          for command in clippy w14s2-api doc-tests cargo-doc; do
+            skip=$(python3 -I "$evidence" skip "$command")
+            if [[ "$skip" == yes ]]; then
+              echo "Already passed in this run, skipping $command"
+              continue
+            fi
+            echo "Running $command"
+            case "$command" in
+              clippy)
+                RUSTFLAGS='-D warnings' cargo clippy --locked --workspace --all-targets --all-features -- -D warnings
+                ;;
+              w14s2-api)
+                set -euo pipefail; t=$(mktemp -d -p "$RUNNER_TEMP"); python3 -I scripts/test_w14s2_api_inventory.py; RUSTFLAGS='-D warnings' cargo nextest list --locked --workspace --all-targets --all-features --message-format json > "$t/w14s2-api-tests.json"; python3 -I scripts/w14s2-api-inventory.py --nextest-json "$t/w14s2-api-tests.json"
+                ;;
+              doc-tests)
+                RUSTFLAGS='-D warnings' cargo test --locked --workspace --doc --all-features
+                ;;
+              cargo-doc)
+                RUSTFLAGS='-D warnings' RUSTDOCFLAGS='-D warnings' cargo doc --locked --workspace --no-deps --document-private-items --all-features
+                ;;
+              *) exit 1 ;;
+            esac
+            python3 -I "$evidence" pass "$command"
+          done
+      - *save
+
+  fmt:
+    name: fmt
+    needs: eligible
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - *checkout
+      - *rust
+      - *previous
+      - run: |
+          source "$RUNNER_TEMP/once.sh"
+          cargo fmt --all --check
+          python3 -I "$evidence" pass "$GITHUB_JOB"
+      - *save
+
+  ci-clippy:
+    name: ci-clippy
+    needs: eligible
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - *checkout
+      - *rust
+      - *previous
+      - run: |
+          source "$RUNNER_TEMP/once.sh"
+          cargo clippy --workspace --all-targets --locked -- -D warnings
+          python3 -I "$evidence" pass "$GITHUB_JOB"
+      - *save
+
+  manual-mr:
+    name: manual-mr
+    needs: eligible
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - *checkout
+      - *rust
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          repository: bg002h/mnemonic-toolkit
+          ref: master
+          fetch-depth: 0
+          persist-credentials: false
+          path: toolkit
+      - *previous
+      - run: |
+          source "$RUNNER_TEMP/once.sh"
+          set -euo pipefail; pin=$(grep -vE '^[[:space:]]*(#|$)' ci/toolkit-manual.rev); [[ "$pin" =~ ^[0-9a-f]{40}$ ]] || { echo "ci/toolkit-manual.rev must hold exactly one full 40-hex commit sha, got: $pin" >&2; exit 1; }; t=$(mktemp -d -p "$RUNNER_TEMP"); git clone -q --shared --no-checkout toolkit "$t/toolkit"; git -C "$t/toolkit" rev-list --first-parent HEAD > "$t/fp.txt"; grep -qxF -- "$pin" "$t/fp.txt" || { echo "ci/toolkit-manual.rev ($pin) is not on toolkit master's first-parent history" >&2; exit 1; }; git -C "$t/toolkit" checkout -q --detach "$pin"; RUSTFLAGS='-D warnings' cargo build --locked --bin mr; mr_bin="$PWD/target/debug/mr"; test -x "$mr_bin"; manual="$t/toolkit/docs/manual"; tests="$t/tests"; mkdir "$tests"; log="$tests/lint.log"; cp -R "$manual/tests/." "$tests/"; grep -E '^mr( |$)' "$manual/tests/cli-subcommands.list" > "$tests/cli-subcommands.list"; (cd "$t/toolkit" && bash "$manual/tests/lint.sh" SRC_DIR="$manual/src" TESTS_DIR="$tests" MNEMONIC_BIN=true MD_BIN=true MS_BIN=true MK_BIN=true MR_BIN="$mr_bin" 2>&1) | tee "$log"; if grep -q 'MR_BIN unset' "$log"; then echo "the lint skipped the mr lines (MR_BIN unset): nothing was checked" >&2; exit 1; fi
+          python3 -I "$evidence" pass "$GITHUB_JOB"
+      - *save
+
+  shared-ci:
+    name: shared-ci
+    needs: eligible
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - *checkout
+      - *previous
+      - run: |
+          source "$RUNNER_TEMP/once.sh"
+          sha256sum --check --strict ci/shared-ci.sha256
+          python3 -I "$evidence" pass "$GITHUB_JOB"
+      - *save
+
+  code-docs-test:
+    name: code-docs-test
+    needs: eligible
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - *checkout
+      - *previous
+      - run: |
+          source "$RUNNER_TEMP/once.sh"
+          bash ci/code-docs-check.test.sh
+          python3 -I "$evidence" pass "$GITHUB_JOB"
+      - *save
+
+  code-docs:
+    name: code-docs
+    needs: eligible
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - *checkout
+      - *previous
+      - run: |
+          source "$RUNNER_TEMP/once.sh"
+          bash ci/code-docs-check.sh
+          python3 -I "$evidence" pass "$GITHUB_JOB"
+      - *save
+
+  pr-merge-test:
+    name: pr-merge-test
+    needs: eligible
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - *checkout
+      - *previous
+      - run: |
+          source "$RUNNER_TEMP/once.sh"
+          bash scripts/pr-merge-check.test.sh
+          python3 -I "$evidence" pass "$GITHUB_JOB"
+      - *save
+
+  vendor:
+    name: vendor
+    needs: eligible
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - *checkout
+      - *rust
+      - *previous
+      - run: |
+          source "$RUNNER_TEMP/once.sh"
+          bash ci/repro/vendor-freshness.sh
+          python3 -I "$evidence" pass "$GITHUB_JOB"
+      - *save
+
+  vendor-test:
+    name: vendor-test
+    needs: eligible
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - *checkout
+      - *rust
+      - *previous
+      - run: |
+          source "$RUNNER_TEMP/once.sh"
+          bash ci/repro/vendor-freshness.test.sh
+          python3 -I "$evidence" pass "$GITHUB_JOB"
+      - *save
+
+  trace-checker-test:
+    name: trace-checker-test
+    needs: eligible
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - *checkout
+      - *previous
+      - run: |
+          source "$RUNNER_TEMP/once.sh"
+          python3 scripts/test_trace_quote_check.py
+          python3 -I "$evidence" pass "$GITHUB_JOB"
+      - *save
+
+  trace-quotes:
+    name: trace-quotes
+    needs: eligible
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - *checkout
+      - *previous
+      - run: |
+          source "$RUNNER_TEMP/once.sh"
+          python3 scripts/trace-quote-check.py
+          python3 -I "$evidence" pass "$GITHUB_JOB"
+      - *save
+
+  trace-runs-test:
+    name: trace-runs-test
+    needs: eligible
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - *checkout
+      - *previous
+      - run: |
+          source "$RUNNER_TEMP/once.sh"
+          python3 scripts/test_trace_runs_check.py
+          python3 -I "$evidence" pass "$GITHUB_JOB"
+      - *save
+
+  trace-runs:
+    name: trace-runs
+    needs: eligible
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - *checkout
+      - *previous
+      - run: |
+          source "$RUNNER_TEMP/once.sh"
+          python3 scripts/trace-runs-check.py
+          python3 -I "$evidence" pass "$GITHUB_JOB"
+      - *save
