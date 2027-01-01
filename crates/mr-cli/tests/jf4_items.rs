@@ -2445,7 +2445,8 @@ fn jf4_nit_j7n3_export_candidate_warning_has_a_next_step() {
 #[test]
 fn jf4_nit_j7n4_an_ms1_with_a_character_missing_is_named() {
     // J7 N-4: an ms1 plate with a character left out gave ms-codec's raw
-    // "string length 74 outside v0.1 set [50, 56, 62, 69, 75]".
+    // "string length 74 outside v0.1 set [50, 56, 62, 69, 75]" (ms-codec 0.12.1
+    // words it "outside allowed lengths").
     let fx = Fx::new(OH);
     let ms = fx.ms1(0);
     let bad = format!("{}{}", &ms[..40], &ms[41..]);
@@ -2473,7 +2474,7 @@ fn jf4_nit_j7n4_an_ms1_with_a_character_missing_is_named() {
             bad.len()
         ),
     );
-    lacks(&o, "outside v0.1 set");
+    lacks(&o, "outside allowed lengths");
 }
 
 #[test]

@@ -40,9 +40,10 @@ chmod +x "$work/gh"
 export PR_MERGE_CHECK_GH="$work/gh"
 unset PR_MERGE_CHECK_REPO FAKE_RC FAKE_API_RC FAKE_CIYML ARGS
 
+# old on purpose: the sample head commit of the recorded pull request below; the stubbed gh only compares it with itself, no release is fetched
 SHA=181ca674d56944c0c114877ffde6e8b140658bdc
 
-BASE_PR=$(cat <<'JSON'
+BASE_PR=$(cat <<'JSON'   # old on purpose: the same sample head commit as SHA above
 {"headRefOid":"181ca674d56944c0c114877ffde6e8b140658bdc","state":"OPEN","statusCheckRollup":[
 {"__typename":"CheckRun","completedAt":"2026-10-24T00:50:38Z","conclusion":"SUCCESS","detailsUrl":"https://github.com/bg002h/mnemonic-refugium/actions/runs/40046943231/job/120730738645","name":"run decision","startedAt":"2026-10-24T00:50:23Z","status":"COMPLETED","workflowName":"CI"},
 {"__typename":"CheckRun","completedAt":"2026-10-24T00:50:33Z","conclusion":"SUCCESS","detailsUrl":"https://github.com/bg002h/mnemonic-refugium/actions/runs/40046943231/job/120730738799","name":"vendor/ satisfies Cargo.lock; git sources grounded","startedAt":"2026-10-24T00:50:23Z","status":"COMPLETED","workflowName":"CI"},

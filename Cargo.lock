@@ -583,8 +583,8 @@ dependencies = [
 
 [[package]]
 name = "md-codec"
-version = "0.55.0"
-source = "git+https://github.com/bg002h/descriptor-mnemonic?rev=bf2a27a24feb7029cf01bf31a7acc233f498b292#bf2a27a24feb7029cf01bf31a7acc233f498b292"
+version = "0.56.0"
+source = "git+https://github.com/bg002h/descriptor-mnemonic?rev=060203b7588cb1ead72ea0e08a4cfefff4f2484f#060203b7588cb1ead72ea0e08a4cfefff4f2484f"
 dependencies = [
  "bip39",
  "bitcoin",
@@ -630,8 +630,8 @@ dependencies = [
 
 [[package]]
 name = "mk-codec"
-version = "0.9.0"
-source = "git+https://github.com/bg002h/mnemonic-key?rev=44898969f5382f6eed90d444801f523ad7e2e36f#44898969f5382f6eed90d444801f523ad7e2e36f"
+version = "0.10.0"
+source = "git+https://github.com/bg002h/mnemonic-key?rev=9c0b5a53de87689b3fc5876ce90bcd9034b8e2f3#9c0b5a53de87689b3fc5876ce90bcd9034b8e2f3"
 dependencies = [
  "bech32",
  "bitcoin",
@@ -718,8 +718,8 @@ dependencies = [
 
 [[package]]
 name = "ms-codec"
-version = "0.11.0"
-source = "git+https://github.com/bg002h/mnemonic-secret?rev=42befa0450d11c8885800bad27a9d3eb545a12b5#42befa0450d11c8885800bad27a9d3eb545a12b5"
+version = "0.12.1"
+source = "git+https://github.com/bg002h/mnemonic-secret?rev=59a84ccf63331c391e2ef6c0e61ccd5037c26066#59a84ccf63331c391e2ef6c0e61ccd5037c26066"
 dependencies = [
  "getrandom",
  "pbkdf2",

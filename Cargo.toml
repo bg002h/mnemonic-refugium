@@ -20,24 +20,24 @@ all = "warn"
 [workspace.dependencies]
 # md-codec from git (plan D2): md-codec >= 0.48 patches miniscript to a git rev,
 # so it cannot be published to crates.io. The rev is descriptor-mnemonic
-# bf2a27a (not a release; md-codec 0.55.0: md1 field 0x06 holds each key with
-# its parent fingerprint; `compute_wallet_tie`, `authoring` and
-# `chunk::split_unadmitted` as before).
+# 060203b (tag md-codec-v0.56.0: md1 field 0x06 holds each key with its parent
+# fingerprint; `compute_wallet_tie`, `authoring` and `chunk::split_unadmitted`
+# as before).
 # It is pinned in full and checked by the `m1_scaffold_md_codec_pin` test and
 # by ci/repro/vendor-freshness.sh.
-md-codec = { git = "https://github.com/bg002h/descriptor-mnemonic", rev = "bf2a27a24feb7029cf01bf31a7acc233f498b292" }
+md-codec = { git = "https://github.com/bg002h/descriptor-mnemonic", rev = "060203b7588cb1ead72ea0e08a4cfefff4f2484f" }
 bitcoin = "0.32"
 # Pinned exactly (plan §1): the facts the word matcher relies on were checked on
 # 2.2.2; `all-languages` carries the ten BIP-39 wordlists (plan D8). M10a:
 # `zeroize` scrubs a `Mnemonic`'s word indices on drop (zeroize is already in
 # the lock and vendored).
 bip39 = { version = "=2.2.2", features = ["all-languages", "zeroize"] }
-# mk-codec from git: 4489896 (not a release; mk-codec 0.9.0: mk1 version 1,
-# with the short path). Pinned in full; checked by ci/repro/vendor-freshness.sh.
-mk-codec = { git = "https://github.com/bg002h/mnemonic-key", rev = "44898969f5382f6eed90d444801f523ad7e2e36f" }
-# ms-codec 0.11.x is not on crates.io (newest there is 0.9.0): a git dep at a rev,
+# mk-codec from git: 9c0b5a5 (tag mk-codec-v0.10.0: mk1 version 1, with the
+# short path). Pinned in full; checked by ci/repro/vendor-freshness.sh.
+mk-codec = { git = "https://github.com/bg002h/mnemonic-key", rev = "9c0b5a53de87689b3fc5876ce90bcd9034b8e2f3" }
+# ms-codec 0.12.x is not on crates.io (newest there is 0.9.0): a git dep at a rev,
 # never a `tag =` (a tag source breaks the offline musl build).
-ms-codec = { git = "https://github.com/bg002h/mnemonic-secret", rev = "42befa0450d11c8885800bad27a9d3eb545a12b5" }
+ms-codec = { git = "https://github.com/bg002h/mnemonic-secret", rev = "59a84ccf63331c391e2ef6c0e61ccd5037c26066" }
 thiserror = "2.0"
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
