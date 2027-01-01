@@ -6,12 +6,12 @@
 
 use std::path::PathBuf;
 
-/// descriptor-mnemonic bf2a27a (md-codec 0.55.0: md1 field 0x06, each key with
+/// descriptor-mnemonic 060203b (md-codec 0.56.0: md1 field 0x06, each key with
 /// its parent fingerprint; one rule for two keys that give one public key; the
 /// wallet tie; md1 version 1; the `authoring` module, the 0.48.6
 /// placeholder-order fix, bug hunt X7, and plan P0 `chunk::split_unadmitted`
 /// from 0.48.4).
-const MD_CODEC_REV: &str = "bf2a27a24feb7029cf01bf31a7acc233f498b292";
+const MD_CODEC_REV: &str = "060203b7588cb1ead72ea0e08a4cfefff4f2484f";
 /// descriptor-mnemonic's `[patch.crates-io] miniscript` rev.
 const MINISCRIPT_REV: &str = "ff4732e5f75aa555682343cb180fa72ee3e8e9d5";
 
@@ -58,11 +58,11 @@ fn m1_scaffold_md_codec_pin() {
         "miniscript patch must match descriptor-mnemonic's rev"
     );
 
-    // The lock resolves exactly one md-codec, 0.55.0 at that rev, and exactly
+    // The lock resolves exactly one md-codec, 0.56.0 at that rev, and exactly
     // one miniscript, the patched git rev (no registry miniscript sneaks in).
     let md = lock_blocks(&lock, "md-codec");
     assert_eq!(md.len(), 1, "exactly one md-codec in Cargo.lock");
-    assert!(md[0].contains("version = \"0.55.0\""), "{}", md[0]);
+    assert!(md[0].contains("version = \"0.56.0\""), "{}", md[0]);
     assert!(
         md[0].contains(&format!(
             "source = \"git+https://github.com/bg002h/descriptor-mnemonic?rev={MD_CODEC_REV}#{MD_CODEC_REV}\""
@@ -86,7 +86,7 @@ fn m1_scaffold_md_codec_pin() {
         "vendor/md-codec is committed"
     );
     let vendored = read(root.join("vendor/md-codec/Cargo.toml"));
-    assert!(vendored.contains("version = \"0.55.0\""));
+    assert!(vendored.contains("version = \"0.56.0\""));
     assert!(root.join("vendor/md-codec/src/chunk.rs").exists());
     let chunk = read(root.join("vendor/md-codec/src/chunk.rs"));
     assert!(chunk.contains("pub fn split_unadmitted("));
