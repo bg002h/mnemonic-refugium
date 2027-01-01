@@ -129,6 +129,7 @@ fn read_plan(
 /// `ram`: the RAM folder is usable (the `Plates password` row, §T5.1);
 /// `warnings`: the kept ST-HARD-01 lines (§T9.1; empty in line mode, which
 /// printed them to stderr).
+#[cfg(test)]
 pub fn start_screen(ui: &mut dyn net::Ui, p: &Plan, ram: bool, warnings: &[String]) {
     start_screen_p(ui, p, ram, warnings, None);
 }
@@ -145,6 +146,7 @@ pub(crate) fn end_of_input_stop(ui: &mut dyn net::Ui) -> u8 {
 }
 
 /// [`start_screen`] with ST-PR-08 (practice, §T9.1) before ST-START-06.
+#[cfg(test)]
 pub fn start_screen_p(
     ui: &mut dyn net::Ui,
     p: &Plan,
@@ -152,10 +154,10 @@ pub fn start_screen_p(
     warnings: &[String],
     st_pr_08: Option<&str>,
 ) {
-    start_screen_go(ui, p, ram, warnings, st_pr_08, true);
+    start_screen_go(ui, p, ram, warnings, st_pr_08, true, None);
 }
 
-/// [`start_screen_p`]; `go_on` is whether ST-UI-01 ends it (the approval route ends a test
+/// Start screen with the parsed plan and optional holder names. `go_on` is whether ST-UI-01 ends it (the approval route ends a test
 /// network's start screen with SI-SKIP instead).
 pub fn start_screen_go(
     ui: &mut dyn net::Ui,
@@ -164,23 +166,29 @@ pub fn start_screen_go(
     warnings: &[String],
     st_pr_08: Option<&str>,
     go_on: bool,
+    approval: Option<&crate::offline::Offline>,
 ) {
-    start_header(ui, p, ram, warnings);
+    // Display names can coincide, especially for the creator and emergency key.
+    // Only the original plan defines which keys share a person and role.
+    let display = approval.map(|a| a.display_plan(p));
+    let shown = display.as_ref().unwrap_or(p);
+    start_header(ui, p, shown, ram, warnings);
     if let Some(t) = st_pr_08 {
         ui.say(t);
     }
-    start_list(ui, p, ram, st_pr_08.is_some());
+    start_list(ui, p, shown, ram, st_pr_08.is_some());
     if go_on {
         ui.say(net::UI_GO_ON);
     }
 }
 
 /// The banner, step list and host warnings above the first screen.
-fn start_header(ui: &mut dyn net::Ui, p: &Plan, ram: bool, warnings: &[String]) {
+fn start_header(ui: &mut dyn net::Ui, p: &Plan, shown: &Plan, ram: bool, warnings: &[String]) {
     ui.banner(&format!("mr-sitting: plan {} on {}", p.plan_id, p.network));
     if ui.is_tui() {
         ui.people(
-            p.keys
+            shown
+                .keys
                 .iter()
                 .map(|k| crate::session::display_person(&k.person))
                 .collect(),
@@ -200,12 +208,12 @@ fn start_header(ui: &mut dyn net::Ui, p: &Plan, ram: bool, warnings: &[String]) 
 }
 
 /// ST-START-06's list of what the sitting makes or reads, with its warnings.
-fn start_list(ui: &mut dyn net::Ui, p: &Plan, ram: bool, practice: bool) {
+fn start_list(ui: &mut dyn net::Ui, p: &Plan, shown: &Plan, ram: bool, practice: bool) {
     ui.say(&format!(
         "plan {} on {}: this sitting makes or reads, in this order:",
         p.plan_id, p.network
     ));
-    for n in start_names(p) {
+    for n in start_names(p, shown) {
         ui.say(&n);
     }
     if let Some(t) = start_12(p) {
@@ -269,7 +277,7 @@ pub(crate) fn moh_first_screens(
     ram: bool,
     warnings: &[String],
 ) -> Result<(), u8> {
-    start_header(ui, p, ram, warnings);
+    start_header(ui, p, p, ram, warnings);
     approval.review(ui)?;
     for l in moh_b2(p, &|t| approval.name(t).to_owned()) {
         ui.say(&l);
@@ -306,10 +314,12 @@ fn start_12(p: &Plan) -> Option<String> {
 }
 
 /// The ST-NAME lines of ST-START-06, in §8.1 order: brought keys first.
-pub fn start_names(p: &Plan) -> Vec<String> {
+pub fn start_names(parsed: &Plan, p: &Plan) -> Vec<String> {
     let mut v = Vec::new();
-    for k in p.keys.iter().filter(|k| k.make == Make::Existing) {
-        v.push(format!("Brought seed ({}, {})", k.person, k.role));
+    for (ix, k) in p.keys.iter().enumerate() {
+        if k.make == Make::Existing {
+            v.push(brought_name(parsed, ix, &k.person));
+        }
     }
     for r in &p.roots {
         v.push(format!("Root {} ({}, {})", r.number, r.person, r.role));
@@ -334,15 +344,32 @@ pub fn start_names(p: &Plan) -> Vec<String> {
                 ));
             }
             plan::HotParent::Brought { person, role } => {
-                // E-SIT-6: the parent's letter is read later.
+                // Resolve the parent before display names are substituted.
+                let n = crate::steps::hot_parent_index(parsed)
+                    .map(|ix| seed_suffix(parsed, ix))
+                    .unwrap_or_default();
                 v.push(format!(
-                    "Phone wallet seed ({}), from brought seed ({person}, {role})",
+                    "Phone wallet seed ({}), from brought seed{n} ({person}, {role})",
                     h.holder
                 ));
             }
         }
     }
     v
+}
+
+pub(crate) fn seed_suffix(p: &Plan, ix: usize) -> String {
+    p.seed_number(ix)
+        .map(|n| format!(" {n}"))
+        .unwrap_or_default()
+}
+
+pub(crate) fn brought_name(p: &Plan, ix: usize, person: &str) -> String {
+    format!(
+        "Brought seed{} ({person}, {})",
+        seed_suffix(p, ix),
+        p.keys[ix].role
+    )
 }
 
 /// One refusal on stderr. A refusal can hold text from a file or a path, so no control character
@@ -637,7 +664,6 @@ fn sit_after_lock(a: &SitArgs, pr: Option<&crate::practice::Run>) -> Result<u8, 
             Vec::new()
         };
         let pr08 = pr.map(crate::practice::Run::st_pr_08);
-        let displayed = offline.as_ref().map(|a| a.display_plan(&p));
         // SI-SKIP: only on the approval route, and only for the exact test networks of the parsed
         // plan (never `!is_mainnet()`: that is false until `note_network`).
         let offer_skip = offline.as_ref().is_some_and(|o| o.route2())
@@ -650,11 +676,12 @@ fn sit_after_lock(a: &SitArgs, pr: Option<&crate::practice::Run>) -> Result<u8, 
         } else {
             start_screen_go(
                 ui,
-                displayed.as_ref().unwrap_or(&p),
+                &p,
                 runtime.is_some(),
                 &warnings,
                 pr08.as_deref(),
                 !offer_skip,
+                offline.as_ref(),
             );
         }
         if offer_skip {
@@ -696,11 +723,14 @@ fn sit_after_lock(a: &SitArgs, pr: Option<&crate::practice::Run>) -> Result<u8, 
                     match a.trim() {
                         "" => break,
                         "?" => {
-                            start_screen(
+                            start_screen_go(
                                 ui,
-                                displayed.as_ref().unwrap_or(&p),
+                                &p,
                                 runtime.is_some(),
                                 &warnings,
+                                None,
+                                true,
+                                offline.as_ref(),
                             );
                             if let Some(o) = &offline {
                                 for l in moh_b2(&p, &|t| o.name(t).to_owned()) {

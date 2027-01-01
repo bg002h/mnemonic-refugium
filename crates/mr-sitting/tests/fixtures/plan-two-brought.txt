@@ -1,0 +1,21 @@
+refugium-plan 1
+network signet
+plan-id 000000ba
+
+key ?
+person creator
+role creator
+make existing
+seat @0 m/270028h/1h/0h
+
+key ?
+person creator
+role creator
+make existing
+seat @1 m/270028h/1h/1h
+
+key ?
+person creator-emergency
+role creator
+make existing
+seat @2 m/270028h/1h/2h

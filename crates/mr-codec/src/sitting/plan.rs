@@ -122,6 +122,18 @@ pub struct Plan {
     pub key_a_line: Option<u32>,
 }
 
+impl Plan {
+    /// One-based place in file order among the keys of this person and role.
+    /// A sole key or an absent index has no number. Use the parsed plan, before
+    /// replacing person tokens with potentially identical display names.
+    pub fn seed_number(&self, ix: usize) -> Option<usize> {
+        let key = self.keys.get(ix)?;
+        let same = |other: &Key| other.person == key.person && other.role == key.role;
+        let before = self.keys[..ix].iter().filter(|other| same(other)).count();
+        (before > 0 || self.keys[ix + 1..].iter().any(same)).then_some(before + 1)
+    }
+}
+
 const MAGIC: &str = "refugium-plan";
 
 const RULE_NETWORK: &str = "network is main, signet, testnet or regtest";
@@ -835,20 +847,6 @@ fn check(
             ));
         }
     }
-    for (i, kk) in plan.keys.iter().enumerate() {
-        if plan.keys[..i]
-            .iter()
-            .any(|p| p.person == kk.person && p.role == kk.role)
-        {
-            return Err(plan_err(
-                key_at[i].first,
-                format!(
-                    "{} has two keys for role {}: one key per person and role",
-                    kk.person, kk.role
-                ),
-            ));
-        }
-    }
     for (i, r) in plan.records.iter().enumerate() {
         let twice = plan
             .keys
@@ -866,7 +864,7 @@ fn check(
             ));
         }
     }
-    // Item 5: ids 21, 29, 22, 20.
+    // Item 5: ids 21, 29, 22, 30, 20.
     if let (Some(h), Some(at)) = (&plan.hot, hot_at) {
         let parent = match &h.parent {
             HotParent::Letter { letter, .. } => {
@@ -892,10 +890,19 @@ fn check(
                 }
             }
             HotParent::Brought { person, role } => {
-                let found = plan
+                let mut candidates = plan
                     .keys
                     .iter()
-                    .find(|kk| kk.letter.is_none() && &kk.person == person && &kk.role == role);
+                    .filter(|k| k.make == Make::Existing && &k.person == person && &k.role == role);
+                let found = candidates.next();
+                if candidates.next().is_some() {
+                    return Err(plan_err(
+                        at.parent,
+                        format!(
+                            "hot-parent {person} {role} fits more than one brought key of this plan, so the phone wallet's parent is not certain"
+                        ),
+                    ));
+                }
                 match found {
                     Some(p) => p,
                     None => {

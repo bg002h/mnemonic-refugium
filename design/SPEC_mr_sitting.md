@@ -106,7 +106,7 @@ any file read (exit 64, §6j J2). Name a literal dash file as `./-`.
 |---|---|
 | 0 | `sit`: the session ended at ST-END-02. `verify`: exactly one block matched in full. `root`, `child`: as `mr root`, `mr child`. |
 | 1 | A refusal of holder material or a check, or the holder stopped: `sit` stopped (ST-END-03, ST-END-04), a mainnet refusal not overridden (ST-NET-06), a brought-seed refusal that ends the session (ST-BR-07, ST-BR-09); `verify` mismatch (ST-V-04, ST-V-05, ST-V-06), a hand-back that does not cover its plan (ST-V-10), a hand-back whose phone wallet block disagrees with a matching plate or the plan (ST-V-11), or stopped (ST-V-09). |
-| 2 | End of input at a memory-risk prompt (including ST-HARD-13 mid-session), a malformed argument value; a refused I1, I2 or argument (ST-PLAN-…, ST-FILE-…, ST-HB-02, ST-START-02, ST-START-03, ST-START-04, ST-START-07, ST-START-08, ST-START-09, ST-START-11, ST-V-07, ST-V-08). Input file checks precede secret entry. |
+| 2 | End of input at a memory-risk prompt (including ST-HARD-13 mid-session), the same words at two brought-seed prompts (ST-BR-13), a malformed argument value; a refused I1, I2 or argument (ST-PLAN-…, ST-FILE-…, ST-HB-02, ST-START-02, ST-START-03, ST-START-04, ST-START-07, ST-START-08, ST-START-09, ST-START-11, ST-V-07, ST-V-08). Input file checks precede secret entry. |
 | 8 | Refused, as `mr`'s 8. Among others, `verify`, `kit-seed` or `restore-sheet` reading a passphrase that holds only spaces, tabs or a byte-order mark (§10, E196). |
 | 32 | Memory that cannot be locked: input not from a terminal without --best-effort-memory (ST-HARD-09), the mr-sitting-stick's lock (ST-HARD-08), or a run that needs more locked memory than the limit (ST-HARD-07 in `sit` and `practice`, ST-HARD-11 in `verify`, `root`, `child` and `restore-sheet`) (E-SIT-71), its locked reserve included, or memory that runs out past the reserve or after the unlock in a best-effort session (the emergency stop, E-OS-1.3). |
 | 64 | Command syntax error. |
@@ -253,7 +253,7 @@ character of the input line only, never a line already ended. A screen taller th
 Texts printed before §3.3 step 7 (ST-START-01, step 3's ST-LINK-01, ST-NET-…, ST-LOG-01 and their answers) print as line mode prints them, before
 the TUI starts. ST-RAM-01 is the start screen's first text, before ST-START-06's. A network re-test's texts (§8.6) are a screen
 of their own, unnamed. An E text printed while the TUI is up (ST-HARD-01, E-SIT-21's ST-HARD-02) is a line of the current
-screen. A text that ends the run (ST-END-02, ST-END-03, ST-END-04, ST-BR-07, ST-BR-09, ST-NET-06, the panic hook's
+screen. A text that ends the run (ST-END-02, ST-END-03, ST-END-04, ST-BR-07, ST-BR-09, ST-BR-13, ST-NET-06, the panic hook's
 internal-error line) and the ST-HARD-02 of the run's last wipe print after the restore, as the final status line does.
 `verify`'s TUI (E-SIT-38): its screens end at the input line, with no ST-UI-03 (that text names a session and a plates file
 `verify` has not); Ctrl-C there is the stop of ST-V-09; ST-V-02 … ST-V-09 and ST-V-11 print after the restore.
@@ -348,15 +348,17 @@ Values:
    used by at least one key (ST-PLAN-13, AW 5); a `grown root <n>` key's letter is B-P (ST-PLAN-27,
    exit 2).
 3. Key letters distinct (ST-PLAN-15); seat bindings distinct across `seat` and `hot-seat`
-   (ST-PLAN-16); one key per (person, role) (ST-PLAN-19, B13).
+   (ST-PLAN-16); several `key` blocks may name the same person and role. A `record-seed` block
+   may not share its person and role with any key or other record-seed block (ST-PLAN-19, §T19.7).
 4. A key with letter A prints ST-PLAN-W1 and goes on (spec G10a/G10b warn; note §2.11).
 5. `hot <L>`: key L exists (ST-PLAN-21) and its role is not `heir` (ST-PLAN-29); `hot ?`: `hot-parent`
-   names a `key ?` block's person and role (ST-PLAN-22); that role is never `heir`, which §4.2 has
+   must name exactly one `key ?` by person and role. No match gives ST-PLAN-22 and several give
+   ST-PLAN-30. Drawn and grown keys do not count here. The role is never `heir`, which §4.2 has
    already refused (ST-PLAN-28). The parent key's person equals `hot-holder` (ST-PLAN-20; W-walk-4: a phone
    wallet grows only from its holder's own seed; mr-sitting re-checks what mr-gui offers).
 6. `hot-floor 15` is ST-FILE-09 (B44: floor 15 is refused at export, so a plan never carries it).
 
-Order (E-SIT-2). §4.2's ST-PLAN-10, -17, -18, -23, -24 and -28 are value rules: each is raised where that line's ST-FILE-09 would be (block by block in file order; in a block, after its ST-FILE-04, -05, -06 and -10, then line by line), and a hot block's missing `hot-path` line after its other lines. The checks of this section run once the whole file has passed §4.1 and §4.2: items 1, 2, 3 and 5 in that order, within an item the ids in the order it names them (item 2: ST-PLAN-12, -11, -13, -27), each id's first line in file order. The first refusal found is the one reported. A seat or hot-seat path of the form `m/270028h/<c>h/<k>h` whose `<c>` is not the network's is ST-PLAN-10, any other bad path ST-FILE-09; a `hot-path` line is ST-PLAN-23 or ST-PLAN-24 whatever is wrong with it, its coin included (`<c>` in ST-PLAN-23's text is the network's). A `hot-parent <name> heir` line is ST-PLAN-28 even when no `key ?` block has that person and role: being a value rule, it comes before §4.3's ST-PLAN-22.
+Order (E-SIT-2). §4.2's ST-PLAN-10, -17, -18, -23, -24 and -28 are value rules: each is raised where that line's ST-FILE-09 would be (block by block in file order; in a block, after its ST-FILE-04, -05, -06 and -10, then line by line), and a hot block's missing `hot-path` line after its other lines. The checks of this section run once the whole file has passed §4.1 and §4.2: items 1, 2, 3 and 5 in that order, within an item the ids in the order it names them (item 2: ST-PLAN-12, -11, -13, -27; item 5: ST-PLAN-21, -29, -22, -30, -20), each id's first line in file order. The first refusal found is the one reported. A seat or hot-seat path of the form `m/270028h/<c>h/<k>h` whose `<c>` is not the network's is ST-PLAN-10, any other bad path ST-FILE-09; a `hot-path` line is ST-PLAN-23 or ST-PLAN-24 whatever is wrong with it, its coin included (`<c>` in ST-PLAN-23's text is the network's). A `hot-parent <name> heir` line is ST-PLAN-28 even when no `key ?` block has that person and role: being a value rule, it comes before §4.3's ST-PLAN-22.
 
 Lines (E-SIT-1): the `line` each ST-PLAN text names.
 - ST-PLAN-10: the `seat` or `hot-seat` line. ST-PLAN-17, ST-PLAN-18: the key's `make` line.
@@ -364,8 +366,8 @@ Lines (E-SIT-1): the `line` each ST-PLAN text names.
 - ST-PLAN-24: the fifth `hot-path` line, when it is not `hot-seat`'s path; with `hot-seat` and four `hot-path` lines, the `hot` block's first line.
 - ST-PLAN-26: the first `root <n>` line whose `<n>` is not its block's place. ST-PLAN-11: the root's `letters` line. ST-PLAN-13: the root's `root <n>` line.
 - ST-PLAN-12, ST-PLAN-14, ST-PLAN-27: the key's `make grown root <n>` line.
-- ST-PLAN-15, ST-PLAN-19: the later key block's first line. ST-PLAN-16: the later `seat` or `hot-seat` line.
-- ST-PLAN-21, ST-PLAN-29: the `hot <L>` line. ST-PLAN-22, ST-PLAN-28: the `hot-parent` line. ST-PLAN-20: the `hot-holder` line.
+- ST-PLAN-15: the later key block's first line. ST-PLAN-19: the conflicting `record-seed` block's first line. ST-PLAN-16: the later `seat` or `hot-seat` line.
+- ST-PLAN-21, ST-PLAN-29: the `hot <L>` line. ST-PLAN-22, ST-PLAN-28, ST-PLAN-30: the `hot-parent` line. ST-PLAN-20: the `hot-holder` line.
 
 ### 4.4 Example (signet; the fixture `plan-full.txt` of §18 is this file)
 
@@ -562,6 +564,18 @@ Nothing is written outside the RAM folder before step 7.
 
 ### 8.2 Brought seeds
 
+When several keys have the same person token and role, number them from 1 in file order.
+Count every key in that group, including drawn and grown keys. Use the parsed plan before
+substituting display names. A sole key has no number, even when another token such as the
+creator's emergency key has the same display name. The reading order stays as in §8.1.
+Until the letter is known, show the number in the brought seed's name, prompt, step and
+plate row and in the phone wallet's reference to it. Show the letter as soon as it is read
+and include it in the hand-back.
+
+The sitting cannot tell if the holder enters seed 2 when asked for seed 1 and vice versa.
+The same person still holds both keys, but the seeds trade places. If another path also uses
+the first key, that path now uses the other seed. Check the letters against the intended seats. The question "Is this the right seed?" names the number and says so.
+
 Screen ST-NAME-03, then ST-BR-12 (E-SIT-49: the letter is read, the plan asks none, and which letters end the session),
 then the prompt ST-BR-01; input: words (12 or 24, separated by any whitespace,
 ASCII case folded, NFKD), one ms1 string, or one CompactSeedQR (32 or 64 hex digits from a scanner in hex mode; in the full-screen view, `raw12` or `raw24` then a binary scan), read as the seed's entropy. A binary scan is taken when it is exactly as long as the seed and ends in CR, LF or CR LF; one whose last seed byte is itself CR or LF is taken only before CR LF, since a scan that lost a byte looks the same otherwise. Any other scan is asked for again, with the hex scan, the ms1 code and the words named as the other ways. Refusals, each followed by the prompt again: a word
@@ -577,11 +591,14 @@ not in the list (ST-BR-02); more than one: ST-BR-11; fewer than 3 letters: not i
 order (E-SIT-23): ST-BR-02 or ST-BR-11 for the first word, counted from 1, that reads as no list word; then ST-BR-03
 (`<n>` the words typed); then ST-BR-04.
 
-Then: the letter = top 4 bits of the entropy (Q1), shown with ST-BR-06. A letter equal to a plan
+Then: the letter = top 4 bits of the entropy (Q1), shown with ST-BR-06. If the words are the same
+as those of another brought seed, name both prompts and end the sitting with ST-BR-13 (exit 2)
+before the letter check. Otherwise a letter equal to a plan
 key's letter or an earlier brought seed's: ST-BR-07, the wipe, exit 1 (M8, W-walk-13). Letter A:
 ST-BR-10, go on. A 12-word seed: ST-BR-08 (Q4's text, AW 13, B44); `n`: ST-BR-09, the wipe, exit 1.
 From here the key's name is ST-NAME-02 with its letter. Then its passphrase screen (§10: ST-NAME-02, ST-PP-02, ST-PP-03,
 ST-PP-07 or ST-PP-08, ST-PP-06 for a non-empty one, ST-UI-01 where the TUI waits), before the next brought seed or the first root (E-SIT-50).
+On the approval route ask SI-FP after the passphrase. A reply of `n` asks for this seed's words and passphrase again.
 
 ### 8.3 Method (W-walk-9)
 
@@ -1251,7 +1268,7 @@ print as shown, E-SIT-27). Each id occurs once here.
 |---|---|---|
 | ST-NAME-01 | T | `Root <n> (<person>, <role>)` |
 | ST-NAME-02 | T | `Seed <L> (<person>, <role>)` |
-| ST-NAME-03 | T | `Brought seed (<person>, <role>)` |
+| ST-NAME-03 | T | `Brought seed (<person>, <role>)` or `Brought seed <n> (<person>, <role>)` as in §8.2 |
 | ST-NAME-04 | T | `Seed <L> (<person>, <role>), grown from root <n>` |
 | ST-NAME-05 | T | `Phone wallet seed (<person>), from seed <L>` |
 | ST-START-01 | E | `a session that did not finish left its plates file: it is now wiped (overwritten, then deleted). That session cannot be resumed: run a sitting's plan again with new draws, or start a kit sitting (kit-seed) again` (a folder only, and only when the stale wipe removed the folder; E-SIT-45) |
@@ -1260,7 +1277,7 @@ print as shown, E-SIT-27). Each id occurs once here.
 | ST-START-03 | E | `mr-sitting: the hand-back <path> already exists: mr-sitting never overwrites one; give a new path` |
 | ST-START-04 | E | `mr-sitting: the hand-back's folder <dir> does not exist` |
 | ST-START-05 | E | the history-off line, Q5 (K17), verbatim |
-| ST-START-06 | T | `plan <plan-id> on <network>: this sitting makes or reads, in this order:` then one ST-NAME line per root, key and phone wallet seed in §8.1 order (a brought key as ST-NAME-03; for a `hot ?` plan, whose parent's letter is read later, the phone wallet seed as `Phone wallet seed (<person>), from brought seed (<person'>, <role'>)` with the `hot-parent` line's name and role, E-SIT-6), then ST-UI-01 |
+| ST-START-06 | T | `plan <plan-id> on <network>: this sitting makes or reads, in this order:` then one ST-NAME line per root, key and phone wallet seed in §8.1 order (a brought key as ST-NAME-03; for a `hot ?` plan, whose parent's letter is read later, the phone wallet seed as `Phone wallet seed (<person>), from brought seed (<person'>, <role'>)` with the `hot-parent` line's name and role and, if numbered, `from brought seed <n>` in place of `from brought seed`, E-SIT-6), then ST-UI-01 |
 | ST-START-07 | E | `mr-sitting: <path> already exists: give a new --closing-out path` |
 | ST-START-08 | E | `mr-sitting: this plan has a phone wallet: give --closing-in <path> and --closing-out <path> as well. Neither file exists yet: mr-gui writes the closing-in file after it makes the card, and this sitting writes the closing-out file. The command mr-gui shows for this plan gives both` (E-SIT-47) |
 | ST-START-09 | E | `mr-sitting: --closing-in and --closing-out are for a plan with a phone wallet; this plan has none` |
@@ -1321,6 +1338,7 @@ print as shown, E-SIT-27). Each id occurs once here.
 | ST-PLAN-27 | E | `mr-sitting: plan <path> line <n>: key A cannot grow from a root: a root's children are B to P` |
 | ST-PLAN-28 | E | `mr-sitting: plan <path> line <n>: hot-parent <person> heir: the phone wallet's parent cannot be an heir, because mr create refuses such a card; give the parent the role cosigner or executor, on this line and on its key ? block's role line` |
 | ST-PLAN-29 | E | `mr-sitting: plan <path> line <n>: hot <L>: key <L> has the role heir, and the phone wallet's parent cannot be an heir, because mr create refuses such a card; give key <L> the role cosigner or executor` |
+| ST-PLAN-30 | E | `mr-sitting: plan <path> line <n>: hot-parent <person> <role> fits more than one brought key of this plan, so the phone wallet's parent is not certain` |
 | ST-PLAN-W1 | E | `warning: plan <path> line <n>: key A: letter A is a root's by convention; this seed's plate is titled SEED A, a root's KEEP; DO NOT LOAD` |
 | ST-HB-02 | E | `mr-sitting: the hand-back <path> is not this plan's: its <plan-id, plan-sha256 or network> differs` |
 | ST-BR-01 | T | `type this seed's 12 or 24 words, or its ms1 string, on one line or several, then an empty line:` |
@@ -1330,6 +1348,8 @@ print as shown, E-SIT-27). Each id occurs once here.
 | ST-BR-05 | T | `this ms1 string does not read as a 12- or 24-word seed: type it again`. For a K-of-N share use the seed reader’s share instructions, distinguishing the secret index from a distributed share. |
 | ST-BR-06 | T | `its letter is <L> (read from its words): it is seed <L> from now on` |
 | ST-BR-07 | E | `mr-sitting: letter <L> is already <ST-NAME-02 or ST-NAME-03 of the other key>'s: two seeds of one card cannot share a letter. The session ends here, before any draw: re-plan in mr-gui (this brought seed's letter is <L>) and start a new session` |
+| ST-BR-13 | E | `mr-sitting: these are the words already typed for <first ST-NAME-03>: <current ST-NAME-03> must be a different seed. The session ends here. Keep both seeds as they are, start a new sitting, and type each seed's own words at its prompt` |
+| SI-FP | T | `Seed <L> with the passphrase just typed has fingerprint <fp>. If <person>'s existing wallet or signer shows a fingerprint for this seed and passphrase, it must be this one. <place>Is this the right seed? (y = yes, n = type the seed and its passphrase again)` Where §8.2 numbers the seed, `<place>` is `It is used as <ST-NAME-03>: mr-sitting cannot tell if it was exchanged with another seed of this person. ` Otherwise it is empty. |
 | ST-BR-08 | T | `this seed has 12 words. ` + Q4 + ` Was word 1 of this seed random? (y/n)` |
 | ST-BR-09 | E | `mr-sitting: <person>'s 12-word seed is not used. The session ends here, before any draw: bring a 24-word seed, or re-plan in mr-gui, and start a new session` |
 | ST-BR-10 | T | `warning: seed A: letter A is also a root's letter; this seed's plate is titled SEED A, a root's KEEP; DO NOT LOAD` |
@@ -1680,7 +1700,18 @@ under `/dev/shm` (tmpfs).
 | ms_plan_block_rules | §4.1 | an unknown key; a repeated `person`; a key block without `role`; a block `keys B`; a key before a root | ST-FILE-04; ST-FILE-05; ST-FILE-06 at the block's first line; ST-FILE-07; ST-FILE-08 |
 | ms_plan_coin_mismatch | §4.2 | `plan-c.txt` with `m/270028h/0h/1h` | ST-PLAN-10 `coin 0h, but network signet uses 1h`, exit 2 |
 | ms_plan_mask_rules | §4.3 item 2 | `plan-root.txt` with `letters B,D,F`; with key D's `grown root 1` and `letters B`; a `letters none` root no key uses; `grown root 2` with no root 2 | ST-PLAN-11; ST-PLAN-12; ST-PLAN-13; ST-PLAN-14; each exit 2 |
-| ms_plan_unique_letters_seats_roles | §4.3 item 3 | two `key C`; two `seat @1`; two keys of bob as cosigner | ST-PLAN-15; ST-PLAN-16; ST-PLAN-19 |
+| ms_plan_unique_letters_seats_roles | §4.3 item 3 | two `key C`; two `seat @1`; two keys of bob as cosigner | ST-PLAN-15; ST-PLAN-16; both keys accepted |
+| ms_plan_two_keys_one_person | §4.3 item 3, §8.2 | bob as cosigner with C and D, then C alone | round trip unchanged, numbers 1 and 2 in file order, no number for C alone |
+| ms_plan_hot_parent_not_certain | §4.3 item 5 | two brought creator keys for alice and a phone wallet, then either key drawn instead | ST-PLAN-30 on the hot-parent line (19), then both mixed plans parse |
+| ms_hot_parent_number_follows_plan_order | §8.2, ST-START-06 | Dave draws one seed and brings a second, read first | start and phone wallet both name brought seed 2 |
+| ms_two_brought_seeds_are_numbered | §8.2, ST-NAME-03 | parsed plan in the internal UI harness, two brought creator keys, then one | start, step and plate names use 1 and 2 until a letter is read, single seed name unchanged |
+| ms_brought_prompt_titles_same_display_name | §8.2, ST-SF-05 | two creator keys and one emergency key under the same display name | both prompt labels and titles numbered 1, 2 and unnumbered |
+| ms_brought_numbers_on_the_approval_route | §8.2, ST-START-06 | approval in the terminal UI, two creator seeds and a separate emergency seed with the same display name | names and prompts in order, no third number, hand-back B, C, K |
+| ms_two_keys_one_person_whole_sitting | §8.1 | signet approval and test finalizer, one creator draws B and C for a 2 of 2 | both hand-back seats, wallet check passed, both backups verified without skipping |
+| ms_trial_names_two_brought_seeds_of_one_role | E-SIT-91 | two creator seeds and the creator's emergency key | the two numbered seats have distinct names and the third has no number |
+| ms_brought_same_words_twice_says_so | §8.2, ST-BR-13 | enter the first brought seed again at the second prompt | names both prompts, no advice to replace either seed, exit 2 without a hand-back |
+| ms_brought_exchanged_pair_is_said | §8.2, SI-FP | enter C then B at the two numbered prompts followed by a single emergency seed | name each number and warn that the exchange cannot be detected, no such warning for the sole key |
+| ms_sit_hot_brought_beside_a_drawn_key | §4.3 item 5 | a drawn key followed by a brought key with the same person and role | the phone wallet grows from the brought key, hand-back B at index 5 |
 | ms_plan_existing_question_mark | §4.2 | `key ?` with `make draws`; `key K` with `make existing` | ST-PLAN-17 both |
 | ms_plan_grown_seed_reserved | §4.2 | `make grown seed B` | ST-PLAN-18 |
 | ms_plan_hot_holder_own_seed | §4.3 item 5, W-walk-4 | `plan-full.txt` with `hot-holder carol` | ST-PLAN-20 naming alice and carol, exit 2 |
@@ -1960,9 +1991,9 @@ carried by their owners (W2 for rw).
   `mr-sitting` session may be 12 or 24 English words (or an ms1 string); a 12-word one is asked
   create's one-time consent (Q4); `mr-sitting` creates only 24-word seeds". Justification: M8
   amended (Brian: existing seeds may be 12 or 24 words), B44 (O5).
-- **E-UI-2 (rw UI §4.6.3 item 3 and step 2, Q24; rw S4C L150)**: "one seed may fill several seats"
-  reads "one seed per (person, role); it fills every seat of that role"; S4C's "A person keeps one
-  seed whatever their roles" reads "one seed per role". Justification: B13 ("ONE SEED PER ROLE").
+- **E-UI-2 (rw UI §4.6.3 item 3 and step 2, Q24; rw S4C L150)**: one seed may fill
+  several seats. A person may hold several keys in the same role, each with its own seed.
+  The numbered names of §8.2 distinguish those seeds before their letters are read.
 - **E-DN-1 (`design/DESIGN_w14_refugium_roles_seeds.md` L2344 role chips, L380 gift token)**: gift
   excised. Justification: B23. DN §3.6's Sitting file contract and §2.8 "a grown seed carries no
   passphrase": superseded by this spec (§5-§7) and B29.
@@ -1973,7 +2004,7 @@ carried by their owners (W2 for rw).
 - **E-SIT-3 (this spec §2.2, §6; STOP-B1 Q3; architect 2026-11-18)**: `payload::write` returns `Result` and refuses a bad title with ST-FILE-09, as `payload::parse` does. Justification: row `ms_payload_titles_fit` requires `write` to refuse, which §2.2's `-> Vec<u8>` could not; an `Err` is testable and the one rule serves the writer and W6's reader, so `sit` cannot write a payload W6 refuses.
 - **E-SIT-4 (this spec §18.1; FOLLOWUPS `w1-plan-r1-m12`; architect 2026-11-18)**: the plan fixtures' `plan-id`s. Justification: §18.1 left them open; distinct values, none equal to another fixture's (`0000000c`, `3f9a0c1e`, J1's `00000001`).
 - **E-SIT-5 (this spec §2.1, §19; build STOP-B2; architect 2026-11-18)**: `cli_tests` unchanged means every output test; the source scans that name the moved file (m12_fold_e45 L314, m13a_fold_r5 L849, L860) follow `finish` and `install_panic_hook` into `lib.rs`. Justification: §2.1's own move of main.rs's items into lib.rs forces those three scan values.
-- **E-SIT-6 (this spec §15 ST-START-06; W1 build question 1; architect 2026-11-18)**: on the start screen a `hot ?` plan's phone wallet seed reads `Phone wallet seed (<person>), from brought seed (<person'>, <role'>)` (the `hot-parent` line's name and role); every later ST-NAME-05, the phone wallet screen's included, has `from seed <L>` with the letter read at §8.1 step 2. Justification: the parent's letter is the top 4 bits of words not yet typed (§8.2), and its key's start-screen name is ST-NAME-03, which this line reuses.
+- **E-SIT-6 (this spec §15 ST-START-06; W1 build question 1; architect 2026-11-18)**: on the start screen a `hot ?` plan's phone wallet seed reads `Phone wallet seed (<person>), from brought seed (<person'>, <role'>)` (the `hot-parent` line's name and role, with ` <n>` after `brought seed` if §8.2 numbers that key); every later ST-NAME-05, the phone wallet screen's included, has `from seed <L>` with the letter read at §8.1 step 2. Justification: the parent's letter is the top 4 bits of words not yet typed (§8.2), and its key's start-screen name is ST-NAME-03, which this line reuses.
 - **E-SIT-7 (§4.2 `hot-taken`; build reading 1; architect 2026-11-18)**: letters A-P, strictly ascending, no repeats. Justification: `letters`' rule, with A allowed because a child's letter can be A; mr-gui (W2) writes the line to it.
 - **E-SIT-8 (§4.1; build reading 2; architect 2026-11-18)**: a bare `<key>` where a value is due is ST-FILE-09, `<key> <value>` the key alone. Justification: it is a bad value, not an unknown line; the reason names the key's rule.
 - **E-SIT-9 (§6 `ms1`; build reading 3; architect 2026-11-18)**: I3's ST-FILE-09 for `ms1` prints `ms1` without the value. Justification: the value is a secret (RS Q5: kept from output where it costs nothing).
@@ -2081,7 +2112,7 @@ E-SIT-73 … E-SIT-85 apply to an approval whose policy is owner-heir, except wh
   - the finalizer refuses two different sets of stand-ins: `mr-sitting: this approval cannot be made into a wallet, so the sitting does not start. No seed was made and nothing was written. mr-sitting first tries the approval with seeds made up for the test, and mr-finalize-sitting refused:`, its reason on lines of its own, then (`An option with -- that this text names cannot be given here. `, only when the reason holds `--`) `Change the wallet in Refugium Wallet, approve it again, and run mr-sitting sit with the new approval.`;
   - its answer is not one that this program can use: `mr-sitting: this mr-sitting and the mr-finalize-sitting beside it do not fit together, so the sitting does not start. No seed was made and nothing was written. <why> mr-finalize-sitting comes with Refugium Wallet: install the releases of the two that are made for each other, then run this command again. If they are already, report this.` (`<why>`: `The offline finalizer returned invalid public records.`, `Finalized wallet belongs to another approval.` or `The key plates of the wallet made for the test are not plates this mr-sitting makes.`);
   - it gave no answer (it could not start, ended by a signal, left no reason, or ends its reason with `Finalizer worker failed.`), which says nothing of the wallet: `mr-sitting: the approval could not be tried, so the sitting does not start. No seed was made and nothing was written. <why> Close other programs, check that mr-finalize-sitting stands beside mr-sitting, and run this command again.`
-  A plan with no free letter for a stand-in is not tried, and the sitting goes on. SI-2 opens with `Who can spend this wallet, and when:`, one line `- <refuge>: <who>, <when>` for each way in SI-8's words (a seed at several of a way's seats is named again at the end of <who>, `(<seed> holds <n> of these keys)`, in SI-8 too), a brought seed as `the seed <person> brings` (`… brings as <role>` where a person brings more than one), and `If that is not what you want, type stop at the end of this review: no seed has been made yet. Then change the wallet in Refugium Wallet and approve it again.`; then the policy's text. SI-2 ends with the question `Read above who can spend this wallet (PgUp if it is not on this screen). Type stop to end the sitting here, or press Enter to go on.` (its second sentence alone where the ways are not said), where `stop` was taken with no question before (not on the owner-heir route, which has no such prompt). A practice takes the ways from its stored wallet, runs no trial and has no such last line; the owner-heir route has the ways in B2. RF-M9 ends with `If the wallet is not what you want, change it in Refugium Wallet and approve it again first.` The power-loss note has its line from before the first question on, so the next run's SI-0a also names a sitting that ended before its first plate, by `stop` too: it now says `Destroy every plate and paper of the seeds made in it, if any were made.` An error of a finalizer that gave no answer now reads `The offline finalizer did not run to its end: <what it said or the error, or: it gave no reason>.` at every place. The finalizer runs in a process group of its own, so that Ctrl-C in the terminal reaches `mr-sitting` alone; a stop while the approval is tried is the stop of §3.5 before any seed (SI-STOP-A, ST-END-19), and no second set of stand-ins is tried after it. The trial comes before the memory lock of step 4 and its heap stays with the program (about 3.4 MB; the most that a sitting needs does not grow), so a lock limit that is too small is met at step 4, before the first question, where it was met in mid-sitting.
+  A plan with no free letter for a stand-in is not tried, and the sitting goes on. SI-2 opens with `Who can spend this wallet, and when:`, one line `- <refuge>: <who>, <when>` for each way in SI-8's words (a seed at several of a way's seats is named again at the end of <who>, `(<seed> holds <n> of these keys)`, in SI-8 too), a brought seed as `the seed <person> brings` (`… brings as <role>` where a person brings more than one; `brought seed <n> (<person>, <role>)` where the plan numbers it, §8.2), and `If that is not what you want, type stop at the end of this review: no seed has been made yet. Then change the wallet in Refugium Wallet and approve it again.`; then the policy's text. SI-2 ends with the question `Read above who can spend this wallet (PgUp if it is not on this screen). Type stop to end the sitting here, or press Enter to go on.` (its second sentence alone where the ways are not said), where `stop` was taken with no question before (not on the owner-heir route, which has no such prompt). A practice takes the ways from its stored wallet, runs no trial and has no such last line; the owner-heir route has the ways in B2. RF-M9 ends with `If the wallet is not what you want, change it in Refugium Wallet and approve it again first.` The power-loss note has its line from before the first question on, so the next run's SI-0a also names a sitting that ended before its first plate, by `stop` too: it now says `Destroy every plate and paper of the seeds made in it, if any were made.` An error of a finalizer that gave no answer now reads `The offline finalizer did not run to its end: <what it said or the error, or: it gave no reason>.` at every place. The finalizer runs in a process group of its own, so that Ctrl-C in the terminal reaches `mr-sitting` alone; a stop while the approval is tried is the stop of §3.5 before any seed (SI-STOP-A, ST-END-19), and no second set of stand-ins is tried after it. The trial comes before the memory lock of step 4 and its heap stays with the program (about 3.4 MB; the most that a sitting needs does not grow), so a lock limit that is too small is met at step 4, before the first question, where it was met in mid-sitting.
 - **E-SIT-92 (the approval route; W1T §T5.3, §T7.3, §15 ST-BK-08; BW SI-5)**: a sitting of this route makes one wallet. Once the wallet is finalized, a changed answer (draws, a brought seed's words, a passphrase, the phone wallet) is asked about with ST-BK-01 and, as its only cost, ST-BK-08: `y` is the stop (SI-STOP-B, ST-END-19, exit 130), `n` keeps the answer and the wallet. A passphrase kept from before stays kept when the holder says that a brought seed's fingerprint is not the right one, so that another passphrase is a changed answer too. Going back without a change stays free (W1T Q11), and before the wallet is made nothing changes. No seed's words are shown before that on this route, so ST-BK-02 and ST-BK-03 are shown no more. A finalizing that fails prints `Wallet finalization stopped. <e>`, then (not in a practice) `If the reason above names a file or a disk, mend that and run a new sitting of this approval. If a new sitting stops here again for another reason, the approval cannot be made into a wallet: change the wallet in Refugium Wallet, approve it again, and use the new approval.`, then SI-STOP-A, or SI-STOP-B when a wallet had been finalized, and ST-END-19; exit 2.
 - **E-SIT-90 (every policy; §3.5, §15 ST-END-19; W1T §T5.3, §15 ST-T-27; BW SI-2, SI-8, SI-9, SI-10)**: the seeds, passphrases and draws and the RAM folder are wiped after SI-8's Enter, once the receipt is made, and before SI-9 writes its first byte; SI-9 and SI-10 use public values only. From then on every row of the step list but the current one is locked with ST-T-27. A failed wipe prints its warning at the end, in the full screen at SI-10 too, and the run ends with exit 32; the wallet is delivered all the same. A photo that ran past its limit (E-SIT-94) keeps its pixels until its thread ends: while one does, SI-10 says `One photo of this sitting is still being read in the background, so a copy of it stays in memory until that ends: do not let this computer sleep or hibernate until then. End mr-sitting with Enter, not by closing the window. If it then says that a photo was still being read, turn this computer off before you use it for anything else.` SI-10 after a skip on a test network: `Backups were skipped on this test network. The seeds are wiped before the wallet is delivered: a seed whose words you did not write down is gone. Send this wallet test coins only.` SI-2 says right after the approval's hash `Do not let this computer sleep or hibernate until the sitting has ended: hibernation writes its memory, with the seeds in it, to the disk.` ST-END-19 closes every run that began the session.
 

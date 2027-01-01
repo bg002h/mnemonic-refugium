@@ -2055,7 +2055,7 @@ mod plain_frame_tests {
             std::path::PathBuf::from("/nonexistent"),
         );
         let mut t = Tui::with_port(Null, true);
-        crate::sit::start_screen_p(&mut t, &approval.display_plan(&plan), false, &[], None);
+        crate::sit::start_screen_go(&mut t, &plan, false, &[], None, true, Some(&approval));
         let f = t.frame_now();
         assert!(!f.contains("\x1b[2JPWNED"), "{:?}", &*f);
         assert!(

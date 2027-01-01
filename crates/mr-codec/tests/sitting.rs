@@ -1650,6 +1650,48 @@ fn ms_plan_mask_rules() {
 }
 
 #[test]
+fn ms_plan_two_keys_one_person() {
+    let two = format!(
+        "{PLAN_C}\nkey D\nperson bob\nrole cosigner\nmake draws\nseat @2 m/270028h/1h/2h\n"
+    );
+    let p = plan::parse(two.as_bytes()).expect("same person and role");
+    assert_eq!(plan::write(&p), two.as_bytes());
+    assert_eq!(p.seed_number(0), Some(1));
+    assert_eq!(p.seed_number(1), Some(2));
+    assert_eq!(p.seed_number(2), None);
+    assert_eq!(plan::parse(PLAN_C.as_bytes()).unwrap().seed_number(0), None);
+}
+
+#[test]
+fn ms_plan_hot_parent_not_certain() {
+    let hot = PLAN_HOTQ
+        .replace("dave", "alice")
+        .replace("cosigner", "creator");
+    let two = swap(
+        &hot,
+        "hot ?",
+        "key ?\nperson alice\nrole creator\nmake existing\nseat @5 m/270028h/1h/5h\n\nhot ?",
+    );
+    is(
+        &perr(&two),
+        19,
+        "hot-parent alice creator fits more than one brought key of this plan, so the phone wallet's parent is not certain",
+    );
+    for one in [
+        two.replacen("key ?", "key B", 1)
+            .replacen("make existing", "make draws", 1),
+        two.replace(
+            "key ?\nperson alice\nrole creator\nmake existing\nseat @5",
+            "key B\nperson alice\nrole creator\nmake draws\nseat @5",
+        ),
+    ] {
+        let p = plan::parse(one.as_bytes()).expect("only one brought parent");
+        assert_eq!(p.seed_number(0), Some(1));
+        assert_eq!(p.seed_number(1), Some(2));
+    }
+}
+
+#[test]
 fn ms_plan_unique_letters_seats_roles() {
     let with = |key: &str, person: &str, role: &str, seat: &str| {
         format!("{PLAN_C}\nkey {key}\nperson {person}\nrole {role}\nmake draws\nseat {seat}\n")
@@ -1664,11 +1706,8 @@ fn ms_plan_unique_letters_seats_roles() {
         15,
         "seat @1 is given twice",
     );
-    is(
-        &perr(&with("D", "bob", "cosigner", "@2 m/270028h/1h/2h")),
-        11,
-        "bob has two keys for role cosigner: one key per person and role",
-    );
+    plan::parse(with("D", "bob", "cosigner", "@2 m/270028h/1h/2h").as_bytes())
+        .expect("one cosigner may hold both keys");
     is(
         &perr(&with("C", "carol", "heir", "@1 m/270028h/1h/2h")),
         11,

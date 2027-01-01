@@ -499,3 +499,6 @@ mod upgrade_random;
 mod upgrade_witness_fp;
 #[path = "versioning.rs"]
 mod versioning;
+
+#[path = "one_person_quorum.rs"]
+mod one_person_quorum;

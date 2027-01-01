@@ -524,3 +524,94 @@ fn ms_close_window_line_after_practice() {
         r.text()
     );
 }
+
+#[test]
+fn ms_two_brought_seeds_are_numbered() {
+    use mr_codec::sitting::plan;
+    let text = include_str!("../../tests/fixtures/plan-two-brought.txt");
+    let two = text.rsplit_once("\nkey ?").unwrap().0;
+    let p = plan::parse(two.as_bytes()).unwrap();
+    let mut ui = super::ScriptUi {
+        answers: Default::default(),
+        said: Vec::new(),
+    };
+    crate::sit::start_screen(&mut ui, &p, true, &[]);
+    assert!(ui.said.windows(2).any(|w| w
+        == [
+            "Brought seed 1 (creator, creator)",
+            "Brought seed 2 (creator, creator)",
+        ]));
+    let mut steps = crate::steps::Steps::new(&p, true);
+    let labels = steps.labels();
+    for n in [1, 2] {
+        assert!(labels.contains(&format!("Brought seed {n}")));
+        assert!(labels.contains(&format!("Plate brought seed {n}")));
+    }
+    steps.set_letter(0, 'B');
+    assert!(steps.labels().contains(&"Seed B (brought)".to_owned()));
+    assert!(steps.labels().contains(&"Brought seed 2".to_owned()));
+    let single = plan::parse(two.rsplit_once("\nkey ?").unwrap().0.as_bytes()).unwrap();
+    assert_eq!(
+        crate::sit::start_names(&single, &single),
+        ["Brought seed (creator, creator)"]
+    );
+}
+
+#[test]
+fn ms_hot_parent_number_follows_plan_order() {
+    use mr_codec::sitting::plan::{self, HotParent};
+    let text = include_str!("../../tests/fixtures/plan-hotq.txt").replace(
+        "key ?",
+        "key B\nperson dave\nrole cosigner\nmake draws\nseat @0 m/270028h/1h/0h\n\nkey ?",
+    );
+    let p = plan::parse(text.as_bytes()).unwrap();
+    let mut shown = p.clone();
+    for key in &mut shown.keys {
+        key.person = "Dave".into();
+    }
+    let hot = shown.hot.as_mut().unwrap();
+    hot.holder = "Dave".into();
+    let HotParent::Brought { person, .. } = &mut hot.parent else {
+        unreachable!()
+    };
+    *person = "Dave".into();
+    // Existing keys are read first, but numbered in file order.
+    assert_eq!(crate::steps::Steps::new(&p, true).hot_parent(), Some(1));
+    assert_eq!(
+        crate::sit::start_names(&p, &shown),
+        [
+            "Brought seed 2 (Dave, cosigner)",
+            "Seed B (Dave, cosigner)",
+            "Phone wallet seed (Dave), from brought seed 2 (Dave, cosigner)",
+        ]
+    );
+}
+
+#[test]
+fn ms_brought_prompt_titles_same_display_name() {
+    let text = include_str!("../../tests/fixtures/plan-two-brought.txt");
+    let p = mr_codec::sitting::plan::parse(text.as_bytes()).unwrap();
+    let titles = |ix| {
+        (
+            crate::sit::brought_name(&p, ix, "Creator"),
+            crate::session::brought_title(&p, ix, "Creator"),
+        )
+    };
+    assert_eq!(
+        [0, 1, 2].map(titles),
+        [
+            (
+                "Brought seed 1 (Creator, creator)".into(),
+                "Enter the creator’s seed 1".into()
+            ),
+            (
+                "Brought seed 2 (Creator, creator)".into(),
+                "Enter the creator’s seed 2".into()
+            ),
+            (
+                "Brought seed (Creator, creator)".into(),
+                "Enter Creator’s seed".into()
+            ),
+        ]
+    );
+}
