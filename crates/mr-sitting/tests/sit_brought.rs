@@ -401,3 +401,61 @@ fn ms_brought_phone_fingerprint_check() {
         )
     });
 }
+
+#[test]
+fn ms_brought_numbers_on_the_approval_route() {
+    // The display name of creator-emergency is also Creator. It has its own role group.
+    let d = brought_drive(
+        &[common::b_words(), common::c_words(), common::k_words()],
+        "",
+    );
+    let s = run_with("plan-two-brought.txt", &d);
+    assert_eq!(s.run.code, 0, "{:?}", s.run);
+    let want = [
+        "Brought seed 1 (Creator, creator)",
+        "Brought seed 2 (Creator, creator)",
+        "Brought seed (Creator, creator)",
+        "Enter the creator’s seed 1",
+        "Enter the creator’s seed 2",
+    ]
+    .map(str::to_owned);
+    assert_eq!(common::flat_in_order(&s.run, &want), Ok(()));
+    assert!(!s.run.err.contains("Brought seed 3"));
+    assert_eq!(
+        hand_back(&s)
+            .keys
+            .iter()
+            .map(|k| k.letter)
+            .collect::<String>(),
+        "BCK"
+    );
+}
+
+#[test]
+fn ms_brought_same_words_twice_says_so() {
+    let d = brought_drive(
+        &[common::b_words(), common::b_words(), common::k_words()],
+        "",
+    );
+    let s = run_with("plan-two-brought.txt", &d);
+    assert_eq!(s.run.code, 2);
+    let t = common::flat_err(&s.run);
+    assert!(t.contains("these are the words already typed for Brought seed 1 (Creator, creator): Brought seed 2 (Creator, creator) must be a different seed"), "{t}");
+    assert!(!t.contains("another way"), "{t}");
+    assert!(!s.hb.exists());
+}
+#[test]
+fn ms_brought_exchanged_pair_is_said() {
+    let d = brought_drive(
+        &[common::c_words(), common::b_words(), common::k_words()],
+        "",
+    );
+    let s = run_with("plan-two-brought.txt", &d);
+    let want = ["Seed C with the passphrase just typed", "It is used as Brought seed 1 (Creator, creator): mr-sitting cannot tell if it was exchanged with another seed of this person. Is this the right seed?",
+        "Seed B with the passphrase just typed", "It is used as Brought seed 2 (Creator, creator): mr-sitting cannot tell"].map(str::to_owned);
+    assert_eq!(common::flat_in_order(&s.run, &want), Ok(()));
+    assert!(
+        !s.run.err.contains("It is used as Brought seed ("),
+        "the sole emergency key"
+    );
+}

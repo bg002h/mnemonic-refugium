@@ -854,3 +854,43 @@ fn ms_r2_closing_out_tmp_link_removed() {
         .expect("ST-LINK-01 on a screen");
     assert!(first.ends_with("press Enter to go on"), "{first}");
 }
+
+#[test]
+fn ms_two_keys_one_person_whole_sitting() {
+    // Use the existing public B and C backups, with different draws for each seat.
+    let entropy = common::entropy_of(&common::b_words());
+    let coins: String = (4..256)
+        .map(|i| {
+            if entropy[i / 8] & (128 >> (i % 8)) == 0 {
+                'T'
+            } else {
+                'H'
+            }
+        })
+        .collect();
+    let d =
+        common::drive::Drive::c().over("coin flips: type your", 0, &[&format!("{coins}\r"), "\r"]);
+    let s = common::sit_approval_with("plan-two-draws.txt", &d);
+    assert_eq!(s.run.code, 0, "{:?}", s.run);
+    let h = read_hb(&s);
+    assert_eq!(h.keys.len(), 2);
+    for (i, k) in h.keys.iter().enumerate() {
+        assert_eq!(k.letter, ['B', 'C'][i]);
+        assert_eq!(k.person, "creator");
+        assert_eq!(k.records[0].seat as usize, i);
+    }
+    let result = common::delivered_result(&s.rt.0).expect("wallet result");
+    let receipt = &result["receipt"];
+    assert_eq!(receipt["wallet_check"], "passed");
+    assert_eq!(receipt["test_network_skip"], false);
+    for label in ["Seed B", "Seed C"] {
+        let item = receipt["items"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|v| v["label"] == label)
+            .expect("seed backup");
+        assert_eq!(item["state"], "verified");
+        assert!(!item["copies"].as_array().unwrap().is_empty());
+    }
+}

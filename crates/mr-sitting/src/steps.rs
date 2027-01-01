@@ -5,6 +5,21 @@
 use crate::tui::StepRow;
 use mr_codec::sitting::plan::{Make, Plan};
 
+/// Resolve the phone wallet parent on the parsed plan, before display name substitution.
+pub(crate) fn hot_parent_index(plan: &Plan) -> Option<usize> {
+    use mr_codec::sitting::plan::HotParent;
+    let h = plan.hot.as_ref()?;
+    match &h.parent {
+        HotParent::Letter { letter, .. } => {
+            plan.keys.iter().position(|k| k.letter == Some(*letter))
+        }
+        HotParent::Brought { person, role } => plan
+            .keys
+            .iter()
+            .position(|k| k.make == Make::Existing && k.person == *person && k.role == *role),
+    }
+}
+
 /// A row of the list.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Id {
@@ -152,7 +167,9 @@ impl Steps {
             } else {
                 // §T5.1: `Plate brought seed` until the letter is read.
                 let label = match (k.make, self.letters.get(ix).copied().flatten()) {
-                    (Make::Existing, None) => "Plate brought seed".to_owned(),
+                    (Make::Existing, None) => {
+                        format!("Plate brought seed{}", crate::sit::seed_suffix(plan, ix))
+                    }
                     _ => format!("Plate seed {l}"),
                 };
                 rows.push(row(Id::PlateKey(ix), label, false));
@@ -230,7 +247,7 @@ impl Steps {
     fn brought_label(&self, ix: usize) -> String {
         match self.letters.get(ix).copied().flatten() {
             Some(l) => format!("Seed {l} (brought)"),
-            None => "Brought seed".to_owned(),
+            None => format!("Brought seed{}", crate::sit::seed_suffix(&self.plan, ix)),
         }
     }
 
@@ -478,20 +495,7 @@ impl Steps {
 
     /// The plan key the phone wallet seed grows from.
     pub fn hot_parent(&self) -> Option<usize> {
-        use mr_codec::sitting::plan::HotParent;
-        let h = self.plan.hot.as_ref()?;
-        match &h.parent {
-            HotParent::Letter { letter, .. } => self
-                .plan
-                .keys
-                .iter()
-                .position(|k| k.letter == Some(*letter)),
-            HotParent::Brought { person, role } => {
-                self.plan.keys.iter().position(|k| {
-                    k.make == Make::Existing && k.person == *person && k.role == *role
-                })
-            }
-        }
+        hot_parent_index(&self.plan)
     }
 
     fn hot_rows(&mut self) {

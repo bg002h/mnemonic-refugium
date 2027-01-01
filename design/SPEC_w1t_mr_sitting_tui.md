@@ -326,6 +326,9 @@ A brought key's plate row is `Plate brought seed` until its letter is read, then
 `Brought seed`, then `Seed <L> (brought)`; the row is listed from `Start` on, in its place, so `Plates password`
 stands before it as the table says (build readings 4, ruled by the architect 2026-11-19).
 
+Where base §8.2 assigns a number, use `Brought seed <n>` and `Plate brought seed <n>` until the letter
+is read. The number comes from the original plan, even when two people display the same name.
+
 ### T5.2 Selectable rows
 
 The holder may go to: any step or sub-step marked `+` or `!`; the current one; and the first row marked a
@@ -1293,7 +1296,7 @@ Each id occurs once in this table; an id also in base §15 is a rewrite ("replac
 | ST-SF-02 | T | `Finish with an empty line. If the scanner sends Enter, press Enter once more.` (the seed form's help line) |
 | ST-SF-03 | T | `Enter accepts the practice input.` (the help line instead of ST-SF-02 in a practice sitting, but at a steel plate, where nothing is filled in: `SPEC_mr_sitting.md` E-SIT-87) |
 | ST-SF-04 | T | `Esc  All steps      Ctrl-G  Glossary      Ctrl-Q  Quit` (the seed form's key line, six spaces between the pairs; in `verify` `Enter  Submit line      Ctrl-C  Quit`) |
-| ST-SF-05 | T | `Enter the creator’s seed` (a brought seed of the creator; the others `Enter <person>’s seed`, `<person>` as the card's person label; the apostrophe is U+2019) |
+| ST-SF-05 | T | `Enter the creator’s seed` (a brought seed of the creator; the others `Enter <person>’s seed`, `<person>` as the card's person label; the apostrophe is U+2019). Append ` <n>` to either title when base §8.2 numbers the seed. |
 | ST-SF-06 | T | `Scan the ms1 code or CompactSeedQR from the backup (hex scanner, or type raw12/raw24 for binary), or type its 12 or 24 English words.` (the brought seed's instruction) |
 | ST-SF-07 | T | `Letters already used: <letters>. A repeated letter ends the sitting.` (the brought seed's notice once a letter is taken, `<letters>` the letters taken so far, as a list; empty before) |
 | ST-SF-08 | T | `Check root <n> from its backup`; `Check the phone wallet seed`; `Check seed <L> from its backup` (the readback form's title, by the plate; a steel plate's: `SPEC_mr_sitting.md` E-SIT-87) |
@@ -2189,8 +2192,8 @@ seat @<j> <path>                  (one or more)
 ```
 
 `<name>`, `role`, `seat` and `<path>` take the key block's value rules; ST-PLAN-10 (coin), ST-PLAN-16 (a seat given
-twice, across the `seat` lines of key and record-seed blocks and `hot-seat`) and ST-PLAN-19 (one key per person and
-role, across key and record-seed blocks) apply to them. A record-seed block is a seat filled from a key record typed in
+twice, across the `seat` lines of key and record-seed blocks and `hot-seat`) and ST-PLAN-19 (a record-seed block
+cannot share its person and role with a key or another record-seed block; two key blocks may share both) apply to them. A record-seed block is a seat filled from a key record typed in
 mr-gui; the sitting reads, makes and plates nothing for it, and shows it only in ST-START-12 (§T9.1; base §3.3 step 8 as
 §T9.1 says). ST-FILE-08's plan form is §T15.1's (the hand-back's form unchanged). Code: `mr_codec::sitting::plan::Plan`
 gains `records: Vec<RecordSeed { person, role, seats: Vec<Seat> }>`; parse's block switch takes `record-seed` as stage 2
