@@ -234,7 +234,7 @@ pub(crate) fn at40(run: &Run, out: &mut Out) {
     let plain_hot = run
         .plain
         .contains(&Item::Hot)
-        .then(|| a.cards[0].hot.map(|h| h.entry.parent))
+        .then(|| a.child.map(|h| h.parent))
         .flatten();
     if let Some(p) = live.or(plain_hot) {
         out.push(lost_text::at40(cap(p)));

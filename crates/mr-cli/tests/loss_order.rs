@@ -1,0 +1,119 @@
+//! The advice for a hot child must cover every live card regardless of which
+//! card is named first.
+
+use std::process::Command;
+
+const BASE: &str = include_str!("fixtures/loss_order/hot.card");
+const SHORT: &str = include_str!("fixtures/loss_order/hot-short.card");
+const OTHER: &str = include_str!("fixtures/loss_order/hot-addendum.card");
+const SUCCESSOR: &str = include_str!("fixtures/loss_order/hot-successor.card");
+
+fn run(first: &str, second: &str, item: &[&str], held: &str) -> String {
+    let output = Command::new(env!("CARGO_BIN_EXE_mr"))
+        .args(["lost-or-stolen", "--network", "testnet", first.trim()])
+        .args(item)
+        .args([
+            "--card",
+            second.trim(),
+            "--held",
+            held,
+            "--height",
+            "1000000",
+            "--time",
+            "1900000000",
+        ])
+        .output()
+        .expect("run mr");
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    String::from_utf8(output.stdout).expect("utf8")
+}
+
+#[test]
+fn hot_advice_on_a_live_chain_covers_the_same_shapes_in_each_order() {
+    for cards in [
+        [BASE, SHORT, OTHER],
+        [SHORT, BASE, OTHER],
+        [OTHER, BASE, SHORT],
+    ] {
+        // The third card is another live addendum of the same set.
+        let output = Command::new(env!("CARGO_BIN_EXE_mr"))
+            .args([
+                "lost-or-stolen",
+                "--network",
+                "testnet",
+                cards[0].trim(),
+                "hot",
+            ])
+            .args(["--card", cards[1].trim(), "--card", cards[2].trim()])
+            .args([
+                "--held",
+                "none",
+                "--height",
+                "1000000",
+                "--time",
+                "1900000000",
+            ])
+            .output()
+            .expect("run mr");
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        let all = String::from_utf8(output.stdout).expect("utf8");
+        assert!(all.contains("shape 1 of card f5b4b4fb96333161"), "{all}");
+        assert!(
+            all.lines().any(|line| line.starts_with("sweep order:")
+                && line.contains("shape 1 of card f5b4b4fb96333161")),
+            "{all}"
+        );
+        assert!(
+            !all.contains("no seat of the live chain uses the hot device"),
+            "{all}"
+        );
+    }
+    // Each base card's positional `hot` names its own child. A successor
+    // deliberately names a different child from its predecessor.
+    let successor = run(SUCCESSOR, BASE, &["hot"], "none");
+    assert!(
+        successor.contains("the hot wallet that is child 24/1 of seed B"),
+        "{successor}"
+    );
+    let predecessor = run(BASE, SUCCESSOR, &["hot"], "none");
+    assert!(
+        predecessor.contains("the hot wallet that is child 24/0 of seed B"),
+        "{predecessor}"
+    );
+}
+
+#[test]
+fn hot_child_advice_covers_the_live_base_in_both_orders() {
+    for held in ["none", "@0,@1"] {
+        for (item, at_risk) in [
+            (&["hot"][..], true),
+            (&["--destroyed", "hot"][..], false),
+            (&["hot", "ms1@0"][..], true),
+        ] {
+            for (first, second) in [(BASE, SHORT), (SHORT, BASE)] {
+                let text = run(first, second, item, held);
+                let sweep = text.lines().find(|line| line.starts_with("sweep order:"));
+                assert_eq!(
+                    sweep.is_some_and(|line| line.contains("shape 1 of card f5b4b4fb96333161")),
+                    at_risk,
+                    "{item:?}, {held}: {text}"
+                );
+                if item == ["hot"] {
+                    assert!(
+                        !text.contains("no seat of the live chain uses the hot device"),
+                        "{text}"
+                    );
+                    assert!(text.contains("successor"), "{text}");
+                }
+            }
+        }
+    }
+}

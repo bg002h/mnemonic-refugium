@@ -477,7 +477,9 @@ pub fn analyse(input: &Input<'_>) -> Analysis {
     let copy: Vec<bool> = (0..n).map(|c| input.chain.dup_of(c).is_some()).collect();
     let entries: Vec<Option<(u8, HotEntry)>> =
         (0..n).map(|c| hot_of(cards, input.chain, c)).collect();
-    let pos_entry = entries[0].map(|(_, e)| e);
+    // The positional addendum may end before the hot seat. Its base still
+    // identifies the child named by the positional `hot` item.
+    let pos_entry = positional_child(cards, input.chain);
     let hot: Vec<Option<Hot>> = entries
         .iter()
         .map(|h| {

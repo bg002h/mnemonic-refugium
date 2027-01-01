@@ -17,6 +17,7 @@ mod bin_cache;
 mod fj1_common;
 mod fj2_common;
 mod fj3_common;
+mod loss_order;
 mod m11_common;
 mod m12_common;
 mod m13a_common;
