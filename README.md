@@ -150,9 +150,9 @@ a separate development machine, copy the files there, for example `sudo install 
 /usr/share/mr-sitting/emulator/ index.html wasm_exec.js emu.wasm`. Without
 them, practice warns and lets you cut no steel plate.
 
-`mr --version` names the commit it was built from, for example
-`mr 0.1.0-alpha.10 (COMMIT)`: compare it with the commit of the tag you
-installed (`git ls-remote https://github.com/bg002h/mnemonic-refugium
+`mr --version` names the commit it was built from. For `mr 0.1.0-alpha.10`,
+compare the eight characters in parentheses with the first eight characters
+of the commit of the tag you installed (`git ls-remote https://github.com/bg002h/mnemonic-refugium
 'mr-cli-v0.1.0-alpha.10^{}'`). `-dirty` after the hash means a tracked file
 differed from that commit (for `mr`, as of the last change to the workspace
 manifest, `Cargo.lock` or the three crates' sources or manifests; a `cargo
