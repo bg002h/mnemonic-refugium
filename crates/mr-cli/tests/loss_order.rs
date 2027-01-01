@@ -151,3 +151,73 @@ fn predecessor_warning_distinguishes_the_live_device() {
         assert!(line.contains("run this again with the live card 8cc49fbc9df2ae16"));
     }
 }
+
+/// A base card whose hot child's parent seed, E, fills no seat, and an
+/// addendum that ends before the hot seat.
+const PARENT: &str = include_str!("fixtures/loss_order/parent.card");
+const PARENT_SHORT: &str = include_str!("fixtures/loss_order/parent-short.card");
+
+#[test]
+fn a_stolen_hot_parent_that_fills_no_seat_is_replaced_in_both_orders() {
+    for items in [
+        &["@E"][..],
+        &["ms1@E"][..],
+        &["signer@E"][..],
+        &["hot", "@E"][..],
+        &["ms1@E", "--destroyed", "signer@E"][..],
+    ] {
+        for (first, second) in [(PARENT, PARENT_SHORT), (PARENT_SHORT, PARENT)] {
+            let text = run(first, second, items, "none");
+            assert!(
+                text.contains("--replace @2 --hot-child A:24 --first-hot-child A"),
+                "{items:?}: {text}"
+            );
+            assert!(!text.contains("--hot-child E:24"), "{items:?}: {text}");
+            assert!(
+                !text.contains("the successor takes the next hot child of E"),
+                "{items:?}: {text}"
+            );
+            assert!(!text.contains("from E's same child"), "{items:?}: {text}");
+        }
+    }
+}
+
+#[test]
+fn a_destroyed_hot_parent_that_fills_no_seat_is_gone_in_both_orders() {
+    let parent = ["--destroyed", "ms1@E", "--destroyed", "signer@E"];
+    let all = [&parent[..], &["--destroyed", "hot"][..]].concat();
+    for (first, second) in [(PARENT, PARENT_SHORT), (PARENT_SHORT, PARENT)] {
+        let text = run(first, second, &all, "none");
+        assert!(
+            text.contains(
+                "shape 1 of card 976b04bf198e7f6d: still spendable now by B (its B path)"
+            ),
+            "{text}"
+        );
+        assert!(
+            text.contains("then make a successor replacing seats @2"),
+            "{text}"
+        );
+        assert!(!text.contains("every shape spends as before"), "{text}");
+        assert!(!text.contains("from E's same child"), "{text}");
+        for items in [&parent[..], &all[..]] {
+            let text = run(first, second, items, "none");
+            assert!(
+                text.contains("--replace @2 --hot-child A:24 --first-hot-child A"),
+                "{items:?}: {text}"
+            );
+        }
+    }
+}
+
+#[test]
+fn the_hot_line_names_the_same_remedy_in_both_orders() {
+    // The parent B fills seat @0 and is stolen too.
+    for (first, second) in [(BASE, SHORT), (SHORT, BASE)] {
+        let text = run(first, second, &["hot", "ms1@0"], "none");
+        assert!(
+            text.contains("from the successor's new hot child (below), never B's same child"),
+            "{text}"
+        );
+    }
+}
