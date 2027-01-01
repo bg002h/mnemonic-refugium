@@ -8,8 +8,8 @@ const SHORT: &str = include_str!("fixtures/loss_order/hot-short.card");
 const OTHER: &str = include_str!("fixtures/loss_order/hot-addendum.card");
 const SUCCESSOR: &str = include_str!("fixtures/loss_order/hot-successor.card");
 
-fn run(first: &str, second: &str, item: &[&str], held: &str) -> String {
-    let output = Command::new(env!("CARGO_BIN_EXE_mr"))
+fn invoke(first: &str, second: &str, item: &[&str], held: &str) -> std::process::Output {
+    Command::new(env!("CARGO_BIN_EXE_mr"))
         .args(["lost-or-stolen", "--network", "testnet", first.trim()])
         .args(item)
         .args([
@@ -23,7 +23,11 @@ fn run(first: &str, second: &str, item: &[&str], held: &str) -> String {
             "1900000000",
         ])
         .output()
-        .expect("run mr");
+        .expect("run mr")
+}
+
+fn run(first: &str, second: &str, item: &[&str], held: &str) -> String {
+    let output = invoke(first, second, item, held);
     assert!(
         output.status.success(),
         "{}",
@@ -115,5 +119,35 @@ fn hot_child_advice_covers_the_live_base_in_both_orders() {
                 }
             }
         }
+    }
+}
+
+#[test]
+fn held_seat_must_exist_on_the_positional_card() {
+    let rejected = invoke(SHORT, BASE, &["hot"], "@2");
+    assert_eq!(rejected.status.code(), Some(2));
+    assert!(rejected.stdout.is_empty());
+    assert_eq!(
+        String::from_utf8(rejected.stderr).unwrap().trim(),
+        "mr: `@2`: card 1113b11c66bfb1be has no seat @2; its seats are @0 and @1"
+    );
+    let accepted = run(BASE, SHORT, &["hot"], "@2");
+    assert!(accepted.lines().any(|line| line == "you hold seats @2"));
+    assert!(accepted.contains("by its J path"));
+}
+
+#[test]
+fn predecessor_warning_distinguishes_the_live_device() {
+    for item in [&["hot"][..], &["--destroyed", "hot"][..]] {
+        let result = invoke(BASE, SUCCESSOR, item, "none");
+        assert!(result.status.success());
+        let warning = String::from_utf8(result.stderr).unwrap();
+        let line = warning
+            .lines()
+            .find(|line| line.contains("card f5b4b4fb96333161 is retired"))
+            .expect("retirement warning");
+        assert!(line.contains("names its hot child B/24/0"));
+        assert!(line.contains("live chain's hot child is now B/24/1"));
+        assert!(line.contains("run this again with the live card 8cc49fbc9df2ae16"));
     }
 }
