@@ -1,6 +1,10 @@
 # Changelog
 
-## mr [Unreleased, after 0.1.0-alpha.9]
+## mr [0.1.0-alpha.10] — UNRELEASED
+
+Pre-release. This is unfinished alpha software. Never give it a real seed phrase, private key or passphrase,
+and never keep bitcoin with what it makes. It has not been audited and has known, unfixed defects (see the
+caution in the README).
 
 What guards money:
 
