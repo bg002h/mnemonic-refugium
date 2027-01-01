@@ -11,8 +11,8 @@ What guards money:
   they need it. The parentage check in the closing checklist, and `mr verify`'s refusal of `--passphrase`, ask for a
   parent's passphrase but cannot carry the flag for you: they now say to add it if the passphrase begins or ends with a
   space. A passphrase of spaces only is refused, exit status 8. With the flag, the commands that make something
-  print a note: every command that reads the passphrase needs it too. `mr-sitting verify` and `mr-sitting kit-seed`
-  do the same at their passphrase questions, and have the flag.
+  print a note: every command that reads the passphrase needs it too. `mr-sitting verify`, `mr-sitting
+  kit-seed` and `mr-sitting restore-sheet` do the same at their passphrase questions, and have the flag.
 
 ## mr [0.1.0-alpha.9] — 2026-12-31
 

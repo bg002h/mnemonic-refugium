@@ -13,8 +13,8 @@ pub(crate) const KS_08: &str = "SEED <L> for <name> matches your wallets. If you
 pub(crate) const KS_09: &str =
     "This is SEED <M>, <other name>, not SEED <L>, <name>. Put it back and take out SEED <L>.";
 pub(crate) const KS_10: &str = "This looks like your root plate. If the root has a passphrase, type it now (not shown). If it has none, press Enter:";
-pub(crate) const KS_11: &str = "SEED <L> does not match without a passphrase. Type the passphrase <name> uses with this seed (not shown). It is not cut and not stored. If there is none, press Enter:";
-pub(crate) const KS_12: &str = "That passphrase does not match. Capitals and spaces matter. Type it again, or press Enter to give up:";
+pub(crate) const KS_11: &str = "SEED <L> does not match without a passphrase. Type the passphrase <name> uses with this seed (not shown). It is not engraved and not stored. If there is none, press Enter:";
+pub(crate) const KS_12: &str = "That passphrase does not match. Capitals matter, and so do spaces inside it. Type it again, or press Enter to give up:";
 pub(crate) const KS_13: &str = "This is not shown to be SEED <L>, <name>. If the seed has a passphrase, check that first: without it this plate cannot be checked against your wallets, and no second plate is made. It may be another person's seed, a root plate or your phone wallet's seed. Do not throw the plate away.";
 pub(crate) const KS_14: &str = "Put the plate you just typed back in your backup box now. Keep the new copy separate. A root plate and the seed grown from it are different. Type away when it is done:";
 pub(crate) const KS_15: &str = "Write these six words on paper. They lock the seed on its way to the SeedHammer. Show them to nobody, and keep the paper until this run ends: <six words>. Then type them back:";

@@ -3,6 +3,7 @@ use crate::net::Ui;
 use crate::{hardening, net, sheet, start};
 use mr_codec::{
     Network,
+    app::root::EMPTY_LINE,
     seeds::{Seed, SeedLanguage},
 };
 use serde_json::Value;
@@ -96,12 +97,37 @@ fn secret_gate(ui: &mut dyn Ui, checked: &mut start::Checked, network: &str) -> 
     Ok(())
 }
 
+/// The typed `pass` as a reading verb takes it (errata E196); an answer of only
+/// spaces sets `refused`, and the run ends with exit 8.
+fn passphrase_as_read(
+    ui: &mut dyn Ui,
+    pass: Zeroizing<String>,
+    exact: bool,
+    refused: &mut bool,
+) -> Result<Zeroizing<String>, String> {
+    if exact {
+        return Ok(pass);
+    }
+    let (pass, note) =
+        mr_cli::passphrase::read_with_note("the prompt", EMPTY_LINE, pass, &mut false).map_err(
+            |f| {
+                *refused = true;
+                format!("mr-sitting: {}", f.message)
+            },
+        )?;
+    if let Some(note) = note {
+        ui.say(&note);
+    }
+    Ok(pass)
+}
+
 pub(super) fn run(
     path: Option<&Path>,
     network: Network,
     out: Option<&Path>,
     show: bool,
     holder: bool,
+    exact: bool,
 ) -> u8 {
     use mr_cli::exit_codes::{INVALID as BAD, IO, REFUSED};
     let terminal = std::io::stdin().is_terminal() && std::io::stderr().is_terminal();
@@ -177,6 +203,7 @@ pub(super) fn run(
                 if !terminal {
                     return Err("Enter the required passphrase or independent seat check in a local terminal.".into());
                 }
+                let password = matches!(prompt, crate::native_restore::Prompt::Password(_));
                 let message = match prompt {
                     crate::native_restore::Prompt::Password(label) => {
                         format!("Passphrase for {label} (hidden; Enter for none):")
@@ -186,8 +213,12 @@ pub(super) fn run(
                     ),
                 };
                 ui.say(&message);
-                ui.read_hidden(true)
-                    .ok_or_else(|| "Input cancelled.".into())
+                let typed = ui.read_hidden(true).ok_or("Input cancelled.")?;
+                if password {
+                    passphrase_as_read(&mut ui, typed, exact, &mut refused)
+                } else {
+                    Ok(typed)
+                }
             });
             let result = match recovered {
                 Ok(value) => value,
@@ -248,21 +279,25 @@ pub(super) fn run(
         }
         let json = frame.creator_manifest().map_err(|e| (BAD, e.to_owned()))?;
         let manifest: Value = serde_json::from_str(&json).map_err(|_| (BAD, INVALID.to_owned()))?;
+        let mut refused = false;
         let password = |slot: &str| {
             secret_gate(&mut ui, &mut checked, &network_name)?;
             if !terminal {
                 return Err("Type the seed passphrase in a local interactive terminal.".into());
             }
             ui.say(&format!("Passphrase for {slot} (hidden; Enter for none):"));
-            ui.read_hidden(true)
-                .ok_or_else(|| "Could not read a hidden passphrase from the terminal.".into())
+            let typed = ui
+                .read_hidden(true)
+                .ok_or("Could not read a hidden passphrase from the terminal.")?;
+            passphrase_as_read(&mut ui, typed, exact, &mut refused)
         };
         let (public, summary) = if holder {
             crate::holder_restore::verify(&manifest, &frame, network, password)
-                .map_err(|e| (BAD, e))?
+                .map_err(|e| (if refused { REFUSED } else { BAD }, e))?
         } else {
             let public = public_kit(&manifest, network).map_err(|e| (BAD, e))?;
-            crate::creator_verify::verify(&manifest, &frame, password).map_err(|e| (BAD, e))?;
+            crate::creator_verify::verify(&manifest, &frame, password)
+                .map_err(|e| (if refused { REFUSED } else { BAD }, e))?;
             let summary = if manifest["scope"] == "creator-with-external" {
                 format!(
                     "The wallet and all seeds in this sitting matched. External signing seats {} still require their separately held private backups.",
