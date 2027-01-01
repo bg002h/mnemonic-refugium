@@ -401,3 +401,32 @@ fn ms_brought_phone_fingerprint_check() {
         )
     });
 }
+
+#[test]
+fn ms_brought_numbers_on_the_approval_route() {
+    // The display name of creator-emergency is also Creator. It has its own role group.
+    let d = brought_drive(
+        &[common::b_words(), common::c_words(), common::k_words()],
+        "",
+    );
+    let s = run_with("plan-two-brought.txt", &d);
+    assert_eq!(s.run.code, 0, "{:?}", s.run);
+    let want = [
+        "Brought seed 1 (Creator, creator)",
+        "Brought seed 2 (Creator, creator)",
+        "Brought seed (Creator, creator)",
+        "Enter the creator’s seed 1",
+        "Enter the creator’s seed 2",
+    ]
+    .map(str::to_owned);
+    assert_eq!(common::flat_in_order(&s.run, &want), Ok(()));
+    assert!(!s.run.err.contains("Brought seed 3"));
+    assert_eq!(
+        hand_back(&s)
+            .keys
+            .iter()
+            .map(|k| k.letter)
+            .collect::<String>(),
+        "BCK"
+    );
+}

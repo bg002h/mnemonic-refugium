@@ -348,15 +348,17 @@ Values:
    used by at least one key (ST-PLAN-13, AW 5); a `grown root <n>` key's letter is B-P (ST-PLAN-27,
    exit 2).
 3. Key letters distinct (ST-PLAN-15); seat bindings distinct across `seat` and `hot-seat`
-   (ST-PLAN-16); one key per (person, role) (ST-PLAN-19, B13).
+   (ST-PLAN-16); several `key` blocks may name the same person and role. A `record-seed` block
+   may not share its person and role with any key or other record-seed block (ST-PLAN-19, §T19.7).
 4. A key with letter A prints ST-PLAN-W1 and goes on (spec G10a/G10b warn; note §2.11).
 5. `hot <L>`: key L exists (ST-PLAN-21) and its role is not `heir` (ST-PLAN-29); `hot ?`: `hot-parent`
-   names a `key ?` block's person and role (ST-PLAN-22); that role is never `heir`, which §4.2 has
+   must name exactly one `key ?` by person and role. No match gives ST-PLAN-22 and several give
+   ST-PLAN-30. Drawn and grown keys do not count here. The role is never `heir`, which §4.2 has
    already refused (ST-PLAN-28). The parent key's person equals `hot-holder` (ST-PLAN-20; W-walk-4: a phone
    wallet grows only from its holder's own seed; mr-sitting re-checks what mr-gui offers).
 6. `hot-floor 15` is ST-FILE-09 (B44: floor 15 is refused at export, so a plan never carries it).
 
-Order (E-SIT-2). §4.2's ST-PLAN-10, -17, -18, -23, -24 and -28 are value rules: each is raised where that line's ST-FILE-09 would be (block by block in file order; in a block, after its ST-FILE-04, -05, -06 and -10, then line by line), and a hot block's missing `hot-path` line after its other lines. The checks of this section run once the whole file has passed §4.1 and §4.2: items 1, 2, 3 and 5 in that order, within an item the ids in the order it names them (item 2: ST-PLAN-12, -11, -13, -27), each id's first line in file order. The first refusal found is the one reported. A seat or hot-seat path of the form `m/270028h/<c>h/<k>h` whose `<c>` is not the network's is ST-PLAN-10, any other bad path ST-FILE-09; a `hot-path` line is ST-PLAN-23 or ST-PLAN-24 whatever is wrong with it, its coin included (`<c>` in ST-PLAN-23's text is the network's). A `hot-parent <name> heir` line is ST-PLAN-28 even when no `key ?` block has that person and role: being a value rule, it comes before §4.3's ST-PLAN-22.
+Order (E-SIT-2). §4.2's ST-PLAN-10, -17, -18, -23, -24 and -28 are value rules: each is raised where that line's ST-FILE-09 would be (block by block in file order; in a block, after its ST-FILE-04, -05, -06 and -10, then line by line), and a hot block's missing `hot-path` line after its other lines. The checks of this section run once the whole file has passed §4.1 and §4.2: items 1, 2, 3 and 5 in that order, within an item the ids in the order it names them (item 2: ST-PLAN-12, -11, -13, -27; item 5: ST-PLAN-21, -29, -22, -30, -20), each id's first line in file order. The first refusal found is the one reported. A seat or hot-seat path of the form `m/270028h/<c>h/<k>h` whose `<c>` is not the network's is ST-PLAN-10, any other bad path ST-FILE-09; a `hot-path` line is ST-PLAN-23 or ST-PLAN-24 whatever is wrong with it, its coin included (`<c>` in ST-PLAN-23's text is the network's). A `hot-parent <name> heir` line is ST-PLAN-28 even when no `key ?` block has that person and role: being a value rule, it comes before §4.3's ST-PLAN-22.
 
 Lines (E-SIT-1): the `line` each ST-PLAN text names.
 - ST-PLAN-10: the `seat` or `hot-seat` line. ST-PLAN-17, ST-PLAN-18: the key's `make` line.
@@ -364,8 +366,8 @@ Lines (E-SIT-1): the `line` each ST-PLAN text names.
 - ST-PLAN-24: the fifth `hot-path` line, when it is not `hot-seat`'s path; with `hot-seat` and four `hot-path` lines, the `hot` block's first line.
 - ST-PLAN-26: the first `root <n>` line whose `<n>` is not its block's place. ST-PLAN-11: the root's `letters` line. ST-PLAN-13: the root's `root <n>` line.
 - ST-PLAN-12, ST-PLAN-14, ST-PLAN-27: the key's `make grown root <n>` line.
-- ST-PLAN-15, ST-PLAN-19: the later key block's first line. ST-PLAN-16: the later `seat` or `hot-seat` line.
-- ST-PLAN-21, ST-PLAN-29: the `hot <L>` line. ST-PLAN-22, ST-PLAN-28: the `hot-parent` line. ST-PLAN-20: the `hot-holder` line.
+- ST-PLAN-15: the later key block's first line. ST-PLAN-19: the conflicting `record-seed` block's first line. ST-PLAN-16: the later `seat` or `hot-seat` line.
+- ST-PLAN-21, ST-PLAN-29: the `hot <L>` line. ST-PLAN-22, ST-PLAN-28, ST-PLAN-30: the `hot-parent` line. ST-PLAN-20: the `hot-holder` line.
 
 ### 4.4 Example (signet; the fixture `plan-full.txt` of §18 is this file)
 
@@ -561,6 +563,18 @@ I8 and I9 each hold one block: a reader refuses a second with ST-FILE-07 (`unkno
 Nothing is written outside the RAM folder before step 7.
 
 ### 8.2 Brought seeds
+
+When several keys have the same person token and role, number them from 1 in file order.
+Count every key in that group, including drawn and grown keys. Use the parsed plan before
+substituting display names. A sole key has no number, even when another token such as the
+creator's emergency key has the same display name. The reading order stays as in §8.1.
+Until the letter is known, show the number in the brought seed's name, prompt, step and
+plate row and in the phone wallet's reference to it. Show the letter as soon as it is read
+and include it in the hand-back.
+
+The sitting cannot tell if the holder enters seed 2 when asked for seed 1 and vice versa.
+The same person still holds both keys, but the seeds trade places. If another path also uses
+the first key, that path now uses the other seed. Check the letters against the intended seats.
 
 Screen ST-NAME-03, then ST-BR-12 (E-SIT-49: the letter is read, the plan asks none, and which letters end the session),
 then the prompt ST-BR-01; input: words (12 or 24, separated by any whitespace,
@@ -1251,7 +1265,7 @@ print as shown, E-SIT-27). Each id occurs once here.
 |---|---|---|
 | ST-NAME-01 | T | `Root <n> (<person>, <role>)` |
 | ST-NAME-02 | T | `Seed <L> (<person>, <role>)` |
-| ST-NAME-03 | T | `Brought seed (<person>, <role>)` |
+| ST-NAME-03 | T | `Brought seed (<person>, <role>)` or `Brought seed <n> (<person>, <role>)` as in §8.2 |
 | ST-NAME-04 | T | `Seed <L> (<person>, <role>), grown from root <n>` |
 | ST-NAME-05 | T | `Phone wallet seed (<person>), from seed <L>` |
 | ST-START-01 | E | `a session that did not finish left its plates file: it is now wiped (overwritten, then deleted). That session cannot be resumed: run a sitting's plan again with new draws, or start a kit sitting (kit-seed) again` (a folder only, and only when the stale wipe removed the folder; E-SIT-45) |
@@ -1260,7 +1274,7 @@ print as shown, E-SIT-27). Each id occurs once here.
 | ST-START-03 | E | `mr-sitting: the hand-back <path> already exists: mr-sitting never overwrites one; give a new path` |
 | ST-START-04 | E | `mr-sitting: the hand-back's folder <dir> does not exist` |
 | ST-START-05 | E | the history-off line, Q5 (K17), verbatim |
-| ST-START-06 | T | `plan <plan-id> on <network>: this sitting makes or reads, in this order:` then one ST-NAME line per root, key and phone wallet seed in §8.1 order (a brought key as ST-NAME-03; for a `hot ?` plan, whose parent's letter is read later, the phone wallet seed as `Phone wallet seed (<person>), from brought seed (<person'>, <role'>)` with the `hot-parent` line's name and role, E-SIT-6), then ST-UI-01 |
+| ST-START-06 | T | `plan <plan-id> on <network>: this sitting makes or reads, in this order:` then one ST-NAME line per root, key and phone wallet seed in §8.1 order (a brought key as ST-NAME-03; for a `hot ?` plan, whose parent's letter is read later, the phone wallet seed as `Phone wallet seed (<person>), from brought seed (<person'>, <role'>)` with the `hot-parent` line's name and role and, if numbered, `from brought seed <n>` in place of `from brought seed`, E-SIT-6), then ST-UI-01 |
 | ST-START-07 | E | `mr-sitting: <path> already exists: give a new --closing-out path` |
 | ST-START-08 | E | `mr-sitting: this plan has a phone wallet: give --closing-in <path> and --closing-out <path> as well. Neither file exists yet: mr-gui writes the closing-in file after it makes the card, and this sitting writes the closing-out file. The command mr-gui shows for this plan gives both` (E-SIT-47) |
 | ST-START-09 | E | `mr-sitting: --closing-in and --closing-out are for a plan with a phone wallet; this plan has none` |
@@ -1321,6 +1335,7 @@ print as shown, E-SIT-27). Each id occurs once here.
 | ST-PLAN-27 | E | `mr-sitting: plan <path> line <n>: key A cannot grow from a root: a root's children are B to P` |
 | ST-PLAN-28 | E | `mr-sitting: plan <path> line <n>: hot-parent <person> heir: the phone wallet's parent cannot be an heir, because mr create refuses such a card; give the parent the role cosigner or executor, on this line and on its key ? block's role line` |
 | ST-PLAN-29 | E | `mr-sitting: plan <path> line <n>: hot <L>: key <L> has the role heir, and the phone wallet's parent cannot be an heir, because mr create refuses such a card; give key <L> the role cosigner or executor` |
+| ST-PLAN-30 | E | `mr-sitting: plan <path> line <n>: hot-parent <person> <role> fits more than one brought key of this plan, so the phone wallet's parent is not certain` |
 | ST-PLAN-W1 | E | `warning: plan <path> line <n>: key A: letter A is a root's by convention; this seed's plate is titled SEED A, a root's KEEP; DO NOT LOAD` |
 | ST-HB-02 | E | `mr-sitting: the hand-back <path> is not this plan's: its <plan-id, plan-sha256 or network> differs` |
 | ST-BR-01 | T | `type this seed's 12 or 24 words, or its ms1 string, on one line or several, then an empty line:` |
@@ -1680,7 +1695,14 @@ under `/dev/shm` (tmpfs).
 | ms_plan_block_rules | §4.1 | an unknown key; a repeated `person`; a key block without `role`; a block `keys B`; a key before a root | ST-FILE-04; ST-FILE-05; ST-FILE-06 at the block's first line; ST-FILE-07; ST-FILE-08 |
 | ms_plan_coin_mismatch | §4.2 | `plan-c.txt` with `m/270028h/0h/1h` | ST-PLAN-10 `coin 0h, but network signet uses 1h`, exit 2 |
 | ms_plan_mask_rules | §4.3 item 2 | `plan-root.txt` with `letters B,D,F`; with key D's `grown root 1` and `letters B`; a `letters none` root no key uses; `grown root 2` with no root 2 | ST-PLAN-11; ST-PLAN-12; ST-PLAN-13; ST-PLAN-14; each exit 2 |
-| ms_plan_unique_letters_seats_roles | §4.3 item 3 | two `key C`; two `seat @1`; two keys of bob as cosigner | ST-PLAN-15; ST-PLAN-16; ST-PLAN-19 |
+| ms_plan_unique_letters_seats_roles | §4.3 item 3 | two `key C`; two `seat @1`; two keys of bob as cosigner | ST-PLAN-15; ST-PLAN-16; both keys accepted |
+| ms_plan_two_keys_one_person | §4.3 item 3, §8.2 | bob as cosigner with C and D, then C alone | round trip unchanged, numbers 1 and 2 in file order, no number for C alone |
+| ms_plan_hot_parent_not_certain | §4.3 item 5 | two brought creator keys for alice and a phone wallet, then either key drawn instead | ST-PLAN-30 on the hot-parent line (19), then both mixed plans parse |
+| ms_hot_parent_number_follows_plan_order | §8.2, ST-START-06 | Dave draws one seed and brings a second, read first | start and phone wallet both name brought seed 2 |
+| ms_two_brought_seeds_are_numbered | §8.2, ST-NAME-03 | parsed plan in the internal UI harness, two brought creator keys, then one | start, step and plate names use 1 and 2 until a letter is read, single seed name unchanged |
+| ms_brought_prompt_titles_same_display_name | §8.2, ST-SF-05 | two creator keys and one emergency key under the same display name | both prompt labels and titles numbered 1, 2 and unnumbered |
+| ms_brought_numbers_on_the_approval_route | §8.2, ST-START-06 | approval in the terminal UI, two creator seeds and a separate emergency seed with the same display name | names and prompts in order, no third number, hand-back B, C, K |
+| ms_two_keys_one_person_whole_sitting | §8.1 | signet approval and test finalizer, one creator draws B and C for a 2 of 2 | both hand-back seats, wallet check passed, both backups verified without skipping |
 | ms_plan_existing_question_mark | §4.2 | `key ?` with `make draws`; `key K` with `make existing` | ST-PLAN-17 both |
 | ms_plan_grown_seed_reserved | §4.2 | `make grown seed B` | ST-PLAN-18 |
 | ms_plan_hot_holder_own_seed | §4.3 item 5, W-walk-4 | `plan-full.txt` with `hot-holder carol` | ST-PLAN-20 naming alice and carol, exit 2 |
@@ -1960,9 +1982,9 @@ carried by their owners (W2 for rw).
   `mr-sitting` session may be 12 or 24 English words (or an ms1 string); a 12-word one is asked
   create's one-time consent (Q4); `mr-sitting` creates only 24-word seeds". Justification: M8
   amended (Brian: existing seeds may be 12 or 24 words), B44 (O5).
-- **E-UI-2 (rw UI §4.6.3 item 3 and step 2, Q24; rw S4C L150)**: "one seed may fill several seats"
-  reads "one seed per (person, role); it fills every seat of that role"; S4C's "A person keeps one
-  seed whatever their roles" reads "one seed per role". Justification: B13 ("ONE SEED PER ROLE").
+- **E-UI-2 (rw UI §4.6.3 item 3 and step 2, Q24; rw S4C L150)**: one seed may fill
+  several seats. A person may hold several keys in the same role, each with its own seed.
+  The numbered names of §8.2 distinguish those seeds before their letters are read.
 - **E-DN-1 (`design/DESIGN_w14_refugium_roles_seeds.md` L2344 role chips, L380 gift token)**: gift
   excised. Justification: B23. DN §3.6's Sitting file contract and §2.8 "a grown seed carries no
   passphrase": superseded by this spec (§5-§7) and B29.
@@ -1973,7 +1995,7 @@ carried by their owners (W2 for rw).
 - **E-SIT-3 (this spec §2.2, §6; STOP-B1 Q3; architect 2026-11-18)**: `payload::write` returns `Result` and refuses a bad title with ST-FILE-09, as `payload::parse` does. Justification: row `ms_payload_titles_fit` requires `write` to refuse, which §2.2's `-> Vec<u8>` could not; an `Err` is testable and the one rule serves the writer and W6's reader, so `sit` cannot write a payload W6 refuses.
 - **E-SIT-4 (this spec §18.1; FOLLOWUPS `w1-plan-r1-m12`; architect 2026-11-18)**: the plan fixtures' `plan-id`s. Justification: §18.1 left them open; distinct values, none equal to another fixture's (`0000000c`, `3f9a0c1e`, J1's `00000001`).
 - **E-SIT-5 (this spec §2.1, §19; build STOP-B2; architect 2026-11-18)**: `cli_tests` unchanged means every output test; the source scans that name the moved file (m12_fold_e45 L314, m13a_fold_r5 L849, L860) follow `finish` and `install_panic_hook` into `lib.rs`. Justification: §2.1's own move of main.rs's items into lib.rs forces those three scan values.
-- **E-SIT-6 (this spec §15 ST-START-06; W1 build question 1; architect 2026-11-18)**: on the start screen a `hot ?` plan's phone wallet seed reads `Phone wallet seed (<person>), from brought seed (<person'>, <role'>)` (the `hot-parent` line's name and role); every later ST-NAME-05, the phone wallet screen's included, has `from seed <L>` with the letter read at §8.1 step 2. Justification: the parent's letter is the top 4 bits of words not yet typed (§8.2), and its key's start-screen name is ST-NAME-03, which this line reuses.
+- **E-SIT-6 (this spec §15 ST-START-06; W1 build question 1; architect 2026-11-18)**: on the start screen a `hot ?` plan's phone wallet seed reads `Phone wallet seed (<person>), from brought seed (<person'>, <role'>)` (the `hot-parent` line's name and role, with ` <n>` after `brought seed` if §8.2 numbers that key); every later ST-NAME-05, the phone wallet screen's included, has `from seed <L>` with the letter read at §8.1 step 2. Justification: the parent's letter is the top 4 bits of words not yet typed (§8.2), and its key's start-screen name is ST-NAME-03, which this line reuses.
 - **E-SIT-7 (§4.2 `hot-taken`; build reading 1; architect 2026-11-18)**: letters A-P, strictly ascending, no repeats. Justification: `letters`' rule, with A allowed because a child's letter can be A; mr-gui (W2) writes the line to it.
 - **E-SIT-8 (§4.1; build reading 2; architect 2026-11-18)**: a bare `<key>` where a value is due is ST-FILE-09, `<key> <value>` the key alone. Justification: it is a bad value, not an unknown line; the reason names the key's rule.
 - **E-SIT-9 (§6 `ms1`; build reading 3; architect 2026-11-18)**: I3's ST-FILE-09 for `ms1` prints `ms1` without the value. Justification: the value is a secret (RS Q5: kept from output where it costs nothing).

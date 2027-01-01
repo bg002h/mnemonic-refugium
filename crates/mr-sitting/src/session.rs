@@ -745,6 +745,16 @@ pub(crate) fn display_person(token: &str) -> String {
     name
 }
 
+/// ST-SF-05. The raw token selects the creator wording even when names coincide.
+pub(crate) fn brought_title(plan: &Plan, ix: usize, name: &str) -> String {
+    let suffix = crate::sit::seed_suffix(plan, ix);
+    if plan.keys[ix].person == "creator" {
+        format!("Enter the creator’s seed{suffix}")
+    } else {
+        format!("Enter {}’s seed{suffix}", display_person(name))
+    }
+}
+
 fn names_of(key: char, person: &str, role: &str) -> String {
     format!("Seed {key} ({person}, {role})")
 }
@@ -1330,12 +1340,14 @@ impl Session<'_, '_> {
                     self.ui.say(&l);
                 }
             } else {
-                let display = self.offline.as_ref().map(|a| a.display_plan(plan));
-                crate::sit::start_screen(
+                crate::sit::start_screen_go(
                     self.ui,
-                    display.as_ref().unwrap_or(plan),
+                    plan,
                     self.inp.runtime.is_some(),
                     self.inp.start_warnings,
+                    None,
+                    true,
+                    self.offline.as_ref(),
                 );
             }
             self.steps.at(crate::steps::Id::Start);
@@ -2360,9 +2372,9 @@ impl Session<'_, '_> {
 
     /// ST-END-01 (§T15.1).
     fn st_end_01(&self) -> String {
-        let mut names = crate::sit::start_names(self.inp.plan);
+        let mut names = crate::sit::start_names(self.inp.plan, self.inp.plan);
         for m in self.made.iter().filter(|m| m.brought) {
-            let from = format!("Brought seed ({}, {})", m.person, m.role);
+            let from = crate::sit::brought_name(self.inp.plan, m.key_ix, &m.person);
             if let Some(n) = names.iter_mut().find(|n| **n == from) {
                 *n = names_of(m.letter, self.person_name(&m.person), &m.role);
             }
@@ -3847,10 +3859,7 @@ impl Session<'_, '_> {
         if let (Some((l, e)), true) = (&kept, self.ui.is_tui()) {
             // §T7.1: the kept words, ST-T-11 in place of the prompt.
             self.ui.named(
-                &format!(
-                    "Brought seed ({}, {})",
-                    plan.keys[ix].person, plan.keys[ix].role
-                ),
+                &crate::sit::brought_name(plan, ix, self.person_name(&plan.keys[ix].person)),
                 "",
             );
             let r = self.ui.offer_kept("the words typed");
@@ -3885,11 +3894,7 @@ impl Session<'_, '_> {
         let entropy = loop {
             if first {
                 self.ui.named(
-                    &format!(
-                        "Brought seed ({}, {})",
-                        self.person_name(&key.person),
-                        key.role
-                    ),
+                    &crate::sit::brought_name(plan, ix, self.person_name(&key.person)),
                     &st_br_12,
                 );
             }
@@ -3909,11 +3914,7 @@ impl Session<'_, '_> {
                     }
                 });
                 self.seed_form(
-                    if person == "creator" {
-                        "Enter the creator’s seed".into()
-                    } else {
-                        format!("Enter {}’s seed", display_person(person))
-                    },
+                    brought_title(plan, ix, self.person_name(person)),
                     "Scan the ms1 code or CompactSeedQR from the backup (hex scanner, or type raw12/raw24 for binary), or type its 12 or 24 English words.".into(),
                     note,
                 );
