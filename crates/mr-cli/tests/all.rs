@@ -17,7 +17,6 @@ mod bin_cache;
 mod fj1_common;
 mod fj2_common;
 mod fj3_common;
-mod loss_order;
 mod m11_common;
 mod m12_common;
 mod m13a_common;
@@ -221,6 +220,8 @@ mod jf8_runprint;
 mod jf_items;
 #[path = "jf_wrong_seed.rs"]
 mod jf_wrong_seed;
+#[path = "loss_order.rs"]
+mod loss_order;
 #[path = "m11_address.rs"]
 mod m11_address;
 #[path = "m11_cross.rs"]
