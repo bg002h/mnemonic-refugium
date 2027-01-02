@@ -15,7 +15,7 @@ use crate::m13a_common::{self as c13, Cr};
 const TEMPLATE: &str = "wsh(or_d(multi(2,@0,@1,@2),and_v(v:pkh(@3),older(52560))))";
 
 /// Each release's version, its kit and its card's first address.
-const KITS: [(&str, &str, &str); 3] = [
+const KITS: [(&str, &str, &str); 4] = [
     (
         "after 0.1.0-alpha.8",
         include_str!("release_kits/after-0.1.0-alpha.8.txt"),
@@ -29,6 +29,11 @@ const KITS: [(&str, &str, &str); 3] = [
     (
         "0.1.0-alpha.10",
         include_str!("release_kits/0.1.0-alpha.10.txt"),
+        "tb1q4j9jmvtlr2eq4kpyvfjdllvrv9n2jahkalfrku60v537l9w67x9sqqgpwm",
+    ),
+    (
+        "0.1.0-alpha.11",
+        include_str!("release_kits/0.1.0-alpha.11.txt"),
         "tb1q4j9jmvtlr2eq4kpyvfjdllvrv9n2jahkalfrku60v537l9w67x9sqqgpwm",
     ),
 ];
