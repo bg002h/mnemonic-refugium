@@ -220,6 +220,8 @@ mod jf8_runprint;
 mod jf_items;
 #[path = "jf_wrong_seed.rs"]
 mod jf_wrong_seed;
+#[path = "loss_order.rs"]
+mod loss_order;
 #[path = "m11_address.rs"]
 mod m11_address;
 #[path = "m11_cross.rs"]

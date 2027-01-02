@@ -477,7 +477,9 @@ pub fn analyse(input: &Input<'_>) -> Analysis {
     let copy: Vec<bool> = (0..n).map(|c| input.chain.dup_of(c).is_some()).collect();
     let entries: Vec<Option<(u8, HotEntry)>> =
         (0..n).map(|c| hot_of(cards, input.chain, c)).collect();
-    let pos_entry = entries[0].map(|(_, e)| e);
+    // The positional addendum may end before the hot seat. Its base still
+    // identifies the child named by the positional `hot` item.
+    let pos_entry = positional_child(cards, input.chain);
     let hot: Vec<Option<Hot>> = entries
         .iter()
         .map(|h| {
@@ -553,7 +555,9 @@ pub fn analyse(input: &Input<'_>) -> Analysis {
             }
         }
     }
-    if let Some(h) = hot[0] {
+    // A letter item names the hot parent that fills no seat also on an
+    // addendum that ends before the hot seat: read it from its base card.
+    if let Some(h) = hot_card(cards, input.chain, 0).and_then(|c| hot[c]) {
         if !pos.seat_letters.contains(&h.entry.parent) {
             keys.push(SeedKey {
                 letter: h.entry.parent,
@@ -1010,7 +1014,7 @@ pub fn positional_child(cards: &[Card], chain: &Chain) -> Option<HotEntry> {
 /// The card whose bundle list names card `c`'s hot child: `c`, or, for an
 /// addendum (which carries no bundle list, spec §5d), its own base card
 /// ([`own_base_of`]), else its live base card, when that card is given.
-fn hot_card(cards: &[Card], chain: &Chain, c: usize) -> Option<usize> {
+pub fn hot_card(cards: &[Card], chain: &Chain, c: usize) -> Option<usize> {
     if cards.get(c)?.header.is_addendum() {
         own_base_of(cards, c).or_else(|| chain.live_base_of(c))
     } else {

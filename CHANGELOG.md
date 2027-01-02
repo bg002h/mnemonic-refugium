@@ -1,5 +1,21 @@
 # Changelog
 
+## mr [0.1.0-alpha.11] — 2027-01-01
+
+Pre-release. This is unfinished alpha software. Never give it a real seed phrase, private key or passphrase,
+and never keep bitcoin with what it makes. It has not been audited and has known, unfixed defects (see the
+caution in the README).
+
+> **Do not use `mr lost-or-stolen` of 0.1.0-alpha.10 or earlier.**
+
+What guards money:
+
+- **`mr lost-or-stolen` gives the same answer about a hot device in every order of the cards.** Before, if the first card was an addendum that ends before the hot seat, and its base card came with `--card`, the command could say that a stolen hot device cannot spend, print a successor command that takes its new hot key from the stolen seed, or say that every shape still spends when the device and its seed were destroyed. If you used the command with an addendum first, run it again with this version.
+
+What is new:
+
+- `mr-sitting`: one person may bring or make several keys in one role. The review and the confirmation name each one.
+
 ## mr [0.1.0-alpha.10] — 2027-01-01
 
 Pre-release. This is unfinished alpha software. Never give it a real seed phrase, private key or passphrase,

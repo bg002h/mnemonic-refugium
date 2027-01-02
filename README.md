@@ -24,7 +24,7 @@
 Refugium: epoch-based deep cold storage wallet sets, and the `mr1` backup card
 that lets one set of SeedHammer plates back up every wallet in a set.
 
-Status: pre-release 0.1.0-alpha.10; not v0.1.0. The design is
+Status: pre-release 0.1.0-alpha.11; not v0.1.0. The design is
 `design/SPEC_refugium_mr1.md`; `design/IDEA_refugium.md` is the
 original idea (F-682, copied from mnemonic-engrave). Plans, follow-ups and
 review reports that comments name are not published.
@@ -62,7 +62,7 @@ goes through `git`). It needs Rust 1.85 or later. `--tag` names the release;
 without it you get the head of master, which is work in progress:
 
 ```
-cargo install --git https://github.com/bg002h/mnemonic-refugium --tag mr-cli-v0.1.0-alpha.10 --locked --force --config net.git-fetch-with-cli=true mr-cli
+cargo install --git https://github.com/bg002h/mnemonic-refugium --tag mr-cli-v0.1.0-alpha.11 --locked --force --config net.git-fetch-with-cli=true mr-cli
 ```
 
 Make key plates with `mk` 0.24.0 or later: the `mk encode` lines that `mr`
@@ -78,7 +78,7 @@ cargo install --git https://github.com/bg002h/refugium-wallet --locked --force -
 
 `mr-sitting`, the sitting program (Linux only), installs the same way: `cargo
 install --git https://github.com/bg002h/mnemonic-refugium --tag
-mr-cli-v0.1.0-alpha.10 --locked --force --config net.git-fetch-with-cli=true
+mr-cli-v0.1.0-alpha.11 --locked --force --config net.git-fetch-with-cli=true
 mr-sitting`. Its `sit` command starts a second program,
 `mr-finalize-sitting`, which must lie in the same folder and which this
 repository does not build: it is part of `bg002h/refugium-wallet`. Without it
@@ -150,10 +150,10 @@ a separate development machine, copy the files there, for example `sudo install 
 /usr/share/mr-sitting/emulator/ index.html wasm_exec.js emu.wasm`. Without
 them, practice warns and lets you cut no steel plate.
 
-`mr --version` names the commit it was built from. For `mr 0.1.0-alpha.10`,
+`mr --version` names the commit it was built from. For `mr 0.1.0-alpha.11`,
 compare the eight characters in parentheses with the first eight characters
 of the commit of the tag you installed (`git ls-remote https://github.com/bg002h/mnemonic-refugium
-'mr-cli-v0.1.0-alpha.10^{}'`). `-dirty` after the hash means a tracked file
+'mr-cli-v0.1.0-alpha.11^{}'`). `-dirty` after the hash means a tracked file
 differed from that commit (for `mr`, as of the last change to the workspace
 manifest, `Cargo.lock` or the three crates' sources or manifests; a `cargo
 install --git` build is always clean);

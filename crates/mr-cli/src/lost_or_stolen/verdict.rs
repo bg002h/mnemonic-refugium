@@ -234,7 +234,7 @@ pub(crate) fn at40(run: &Run, out: &mut Out) {
     let plain_hot = run
         .plain
         .contains(&Item::Hot)
-        .then(|| a.cards[0].hot.map(|h| h.entry.parent))
+        .then(|| a.child.map(|h| h.parent))
         .flatten();
     if let Some(p) = live.or(plain_hot) {
         out.push(lost_text::at40(cap(p)));
@@ -299,7 +299,10 @@ fn at42_form(run: &Run, it: &Item) -> String {
         Item::Seed(r) | Item::Ms1(r) => lost_text::at42_plate(ref_letter(run, *r)),
         Item::Signer(r) => lost_text::at42_signer(ref_letter(run, *r)),
         Item::Hot => {
-            let ca = &a.cards[0];
+            // An addendum's hot seat is its base card's, also when it ends
+            // before that seat.
+            let c = mr_codec::lost::hot_card(&run.cards, &run.chain, 0).unwrap_or(0);
+            let ca = &a.cards[c];
             let parent = a.child.map(|h| h.parent);
             let p = parent.map_or('A', cap);
             if ca.hot.is_none() {
